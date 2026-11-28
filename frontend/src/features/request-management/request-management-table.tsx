@@ -465,7 +465,11 @@ export function RequestManagementTable() {
         lockedQuoteId={notesTarget?.quoteId ?? null}
         onOpenChange={handleNotesOpenChange}
         onThreadChanged={invalidateDashboard}
-        context={notesTarget ? <RequestNotesCallback value={notesTarget.callbackAt} /> : null}
+        context={
+          notesTarget ? (
+            <RequestNotesCallback quoteId={notesTarget.quoteId} fallbackValue={notesTarget.callbackAt} />
+          ) : null
+        }
       />
 
       <ResourceActivityDialog

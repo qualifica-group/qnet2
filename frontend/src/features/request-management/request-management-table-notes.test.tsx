@@ -1,12 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { RequestManagementTable } from '@/features/request-management/request-management-table'
 import type { RowActionHandler } from '@/features/table/row-actions'
 import type { TableActionDefinition, TableRow } from '@/features/table/types'
+import { FULL_PERMISSIONS, workPanel } from '@/features/request-management/request-work-panel-fixtures'
 
 /**
  * The `notes` row action of the request-management adapter (direttiva utente
@@ -36,6 +37,29 @@ vi.mock('@/features/auth/use-abilities', () => ({
 vi.mock('@/components/page-header', () => ({
   PageHeader: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div>,
 }))
+
+// The callback date above the thread reads the work panel fresh on open and
+// saves through the panel's own sparse PATCH (user directive 2026-11-28).
+const fetchRequestWorkPanelMock = vi.fn()
+const updateRequestWorkMock = vi.fn()
+vi.mock('@/features/request-management/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/request-management/api')>()),
+  fetchRequestWorkPanel: (...args: unknown[]) => fetchRequestWorkPanelMock(...args),
+  updateRequestWork: (...args: unknown[]) => updateRequestWorkMock(...args),
+}))
+
+const CALLBACK_PERMISSION = { visible: true, hidden: false, required: false, disabled: false }
+
+function callbackPanel(nextCallbackAt: string | null, editable: boolean) {
+  return workPanel({
+    id: 7,
+    next_callback_at: nextCallbackAt,
+    permissions: {
+      ...FULL_PERMISSIONS,
+      fields: { next_callback_at: { ...CALLBACK_PERMISSION, editable, readonly: !editable } },
+    },
+  })
+}
 
 const notesSectionMock = vi.fn()
 vi.mock('@/features/notes/notes-section', () => ({
@@ -102,6 +126,10 @@ beforeEach(() => {
   refreshMock.mockReset()
   notesSectionMock.mockReset()
   triggerRow = ROW
+  fetchRequestWorkPanelMock.mockReset()
+  // Pending by default: what the dialog shows before the fresh panel lands.
+  fetchRequestWorkPanelMock.mockReturnValue(new Promise(() => {}))
+  updateRequestWorkMock.mockReset()
 })
 
 describe('RequestManagementTable — "notes" row action', () => {
@@ -157,5 +185,57 @@ describe('RequestManagementTable — "notes" row action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'trigger-notes' }))
 
     expect(within(screen.getByRole('dialog')).getByText('No callback date set')).toBeInTheDocument()
+  })
+})
+
+describe('RequestManagementTable — editable callback date above the notes (2026-11-28)', () => {
+  it('stays read-only when the server does not let the actor edit it', async () => {
+    fetchRequestWorkPanelMock.mockResolvedValue(callbackPanel('2026-11-21T09:00', false))
+    renderTable()
+
+    fireEvent.click(screen.getByRole('button', { name: 'trigger-notes' }))
+
+    const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByText('Callback date: 21/11/2026 09:00')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  })
+
+  it('edits the date in place and saves ONLY next_callback_at', async () => {
+    fetchRequestWorkPanelMock.mockResolvedValue(callbackPanel('2026-11-21T09:00', true))
+    updateRequestWorkMock.mockResolvedValue(callbackPanel('2026-12-02T09:00', true))
+    renderTable()
+
+    fireEvent.click(screen.getByRole('button', { name: 'trigger-notes' }))
+
+    const dialog = screen.getByRole('dialog')
+    const dateInput = await within(dialog).findByLabelText('Callback date')
+    expect(dateInput).toHaveValue('2026-11-21')
+    const save = within(dialog).getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+
+    fireEvent.change(dateInput, { target: { value: '2026-12-02' } })
+    fireEvent.click(save)
+
+    await waitFor(() => expect(updateRequestWorkMock).toHaveBeenCalledTimes(1))
+    expect(updateRequestWorkMock).toHaveBeenCalledWith('/request-management', 7, {
+      next_callback_at: '2026-12-02T09:00',
+    })
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled())
+  })
+
+  it('clears the date with null, never an empty string', async () => {
+    fetchRequestWorkPanelMock.mockResolvedValue(callbackPanel('2026-11-21T09:00', true))
+    updateRequestWorkMock.mockResolvedValue(callbackPanel(null, true))
+    renderTable()
+
+    fireEvent.click(screen.getByRole('button', { name: 'trigger-notes' }))
+
+    const dialog = screen.getByRole('dialog')
+    fireEvent.change(await within(dialog).findByLabelText('Callback date'), { target: { value: '' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateRequestWorkMock).toHaveBeenCalledWith('/request-management', 7, { next_callback_at: null }),
+    )
   })
 })

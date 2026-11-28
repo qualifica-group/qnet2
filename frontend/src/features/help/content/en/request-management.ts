@@ -190,7 +190,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "From a single row's menu: **Documents** (that request's files), **Notes** (the top of the window shows the row's **Callback date**, so you see it while writing), **Transfer contact**, **Delete**, **History**. Selecting several rows, the **Actions** menu offers:",
+          text: "From a single row's menu: **Documents** (that request's files), **Notes** (the top of the window shows the row's **Callback date**, so you see it while writing; if you can edit the request you change it there and press **Save**, the time is optional), **Transfer contact**, **Delete**, **History**. Selecting several rows, the **Actions** menu offers:",
         },
         {
           type: 'table',

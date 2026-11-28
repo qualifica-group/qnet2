@@ -36,10 +36,14 @@ export const requestManagement = {
     transferred: 'Trasferito',
     quoteWorkflowStatus: 'Stato di lavorazione',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Data richiamo: {{date}}',
     callbackNone: 'Data richiamo non impostata',
+    callbackLabel: 'Data richiamo',
+    callbackSave: 'Salva',
+    callbackSaved: 'Data richiamo salvata.',
+    callbackError: 'Impossibile salvare la data richiamo. Riprova.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} richiesta di modifica in attesa',

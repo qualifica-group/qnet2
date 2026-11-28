@@ -3,6 +3,22 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Gestione Richieste: Data richiamo editabile nel popup Note (2026-11-28) — VERDE, NON COMMITTATO
+
+- Richiesta utente: cliccando le Note di una riga, la "Data richiamo" in alto deve essere modificabile da chi la puo'
+  modificare in Gestione Richieste.
+- Solo frontend: `use-request-notes-callback.ts` (nuovo) legge il pannello di lavoro fresco all'apertura
+  (`requestManagementKeys.panel`, `fetchRequestWorkPanel`) e salva con lo stesso PATCH sparso del pannello
+  (`updateRequestWork` con solo `next_callback_at`, `null` per svuotare). Editabile SOLO se
+  `permissions.fields.next_callback_at.editable` (stesso permesso di campo di "Prossimo richiamo" nel pannello);
+  altrimenti testo in sola lettura come prima. Finche' il pannello non arriva si vede il valore della riga.
+  `request-notes-callback.tsx` ora prende `quoteId` + `fallbackValue`. Vale anche per Gestione Iscritti (stesso
+  componente, `module.apiBasePath`). Backend invariato (autorizzazione server-side gia' nel PATCH).
+- i18n `requestManagement.notesDialog.{callbackLabel,callbackSave,callbackSaved,callbackError}` IT+EN; guida in-app
+  IT/EN (sezione azioni riga) e manuale Claude Docs (paragrafo "Dal menu della riga") aggiornati.
+- Verifica: `request-management-table-notes.test.tsx` (+3 test), vitest request-management+help+i18n 131 file / 1001
+  test verdi, eslint pulito, `tsc -b --force` pulito.
+
 ## Seeder richieste da Excel strutturati (lotto 2026-11-28): APL + Autofinanziato (b5e2e4399) + Consulenza (8fc539f08) + Finanziato — VERDE, COMMITTATO, SEEDER ESEGUITI SU QNET2 (10:12-10:14)
 
 - Richiesta utente: come i 6 seeder del 2026-11-07 (motore `database/seeders/Support/RequestSheet*`), per i 4 "Modello import

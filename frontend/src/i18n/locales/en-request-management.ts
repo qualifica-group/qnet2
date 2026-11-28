@@ -35,10 +35,14 @@ export const requestManagement = {
     transferred: 'Transferred',
     quoteWorkflowStatus: 'Working status',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Callback date: {{date}}',
     callbackNone: 'No callback date set',
+    callbackLabel: 'Callback date',
+    callbackSave: 'Save',
+    callbackSaved: 'Callback date saved.',
+    callbackError: 'Could not save the callback date. Please try again.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} pending change request',
