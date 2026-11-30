@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Utenti collegati ai loro referenti interni (2026-11-30) — VERDE, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: collegare i 14 utenti del foglio (solo nomi) ai rispettivi referenti (`referents.user_id`, spec 0090).
+- Seeder one-shot `QualificaReferentUserLinkSeeder` (`php artisan db:seed --class=QualificaReferentUserLinkSeeder --force`):
+  costante `LINKS` email account => nome referente; referente cercato per nome esatto tra i soli `internal` (Anna
+  Garofalo ha 4 omonimi `external`, mai toccati). Non riassegna mai un collegamento esistente (D-10): referente gia'
+  collegato ad altri, account gia' collegato a un altro referente, 0 o >1 referenti interni con quel nome -> warning e
+  salto. Eloquent `update` (activity log come dal form), una transazione, idempotente.
+- Prova sul MySQL locale in transazione annullata: 14 collegati, rilancio 14 "gia' collegati".
+- Test `tests/Feature/Seeding/QualificaReferentUserLinkSeederTest.php` (3). Manuale: nessun impatto (solo dati).
+
 ## Pagine per categoria madre: filtro "Categoria madre" visibile (spec 0439 rev. D-4, 2026-11-30) — VERDE MIRATO, COMMITTATO SU MAIN
 
 - Richiesta utente: sulla pagina di categoria (es. Commesse · ISO) il filtro **Categoria madre** deve esserci, impostato
