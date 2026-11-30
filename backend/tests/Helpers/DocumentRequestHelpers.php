@@ -220,9 +220,9 @@ if (! function_exists('postDocumentiOkWebhook')) {
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
             'HTTP_SIGNATURE' => $headers['Signature'] ?? hash_hmac('sha256', $raw, $secret),
-            'HTTP_X_ARCHIVIOSMART_EVENT' => $event,
-            'HTTP_X_ARCHIVIOSMART_EVENT_ID' => $eventId,
-            'HTTP_X_ARCHIVIOSMART_TIMESTAMP' => (string) time(),
+            'HTTP_X_DOCUMENTIOK_EVENT' => $event,
+            'HTTP_X_DOCUMENTIOK_EVENT_ID' => $eventId,
+            'HTTP_X_DOCUMENTIOK_TIMESTAMP' => (string) time(),
         ], $raw);
     }
 }

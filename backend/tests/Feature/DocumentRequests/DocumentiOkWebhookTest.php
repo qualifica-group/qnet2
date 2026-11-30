@@ -32,7 +32,7 @@ function webhookBody(string $event, DocumentRequest|string|null $request, array 
     $externalId = $request instanceof DocumentRequest ? (string) $request->id : $request;
 
     return [
-        'event' => $event,
+        'type' => $event,
         'occurred_at' => $occurredAt,
         'data' => [
             'request' => ['external_id' => $externalId, 'status' => 'in_progress'],
@@ -82,7 +82,7 @@ it('AC-011: a call without the Signature header answers 401', function () {
     documentRequestConnection(DR_WEBHOOK_SECRET);
     Queue::fake();
 
-    $this->postJson('/api/webhooks/documenti-ok', webhookBody('ping', null), ['X-Archiviosmart-Event' => 'ping', 'X-Archiviosmart-Event-Id' => 'evt-1'])
+    $this->postJson('/api/webhooks/documenti-ok', webhookBody('ping', null), ['X-Documentiok-Event' => 'ping', 'X-Documentiok-Event-Id' => 'evt-1'])
         ->assertUnauthorized();
 
     Queue::assertNothingPushed();
@@ -97,7 +97,7 @@ it('AC-011: a body signed with another secret or altered after signing is refuse
     postDocumentiOkWebhook($this, $body, 'document.uploaded', 'evt-1', secret: 'whsec_another_secret')->assertUnauthorized();
 
     $signed = hash_hmac('sha256', json_encode($body), DR_WEBHOOK_SECRET);
-    postDocumentiOkWebhook($this, [...$body, 'event' => 'request.completed'], 'request.completed', 'evt-2', ['Signature' => $signed])->assertUnauthorized();
+    postDocumentiOkWebhook($this, [...$body, 'type' => 'request.completed'], 'request.completed', 'evt-2', ['Signature' => $signed])->assertUnauthorized();
 
     Queue::assertNothingPushed();
 });
@@ -167,6 +167,35 @@ it('AC-012: when queueing fails the event is not recorded, so the retried delive
     postDocumentiOkWebhook($this, webhookBody('ping', null), 'ping', 'evt-lost')->assertStatus(500);
 
     expect(DocumentiOkWebhookEvent::query()->where('event_id', 'evt-lost')->exists())->toBeFalse();
+});
+
+it('AC-011: the event name and id come from the X-Documentiok headers, as DocumentiOk sends them', function () {
+    documentRequestConnection(DR_WEBHOOK_SECRET);
+    Queue::fake();
+    $request = webhookRequest();
+
+    postDocumentiOkWebhook($this, webhookBody('document.uploaded', $request, ['item' => ['id' => 11]]), 'document.uploaded', 'evt-header')->assertStatus(202);
+
+    $event = DocumentiOkWebhookEvent::query()->sole();
+    expect($event->event)->toBe('document.uploaded')
+        ->and($event->event_id)->toBe('evt-header');
+});
+
+it('AC-011: without the headers the event name and id fall back to type and id of the body', function () {
+    documentRequestConnection(DR_WEBHOOK_SECRET);
+    Queue::fake();
+    $body = [...webhookBody('ping', null), 'id' => 'evt-body'];
+    $raw = json_encode($body, JSON_THROW_ON_ERROR);
+
+    $this->call('POST', '/api/webhooks/documenti-ok', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+        'HTTP_SIGNATURE' => hash_hmac('sha256', $raw, DR_WEBHOOK_SECRET),
+    ], $raw)->assertStatus(202);
+
+    $event = DocumentiOkWebhookEvent::query()->sole();
+    expect($event->event)->toBe('ping')
+        ->and($event->event_id)->toBe('evt-body');
 });
 
 it('AC-013: document.uploaded sets the item to uploaded', function () {
