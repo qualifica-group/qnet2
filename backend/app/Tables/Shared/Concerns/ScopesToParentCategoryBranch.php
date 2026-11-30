@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  * narrowed to one parent category, the way the legacy "Commesse ISO" pages
  * were. The rows are narrowed by the domain's OWN "Categoria madre" filter
  * with that one root, so the actor's limits and linked legacy roots apply
- * exactly as in the filter; the `attr.*` columns follow that root.
+ * exactly as in the filter; the `attr.*` columns follow that root, and a
+ * filter depending on the hidden parent category filter reads that root.
  *
  * The using class must expose `private readonly TableDefinition $inner`.
  */
@@ -60,5 +61,40 @@ trait ScopesToParentCategoryBranch
         return $this->parentCategoryBranch === null
             ? $advancedFilters
             : [...$advancedFilters, PresetListFilters::PARENT_CATEGORY => [$this->parentCategoryBranch]];
+    }
+
+    /**
+     * The page hides its "Categoria madre" filter, so a filter depending on it
+     * (the sub-category) is always shown and lists the page's own branch.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private function withPageParentCategory(array $config): array
+    {
+        if ($this->parentCategoryBranch === null) {
+            return $config;
+        }
+
+        $config['advancedFilters'] = array_map(
+            fn (array $descriptor): array => ($descriptor['dependency']['on'] ?? null) === PresetListFilters::PARENT_CATEGORY
+                ? $this->pinnedToPageCategory($descriptor)
+                : $descriptor,
+            $config['advancedFilters'] ?? [],
+        );
+
+        return $config;
+    }
+
+    /**
+     * @param  array<string, mixed>  $descriptor
+     * @return array<string, mixed>
+     */
+    private function pinnedToPageCategory(array $descriptor): array
+    {
+        $descriptor['source']['params'][$descriptor['dependency']['param']] = (string) $this->parentCategoryBranch;
+        unset($descriptor['dependency']);
+
+        return $descriptor;
     }
 }

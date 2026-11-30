@@ -48,8 +48,13 @@ class ProductCategoryForSelectResolver
      * `$query->rootCategoryId` is set, the base query is scoped to that
      * root's subtree (INV-1) via the already-batched `descendantIds()` —
      * additive, identical behaviour when the param is absent.
+     *
+     * `$branchIds` (the sub-category filter of the list pages, user request
+     * 2026-11-30): only the non-root categories among them; null = no scope.
+     *
+     * @param  array<int, int>|null  $branchIds
      */
-    public function resolve(ForSelectQuery $query): ForSelectResult
+    public function resolve(ForSelectQuery $query, ?array $branchIds = null): ForSelectResult
     {
         // Spec 0074 D-4: this endpoint feeds DESTINATION pickers only (the
         // structural ones read /tree), so the selectable filter is
@@ -77,6 +82,11 @@ class ProductCategoryForSelectResolver
 
         if ($query->rootCategoryId !== null) {
             $base->whereIn('id', $this->subtreeIds($query->rootCategoryId));
+        }
+
+        // The sub-category filter: the categories under the picked roots, never a root itself.
+        if ($branchIds !== null) {
+            $base->whereIn('id', $branchIds)->whereNotNull('parent_id');
         }
 
         // Spec 0389 rev.2: a grid filter lists only the categories of its module.

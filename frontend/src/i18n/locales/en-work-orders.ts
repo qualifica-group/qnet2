@@ -99,6 +99,7 @@ export const workOrders = {
     participants: 'Participants',
     parentCategory: 'Parent category',
     productCategory: 'Product category',
+    subCategory: 'Subcategory',
     registry: 'Client',
     registryPlaceholder: 'Select a client…',
     // The Commesse page filters taken from the legacy QNet (user request 2026-11-27).

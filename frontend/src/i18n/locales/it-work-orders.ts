@@ -99,6 +99,7 @@ export const workOrders = {
     participants: 'Partecipanti',
     parentCategory: 'Categoria madre',
     productCategory: 'Categoria prodotto',
+    subCategory: 'Sottocategoria',
     registry: 'Anagrafica',
     registryPlaceholder: 'Seleziona anagrafica…',
     // Filtri della pagina Commesse ripresi da QNet (richiesta utente 2026-11-27).

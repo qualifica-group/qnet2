@@ -3,6 +3,35 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commesse: campi delle sottocategorie e filtro Sottocategoria (richiesta utente 2026-11-30) — VERDE MIRATO, COMMITTATO
+
+- Segnalazione: su /work-orders (e su "Commesse · Formazione") mancavano le colonne/filtri "€ Totale Ricevuto
+  Regione" (`gol_totale_ricevuto_regione`) e "€ Saldo Incassato" (`gol_importo_saldo`). Causa: sono collegati solo a
+  sottocategorie ([OLD] FOR_Classi_GOL/DIL, FOR_AUTOIMPIEGO sotto [OLD] FORMAZIONE; figlie di [OLD] FOR_ALUNNI-;
+  [OLD] PROGETTI-), e dal 27/11 la pagina Commesse guidava le colonne solo con la Categoria madre (campi della radice).
+- BE: `AttributeColumnCategories::fromFilters(..., wholeBranch)`: con la sola madre radici del gruppo + tutti i
+  discendenti (`ProductCategoryBranches::branchIds`); con piu' sottocategorie l'unione. Attivo solo sulla griglia
+  `work-orders` (`QuoteScopedTableDefinition::attributeColumnsCoverBranch()` = true, hook nel trait
+  `AppendsCategoryAttributeColumns`, default false: Opportunita'/Offerte/Contratti invariati). Formazione reale: 32
+  categorie, 61 campi (41 prima), ~110 ms.
+- BE: `PresetListFilters::subCategoryFilter()` (`product_category`, label `workOrders.advancedFilters.subCategory`,
+  `dependency: {on: parent_category, param: parent_category_roots, hidden: true}`, params `actor_roots`) nella pagina
+  Commesse dopo la madre (team_members ora order 6). For-select `product-categories`: `parent_category_roots` (ids con
+  virgola) + `actor_roots` (obbligatorio con il primo) -> `PresetListFilters::branchIds()` (clamp alle radici
+  dell'attore come le righe), mai una radice. Pagina per categoria madre: `ScopesToParentCategoryBranch::withPageParentCategory()`
+  toglie la dipendenza e fissa `parent_category_roots` = categoria della pagina (QuoteScoped `resolveConfig`).
+- FE: `AdvancedFilterDependency.hidden` (il pannello nasconde il campo invece di disabilitarlo); `dependencyParamsFor`
+  inoltra una lista come stringa con virgole; `computeActiveValues` scarta un dipendente con il padre vuoto (non
+  inviato ne' contato ne' salvato). i18n `workOrders.advancedFilters.subCategory`.
+- Test: nuovo `CategoryTabs/WorkOrderSubCategoryColumnsTest` (6); `WorkOrderListFiltersTest` 2 REQUIREMENT CHANGED
+  (lista filtri con `product_category`; il 422 su product_category diventa il restringimento madre+sottocategoria).
+  CategoryTabs 118/118, Projects 100/100; WorkOrders 646/651 e Table 320/322 con i soli rossi preesistenti gia' noti;
+  ProductCategories 427/428 (`AttributeLayoutConditionalSectionTest` AC-004, `formContext()` riceve un array: preesistente,
+  non toccato). Vitest table+work-orders 836/836, help 167/167; `tsc -b --force` pulito; ESLint e Pint puliti.
+- Manuale: guida in-app `work-orders` IT/EN (parts/work-orders-list-filters); Claude Docs sezione Commesse.
+- Nota: `AppendsCategoryAttributeColumns.php` e' a 333 righe (soglia 300): valutare lo split.
+- Da verificare a mano: /work-orders con Formazione -> compare Sottocategoria e le 61 colonne; "Commesse · Formazione".
+
 ## Referenti del cliente nel pannello della richiesta (2026-11-30) — VERDE, COMMITTATO
 
 - Segnalazione utente (richiesta 31176): non salvava il telefono del cliente perche' era di un referente gia'

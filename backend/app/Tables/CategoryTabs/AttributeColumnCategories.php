@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tables\CategoryTabs;
 
 use App\Models\ProductCategory;
+use App\Products\ProductCategoryBranches;
 use App\Tables\Shared\LinkedCategoryGroups;
 use App\Tables\Shared\ParentCategoryListModule;
 use App\Tables\Shared\PresetListFilters;
@@ -22,26 +23,33 @@ use Illuminate\Support\Facades\Auth;
  * category is taken as is; several only when they all belong to the same linked group: a
  * current root plus the legacy roots pointing at it (`current_category_id`),
  * every one still a root. Anything else shows no column.
+ *
+ * `$wholeBranch` (the Commesse grid, user request 2026-11-30): a parent
+ * category shows the fields of every category of its group's branches too,
+ * since many fields live only on a sub-category; the sub-category filter
+ * narrows them, several picks showing the fields of each.
  */
 final class AttributeColumnCategories
 {
     public function __construct(
         private readonly LinkedCategoryGroups $groups,
         private readonly PresetListFilters $presets,
+        private readonly ProductCategoryBranches $branches,
     ) {}
 
     /**
      * @param  array<string, mixed>  $values  advanced filter values by name
      * @param  ParentCategoryListModule|null  $module  the module of the grid's parent category filter, null when it has none
+     * @param  bool  $wholeBranch  a parent category stands for its whole branch, several sub-categories for each of them
      * @return array<int, int> the current category first, then the legacy ones by id; [] = no column
      */
-    public function fromFilters(array $values, ?ParentCategoryListModule $module): array
+    public function fromFilters(array $values, ?ParentCategoryListModule $module, bool $wholeBranch = false): array
     {
         $products = array_values(array_unique(PresetListFilters::ids($values[PresetListFilters::PRODUCT_CATEGORY] ?? null)));
         sort($products);
 
         if ($products !== []) {
-            return count($products) === 1 ? $products : $this->linkedGroup($products);
+            return count($products) === 1 || $wholeBranch ? $products : $this->linkedGroup($products);
         }
 
         // A request without the parent category (a grid inside a record) shows no column.
@@ -50,8 +58,26 @@ final class AttributeColumnCategories
         }
 
         $roots = $this->presets->effectiveRootIds($values[PresetListFilters::PARENT_CATEGORY], Auth::user(), $module);
+        $group = $roots === null ? [] : $this->parentGroup($roots);
 
-        return $roots === null ? [] : $this->parentGroup($roots);
+        return $wholeBranch ? $this->withDescendants($group) : $group;
+    }
+
+    /**
+     * The roots of $group, then every category under each of them.
+     *
+     * @param  array<int, int>  $group
+     * @return array<int, int>
+     */
+    private function withDescendants(array $group): array
+    {
+        $descendants = [];
+
+        foreach ($group as $rootId) {
+            array_push($descendants, ...array_slice($this->branches->branchIds($rootId), 1));
+        }
+
+        return array_values(array_unique([...$group, ...$descendants]));
     }
 
     /**

@@ -216,6 +216,29 @@ describe('AdvancedFilterPanel', () => {
     )
   })
 
+  it('hides a dependent field marked hidden while its parent is empty, and shows it once filled', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'text', label: 'Parent' }),
+      descriptor({
+        name: 'product_category',
+        type: 'text',
+        label: 'Sub',
+        dependency: { on: 'parent_category', hidden: true },
+      }),
+    ]
+
+    const { unmount } = render(
+      <I18nextProvider i18n={i18n}>
+        <AdvancedFilterPanel descriptors={descriptors} filters={fakeFilters({ isFieldDisabled: (d) => d.dependency !== undefined })} />
+      </I18nextProvider>,
+    )
+    expect(screen.queryByRole('textbox', { name: 'Sub' })).not.toBeInTheDocument()
+    unmount()
+
+    renderPanel(descriptors, fakeFilters())
+    expect(screen.getByRole('textbox', { name: 'Sub' })).toBeInTheDocument()
+  })
+
   it('disables a dependent field and calls setFieldValue on change', () => {
     const descriptors = [descriptor({ name: 'status', type: 'text', label: 'Status' })]
     const setFieldValue = vi.fn()

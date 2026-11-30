@@ -58,12 +58,34 @@ trait AppendsCategoryAttributeColumns
 
     public function scopeAttributeColumnsForRows(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($this->attributeColumnFilters($advancedFilters), PresetListFilters::moduleOf($this->inner->advancedFilters())), union: true);
+        $this->useAttributeCategories($this->filteredAttributeCategories($advancedFilters), union: true);
     }
 
     public function scopeAttributeColumnsForConfig(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($this->attributeColumnFilters($advancedFilters), PresetListFilters::moduleOf($this->inner->advancedFilters())), union: false);
+        $this->useAttributeCategories($this->filteredAttributeCategories($advancedFilters), union: false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $advancedFilters
+     * @return array<int, int>
+     */
+    private function filteredAttributeCategories(array $advancedFilters): array
+    {
+        return $this->columnCategories->fromFilters(
+            $this->attributeColumnFilters($advancedFilters),
+            PresetListFilters::moduleOf($this->inner->advancedFilters()),
+            $this->attributeColumnsCoverBranch(),
+        );
+    }
+
+    /**
+     * Hook: whether a parent category shows the fields of its whole branch
+     * (AttributeColumnCategories::fromFilters()); only the Commesse grid does.
+     */
+    protected function attributeColumnsCoverBranch(): bool
+    {
+        return false;
     }
 
     /**

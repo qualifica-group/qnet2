@@ -5,6 +5,8 @@ namespace App\Http\Requests\ProductCategories;
 use App\DataObjects\Shared\ForSelectQuery;
 use App\Enums\CategoryUsageArea;
 use App\Http\Controllers\Abstract\BaseApiController;
+use App\Tables\Shared\ParentCategoryListModule;
+use App\Tables\Shared\PresetListFilters;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,6 +19,10 @@ use Illuminate\Validation\Rule;
  * the subtree of that branch root (INV-1) — same additive/retrocompatible
  * shape. `include_inactive` (spec 0208 D-7, optional): lifts the default
  * exclusion of effectively inactive categories (used by the grid filters).
+ * `parent_category_roots` + `actor_roots` (user request 2026-11-30, the
+ * sub-category filter of the list pages): only the categories under those
+ * parent category roots, clamped to the actor's roots in that module exactly
+ * like the rows (PresetListFilters::branchIds()).
  *
  * Authorization is intentionally NOT handled here (it stays in the controller
  * via authorize('viewAny', ProductCategory::class)). Pagination bounds mirror
@@ -48,7 +54,28 @@ class ProductCategoryForSelectRequest extends FormRequest
             'include_inactive' => ['sometimes', 'boolean'],
             // Spec 0389 rev.2: only the categories used in that module.
             'usage_area' => ['sometimes', Rule::enum(CategoryUsageArea::class)->except(CategoryUsageArea::All)],
+            PresetListFilters::PARENT_ROOTS_PARAM => ['sometimes', 'string', 'max:2000', 'regex:/^\d+(,\d+)*$/'],
+            PresetListFilters::ACTOR_ROOTS_PARAM => ['required_with:'.PresetListFilters::PARENT_ROOTS_PARAM, Rule::enum(ParentCategoryListModule::class)],
         ];
+    }
+
+    /**
+     * The parent category roots the list is narrowed to; null = no narrowing.
+     *
+     * @return array<int, int>|null
+     */
+    public function parentCategoryRoots(): ?array
+    {
+        $roots = $this->validated(PresetListFilters::PARENT_ROOTS_PARAM);
+
+        return is_string($roots) ? array_map(intval(...), explode(',', $roots)) : null;
+    }
+
+    public function actorRootsModule(): ?ParentCategoryListModule
+    {
+        $module = $this->validated(PresetListFilters::ACTOR_ROOTS_PARAM);
+
+        return is_string($module) ? ParentCategoryListModule::from($module) : null;
     }
 
     /**
