@@ -2,6 +2,8 @@
 
 namespace App\Tables\Concerns;
 
+use App\Tables\Support\BlankEntryLookup;
+
 /**
  * The Set Filter's blank entry, shared by every column that resolves its own
  * values or filter (the DERIVED columns: relations, geo, employment, custom
@@ -31,9 +33,10 @@ trait HandlesBlankSetFilter
 
     /**
      * Prepend the blank entry to a resolved value list when the scoped rows
-     * hold empty cells. Skipped while a substring search is active: the blank
-     * entry matches no search term. `$hasBlanks` stays a closure so its query
-     * only runs when it can actually be offered.
+     * hold empty cells. Skipped while a substring search is active (the blank
+     * entry matches no search term) and inside BlankEntryLookup::skipping().
+     * `$hasBlanks` stays a closure so its query only runs when it can actually
+     * be offered.
      *
      * @param  array<int, string|null>  $values
      * @param  callable(): bool  $hasBlanks
@@ -41,7 +44,7 @@ trait HandlesBlankSetFilter
      */
     protected function withBlankEntry(array $values, ?string $search, callable $hasBlanks): array
     {
-        if ($search !== null && $search !== '') {
+        if (($search !== null && $search !== '') || BlankEntryLookup::isSkipped()) {
             return $values;
         }
 

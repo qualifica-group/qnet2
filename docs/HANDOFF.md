@@ -3,6 +3,31 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Prestazioni: la sonda "colonne con troppi valori" salta il controllo celle vuote (2026-11-30) — VERDE, NON COMMITTATO
+
+- Richiesta utente: andare avanti sui colli di bottiglia dopo fdf26421c. Prima apertura (cache vuota) delle colonne:
+  la sonda `TableLargeValueColumnsService` legge solo `hasMore`, che `TableService::capValues()` calcola SENZA la voce
+  "(Vuoti)": i lookup delle celle vuote (un EXISTS per colonna) non potevano cambiare il risultato.
+- `App\Tables\Support\BlankEntryLookup` (nuovo): `skipping(callable)` / `isSkipped()`, flag statico ripristinato in
+  `finally` (niente Octane nel progetto). `TableService::distinctValues(..., bool $withBlank = true)`: con `false` gira dentro
+  `skipping()`. Lo rispettano i tre punti che cercano i vuoti: `TableService::hasBlankValues()`,
+  `HandlesBlankSetFilter::withBlankEntry()` (44 file), `SetExpressionQuery::distinct()`. La sonda passa `withBlank: false`.
+  NON coperti (lookup scritti a mano con `->exists()` in alcune definizioni, es. Campaigns, BusinessFunctions,
+  ProductCategories): restano come prima, solo piu' lenti nella sonda.
+- Misura su copia prod, colonne a cache vuota: Gestione Richieste 911 -> 469 ms (operatrice #79), 887 -> 496 ms (admin);
+  Commesse 335 -> 262, Offerte 244 -> 216, Attivita' 2100 -> 1348 (op.) / 691 -> 650 (admin). Risposte JSON identiche al
+  byte prima/dopo (6 griglie x 2 utenti, comprese le colonne marcate oltre soglia).
+- Test: `TableBlankSetFilterTest` +1 (con `withBlank: false` nessun `select exists`, stessi valori e `hasMore`; di default la
+  voce vuota resta), `TableLargeValueColumnsTest` +1 (la sonda non lancia lookup dei vuoti; falliva prima del fix).
+- Suite completa (`composer test`, 16285 test): 63 rossi in 42 file, gli stessi del codice di inizio sessione (6a29dd54d)
+  rilanciati file per file; unica differenza `SupplierCommissionDirectionTest` (8/12 invece di 11/12): i 3 in piu' falliscono
+  con "This offer belongs to the product category..." = lavoro in corso della sessione parallela sulle Offerte (spec 0437,
+  QuoteRootScope), non questa modifica. ATTENZIONE: un'altra sessione lavora nello stesso working tree (Services/Quotes,
+  Controllers/Quotes, QuoteResource, frontend/features/quotes): mai mettere da parte il working tree (diff/apply -R,
+  stash) senza avvisarla; committare solo i propri file.
+- Prossimo collo di bottiglia: Attivita' per operatore. Sonda a freddo ~1,35 s ancora (5 DISTINCT da 167-598 ms: ognuna
+  ricalcola l'unione di visibilita' su 435k task) e righe ~290 ms (totali 175 + conteggio 107 sulla stessa unione).
+
 ## Prestazioni: verdetto di competenza calcolato sulla pagina, non per riga (2026-11-30) — VERDE, NON COMMITTATO
 
 - Origine: indagine sulla lentezza in produzione (misure locali su copia prod, transazione annullata, script solo nello

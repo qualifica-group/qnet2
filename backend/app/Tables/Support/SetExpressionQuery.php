@@ -71,7 +71,7 @@ final class SetExpressionQuery
             ->all();
 
         // The blank entry ("(Vuoti)") matches no search term.
-        if (! $hasSearch && self::plain($query)->selectRaw('1')->whereRaw("{$expression} IS NULL")->exists()) {
+        if (! $hasSearch && ! BlankEntryLookup::isSkipped() && self::plain($query)->selectRaw('1')->whereRaw("{$expression} IS NULL")->exists()) {
             array_unshift($values, null);
         }
 
