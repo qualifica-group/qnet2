@@ -3,6 +3,20 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Utenti: unione dei due account Calderon/Claderon (2026-11-30) — COMMITTATO, SEEDER NON ESEGUITO
+
+- Decisione utente: `yailin.calderon@` (#31, legacy `old_id` 300, ore/task/accessi) e `lilly.claderon@` (#98, mai
+  entrata, operatore di 19 trattative dell'import del 28/11) sono la stessa persona. Si tiene #31 con l'email yailin,
+  nome "Lilli Claderon" (come scritto dall'utente; i fogli dicono "Lilly": se era un refuso basta la costante).
+- Seeder one-shot `QualificaDuplicateUserMergeSeeder` (`php artisan db:seed --class=QualificaDuplicateUserMergeSeeder`):
+  sposta ogni FK verso `users` trovata dallo schema + `activity_log.causer` e `notifications.notifiable`, scarta le
+  righe che violerebbero un unique (stesso task, secondo profilo di impiego), elimina #98 (card, token, ruoli) e
+  rinomina #31 (users.name + card). Idempotente. Provato sul MySQL locale in transazione annullata: 19+19+19 righe.
+- Allineati i seeder: `OperatorRoster` (nome di yailin), `StaffRoster` (riga lilly tolta: non ricrea l'account),
+  `Funded/SelfFundedTemplateRequestCatalogue` (operatore risolto per `users.name` esatto). Test
+  `tests/Feature/Seeding/QualificaDuplicateUserMergeSeederTest.php`.
+- Rosso preesistente non correlato: `TestUsersSeederTest` (admin senza i permessi `contracts.*`).
+
 ## Offerte: un'offerta per categoria madre anche dal modulo Offerte (spec 0437, 2026-11-30) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: allineare Offerte a Gestione Richieste (spec 0411). Creazione con prodotti di piu' madri = N offerte
