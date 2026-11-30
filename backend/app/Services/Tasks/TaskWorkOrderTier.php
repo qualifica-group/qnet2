@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\WorkOrders\WorkOrderNotable;
 use App\Services\WorkOrders\WorkOrderVisibilityScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use WeakMap;
@@ -26,6 +27,14 @@ final class TaskWorkOrderTier
 {
     /** @var WeakMap<User, array<int, bool>>|null */
     private static ?WeakMap $verdictsByActor = null;
+
+    /**
+     * A WeakMap like $verdictsByActor: the ids die with the actor instance,
+     * so they never outlive the request.
+     *
+     * @var WeakMap<User, array{ids: array<int, int>|null}>|null
+     */
+    private static ?WeakMap $workOrderIdsByActor = null;
 
     /** D-2: being a Responsabile without the permission to read commesse grants nothing. */
     public static function applies(User $user): bool
@@ -49,7 +58,39 @@ final class TaskWorkOrderTier
         return DB::table('tasks')
             ->select('id')
             ->where('is_private', false)
-            ->whereIn('work_order_id', WorkOrderVisibilityScope::scopeToActor(WorkOrder::query(), $user)->select('work_orders.id'));
+            ->whereIn('work_order_id', self::visibleWorkOrderIds($user) ?? self::visibleWorkOrders($user));
+    }
+
+    /**
+     * The ids of the commesse the actor sees, resolved once per actor
+     * instance: as a subquery the commessa visibility ran inside every query
+     * of a grid request (count, totals, rows, each filter value list), ~40 of
+     * ~75 ms each for an operator seeing 1.5k commesse (2026-11-30, production
+     * copy). Null past `tasks.work_order_tier_inline_ids_limit`: the caller
+     * then keeps the subquery.
+     *
+     * @return array<int, int>|null
+     */
+    private static function visibleWorkOrderIds(User $user): ?array
+    {
+        self::$workOrderIdsByActor ??= new WeakMap;
+
+        return (self::$workOrderIdsByActor[$user] ??= ['ids' => self::resolveVisibleWorkOrderIds($user)])['ids'];
+    }
+
+    /** @return array<int, int>|null */
+    private static function resolveVisibleWorkOrderIds(User $user): ?array
+    {
+        $limit = (int) config('tasks.work_order_tier_inline_ids_limit');
+        $ids = self::visibleWorkOrders($user)->limit($limit + 1)->pluck('work_orders.id')->all();
+
+        return count($ids) > $limit ? null : $ids;
+    }
+
+    /** @return Builder<WorkOrder> */
+    private static function visibleWorkOrders(User $user): Builder
+    {
+        return WorkOrderVisibilityScope::scopeToActor(WorkOrder::query(), $user)->select('work_orders.id');
     }
 
     /**

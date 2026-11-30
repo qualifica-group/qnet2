@@ -3,6 +3,55 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Offerte: un'offerta per categoria madre anche dal modulo Offerte (spec 0437, 2026-11-30) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: allineare Offerte a Gestione Richieste (spec 0411). Creazione con prodotti di piu' madri = N offerte
+  legate (`root_product_category_id`), con avviso prima del salvataggio; in modifica solo prodotti della madre gia' scelta.
+- BE: `Services/Quotes/QuoteRootGroups` (raggruppamento unico: salvataggio + `split_roots`), `QuoteCreationPerRoot`
+  (una `QuoteService::create` per madre; costi collegati rimappati, codice/titolo manuali e buoni sulla prima, campi
+  aggiuntivi divisi, stato solo dove il workflow lo prevede, errori riportati sugli indici inviati). Usato da
+  `QuoteController::store` e `CreateQuoteWithOpportunity` (madri delle linee dell'opportunita' + dei prodotti).
+  Risposte `data.created_quote_ids`; `form-context` `split_roots` e filtra le linee opportunita' sulle madri della
+  divisione (`QuoteAttributeResolver::formContext(..., array $rootIds)`); `QuoteResource.offer_root_categories`.
+  `QuoteRootScope`: `offerRootIdsOf`/`offerRootsOf`, `assertProductsWithinOfferRoots` (sostituisce
+  `assertProductsUnderRoot`: anche le offerte non legate restano nelle madri delle righe salvate),
+  `assertOpportunityKeepsBoundRoots` rilassato (0411 D-5 -> 0437 D-8: niente madre nuova, niente rimozione di madre
+  legata; madri senza offerta libere). `ProductCategoryBranches::rootIdOf` rilegge l'albero una volta su id sconosciuto.
+- FE: avviso `components/info-notice.tsx` (riusato da `RequestCreateRootSplitNotice`), avviso in `QuoteCreateLines`,
+  toast `createdPerRoot` (Offerte e with-opportunity), `QuoteOfferTab.lockedRoots` + `offer-root-scope.ts` +
+  `QuoteCatalogScope.fullCatalogCategoryIds`.
+- Test: nuovo `QuotePerRootCategoryTest` (14). REQUIREMENT CHANGED: helper `quoteTestCategory()` in
+  `tests/Helpers/QuoteHelpers.php` (una madre condivisa) usato dagli helper prodotto generici e da 6 file Quotes;
+  `QuoteLineWorkOrderLockTest` AC-017 prodotto della stessa categoria. Pest Quotes 568/572 (rossi: 3 PDF LibreOffice,
+  FK by name SQLite), RequestManagement 976/977 (`managers` sort, noto), Opportunities/Contracts/CategoryTabs/
+  Assignment/Leads/Imports/EnrolleeManagement verdi; WorkOrders 6 rossi estranei (colonne tabella, LocksTest senza DB,
+  migrazione `renewal_number`). Vitest quotes+request-management+product-lines+components 1890/1890, help 166/166,
+  `tsc -b --force` pulito, ESLint e Pint puliti.
+- Manuale: guide IT/EN `quotes` (create-a-quote, create-quote-with-opportunity, editing-a-quote); Claude Docs rev 1067
+  (paragrafo "Un'offerta per categoria madre" dopo il catalogo, passo Salva di "Nuova opportunita' + offerta", regola
+  delle Righe di classificazione in Opportunita'). PDF da rigenerare.
+- Fuori scope (D-9): offerte da lead/trasferimento, offerte esistenti, limite "una sola offerta per opportunita'".
+  `QuoteRootScope` a ~350 righe (soft limit superato).
+
+## Prestazioni: Attivita', commesse visibili risolte una volta per richiesta (2026-11-30) — VERDE, NON COMMITTATO
+
+- Richiesta utente: dopo 6f3c56e5f passare alle Attivita'. Causa misurata (copia prod, operatrice #79 che vede 51k task
+  quasi tutte dal livello commessa, spec 0379): `TaskWorkOrderTier::visibleTaskIds()` metteva in ogni query la visibilita'
+  Commesse come sottoquery (~40 dei ~75 ms di conteggio, totali, righe e ogni lista valori).
+- Fatto: `TaskWorkOrderTier::visibleWorkOrderIds()` risolve gli id delle commesse visibili UNA volta per istanza di attore
+  (WeakMap, come `$verdictsByActor` e `TaskVisibilityScope::actorTeamIds()`) e li passa come lista; oltre
+  `config('tasks.work_order_tier_inline_ids_limit')` (nuovo `config/tasks.php`, 5000) resta la sottoquery di prima.
+  Regola invariata; un cambio di commesse a meta' richiesta sulla stessa istanza di utente non si vede fino alla
+  richiesta dopo (stesso limite della memo dei sottoposti).
+- Misura #79: righe 382 -> 129 ms, ordinate per titolo 338 -> 124, scroll 132 -> 44, colonne a freddo 1150 -> 828;
+  #15 colonne 875 -> 713. Risposte JSON identiche al byte prima/dopo (8 confronti). Le colonne a freddo restano ~0,8 s:
+  5 DISTINCT sui 51k task visibili (costo del volume, non della regola).
+- Test: `TaskWorkOrderVisibilityTest` +2 (una sola query sulle commesse per piu' query task, fallita prima del fix; oltre il
+  limite resta la sottoquery con gli stessi task). Tasks 743/743; TaskStages 65/66 (`TaskBoardEndpointsTest` AC-011 rosso
+  anche nella baseline di inizio sessione: aspetta nascosto un task che la spec 0379 rende visibile); WorkOrders 641/647:
+  i 5 noti + `WorkOrderTableTest` elenco colonne = lavoro in corso di un'altra sessione su `WorkOrderColumnCatalog`.
+  Pint pulito. Manuale: nessun impatto.
+
 ## Prestazioni: la sonda "colonne con troppi valori" salta il controllo celle vuote (2026-11-30) — VERDE, NON COMMITTATO
 
 - Richiesta utente: andare avanti sui colli di bottiglia dopo fdf26421c. Prima apertura (cache vuota) delle colonne:
