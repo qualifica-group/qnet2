@@ -17,11 +17,13 @@ use Illuminate\Support\Collection;
  * The keys and per-item projections are BYTE-FOR-BYTE what `QuoteResource`
  * exposes for the same two blocks — the form-context preview and the saved
  * quote's own detail render the identical sections from the identical types.
+ * `split_roots` (spec 0437 D-6) is form-only: the roots a creation would
+ * split into, so the form warns before the save.
  */
 class QuoteFormContextResource extends JsonResource
 {
     /**
-     * @param  array{applicable_attributes: Collection<int, ApplicableAttribute>, attribute_layout: array<string, mixed>|null}  $resource
+     * @param  array{applicable_attributes: Collection<int, ApplicableAttribute>, attribute_layout: array<string, mixed>|null, split_roots: array<int, array{id: int, name: string}>}  $resource
      */
     public function __construct(array $resource)
     {
@@ -39,6 +41,8 @@ class QuoteFormContextResource extends JsonResource
                 ->values()
                 ->all(),
             'attribute_layout' => $this->resource['attribute_layout'],
+            // Spec 0437 D-6: the roots a save would split into, [] = one offer.
+            'split_roots' => $this->resource['split_roots'],
         ];
     }
 }

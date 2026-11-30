@@ -1,9 +1,7 @@
 <?php
 
-use App\Models\BusinessFunction;
 use App\Models\Opportunity;
 use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,11 +58,8 @@ if (! function_exists('costAllocRevenueProduct')) {
      */
     function costAllocRevenueProduct(): Product
     {
-        $category = ProductCategory::factory()->create([
-            'business_function_id' => BusinessFunction::factory()->create()->id,
-        ]);
-
-        return Product::factory()->create(['category_id' => $category->id]);
+        // REQUIREMENT CHANGED (spec 0437): one parent category, so the rows stay on one offer.
+        return Product::factory()->create(['category_id' => quoteTestCategory()->id]);
     }
 }
 

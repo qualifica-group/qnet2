@@ -42,6 +42,10 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
+          text: "**Un'offerta per categoria madre.** Ogni offerta appartiene a una sola categoria madre (per esempio ISO o Gare), come in **Gestione Richieste**. Se nella scheda **Offerta** scegli prodotti di categorie madri diverse, sotto le righe compare l'avviso **verranno create N offerte, una per categoria madre**: al salvataggio QNet crea un'offerta per ogni categoria madre sulla stessa opportunità, ognuna con i suoi prodotti, le righe di costo collegate a quei prodotti e le sue Informazioni aggiuntive. Codice e titolo scritti a mano e i buoni vanno sulla prima offerta; le righe di costo generiche anche. Lo stato scelto va sulle offerte il cui flusso lo prevede, le altre partono dal loro stato iniziale. Al termine si apre la prima offerta e un messaggio dice quante ne sono state create.",
+        },
+        {
+          type: 'note',
           text: "Le **Informazioni aggiuntive** compaiono, sotto le righe **Offerta** e **Costi**, appena l'opportunità scelta o una riga offerta hanno una categoria che le prevede: sono le stesse che vedi in **Gestione Richieste** per la stessa richiesta, con gli stessi valori. Alcune sezioni compaiono solo quando un campo sì/no è attivo: spento il campo, la sezione sparisce, i suoi obbligatori non servono e al salvataggio i suoi valori vengono svuotati. Uscendo senza salvare (Annulla, chiusura del pannello, un link) ti viene chiesta conferma. Un campo con l'icona di collegamento accanto al nome è **sincronizzato con la commessa**: modificandolo cambia anche nelle commesse collegate, e viceversa.",
         },
         {
@@ -76,8 +80,8 @@ const guide: HelpGuide = {
             'In **Offerte** clicca **Nuova offerta** e scegli **Nuova opportunità + offerta**.',
             "Nel **passo 1 - Opportunità** compili gli stessi campi della **Nuova opportunità** (senza il lead: la conversione da lead resta nei moduli Lead e Opportunità). Clicca **Avanti**.",
             "Se i campi obbligatori non sono compilati, compaiono gli errori e non si avanza. Se l'anagrafica ha già un'**opportunità aperta** che blocca la nuova, compare un avviso con **Crea l'offerta su questa opportunità** (apre il modulo dell'offerta già collegato) e **Vai all'opportunità**: la procedura non prosegue.",
-            "Nel **passo 2 - Offerta** compili gli stessi campi della **Nuova offerta**. Commerciale, Partner commerciale, Segnalatore, Supervisore, Sede operativa e Gestori account sono già precompilati dal passo 1 e puoi cambiarli. L'**Opportunità** risulta **nuova**: viene creata al salvataggio. Le **Informazioni aggiuntive** seguono le linee prodotto del passo 1.",
-            "Clicca **Salva**: opportunità e offerta vengono create insieme e si apre l'offerta. Se qualcosa non va, non viene creato nulla; gli errori ti riportano al passo e al campo da correggere.",
+            "Nel **passo 2 - Offerta** compili gli stessi campi della **Nuova offerta**. Commerciale, Partner commerciale, Segnalatore, Supervisore, Sede operativa e Gestori account sono già precompilati dal passo 1 e puoi cambiarli. L'**Opportunità** risulta **nuova**: viene creata al salvataggio. Le **Informazioni aggiuntive** e il catalogo della scheda **Offerta** seguono le linee prodotto del passo 1.",
+            "Clicca **Salva**: opportunità e offerta vengono create insieme e si apre l'offerta. Con linee prodotto di più categorie madri vengono create più offerte, una per categoria madre (anche quelle senza righe offerta), come in **Gestione Richieste**: l'avviso sotto le righe lo segnala prima del salvataggio e si apre la prima. Se qualcosa non va, non viene creato nulla; gli errori ti riportano al passo e al campo da correggere.",
           ],
         },
         {
@@ -125,6 +129,7 @@ const guide: HelpGuide = {
             "Le righe **Offerta** e **Costi** hanno una matita ciascuna: si apre l'editor con il catalogo e le righe, e il riepilogo sotto mostra i totali di ciò che stai scrivendo. Se i nuovi prodotti portano altre Informazioni aggiuntive, compaiono sotto la griglia: compilale nello stesso salvataggio (quelle obbligatorie servono per salvare).",
             "I **Buoni** si modificano dalla riga **Segnalatore**. Cambiando Commerciale, Partner commerciale, Segnalatore o Supervisore QNet aggiorna da sé le commissioni delle righe.",
             "Cambiando la **Società** la **Società sede** viene svuotata nello stesso salvataggio.",
+            "Le righe **Offerta** restano nella categoria madre dei prodotti già scelti: il catalogo mostra solo i suoi prodotti (anche con **Tutto il catalogo**) e una scritta sopra le righe lo ricorda. Per un prodotto di un'altra categoria madre crea una nuova offerta. Un'offerta senza righe non ha questo limite.",
           ],
         },
         {

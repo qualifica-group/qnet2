@@ -42,6 +42,10 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
+          text: "**One quote per parent category.** Every quote belongs to one parent category (for example ISO or Tenders), as in **Request Management**. If on the **Offer** tab you pick products of different parent categories, the notice **N quotes will be created, one per parent category** appears under the rows: on save QNet creates one quote per parent category on the same opportunity, each with its products, the cost rows linked to those products and its Additional information. A hand-written code and title and the rewards go to the first quote; generic cost rows too. The chosen status goes to the quotes whose workflow has it, the others start from their initial status. Then the first quote opens and a message says how many were created.",
+        },
+        {
+          type: 'note',
           text: 'The **Additional information** appears, below the **Offer** and **Costs** rows, as soon as the chosen opportunity or an offer row has a category that requires it: it is the same you see in **Request Management** for the same request, with the same values. Some sections appear only when a yes/no field is on: with the field off the section disappears, its required fields are not needed and its values are cleared on save. Leaving without saving (Cancel, closing the panel, a link) asks for confirmation. A field with the link icon beside its name is **synced with the work order**: changing it also changes it on the linked work orders, and vice versa.',
         },
         {
@@ -76,8 +80,8 @@ const guide: HelpGuide = {
             'In **Quotes** click **New quote** and choose **New opportunity + quote**.',
             "In **step 1 - Opportunity** you fill in the same fields as **New opportunity** (without the lead: converting a lead stays in the Leads and Opportunities modules). Click **Next**.",
             'If required fields are empty, the errors show and you do not move on. If the registry already has an **open opportunity** that blocks the new one, a warning appears with **Create the quote on this opportunity** (opens the quote form already linked) and **Go to the opportunity**: the procedure does not continue.',
-            'In **step 2 - Quote** you fill in the same fields as **New quote**. Commercial, Commercial partner, Reporter, Supervisor, Operational site and Account managers are already filled in from step 1 and you can change them. The **Opportunity** reads **new**: it is created on save. The **Additional information** follows the product lines of step 1.',
-            'Click **Save**: the opportunity and the quote are created together and the quote opens. If something fails, nothing is created; the errors take you back to the step and field to fix.',
+            'In **step 2 - Quote** you fill in the same fields as **New quote**. Commercial, Commercial partner, Reporter, Supervisor, Operational site and Account managers are already filled in from step 1 and you can change them. The **Opportunity** reads **new**: it is created on save. The **Additional information** and the **Offer** tab catalogue follow the product lines of step 1.',
+            'Click **Save**: the opportunity and the quote are created together and the quote opens. With product lines of several parent categories several quotes are created, one per parent category (also those without offer rows), as in **Request Management**: the notice under the rows says so before saving, and the first one opens. If something fails, nothing is created; the errors take you back to the step and field to fix.',
           ],
         },
         {
@@ -125,6 +129,7 @@ const guide: HelpGuide = {
             'The **Offer** and **Costs** rows have a pencil each: the editor opens with the catalogue and the rows, and the summary below shows the totals of what you are typing. If the new products bring more Additional information, it appears under the grid: fill it in the same save (required ones are needed to save).',
             '**Rewards** are edited from the **Reporter** row. Changing the Commercial, Commercial partner, Reporter or Supervisor makes QNet update the rows\' commissions by itself.',
             'Changing the **Company** clears the **Company site** in the same save.',
+            "The **Offer** rows stay in the parent category of the products already chosen: the catalogue lists only its products (**Whole catalogue** included) and a line above the rows says so. For a product of another parent category create a new quote. A quote without rows has no such limit.",
           ],
         },
         {

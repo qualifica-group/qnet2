@@ -152,6 +152,7 @@ export function QuoteDetailLines({ quote, editor }: QuoteDetailLinesProps) {
                 knownLines={quote.offer_lines}
                 quoteId={quote.id}
                 persistedAttributeCodes={persistedAttributeCodes}
+                lockedRoots={quote.offer_root_categories}
               />
             }
           >

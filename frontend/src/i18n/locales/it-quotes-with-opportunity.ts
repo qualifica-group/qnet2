@@ -36,5 +36,7 @@ export const quotesWithOpportunity = {
   existingOpen: "L'anagrafica ha già un'opportunità aperta: {{name}}.",
   offerOnExisting: "Crea l'offerta su questa opportunità",
   created: 'Opportunità e offerta create.',
+  /** Spec 0437 D-5: one quote per parent category. */
+  createdPerRoot: 'Opportunità creata con {{count}} offerte, una per categoria madre.',
   genericError: "Impossibile completare l'operazione. Riprova.",
 }

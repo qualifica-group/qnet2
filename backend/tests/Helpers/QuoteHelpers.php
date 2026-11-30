@@ -14,6 +14,25 @@ use App\Models\User;
 use App\Services\QuoteService;
 use Spatie\Permission\Models\Permission;
 
+if (! function_exists('quoteTestCategory')) {
+    /**
+     * REQUIREMENT CHANGED (spec 0437): an offer's rows stay under one parent
+     * category (root), and rows of several roots split the creation. The
+     * generic "a revenue product" helpers below therefore hang their fresh
+     * category under ONE shared root per test, so a test about something else
+     * keeps a single offer with all its rows.
+     */
+    function quoteTestCategory(): ProductCategory
+    {
+        $root = ProductCategory::query()->where('name', 'Quote test root')->whereNull('parent_id')->first()
+            ?? ProductCategory::factory()->create(['name' => 'Quote test root']);
+
+        return ProductCategory::factory()->childOf($root)->create([
+            'business_function_id' => BusinessFunction::factory()->create()->id,
+        ]);
+    }
+}
+
 if (! function_exists('revenueLineProduct')) {
     /**
      * A Product under a coherent business-function/category pair (spec 0023
@@ -22,9 +41,7 @@ if (! function_exists('revenueLineProduct')) {
      */
     function revenueLineProduct(?UnitOfMeasure $unitOfMeasure = null): Product
     {
-        $category = ProductCategory::factory()->create([
-            'business_function_id' => BusinessFunction::factory()->create()->id,
-        ]);
+        $category = quoteTestCategory();
 
         return Product::factory()->create([
             'category_id' => $category->id,
@@ -80,9 +97,7 @@ if (! function_exists('quoteHttpRevenueProduct')) {
      */
     function quoteHttpRevenueProduct(): Product
     {
-        $category = ProductCategory::factory()->create([
-            'business_function_id' => BusinessFunction::factory()->create()->id,
-        ]);
+        $category = quoteTestCategory();
 
         return Product::factory()->create(['category_id' => $category->id]);
     }
@@ -117,9 +132,7 @@ if (! function_exists('nameDerivationRevenueProduct')) {
      */
     function nameDerivationRevenueProduct(string $name): Product
     {
-        $category = ProductCategory::factory()->create([
-            'business_function_id' => BusinessFunction::factory()->create()->id,
-        ]);
+        $category = quoteTestCategory();
 
         return Product::factory()->create(['name' => $name, 'category_id' => $category->id]);
     }

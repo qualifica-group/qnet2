@@ -44,6 +44,10 @@
 - Manuale: guide IT/EN `quotes` (create-a-quote, create-quote-with-opportunity, editing-a-quote); Claude Docs rev 1067
   (paragrafo "Un'offerta per categoria madre" dopo il catalogo, passo Salva di "Nuova opportunita' + offerta", regola
   delle Righe di classificazione in Opportunita'). PDF da rigenerare.
+- Dopo prova utente (stesso giorno): in "Nuova opportunita' + offerta" il catalogo della scheda Offerta diceva
+  "Seleziona prima un'opportunita'" (leggeva solo `opportunity_id`). Ora `useQuoteForm` espone
+  `pendingOpportunityCategoryIds` (le linee del passo 1) e `QuoteOfferTab` le usa come scope. Test in
+  `quote-offer-tab.test.tsx` (+2), guida `quotes` IT/EN (passo 2).
 - Fuori scope (D-9): offerte da lead/trasferimento, offerte esistenti, limite "una sola offerta per opportunita'".
   `QuoteRootScope` a ~350 righe (soft limit superato).
 

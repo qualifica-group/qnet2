@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Product;
 use App\Models\QuoteLine;
 use App\Models\Role;
 use App\Models\User;
@@ -93,7 +94,8 @@ it('AC-012: the quote detail lists work_orders per row, empty when free', functi
 it('AC-017: with quotes.updateLockedLines an assigned row can be changed and stays linked', function () {
     ['quote' => $quote, 'lines' => [$locked, $free]] = inForceContract();
     assignLineToWorkOrder($locked, 'COM-0042');
-    $product = revenueLineProduct();
+    // REQUIREMENT CHANGED (spec 0437 D-7): the new product stays under the row's parent category.
+    $product = Product::factory()->create(['category_id' => $locked->product->category_id]);
     Permission::findOrCreate('quotes.updateLockedLines');
     Sanctum::actingAs(quoteTableUserWith(['view', 'update', 'updateLockedLines', 'updateContracted']));
 
