@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Fix: ordinamento per ID nella vista Sintetica dei task (2026-11-30) — VERDE, COMMITTATO
+
+- Bug prod: in vista albero (`tasks`, Sintetica) l'ordinamento sulla colonna ID inviava `sortModel.colId = ag-Grid-AutoColumn`
+  (la colonna di gruppo di AG Grid che rende la prima colonna, `id`) -> 422 "sortModel.0.colId non valido".
+- Fix frontend: `row-grouping.ts` `resolveTreeGroupColumnId` (prima colonna, condivisa con `data-table.tsx`) e
+  `resolveTreeSortModel`; `ssrm-datasource.ts` nuova opzione `treeGroupColumnId`, passata da `use-table-view-grid-state.ts`.
+  Backend invariato. Test Vitest in `ssrm-datasource.test.ts`. Manuale: nessun impatto.
+
 ## Menu: pagine per categoria madre di Commesse, Opportunita', Offerte (spec 0439, 2026-11-30) — VERDE, COMMITTATO
 
 - Richiesta utente: come le pagine legacy `commesse_iso`, `opportunities_soa`, `preventivi-iso`... ma agnostico e A

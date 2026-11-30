@@ -8,6 +8,7 @@ import type { AdvancedFilterValues } from '@/features/table/advanced-filters/typ
 import {
   isGroupItem,
   resolveGroupSortModel,
+  resolveTreeSortModel,
   toGroupRow,
   type RowGroupingOptions,
 } from '@/features/table/row-grouping'
@@ -84,6 +85,8 @@ export interface SsrmDatasourceOptions {
   onAggregates?: (aggregates: TableRowsAggregates | undefined) => void
   /** Server-side tree data (spec 0157 D-1); a no-op for every domain but `tasks`. */
   treeData?: boolean
+  /** The column the tree's group column renders (`resolveTreeGroupColumnId`): its sort goes out under this id. */
+  treeGroupColumnId?: string
   /** Server-side row grouping (spec 0197); a no-op (flat rows) when omitted, i.e. for every domain without it. */
   rowGrouping?: RowGroupingOptions
 }
@@ -118,6 +121,7 @@ export function createSsrmDatasource(
     workOrderType,
     onAggregates,
     treeData,
+    treeGroupColumnId,
     rowGrouping,
   } = options
 
@@ -153,7 +157,7 @@ export function createSsrmDatasource(
       const sortModel =
         grouped && rowGrouping
           ? resolveGroupSortModel(plainSortModel, rowGroupCols, groupKeys.length, rowGrouping.aggColumnIds)
-          : plainSortModel
+          : resolveTreeSortModel(plainSortModel, treeData ? treeGroupColumnId : undefined)
 
       // filterModel can be a plain map, an advanced model, or null — normalize to
       // the simple object the backend contract validates against.

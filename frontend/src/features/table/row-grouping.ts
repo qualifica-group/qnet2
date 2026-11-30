@@ -14,7 +14,7 @@ export const GROUP_ROW_LABEL = '__group_label'
 export const NULL_GROUP_KEY = '__null__'
 export const GROUP_ROW_CHILD_COUNT = '__child_count'
 
-/** Column id AG Grid gives the single auto group column. */
+/** Column id AG Grid gives the single auto group column (row grouping and tree data alike). */
 const AUTO_GROUP_COLUMN_ID = 'ag-Grid-AutoColumn'
 
 /** Row grouping options handed to the datasource; absent ⇒ the domain has no grouping. */
@@ -88,4 +88,30 @@ export function resolveGroupSortModel(
   return sortModel
     .map((item) => (item.colId === AUTO_GROUP_COLUMN_ID ? { ...item, colId: levelColumn } : item))
     .filter((item) => item.colId === levelColumn || aggColumnIds.includes(item.colId))
+}
+
+/**
+ * The column a tree-mode grid renders inside AG Grid's auto group column: the
+ * first one (spec 0157 D-1). Undefined when tree data is off.
+ */
+export function resolveTreeGroupColumnId(
+  treeData: boolean | undefined,
+  columns: TableColumn[],
+): string | undefined {
+  return treeData ? columns[0]?.id : undefined
+}
+
+/**
+ * Sort model for tree mode. A sort on AG Grid's synthetic group column becomes
+ * the id of the column it renders (what the server allow-list knows): sent
+ * as-is it would be a 422.
+ */
+export function resolveTreeSortModel(
+  sortModel: SsrmSortModelItem[],
+  treeGroupColumnId: string | undefined,
+): SsrmSortModelItem[] {
+  if (treeGroupColumnId === undefined) {
+    return sortModel
+  }
+  return sortModel.map((item) => (item.colId === AUTO_GROUP_COLUMN_ID ? { ...item, colId: treeGroupColumnId } : item))
 }
