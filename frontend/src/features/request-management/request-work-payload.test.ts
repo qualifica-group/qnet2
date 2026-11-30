@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildRequestWorkPayload } from '@/features/request-management/request-work-payload'
 import type { RequestWorkFormValues } from '@/features/request-management/request-work-schema'
+import type { ApplicableAttributeSummary } from '@/features/quotes/types'
 import type { RequestWorkPanel } from '@/features/request-management/types'
 
 /** Spec 0049 AC-062: the PATCH payload is sparse — only what actually changed. */
@@ -515,5 +516,38 @@ describe('buildRequestWorkPayload — client referents (user request 2026-11-30)
     expect(buildRequestWorkPayload(formValues({ registry_id: 11, client_referent_ids: [32] }), panel())).toEqual({
       registry_id: 11,
     })
+  })
+})
+
+describe('buildRequestWorkPayload — attribute values', () => {
+  const cpi: ApplicableAttributeSummary = {
+    id: 1,
+    code: 'cpi',
+    name: 'CPI',
+    type: 'text',
+    description: null,
+    help_text: null,
+    placeholder: null,
+    icon: null,
+    config: null,
+    relation_target: null,
+    is_required: false,
+    sort_order: 0,
+    options: [],
+    is_synced: false,
+  }
+
+  it('sends only the applicable codes, never a field the category no longer has in Offerta', () => {
+    const values = formValues({ attribute_values: { cpi: 'Napoli', decree_id: 'D-1', data_scelta_cpi: '2026-11-25' } })
+
+    expect(buildRequestWorkPayload(values, panel({ applicable_attributes: [cpi] }))).toEqual({
+      attribute_values: { cpi: 'Napoli' },
+    })
+  })
+
+  it('omits the map when only a no-longer-applicable code differs', () => {
+    const values = formValues({ attribute_values: { cpi: null, decree_id: 'D-1' } })
+
+    expect(buildRequestWorkPayload(values, panel({ applicable_attributes: [cpi] }))).toEqual({})
   })
 })

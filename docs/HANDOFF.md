@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, NON COMMITTATO
+
+- Caso: QUO 28667 (Orientamento specialistico #26), 13 errori sui codici che fino al one-shot spec 0425 (2026-11-23 14:46) erano
+  campi Offerta della #26 e ora sono solo in Commessa (in Offerta restano nella #368 Accompagnamento al lavoro).
+- Causa: il form RHF del pannello prende i valori solo al mount (`useForm({ defaultValues })`); il refetch in background aggiorna
+  `panel.applicable_attributes` ma le chiavi vecchie restano nel form, e `buildRequestWorkPayload` inviava l'intera mappa.
+- Fix: `request-work-payload.ts` invia `pickAttributeValues(values.attribute_values, attributeCodes)` (helper ora esportato da
+  `request-create-payload.ts`, lo stesso del form di creazione). Il server fa il merge sparso: nessun dato perso.
+- Test: `request-work-payload.test.ts` +2 (il primo fallisce senza fix). Vitest request-management 78 file/588 verdi, ESLint, `tsc -b --force` puliti.
+- Manuale: nessun impatto.
+
 ## Tirocinio e Apprendistato: "Informazioni aggiuntive" = checklist "Prima della lavorazione" (2026-11-30) — VERDE MIRATO, COMMITTATO, SEEDER NON ESEGUITO
 
 - Richiesta utente: togliere i campi Offerta di Tirocinio (#27) e Apprendistato (#28) e metterci la sola colonna
