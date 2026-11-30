@@ -128,7 +128,7 @@ if (! function_exists('documentRequestMultiQuoteWorkOrder')) {
 
 if (! function_exists('documentRequestRemote')) {
     /**
-     * An DocumentiOk request representation (the `data` object of a response).
+     * A DocumentiOk request representation (the `data` object of a response).
      *
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

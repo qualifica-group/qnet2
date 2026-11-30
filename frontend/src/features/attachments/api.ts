@@ -1,6 +1,7 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
 import type { Attachment, AttachmentList } from '@/features/attachments/types'
+import type { FilePreview } from '@/features/file-preview/types'
 import { filenameFromContentDisposition } from '@/lib/download'
 
 /**
@@ -104,6 +105,12 @@ export async function fetchAttachmentBinary(
     responseType: 'blob',
   })
   return data
+}
+
+/** How to show one attachment in the preview dialog (spec 0437). */
+export async function fetchAttachmentPreview(id: number): Promise<FilePreview> {
+  const { data } = await apiClient.get<ApiResponse<FilePreview>>(`/attachments/${id}/preview`)
+  return data.data
 }
 
 /** Every document of one owner and collection, packed by the server in a single ZIP (spec 0393). */

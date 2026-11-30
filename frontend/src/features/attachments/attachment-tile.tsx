@@ -10,16 +10,19 @@ import {
   Presentation,
   Trash2,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatBytes } from '@/features/attachments/format-bytes'
 import {
-  useAttachmentBinaryActions,
+  attachmentFileSource,
+  useAttachmentDownload,
   useAttachmentThumbnail,
 } from '@/features/attachments/use-attachment-binary'
 import type { Attachment } from '@/features/attachments/types'
+import { FilePreviewDialog } from '@/features/file-preview/file-preview-dialog'
 import { formatDate } from '@/lib/formatting/date-display'
 
 type FileKind = 'image' | 'pdf' | 'spreadsheet' | 'word' | 'presentation' | 'archive' | 'text' | 'generic'
@@ -99,7 +102,7 @@ export interface AttachmentTileProps {
  * and preview/download/delete affordances. Presentational only — the parent
  * owns the confirm + mutation flow behind `onDelete`.
  *
- * Thumbnail and preview/download are NOT plain anchors on the resource's
+ * Preview opens the shared preview dialog (spec 0437). Thumbnail and download are NOT plain anchors on the resource's
  * `view_url`/`download_url`: those endpoints sit behind `auth:sanctum` and the
  * browser never sends the Bearer token on a DOM-issued request, so the binary
  * is streamed through the axios client (`use-attachment-binary`).
@@ -112,7 +115,8 @@ export function AttachmentTile({ attachment, canDelete, onDelete }: AttachmentTi
   const uploadedOn = formatDate(attachment.created_at)
   const format = attachment.extension?.toUpperCase() ?? null
   const thumbnailUrl = useAttachmentThumbnail(attachment.id, isImage)
-  const { openPreview, download } = useAttachmentBinaryActions(attachment)
+  const download = useAttachmentDownload(attachment)
+  const [previewOpen, setPreviewOpen] = useState(false)
 
   return (
     <li className="group relative flex items-center gap-3 rounded-lg border bg-card p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-px hover:border-primary/40 hover:shadow-md">
@@ -163,7 +167,7 @@ export function AttachmentTile({ attachment, canDelete, onDelete }: AttachmentTi
           size="icon-xs"
           className="text-muted-foreground hover:bg-primary/10 hover:text-primary"
           aria-label={t('attachments.preview')}
-          onClick={openPreview}
+          onClick={() => setPreviewOpen(true)}
         >
           <Eye aria-hidden="true" />
         </Button>
@@ -190,6 +194,19 @@ export function AttachmentTile({ attachment, canDelete, onDelete }: AttachmentTi
           </Button>
         ) : null}
       </div>
+      <FilePreviewDialog
+        source={previewOpen ? attachmentFileSource(attachment) : null}
+        onClose={() => setPreviewOpen(false)}
+        footer={
+          <>
+            <span />
+            <Button type="button" size="sm" variant="secondary" onClick={download}>
+              <Download aria-hidden="true" />
+              {t('attachments.download')}
+            </Button>
+          </>
+        }
+      />
     </li>
   )
 }

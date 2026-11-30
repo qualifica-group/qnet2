@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
+import type { FilePreview } from '@/features/file-preview/types'
 import type {
   CreateDocumentRequestPayload,
   DocumentRequest,
@@ -106,4 +107,10 @@ export async function downloadDocumentRequestFile(id: number, documentId: number
     responseType: 'blob',
   })
   return data
+}
+
+/** How to show one file in its preview: decided and, for text and spreadsheets, read by the backend (spec 0437). */
+export async function fetchDocumentRequestFilePreview(id: number, documentId: number | string): Promise<FilePreview> {
+  const { data } = await apiClient.get<ApiResponse<FilePreview>>(`/document-requests/${id}/documents/${documentId}/preview`)
+  return data.data
 }

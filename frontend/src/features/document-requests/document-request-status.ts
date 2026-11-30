@@ -16,6 +16,15 @@ const REVALIDATION_ITEM_STATUSES: readonly string[] = ['ko', 'review']
 export const PENDING_DELIVERY_REFETCH_MS = 5000
 
 /** False once the request reached a final state (completed, expired, cancelled), or before DocumentiOk answered. */
+/** Badge colour of an item or file status: approved, rejected, anything else (waiting or to review). */
+export function statusBadgeVariant(status: string): 'default' | 'destructive' | 'secondary' {
+  if (APPROVED_ITEM_STATUSES.includes(status)) {
+    return 'default'
+  }
+
+  return REJECTED_ITEM_STATUSES.includes(status) ? 'destructive' : 'secondary'
+}
+
 export function isOpen(request: DocumentRequest): boolean {
   return request.status === null || !TERMINAL_STATUSES.includes(request.status)
 }

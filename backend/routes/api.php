@@ -468,6 +468,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('attachments/{attachment}', [AttachmentController::class, 'show']);
     Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download']);
     Route::get('attachments/{attachment}/view', [AttachmentController::class, 'view']);
+    Route::get('attachments/{attachment}/preview', [AttachmentController::class, 'preview']);
     Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
     // PersonalData / Contact / Address — the reusable, polymorphic personal-data

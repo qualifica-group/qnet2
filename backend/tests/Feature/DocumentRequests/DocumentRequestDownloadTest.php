@@ -69,7 +69,7 @@ it('AC-002: answers 403 without view, or without view on the work order, and cal
     'other abilities only' => [true, ['review', 'update']],
 ]);
 
-it('AC-002: an DocumentiOk 404 answers 404', function () {
+it('AC-002: a DocumentiOk 404 answers 404', function () {
     Http::fake([DR_BASE_URL.'/*' => Http::response(['message' => 'Not found'], 404)]);
 
     $this->getJson(downloadPath($this->documentRequest->id, 101))->assertNotFound()->assertJsonPath('success', false);

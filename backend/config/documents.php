@@ -28,4 +28,26 @@ return [
         'timeout' => (int) env('LIBREOFFICE_TIMEOUT', 60),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | File preview (spec 0437)
+    |--------------------------------------------------------------------------
+    |
+    | Preview of attachments and of the files of the document requests
+    | (App\Services\FilePreview\FilePreviewBuilder). Files larger than
+    | `max_bytes` are not read; the extracted text and the spreadsheet cells
+    | shown are capped, and an XML part of an Office file is never read past
+    | `max_xml_bytes`.
+    |
+    */
+
+    'preview' => [
+        'max_bytes' => 20 * 1024 * 1024,
+        'max_xml_bytes' => 30 * 1024 * 1024,
+        'max_text_chars' => 100_000,
+        'max_sheets' => 10,
+        'max_sheet_rows' => 500,
+        'max_sheet_columns' => 50,
+    ],
+
 ];

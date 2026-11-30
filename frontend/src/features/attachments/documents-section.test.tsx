@@ -32,6 +32,7 @@ const listAttachmentsMock = vi.fn()
 const uploadAttachmentMock = vi.fn()
 const deleteAttachmentMock = vi.fn()
 const fetchAttachmentBinaryMock = vi.fn()
+const fetchAttachmentPreviewMock = vi.fn()
 const downloadAttachmentArchiveMock = vi.fn()
 const saveBlobMock = vi.fn()
 const markAttachmentsReadMock = vi.fn()
@@ -44,6 +45,7 @@ vi.mock('@/features/attachments/api', () => ({
   uploadAttachment: (...args: unknown[]) => uploadAttachmentMock(...args),
   deleteAttachment: (...args: unknown[]) => deleteAttachmentMock(...args),
   fetchAttachmentBinary: (...args: unknown[]) => fetchAttachmentBinaryMock(...args),
+  fetchAttachmentPreview: (...args: unknown[]) => fetchAttachmentPreviewMock(...args),
   downloadAttachmentArchive: (...args: unknown[]) => downloadAttachmentArchiveMock(...args),
   markAttachmentsRead: (...args: unknown[]) => markAttachmentsReadMock(...args),
 }))
@@ -175,11 +177,11 @@ describe('DocumentsSection', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
 
-  it('previews in a new tab through the authenticated binary fetch', async () => {
+  // REQUIREMENT CHANGED (spec 0437, user decision 2026-11-30): the preview opens the shared preview dialog
+  // instead of a new browser tab.
+  it('previews in the preview dialog what the backend describes', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment()]))
-    const tab = { location: { href: '' }, close: vi.fn() }
-    const openSpy = vi.fn(() => tab)
-    vi.stubGlobal('open', openSpy)
+    fetchAttachmentPreviewMock.mockResolvedValue({ kind: 'text', text: 'Contenuto del documento', truncated: false })
 
     renderSection(
       <DocumentsSection resource="opportunity" id={42} canUpload={false} canDelete={false} />,
@@ -187,19 +189,17 @@ describe('DocumentsSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
-    // The tab is opened synchronously on the click (after the await the user
-    // gesture is gone and the popup blocker swallows it), then navigated.
-    expect(openSpy).toHaveBeenCalledWith('', '_blank')
-    await waitFor(() => expect(tab.location.href).toBe(OBJECT_URL))
-    expect(fetchAttachmentBinaryMock).toHaveBeenCalledWith(1, 'view')
-    expect(tab.close).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Contenuto del documento')).toBeInTheDocument()
+    expect(fetchAttachmentPreviewMock).toHaveBeenCalledWith(1)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
+    await waitFor(() => expect(fetchAttachmentBinaryMock).toHaveBeenCalledWith(1, 'download'))
   })
 
-  it('closes the opened tab and warns when the preview fetch fails', async () => {
+  // REQUIREMENT CHANGED (spec 0437): a failed preview is told inside the dialog, no tab to close.
+  it('shows the error in the dialog when the preview fails', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment()]))
-    fetchAttachmentBinaryMock.mockRejectedValue(new Error('forbidden'))
-    const tab = { location: { href: '' }, close: vi.fn() }
-    vi.stubGlobal('open', vi.fn(() => tab))
+    fetchAttachmentPreviewMock.mockRejectedValue(new Error('forbidden'))
 
     renderSection(
       <DocumentsSection resource="opportunity" id={42} canUpload={false} canDelete={false} />,
@@ -207,8 +207,8 @@ describe('DocumentsSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
-    await waitFor(() => expect(tab.close).toHaveBeenCalled())
-    expect(tab.location.href).toBe('')
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not load the preview of the file.')
   })
 
   it('downloads through the authenticated binary fetch, keeping the original name', async () => {

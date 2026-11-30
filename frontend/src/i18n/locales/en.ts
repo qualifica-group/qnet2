@@ -16,6 +16,7 @@ import { operationalSites } from './en-operational-sites'
 import { imports } from './en-imports'
 import { activityLog } from './en-activity-log'
 import { attachments } from './en-attachments'
+import { filePreview } from './en-file-preview'
 import { exports } from './en-exports'
 import { table } from './en-table'
 import { identityDuplicates } from './en-identity-duplicates'
@@ -497,6 +498,7 @@ export const en = {
   richText,
   importRuns: { stats: moduleStats.importRuns },
   attachments,
+  filePreview,
   impersonation,
   documentLayouts,
   dashboard,

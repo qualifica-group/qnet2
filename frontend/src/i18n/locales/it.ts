@@ -11,6 +11,7 @@ import { operationalSites } from './it-operational-sites'
 import { imports } from './it-imports'
 import { activityLog } from './it-activity-log'
 import { attachments } from './it-attachments'
+import { filePreview } from './it-file-preview'
 import { exports } from './it-exports'
 import { table } from './it-table'
 import { identityDuplicates } from './it-identity-duplicates'
@@ -483,6 +484,7 @@ export const it: TranslationResources = {
   richText,
   importRuns: { stats: moduleStats.importRuns },
   attachments,
+  filePreview,
   impersonation,
   documentLayouts,
   dashboard,

@@ -53,9 +53,36 @@ class DocumentRequestFileDownloader
     }
 
     /**
-     * @return array<string, mixed>
+     * Bytes of the file, for its preview (spec 0437): null when it is larger than $maxBytes (the read stops there).
+     *
+     * @throws DocumentDownloadException
      */
-    private function findDocument(DocumentRequest $request, int $documentId): array
+    public function contents(DocumentRequest $request, int $documentId, int $maxBytes): ?string
+    {
+        $this->findDocument($request, $documentId);
+        $body = $this->open($request, $this->temporaryUrl($request, $documentId))->toPsrResponse()->getBody();
+
+        $bytes = '';
+        while (! $body->eof()) {
+            $bytes .= $body->read(self::CHUNK_BYTES);
+            if (strlen($bytes) > $maxBytes) {
+                $body->close();
+
+                return null;
+            }
+        }
+
+        return $bytes;
+    }
+
+    /**
+     * The file as listed in the snapshot of the request.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DocumentDownloadException when the request does not hold it
+     */
+    public function findDocument(DocumentRequest $request, int $documentId): array
     {
         foreach ($request->snapshot['items'] ?? [] as $item) {
             foreach ($item['documents'] ?? [] as $document) {

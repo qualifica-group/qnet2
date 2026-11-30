@@ -53,4 +53,8 @@ return [
         'summary' => 'Download an uploaded file of a document request',
         'description' => 'Streams the file with its original name; QNet asks DocumentiOk for a temporary link and relays the bytes, nothing is stored. Answers 404 when the file is not in the request or DocumentiOk does not know it, and 502 when DocumentiOk cannot deliver it. Requires document-requests.view and view on the work order.',
     ],
+    'GET /document-requests/{documentRequest}/documents/{document}/preview' => [
+        'summary' => 'Preview an uploaded file of a document request',
+        'description' => 'Tells how to show the file in the browser, from its type: pdf or image (data_url null: show the bytes of the download), HEIC converted to a JPEG data_url, text extracted from Word, OpenDocument and plain text files (truncated flag), cells of the first sheets of Excel, OpenDocument and CSV files, or none with the reason (unsupported, unreadable, too_large). Nothing is stored. Answers 404 when the file is not in the request and 502 when DocumentiOk cannot deliver it. Requires document-requests.view and view on the work order.',
+    ],
 ];

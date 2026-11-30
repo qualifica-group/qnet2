@@ -10,6 +10,7 @@ use App\Models\Attachment;
 use App\Models\OutboundEmail;
 use App\RichText\RichText;
 use App\Services\Attachments\AttachmentArchiveBuilder;
+use App\Services\Attachments\AttachmentPreview;
 use App\Services\Attachments\LegacyAttachmentFetcher;
 use App\Services\Attachments\LegacyRecordLink;
 use App\Services\AttachmentService;
@@ -42,6 +43,7 @@ class AttachmentController extends BaseApiController
         private readonly LegacyAttachmentFetcher $legacyFetcher,
         private readonly LegacyRecordLink $legacyRecordLink,
         private readonly AttachmentArchiveBuilder $archiveBuilder,
+        private readonly AttachmentPreview $preview,
     ) {}
 
     /**
@@ -183,6 +185,21 @@ class AttachmentController extends BaseApiController
             }
 
             return $disk->download($attachment->path, $attachment->original_name);
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__, ['attachment' => $attachment->id]);
+        }
+    }
+
+    /**
+     * GET /api/attachments/{attachment}/preview — how to show the file in the preview dialog (spec 0437): kind only
+     * for PDF and images (the browser reads /view), extracted text, spreadsheet cells, or why there is none.
+     */
+    public function preview(Attachment $attachment): JsonResponse
+    {
+        try {
+            $this->authorize('view', $attachment);
+
+            return $this->ok($this->preview->handle($attachment));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__, ['attachment' => $attachment->id]);
         }

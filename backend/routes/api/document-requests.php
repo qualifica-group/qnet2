@@ -34,3 +34,4 @@ Route::post('document-requests/{documentRequest}/items/{item}/stop-validation', 
 Route::post('document-requests/{documentRequest}/items/{item}/approve', [DocumentRequestActionController::class, 'approveItem'])->whereNumber('item');
 Route::post('document-requests/{documentRequest}/items/{item}/reject', [DocumentRequestActionController::class, 'rejectItem'])->whereNumber('item');
 Route::get('document-requests/{documentRequest}/documents/{document}/download', [DocumentRequestFileController::class, 'download'])->whereNumber('document');
+Route::get('document-requests/{documentRequest}/documents/{document}/preview', [DocumentRequestFileController::class, 'preview'])->whereNumber('document');
