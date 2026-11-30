@@ -18,7 +18,7 @@ export function parentCategoryMenuSection({ list, records, attributeColumns }: P
     blocks: [
       {
         type: 'paragraph',
-        text: `In the menu, the arrow next to **${list}** opens **All** and one entry for each parent category you work on (for example ISO, SOA, Safety): they are the separate pages of the old QNet, but they are not written by hand. The entries are the current, active parent categories, in alphabetical order, and a new category shows up by itself; [OLD] categories have no entry of their own, their records fall under the linked current category. You only see the categories you are enabled for (all of them if you can see everything). **All** (or the **${list}** entry itself) still shows everything, as before.`,
+        text: `In the menu, the arrow next to **${list}** opens **All** and one entry for each parent category you work on (for example ISO, SOA, Safety): they are the separate pages of the old QNet, but they are not written by hand. Which entries show and in which order is decided by the super-admin in **Develop › System settings**: at first the old QNet order, with the [OLD] categories hidden (their records still fall under the linked current category); a new category shows up by itself, last. You only see the categories you are enabled for (all of them if you can see everything). **All** (or the **${list}** entry itself) still shows everything, as before.`,
       },
       {
         type: 'paragraph',

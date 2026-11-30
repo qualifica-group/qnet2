@@ -14,6 +14,28 @@
   `build-export-grid-state.ts` lo invia come `id` (`getGridOption('treeData')` + le stesse due funzioni). I finti
   `GridApi` di `export-dialog.test.tsx` e `agent-sales-report/export-menu.test.tsx` hanno `getGridOption` (solo stub).
 
+## Impostazioni di sistema: voci di menu per categoria madre (spec 0440, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: pagina per i devop "Impostazioni di sistema" con, per ora, solo il configuratore delle voci di menu
+  per categoria madre di Commesse/Opportunita'/Offerte (visibili si'/no, ordinabili, preimpostate). Le altre pagine
+  di Develop restano come sono ("poi sistemiamo").
+- Backend: tabella `parent_category_menu_entries` (migrazione `2026_12_30_100000`, NON eseguita sul DB locale: serve
+  `php artisan migrate`), model `ParentCategoryMenuEntry`; `ParentCategoryMenus` (le voci config con
+  `parent_category_menu`), `ParentCategoryMenuSettings` (candidati = madri attuali attive dell'area; salvate prima
+  nel loro ordine, poi le mai salvate visibili per nome; `save` sostituisce le righe); `ParentCategoryMenuItems` usa
+  le voci visibili nell'ordine salvato. API super-admin `GET/PUT /api/system-settings/parent-category-menus[/{module}]`
+  (`routes/api/system-settings.php`), voce Develop `system-settings` (`/dev/system-settings`).
+- Frontend: `features/system-settings/` (pagina con una scheda per menu, `ParentCategoryMenuEditor` con
+  `SortableList` + `Switch`, Salva invalida il menu), namespace i18n `systemSettings`, rotta in `dev-routes.tsx`
+  dentro il guard super-admin, guida `system-settings` IT/EN.
+- Rev. utente: candidati = TUTTE le madri attive, [OLD] comprese (mai salvate = nascoste; per il limitato una [OLD]
+  conta come la sua attuale). Default = ordine dei menu legacy: migrazione `2026_12_30_100100_seed_parent_category_menu_legacy_order`
+  (abbinamento per nome, solo menu senza righe; anteprima sui dati locali: Commesse ISO, SOA, Sicurezza, GDPR,
+  [OLD] R&S, APL, Finanza Agevolata, Gare, Istruzione, Formazione, poi le altre). Entrambe le migrazioni NON eseguite.
+- Test: Pest `SystemSettings/ParentCategoryMenuSettingsTest` (8), `ParentCategoryMenuLegacyOrderMigrationTest` (2), REQUIREMENT CHANGED `DevelopSectionTest` (7 voci);
+  Vitest `parent-category-menu-editor` (4), parita' i18n, REQUIREMENT CHANGED `help-guide-keys` e
+  `workspaces-help` (113 -> 114), `dev-routes` +1.
+
 ## Menu: pagine per categoria madre di Commesse, Opportunita', Offerte (spec 0439, 2026-11-30) — VERDE, COMMITTATO
 
 - Richiesta utente: come le pagine legacy `commesse_iso`, `opportunities_soa`, `preventivi-iso`... ma agnostico e A

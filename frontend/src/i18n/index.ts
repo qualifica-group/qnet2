@@ -6,6 +6,8 @@ import { migrations as migrationsEn } from '@/i18n/locales/en-migrations'
 import { migrations as migrationsIt } from '@/i18n/locales/it-migrations'
 import { systemHealth as systemHealthEn } from '@/i18n/locales/en-system-health'
 import { systemHealth as systemHealthIt } from '@/i18n/locales/it-system-health'
+import { systemSettings as systemSettingsEn } from '@/i18n/locales/en-system-settings'
+import { systemSettings as systemSettingsIt } from '@/i18n/locales/it-system-settings'
 import { workspaces as workspacesEn } from '@/i18n/locales/en-workspaces'
 import { workspaces as workspacesIt } from '@/i18n/locales/it-workspaces'
 import { onboarding as onboardingEn } from '@/i18n/locales/en-onboarding'
@@ -54,9 +56,9 @@ void i18n.use(initReactI18next).init({
     // default `translation` bundle) so the backend-driven nav label and the
     // breadcrumb can resolve `migrations:nav.label` app-wide — before the lazy
     // migrations feature module is ever loaded. See features/migrations/i18n.ts.
-    // `systemHealth`, `workspaces` and `onboarding` are separate namespaces for the same reason (en.ts/it.ts at the size limit).
-    en: { translation: en, migrations: migrationsEn, systemHealth: systemHealthEn, workspaces: workspacesEn, onboarding: onboardingEn, maintenance: maintenanceEn, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.en])) },
-    it: { translation: it, migrations: migrationsIt, systemHealth: systemHealthIt, workspaces: workspacesIt, onboarding: onboardingIt, maintenance: maintenanceIt, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.it])) },
+    // `systemHealth`, `systemSettings`, `workspaces` and `onboarding` are separate namespaces for the same reason (en.ts/it.ts at the size limit).
+    en: { translation: en, migrations: migrationsEn, systemHealth: systemHealthEn, systemSettings: systemSettingsEn, workspaces: workspacesEn, onboarding: onboardingEn, maintenance: maintenanceEn, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.en])) },
+    it: { translation: it, migrations: migrationsIt, systemHealth: systemHealthIt, systemSettings: systemSettingsIt, workspaces: workspacesIt, onboarding: onboardingIt, maintenance: maintenanceIt, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.it])) },
   },
   lng: defaultLocale,
   fallbackLng: fallbackLocale,

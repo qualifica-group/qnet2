@@ -18,7 +18,7 @@ export function parentCategoryMenuSection({ list, records, attributeColumns }: P
     blocks: [
       {
         type: 'paragraph',
-        text: `Nel menu, la freccia accanto a **${list}** apre **Tutte** e una voce per ogni categoria madre su cui lavori (per esempio ISO, SOA, Sicurezza): sono le pagine separate del vecchio QNet, ma non sono scritte a mano. Le voci sono le categorie madri attuali e attive, in ordine alfabetico, e una categoria nuova compare da sola; le categorie [OLD] non hanno una voce, i loro record rientrano in quella della categoria attuale collegata. Vedi solo le categorie in cui sei abilitato (tutte se puoi vedere tutto). **Tutte** (o la voce **${list}** stessa) mostra invece tutto, come prima.`,
+        text: `Nel menu, la freccia accanto a **${list}** apre **Tutte** e una voce per ogni categoria madre su cui lavori (per esempio ISO, SOA, Sicurezza): sono le pagine separate del vecchio QNet, ma non sono scritte a mano. Quali voci compaiono e in che ordine lo decide il super-admin in **Develop › Impostazioni di sistema**: di partenza l'ordine del vecchio QNet, con le categorie [OLD] nascoste (i loro record rientrano comunque nella categoria attuale collegata); una categoria nuova compare da sola, in fondo. Vedi solo le categorie in cui sei abilitato (tutte se puoi vedere tutto). **Tutte** (o la voce **${list}** stessa) mostra invece tutto, come prima.`,
       },
       {
         type: 'paragraph',

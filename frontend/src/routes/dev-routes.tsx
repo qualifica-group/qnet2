@@ -6,6 +6,7 @@ import { integrationDevRoutes } from '@/integrations'
 
 const MigrationsPage = lazyRoute(() => import('@/features/migrations/migrations-page'))
 const SystemHealthPage = lazyRoute(() => import('@/features/system-health/system-health-page'))
+const SystemSettingsPage = lazyRoute(() => import('@/features/system-settings/system-settings-page'))
 const ApiIntegrationsPage = lazyRoute(
   () => import('@/features/api-integrations/api-integrations-page'),
 )
@@ -25,6 +26,7 @@ export const devRoutes: RouteObject[] = [
     children: [
       { path: 'dev/migrations', element: <MigrationsPage /> },
       { path: 'dev/system-health', element: <SystemHealthPage /> },
+      { path: 'dev/system-settings', element: <SystemSettingsPage /> },
       { path: 'dev/workspaces', element: <WorkspacesPage /> },
       ...integrationDevRoutes,
     ],
