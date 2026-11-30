@@ -3,6 +3,19 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Lead: l'Operatore collegato a un referente diventa il Commerciale dell'anagrafica (2026-11-30) — VERDE, COMMITTATO SU MAIN
+
+- Richiesta utente: aggiungendo un operatore a un lead, se l'operatore e' collegato a un referente (`referents.user_id`,
+  spec 0090), quel referente diventa il Commerciale (`registries.commercial_id`) dell'anagrafica del lead.
+- `Services/Leads/LeadRegistryCommercialFollower::follow(lead id => operatore precedente)`, stessa firma di
+  `LeadRequestOperatorFollower`. Chiamato da `Lead::booted()` (`created` con operatore; `updated` se cambia
+  `operator_id`: form, cella griglia, import) e da `LeadAssignmentService` Step 4 (assegnazione di massa per query).
+- Regola (decisione mia, approvata dall'utente): scrive solo se il Commerciale e' vuoto o e' ancora il referente
+  dell'operatore precedente; un Commerciale scelto a mano non si tocca; operatore tolto o senza referente -> nulla.
+  `Registry::update` (activity log sull'anagrafica). Nessun recupero dei dati gia' presenti, opportunita'/offerte invariate.
+- Test `tests/Feature/Leads/LeadRegistryCommercialFollowTest.php` (6); Leads (170) e Imports (327) verdi.
+- Manuale: guida in-app lead IT+EN (riga Operatore) + manuale Claude Docs (tabella campi lead, rev 1099).
+
 ## Utenti collegati ai loro referenti interni (2026-11-30) — VERDE, COMMITTATO, SEEDER NON ESEGUITO
 
 - Richiesta utente: collegare i 14 utenti del foglio (solo nomi) ai rispettivi referenti (`referents.user_id`, spec 0090).

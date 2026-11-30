@@ -24,7 +24,7 @@ const guide: HelpGuide = {
             ['**Registry**', 'Required: an already existing registry.'],
             ['**Campaign**', 'Required.'],
             ['**Site**', "The lead's operational site."],
-            ['**Operator**', 'Who follows the lead; the list shows only the operators of the chosen site.'],
+            ['**Operator**', "Who follows the lead; the list shows only the operators of the chosen site. If the operator is linked to a referent, that referent becomes the **Commercial** of the account (also when changing operator or assigning in bulk): a Commercial chosen by hand is never replaced."],
             ['**Source**', "Required. Prefilled from the campaign's Source, if it has one; editable."],
             ['Products of interest', "Limited to the campaign's categories."],
             ['**Notes**', 'Free-form text, up to 5000 characters.'],
