@@ -10,6 +10,9 @@
 - Fix frontend: `row-grouping.ts` `resolveTreeGroupColumnId` (prima colonna, condivisa con `data-table.tsx`) e
   `resolveTreeSortModel`; `ssrm-datasource.ts` nuova opzione `treeGroupColumnId`, passata da `use-table-view-grid-state.ts`.
   Backend invariato. Test Vitest in `ssrm-datasource.test.ts`. Manuale: nessun impatto.
+- Seguito (COMMITTATO): l'export dalla Sintetica scartava l'ordinamento sulla colonna di gruppo; ora
+  `build-export-grid-state.ts` lo invia come `id` (`getGridOption('treeData')` + le stesse due funzioni). I finti
+  `GridApi` di `export-dialog.test.tsx` e `agent-sales-report/export-menu.test.tsx` hanno `getGridOption` (solo stub).
 
 ## Menu: pagine per categoria madre di Commesse, Opportunita', Offerte (spec 0439, 2026-11-30) — VERDE, COMMITTATO
 
