@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SiteTypeEnum;
 use App\Models\Abstracts\BaseModel;
 use App\Models\Concerns\LogsModelActivity;
+use App\Models\Concerns\RecordsActivityOwner;
 use Database\Factories\AddressFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Address extends BaseModel
 {
     /** @use HasFactory<AddressFactory> */
-    use HasFactory, LogsModelActivity;
+    use HasFactory, LogsModelActivity, RecordsActivityOwner;
 
     protected $fillable = [
         'line1',
@@ -55,12 +56,9 @@ class Address extends BaseModel
 
     /**
      * The locating parts of an address (street lines and exact coordinates) are
-     * personal data and not needed for a readable audit trail. Hiding them keeps
-     * them out of the activity log (LogsModelActivity excludes $hidden) and out
-     * of default JSON serialization; postal code and the city/province/
-     * state/country ids stay logged and serializable. The values remain readable via
-     * the attribute and through an explicit, authorized resource when one is
-     * added.
+     * personal data, hidden from default JSON serialization; postal code and
+     * the city/province/state/country ids stay serializable. The values remain
+     * readable via the attribute and through an explicit, authorized resource.
      *
      * @var list<string>
      */
@@ -70,6 +68,23 @@ class Address extends BaseModel
         'latitude',
         'longitude',
     ];
+
+    /**
+     * The street lines ARE logged (user decision 2026-11-30): an address
+     * deleted by mistake must be readable in full in the history to be
+     * entered again. The coordinates are only geocoded from it, so they stay out.
+     *
+     * @return array<int, string>
+     */
+    protected function activityLogExcludedAttributes(): array
+    {
+        return ['latitude', 'longitude'];
+    }
+
+    protected function activityOwnerMorph(): string
+    {
+        return 'addressable';
+    }
 
     /*
     |--------------------------------------------------------------------------

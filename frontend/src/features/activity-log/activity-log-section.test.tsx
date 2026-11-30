@@ -19,6 +19,10 @@ import type { ActivityLogEntry, ActivityLogPage } from '@/features/activity-log/
  * `ActivityLogChange` grew `old_display`/`new_display`, and the diff row no
  * longer shows a "— →" for `created`/`deleted` entries — the field-label
  * assertion also moved from the raw key to its (now translated) label.
+ *
+ * Requirement change (history used to recover data deleted by mistake):
+ * values are no longer truncated, and a deleted entry's last state is plain
+ * text instead of struck through.
  */
 
 const fetchActivityLogMock = vi.fn()
@@ -218,7 +222,7 @@ describe('ActivityLogSection', () => {
     expect(screen.queryByText('—')).not.toBeInTheDocument()
   })
 
-  it('shows only the struck-through old value for a deleted entry', async () => {
+  it('shows only the old value of a deleted entry, as plain text to read back', async () => {
     fetchActivityLogMock.mockResolvedValue(
       page({
         items: [
@@ -233,7 +237,27 @@ describe('ActivityLogSection', () => {
     renderSection()
 
     const oldValue = await screen.findByText('Acme Inc.')
-    expect(oldValue).toHaveClass('line-through')
+    expect(oldValue).not.toHaveClass('line-through')
+  })
+
+  it('shows long values in full, wrapped instead of truncated', async () => {
+    const longText = 'Via Roma 1, scala B, interno 12 — citofonare a nome Rossi dopo le 9:00'
+    fetchActivityLogMock.mockResolvedValue(
+      page({
+        items: [
+          entry({
+            changes: [{ field: 'notes', old_value: longText, new_value: 'Breve', old_display: null, new_display: null }],
+          }),
+        ],
+      }),
+    )
+
+    renderSection()
+
+    const oldValue = await screen.findByText(longText)
+    expect(oldValue).toHaveClass('line-through', 'break-words')
+    expect(oldValue).not.toHaveClass('truncate')
+    expect(screen.getByText('Breve')).not.toHaveClass('truncate')
   })
 
   it('falls back to a humanized field key when no translation exists for the field', async () => {

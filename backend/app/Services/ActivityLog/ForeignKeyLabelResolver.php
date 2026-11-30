@@ -92,7 +92,11 @@ final class ForeignKeyLabelResolver
      */
     private function foreignKeyFieldsOf(string $subjectClass, Activity $activity): array
     {
-        $fields = collect(($activity->properties ?? new Collection)->get('attributes', []))->keys();
+        // A `deleted` entry keeps its fields under `old` only (Spatie 4).
+        $properties = $activity->properties ?? new Collection;
+        $fields = collect($properties->get('attributes', []))->keys()
+            ->merge(collect($properties->get('old', []))->keys())
+            ->unique();
         /** @var array<string, class-string<Model>> $explicit */
         $explicit = config("activity-log-foreign-keys.{$activity->subject_type}", []);
         $map = [];

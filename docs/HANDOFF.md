@@ -21,6 +21,28 @@
 - Nota: `UpdateRequestRequest.php` era gia' a 540 righe (oltre il limite 500), ora 544: da dividere in un task a parte.
   `RequestManagementAllColumnsSortFilterTest` (colonna `managers` non ordinabile) fallisce indipendentemente da questa modifica.
 
+## Fix: Storico per esteso e dati delle eliminazioni (2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente (Storico anagrafica azienda/persona): vedere per esteso i dati salvati per recuperarli dopo una
+  cancellazione per errore.
+- Causa 1 (backend): Spatie 4 salva lo stato finale di un `deleted` in `properties.old`, ma
+  `ActivityLogEntryResource::changes` leggeva solo `attributes` -> ogni "Eliminazione" senza campi (1522 righe in prod).
+  Ora `deleted` legge `old`; anche `ForeignKeyLabelResolver::foreignKeyFieldsOf` unisce le chiavi di `old`.
+  Test: `tests/Feature/ActivityLog/ActivityLogDeletedEntryTest.php` (da una delete reale).
+- Causa 2 (frontend): valori troncati a `max-w-40` in `activity-log-section.tsx` -> ora `whitespace-pre-wrap break-words`;
+  il valore di un'eliminazione non e' piu' barrato (REQUIREMENT CHANGED, test aggiornato).
+- Manuale: guide `general` IT/EN sezione `activity-history` + manuale Claude Docs aggiornati.
+- Fase 2 (via utente 2026-11-30, "b togli sta scelta di privacy, a ok"):
+  - B: `LogsModelActivity::activityLogExcludedAttributes()` (default `getHidden()`); Contact logga `value` (esclude
+    solo `normalized_value`), Address logga `line1/line2` (esclude lat/long), PersonalData logga `tax_code`,
+    `vat_number`, `birth_date`. I `$hidden` restano per la serializzazione JSON. Test AC-011 riscritto (REQUIREMENT CHANGED).
+  - A: trait `RecordsActivityOwner` (Contact `contactable`, Address `addressable`, Attachment `attachable` solo
+    collezione `documents`) scrive `properties.owner {type,id}` sull'evento `deleted` (`tapActivity`).
+    `DeletedChildActivitySubjects::find` ritrova i figli cancellati per relazione dichiarata (solo MorphOneOrMany il cui
+    model usa il trait); `AggregatedActivityService` li aggiunge ai subject -> tutta la loro storia torna nello Storico
+    del padre. Solo cancellazioni da ora: quelle passate non hanno owner. Verificato su MySQL in transazione annullata.
+  - Test: `ActivityLogDeletedChildrenTest.php`. Etichette `tax_code`, `birth_date`, `line1`, `line2` in `*-activity-log.ts`.
+
 ## Fix: ordinamento per ID nella vista Sintetica dei task (2026-11-30) — VERDE, COMMITTATO
 
 - Bug prod: in vista albero (`tasks`, Sintetica) l'ordinamento sulla colonna ID inviava `sortModel.colId = ag-Grid-AutoColumn`
