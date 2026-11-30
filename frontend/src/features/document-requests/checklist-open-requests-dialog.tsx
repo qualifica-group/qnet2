@@ -52,7 +52,7 @@ export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistO
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t('documentRequests.openRequests.title')}</DialogTitle>
           <DialogDescription>{t('documentRequests.openRequests.description', { count: count.data ?? 0 })}</DialogDescription>
@@ -69,7 +69,7 @@ export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistO
             {t('documentRequests.openRequests.syncFailed')}
           </p>
         ) : null}
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t('documentRequests.openRequests.onlyNew')}
           </Button>
