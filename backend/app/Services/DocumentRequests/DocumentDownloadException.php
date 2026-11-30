@@ -8,7 +8,7 @@ use RuntimeException;
 
 /**
  * A file of a document request cannot be served (spec 0429): 404 when it is
- * unknown, 502 when ArchivioSmart cannot deliver it. The message is user-safe.
+ * unknown, 502 when DocumentiOk cannot deliver it. The message is user-safe.
  */
 class DocumentDownloadException extends RuntimeException
 {

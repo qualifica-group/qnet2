@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 | Document checklists / "Checklist documentali" (spec 0403)
 |--------------------------------------------------------------------------
 |
-| CRUD, activation toggle, manual ArchivioSmart sync and sync log. The list is
+| CRUD, activation toggle, manual DocumentiOk sync and sync log. The list is
 | served by POST /api/tables/document-checklists/rows. Required from
 | routes/api.php INSIDE the existing `auth:sanctum` group. No throttle
 | (backend.md section 2). Authorization (document-checklists.*) is enforced in

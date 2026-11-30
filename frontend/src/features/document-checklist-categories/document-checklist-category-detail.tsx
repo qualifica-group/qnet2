@@ -8,7 +8,7 @@ interface DocumentChecklistCategoryDetailViewProps {
   onChanged?: () => void
 }
 
-/** Detail of a category: the editable form itself plus the latest ArchivioSmart calls. */
+/** Detail of a category: the editable form itself plus the latest DocumentiOk calls. */
 export function DocumentChecklistCategoryDetailView({ category, onChanged }: DocumentChecklistCategoryDetailViewProps) {
   const handleSuccess = useCallback(() => onChanged?.(), [onChanged])
 

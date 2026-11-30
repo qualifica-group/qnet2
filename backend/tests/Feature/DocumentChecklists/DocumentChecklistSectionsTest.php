@@ -2,10 +2,10 @@
 
 use App\Enums\DocumentChecklistSyncStatus;
 use App\Jobs\SyncDocumentChecklistJob;
-use App\Models\ArchivioSmartSetting;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistItem;
 use App\Models\DocumentChecklistSection;
+use App\Models\DocumentiOkSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -170,7 +170,7 @@ it('AC-004: the data migration turns section text into ordered sections and down
 });
 
 it('AC-005: the job sends sections, section_external_id, section name and the item date_field', function () {
-    ArchivioSmartSetting::factory()->create(['base_url' => 'https://archivio.test/api/v1/', 'token' => 'tok']);
+    DocumentiOkSetting::factory()->create(['base_url' => 'https://archivio.test/api/v1/', 'token' => 'tok']);
     Http::fake(['*' => Http::response(['data' => []], 200)]);
     $checklist = DocumentChecklist::factory()->create();
     $second = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'Second', 'description' => 'Desc', 'position' => 1]);

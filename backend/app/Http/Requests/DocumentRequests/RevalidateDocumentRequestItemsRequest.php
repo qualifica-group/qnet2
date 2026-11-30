@@ -40,7 +40,7 @@ class RevalidateDocumentRequestItemsRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['item_ids' => __('archivio_smart.attributes.item_ids')];
+        return ['item_ids' => __('documenti_ok.attributes.item_ids')];
     }
 
     /**

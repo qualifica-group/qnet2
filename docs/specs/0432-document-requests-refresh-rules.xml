@@ -8,14 +8,14 @@
   </goal>
 
   <context>
-    - ArchivioSmart copia la checklist nella richiesta alla creazione (snapshot): le modifiche successive valgono solo per
+    - DocumentiOk copia la checklist nella richiesta alla creazione (snapshot): le modifiche successive valgono solo per
       le nuove richieste. Ora offre tre azioni per richiesta aperta: refresh-rules, revalidate, stop-validation.
     - Spec 0428/0429: `SyncDocumentRequestJob(id, operation, send, arguments)`, `pending_operation`, `delivery_status`,
       sync log, `DocumentRequestActionController`, permessi `document-requests.update` e `document-requests.review`.
     - Le voci della checklist mantengono il loro id quando si corregge la checklist (`DocumentChecklistService::replaceItems`
-      aggiorna per id), e l'`external_id` della voce verso ArchivioSmart è l'id: la correzione raggiunge le richieste aperte.
+      aggiorna per id), e l'`external_id` della voce verso DocumentiOk è l'id: la correzione raggiunge le richieste aperte.
       `validation_prompt` e `validation_rules` sono sempre nel corpo del PUT, `null` quando vuoti.
-    - `PushesToArchivioSmart::interpret` oggi tratta come successo solo 200/201/204: revalidate risponde 202.
+    - `PushesToDocumentiOk::interpret` oggi tratta come successo solo 200/201/204: revalidate risponde 202.
     - `document_request_sync_logs.operation` è varchar(10): `refresh_rules` e `stop_validation` non ci stanno.
   </context>
 
@@ -23,23 +23,23 @@
     <decision id="D-1">
       Dopo il salvataggio di una checklist con richieste aperte (status draft, sent o in_progress) il frontend chiede subito
       all'utente se aggiornare le regole delle richieste aperte o lasciarle solo per le nuove richieste (decisione utente
-      2026-11-27, "prima strada"). Mai in automatico. L'invio della checklist ad ArchivioSmart è in coda: il pulsante
+      2026-11-27, "prima strada"). Mai in automatico. L'invio della checklist a DocumentiOk è in coda: il pulsante
       "Aggiorna" resta in attesa finché la checklist risulta inviata (sync_status synced); se l'invio fallisce il dialog
       lo dice e non aggiorna. Il backend rifiuta con 422 `checklist` un aggiornamento chiesto su una checklist non inviata.
     </decision>
     <decision id="D-2">
       Aggiornamento in blocco: richiede `document-checklists.update` e `document-requests.update`; agisce su tutte le
-      richieste aperte della checklist (le regole sono della checklist, non della commessa). Una richiesta che ArchivioSmart
+      richieste aperte della checklist (le regole sono della checklist, non della commessa). Una richiesta che DocumentiOk
       non conosce ancora (status null) è esclusa: nascerà con le regole attuali.
     </decision>
     <decision id="D-3">
       Le tre azioni seguono lo schema delle altre: nuove operazioni `refresh_rules`, `revalidate`, `stop_validation` del job,
-      in coda, retry su 5xx/429, 422/409 finali con il messaggio. La risposta di ArchivioSmart sostituisce lo snapshot.
+      in coda, retry su 5xx/429, 422/409 finali con il messaggio. La risposta di DocumentiOk sostituisce lo snapshot.
       `meta.updated_items` di refresh_rules si salva in `document_requests.rules_updated_item_ids` (json), sostituito a ogni
       aggiornamento; un id esce dall'elenco quando si chiede di rivalidare quella voce.
     </decision>
     <decision id="D-4">
-      Rivalida: un solo endpoint per una o più voci (`item_ids`), una chiamata ad ArchivioSmart per voce. Il frontend offre
+      Rivalida: un solo endpoint per una o più voci (`item_ids`), una chiamata a DocumentiOk per voce. Il frontend offre
       "Rivalida con AI" sulla voce con documenti e "Rivalida le voci cambiate" in blocco con una sola conferma (decisione
       utente 2026-11-27): le voci cambiate con documenti ed esito ko o review. Prima di rivalidare una voce approvata o
       rifiutata a mano la conferma avvisa che la decisione manuale decade. Mai rivalidazioni automatiche (costo AI).
@@ -61,7 +61,7 @@
       validazione; avviso dopo il salvataggio della checklist; registro attività; guide in-app IT/EN.
     </in>
     <out>
-      Rivalidazione automatica; aggiornamento automatico senza chiedere; modifiche ad ArchivioSmart; nuove etichette di stato
+      Rivalidazione automatica; aggiornamento automatico senza chiedere; modifiche a DocumentiOk; nuove etichette di stato
       della voce (gli stati arrivano dalla risposta e dai webhook già gestiti).
     </out>
   </scope>
@@ -102,20 +102,20 @@
       <errors>422 `checklist` se la checklist non è inviata (sync_status diverso da synced); 403.</errors>
     </endpoint>
 
-    <endpoint method="POST" path="{archivio_smart.base_url}/requests/{external_id}/refresh-rules" direction="outbound" exists="si">
+    <endpoint method="POST" path="{documenti_ok.base_url}/requests/{external_id}/refresh-rules" direction="outbound" exists="si">
       <response status="200">{ data: forma della richiesta, meta: { updated_items: number[] } }</response>
       <errors>422 `status` richiesta chiusa; 422 `checklist` checklist eliminata; 409 richiesta non di QNet; 404.</errors>
     </endpoint>
-    <endpoint method="POST" path="{archivio_smart.base_url}/requests/{external_id}/items/{item_id}/revalidate" direction="outbound" exists="si">
+    <endpoint method="POST" path="{documenti_ok.base_url}/requests/{external_id}/items/{item_id}/revalidate" direction="outbound" exists="si">
       <response status="202">{ data: forma della richiesta } con la voce uploaded; poi webhook document.validated</response>
       <errors>422 `document`, `status`, `ai_validation_enabled`; 404/409.</errors>
     </endpoint>
-    <endpoint method="POST" path="{archivio_smart.base_url}/requests/{external_id}/items/{item_id}/stop-validation" direction="outbound" exists="si">
+    <endpoint method="POST" path="{documenti_ok.base_url}/requests/{external_id}/items/{item_id}/stop-validation" direction="outbound" exists="si">
       <request>{ reviewer_name: string (max 255) }</request>
       <response status="200">{ data: forma della richiesta } con la voce in verifica manuale</response>
       <errors>422 `document`, `status`, `reviewer_name`; 404/409.</errors>
     </endpoint>
-    <note>Confermato da ArchivioSmart il 2026-11-27: stop-validation risponde 200 (nessuna delle tre risponde 204), con un webhook document.validated per file fermato; updated_items = id di data.items[] e solo voci con valori cambiati davvero; revalidate ripetuta su voce con file uploaded/validating non riaccoda nulla e risponde 202 (retry sicuro); 422 `ai_validation_enabled` in forma standard, messaggio mostrabile; data.item.id del webhook = data.items[].id.</note>
+    <note>Confermato da DocumentiOk il 2026-11-27: stop-validation risponde 200 (nessuna delle tre risponde 204), con un webhook document.validated per file fermato; updated_items = id di data.items[] e solo voci con valori cambiati davvero; revalidate ripetuta su voce con file uploaded/validating non riaccoda nulla e risponde 202 (retry sicuro); 422 `ai_validation_enabled` in forma standard, messaggio mostrabile; data.item.id del webhook = data.items[].id.</note>
   </data_contract>
 
   <acceptance_criteria>
@@ -133,7 +133,7 @@
   </acceptance_criteria>
 
   <constraints>
-    - Nessuna nuova dipendenza. Nessun throttle. Riuso di ArchivioSmartClient, SyncDocumentRequestJob, PushesToArchivioSmart.
+    - Nessuna nuova dipendenza. Nessun throttle. Riuso di DocumentiOkClient, SyncDocumentRequestJob, PushesToDocumentiOk.
     - Authz server-side su ogni endpoint; envelope di progetto; Resource; reviewer_name mai nei log.
     - Testi UI in italiano (IT/EN via i18n); UI compatta.
   </constraints>

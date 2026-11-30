@@ -23,7 +23,7 @@ interface ChecklistOpenRequestsDialogProps {
  * Asked right after a checklist is saved (spec 0432, D-1): the open requests keep
  * their rules unless the user chooses to refresh them. Nothing shows when there
  * is no open request; the caller mounts it again (new key) after every save.
- * "Aggiorna" waits until ArchivioSmart holds the corrected checklist.
+ * "Aggiorna" waits until DocumentiOk holds the corrected checklist.
  */
 export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistOpenRequestsDialogProps) {
   const { t } = useTranslation()

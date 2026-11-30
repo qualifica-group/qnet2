@@ -11,7 +11,7 @@ interface DocumentRequestsSectionProps {
   workOrderId: number
 }
 
-/** "Richieste documenti" tab of the work order detail (spec 0428): requests sent to ArchivioSmart and their progress. */
+/** "Richieste documenti" tab of the work order detail (spec 0428): requests sent to DocumentiOk and their progress. */
 export function DocumentRequestsSection({ workOrderId }: DocumentRequestsSectionProps) {
   const { t } = useTranslation()
   const [creating, setCreating] = useState(false)

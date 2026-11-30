@@ -198,7 +198,7 @@ describe('open requests after a checklist save (spec 0432 AC-008)', () => {
     renderDialog()
 
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText('Invio della checklist ad ArchivioSmart in corso…')).toBeInTheDocument()
+    expect(await within(dialog).findByText('Invio della checklist a DocumentiOk in corso…')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Aggiorna le regole delle richieste aperte' })).toBeDisabled()
   })
 

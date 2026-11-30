@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\ArchivioSmartSetting;
+use App\Models\DocumentiOkSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -28,7 +28,7 @@ beforeEach(function () {
     Sanctum::actingAs(documentRequestUserWith(['view']));
 });
 
-it('AC-001: asks ArchivioSmart for the URL, fetches it and streams the file with its name and type', function () {
+it('AC-001: asks DocumentiOk for the URL, fetches it and streams the file with its name and type', function () {
     Http::fake([
         DR_BASE_URL.'/*' => Http::response(['data' => ['url' => DOWNLOAD_URL, 'expires_in' => 300]], 200),
         'files.test/*' => Http::response('%PDF-binary-content', 200, ['Content-Type' => 'application/octet-stream']),
@@ -45,7 +45,7 @@ it('AC-001: asks ArchivioSmart for the URL, fetches it and streams the file with
     Http::assertSent(fn (Request $sent) => $sent->url() === DOWNLOAD_URL && ! $sent->hasHeader('Authorization'));
 });
 
-it('AC-002: a document outside the snapshot answers 404 without calling ArchivioSmart', function () {
+it('AC-002: a document outside the snapshot answers 404 without calling DocumentiOk', function () {
     Http::fake();
     $other = documentRequestWithFiles(documentRequestWorkOrder());
     $other->forceFill(['snapshot' => ['sections' => [], 'items' => [['id' => 11, 'documents' => [['id' => 777]]]]]])->save();
@@ -69,13 +69,13 @@ it('AC-002: answers 403 without view, or without view on the work order, and cal
     'other abilities only' => [true, ['review', 'update']],
 ]);
 
-it('AC-002: an ArchivioSmart 404 answers 404', function () {
+it('AC-002: an DocumentiOk 404 answers 404', function () {
     Http::fake([DR_BASE_URL.'/*' => Http::response(['message' => 'Not found'], 404)]);
 
     $this->getJson(downloadPath($this->documentRequest->id, 101))->assertNotFound()->assertJsonPath('success', false);
 });
 
-it('AC-002: failures of ArchivioSmart or of the file host answer 502 with a message and leak no URL, token or signature', function (Closure $fake) {
+it('AC-002: failures of DocumentiOk or of the file host answer 502 with a message and leak no URL, token or signature', function (Closure $fake) {
     $fake();
     $logged = [];
     Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged) {
@@ -98,7 +98,7 @@ it('AC-002: failures of ArchivioSmart or of the file host answer 502 with a mess
 ]);
 
 it('AC-002: with no connection configured answers 502 and calls nothing', function () {
-    ArchivioSmartSetting::query()->delete();
+    DocumentiOkSetting::query()->delete();
     Http::fake();
 
     $this->getJson(downloadPath($this->documentRequest->id, 101))->assertStatus(502);

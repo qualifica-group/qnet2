@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Enums\ArchivioSmartCallResult;
 use App\Enums\DocumentChecklistSyncOperation;
 use App\Enums\DocumentChecklistSyncStatus;
-use App\Jobs\Concerns\PushesToArchivioSmart;
-use App\Models\ArchivioSmartSetting;
+use App\Enums\DocumentiOkCallResult;
+use App\Jobs\Concerns\PushesToDocumentiOk;
 use App\Models\DocumentChecklist;
-use App\Services\ArchivioSmart\ArchivioSmartClient;
-use App\Services\ArchivioSmart\DocumentChecklistCategoryPayloadBuilder;
-use App\Services\ArchivioSmart\DocumentChecklistPayloadBuilder;
+use App\Models\DocumentiOkSetting;
+use App\Services\DocumentiOk\DocumentChecklistCategoryPayloadBuilder;
+use App\Services\DocumentiOk\DocumentChecklistPayloadBuilder;
+use App\Services\DocumentiOk\DocumentiOkClient;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Pushes ONE checklist to ArchivioSmart (spec 0403, D-6): PUT with the state read
+ * Pushes ONE checklist to DocumentiOk (spec 0403, D-6): PUT with the state read
  * when the job runs, or DELETE when the checklist is soft deleted. Transient
  * failures (network, 5xx, 429) are retried with backoff; 401/409/422 and other
  * 4xx are final. Every attempt writes a sync log row that never holds the token,
@@ -31,7 +31,7 @@ use Throwable;
  */
 class SyncDocumentChecklistJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, PushesToArchivioSmart, Queueable;
+    use Dispatchable, InteractsWithQueue, PushesToDocumentiOk, Queueable;
 
     /** Seconds before an overlapped run is released back to the queue. */
     private const OVERLAP_RELEASE_SECONDS = 10;
@@ -43,7 +43,7 @@ class SyncDocumentChecklistJob implements ShouldQueue
 
     public function __construct(public readonly int $documentChecklistId)
     {
-        $this->tries = (int) config('archivio-smart.tries');
+        $this->tries = (int) config('documenti-ok.tries');
     }
 
     /**
@@ -62,7 +62,7 @@ class SyncDocumentChecklistJob implements ShouldQueue
     }
 
     public function handle(
-        ArchivioSmartClient $client,
+        DocumentiOkClient $client,
         DocumentChecklistPayloadBuilder $payloads,
         DocumentChecklistCategoryPayloadBuilder $categoryPayloads,
     ): void {
@@ -81,13 +81,13 @@ class SyncDocumentChecklistJob implements ShouldQueue
             return;
         }
 
-        // Step 3: ArchivioSmart must know the category before the checklist that uses it (D-7)
+        // Step 3: DocumentiOk must know the category before the checklist that uses it (D-7)
         if ($operation === DocumentChecklistSyncOperation::Upsert && ! $this->categoryIsReady($checklist, $setting, $client, $categoryPayloads)) {
             return;
         }
 
-        // Step 4: call ArchivioSmart and interpret the outcome
-        $this->push($checklist, $operation, $setting, fn (ArchivioSmartSetting $setting): Response => $operation === DocumentChecklistSyncOperation::Delete
+        // Step 4: call DocumentiOk and interpret the outcome
+        $this->push($checklist, $operation, $setting, fn (DocumentiOkSetting $setting): Response => $operation === DocumentChecklistSyncOperation::Delete
             ? $client->deleteChecklist($setting, (string) $checklist->id)
             : $client->upsertChecklist($setting, (string) $checklist->id, $payloads->build($checklist)));
     }
@@ -102,9 +102,9 @@ class SyncDocumentChecklistJob implements ShouldQueue
             return;
         }
 
-        $this->markFailed($checklist, __('archivio_smart.job_generic_failure'));
+        $this->markFailed($checklist, __('documenti_ok.job_generic_failure'));
 
-        Log::error('ArchivioSmart checklist sync job killed before completion.', [
+        Log::error('DocumentiOk checklist sync job killed before completion.', [
             'document_checklist_id' => $this->documentChecklistId,
             'exception' => $exception ? $exception::class : null,
         ]);
@@ -117,8 +117,8 @@ class SyncDocumentChecklistJob implements ShouldQueue
      */
     private function categoryIsReady(
         DocumentChecklist $checklist,
-        ArchivioSmartSetting $setting,
-        ArchivioSmartClient $client,
+        DocumentiOkSetting $setting,
+        DocumentiOkClient $client,
         DocumentChecklistCategoryPayloadBuilder $categoryPayloads,
     ): bool {
         $category = $checklist->category;
@@ -130,18 +130,18 @@ class SyncDocumentChecklistJob implements ShouldQueue
             $category,
             DocumentChecklistSyncOperation::Upsert,
             $setting,
-            fn (ArchivioSmartSetting $setting): Response => $client->upsertCategory($setting, (string) $category->id, $categoryPayloads->build($category)),
+            fn (DocumentiOkSetting $setting): Response => $client->upsertCategory($setting, (string) $category->id, $categoryPayloads->build($category)),
         );
 
-        if ($result === ArchivioSmartCallResult::Failed) {
+        if ($result === DocumentiOkCallResult::Failed) {
             $this->failSync(
                 $checklist,
                 DocumentChecklistSyncOperation::Upsert,
                 null,
-                __('archivio_smart.category_not_synced', ['reason' => $this->failureMessage]),
+                __('documenti_ok.category_not_synced', ['reason' => $this->failureMessage]),
             );
         }
 
-        return $result === ArchivioSmartCallResult::Succeeded;
+        return $result === DocumentiOkCallResult::Succeeded;
     }
 }

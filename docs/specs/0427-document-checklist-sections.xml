@@ -2,7 +2,7 @@
 <spec id="0427-document-checklist-sections" status="approved" owner="utente" date="2026-11-23">
 
   <goal>
-    Allineare l'inserimento delle checklist documentali di QNet a quello di ArchivioSmart: ogni checklist ha un elenco
+    Allineare l'inserimento delle checklist documentali di QNet a quello di DocumentiOk: ogni checklist ha un elenco
     ordinato di gruppi di documenti (nome, descrizione, al massimo 20) e la voce sceglie il gruppo da una select invece
     di scriverlo a mano. Nello stesso passaggio la voce riceve "Più documenti" come spunta e il "Campo data estratto"
     della regola sull'età massima.
@@ -12,40 +12,40 @@
     - Estende la spec 0403 (checklist + sync) e la 0410 (categorie). Model reali: `DocumentChecklist`,
       `DocumentChecklistItem` (colonne `section` varchar(255) null, `min_files`, `max_files`, `max_age_days`, `position`),
       `DocumentChecklistService`, `SaveDocumentChecklistRequest`, `SaveDocumentChecklistData`, `DocumentChecklistResource`,
-      `DocumentChecklistPayloadBuilder` (`DATE_FIELD = 'issue_date'` fisso), `config/archivio-smart.php`
+      `DocumentChecklistPayloadBuilder` (`DATE_FIELD = 'issue_date'` fisso), `config/documenti-ok.php`
       (`max_files` 10, `max_lengths.section` 255).
     - Frontend: `features/document-checklists/` (`document-checklist-schema.ts`, `checklist-items-editor.tsx`,
       `checklist-item-fields.tsx`, `use-checklist-items.ts`, `document-checklist-form-values.ts`). Il salvataggio della
       checklist è una sostituzione completa (testata + voci in un solo PUT), e così restano anche i gruppi.
-    - Schema ArchivioSmart, fornito dall'utente il 2026-11-23:
+    - Schema DocumentiOk, fornito dall'utente il 2026-11-23:
       * `checklist_template_sections` (nome, descrizione, ordinamento), al massimo 20 per checklist;
       * `checklist_template_items.section_id`, facoltativo, `ON DELETE SET NULL`;
       * `min_files`/`max_files` sulla voce; `validation_rules` JSON;
       * nelle richieste i gruppi con voci vengono copiati in `document_requests.checklist_snapshot.sections` e la voce ha
         `section_index`. Non c'è una tabella dei gruppi.
-      * Oggi ArchivioSmart ricava il gruppo dal testo `section` che QNet invia sulla voce: ordine e descrizione del
+      * Oggi DocumentiOk ricava il gruppo dal testo `section` che QNet invia sulla voce: ordine e descrizione del
         gruppo non arrivano.
-    - Nell'interfaccia di ArchivioSmart: "Più documenti" è una spunta ("il cliente carica più file per questa voce");
+    - Nell'interfaccia di DocumentiOk: "Più documenti" è una spunta ("il cliente carica più file per questa voce");
       "Campo data estratto" è il nome del campo estratto dall'AI (es. `issue_date`). Le voci senza gruppo finiscono
       nella tab "Altri documenti".
   </context>
 
   <decisions>
-    <decision id="D-1" status="da confermare con ArchivioSmart">
-      Contratto verso ArchivioSmart: il PUT della checklist aggiunge
+    <decision id="D-1" status="da confermare con DocumentiOk">
+      Contratto verso DocumentiOk: il PUT della checklist aggiunge
       `sections: [{external_id, name, description, sort_order}]` e su ogni voce `section_external_id` (stringa o null).
-      Per transizione la voce continua a inviare anche `section`, cioè il nome del gruppo o null: un ArchivioSmart che
-      non legge ancora `sections` continua a funzionare come oggi. Chi sviluppa ArchivioSmart deve confermare i nomi
+      Per transizione la voce continua a inviare anche `section`, cioè il nome del gruppo o null: un DocumentiOk che
+      non legge ancora `sections` continua a funzionare come oggi. Chi sviluppa DocumentiOk deve confermare i nomi
       dei campi prima del build.
     </decision>
     <decision id="D-2">
-      In QNet i gruppi si chiamano `sections`, come in ArchivioSmart e come la colonna esistente: tabella
+      In QNet i gruppi si chiamano `sections`, come in DocumentiOk e come la colonna esistente: tabella
       `document_checklist_sections`, FK `section_id` sulla voce. Nomi unici dentro la checklist (senza distinzione tra
-      maiuscole e minuscole), al massimo 20 (`config('archivio-smart.max_sections')`).
+      maiuscole e minuscole), al massimo 20 (`config('documenti-ok.max_sections')`).
     </decision>
     <decision id="D-3">
       Nel body del PUT/POST QNet la voce indica il gruppo con `section_index`, l'indice nell'array `sections` della
-      stessa richiesta, come lo snapshot delle richieste di ArchivioSmart. Serve perché un gruppo nuovo non ha ancora
+      stessa richiesta, come lo snapshot delle richieste di DocumentiOk. Serve perché un gruppo nuovo non ha ancora
       un id. La risposta restituisce `sections[].id` e `items[].section_index`.
     </decision>
     <decision id="D-4">
@@ -54,8 +54,8 @@
       nome del gruppo.
     </decision>
     <decision id="D-5" status="da confermare">
-      "Più documenti" diventa una spunta. Spenta: min 1 e max 1. Accesa: min 1 e max `config('archivio-smart.max_files')`
-      (10, come la voce "Preventivi multipli" di ArchivioSmart). Le colonne `min_files`/`max_files` e il payload non
+      "Più documenti" diventa una spunta. Spenta: min 1 e max 1. Accesa: min 1 e max `config('documenti-ok.max_files')`
+      (10, come la voce "Preventivi multipli" di DocumentiOk). Le colonne `min_files`/`max_files` e il payload non
       cambiano. All'apertura, una voce esistente con `max_files` maggiore di 1 si presenta con la spunta accesa.
     </decision>
     <decision id="D-6">
@@ -72,7 +72,7 @@
     <in>
       <item>Tabella `document_checklist_sections`, `section_id` sulla voce, migrazione dei dati da `section`, colonna `date_field`.</item>
       <item>PUT/POST/GET della checklist con `sections` e `items[].section_index`, `items[].date_field`; validazione server.</item>
-      <item>Payload ArchivioSmart secondo D-1 (sections + section_external_id + section di transizione, date_field nelle regole).</item>
+      <item>Payload DocumentiOk secondo D-1 (sections + section_external_id + section di transizione, date_field nelle regole).</item>
       <item>Form checklist: card "Gruppi di documenti" (aggiungi, rinomina con descrizione, sposta su/giù, elimina); nella voce la select "Gruppo" con "Nessun gruppo (Altri documenti)", la spunta "Più documenti", il "Campo data estratto".</item>
       <item>Guide in-app IT/EN `document-checklists` aggiornate; API docs della checklist.</item>
     </in>
@@ -80,7 +80,7 @@
       <item>Gruppi nelle richieste documentali (sarà la spec delle richieste, insieme al punto 8 del brief categorie).</item>
       <item>Endpoint separati per i gruppi: si salvano solo con la checklist.</item>
       <item>Visualizzazione delle voci raggruppate per gruppo nell'editor: l'elenco resta ordinato per `position`, con il gruppo indicato sulla voce.</item>
-      <item>Chi comanda su prompt e regole quando vengono modificati in ArchivioSmart: questione aperta, QNet continua a inviarli a ogni salvataggio.</item>
+      <item>Chi comanda su prompt e regole quando vengono modificati in DocumentiOk: questione aperta, QNet continua a inviarli a ogni salvataggio.</item>
       <item>"Prova il prompt" in QNet.</item>
     </out>
   </scope>
@@ -111,7 +111,7 @@
         403 senza permesso; 404 checklist inesistente. Invariati.
       </errors>
     </endpoint>
-    <endpoint method="PUT" path="{archivio_smart.base_url}/checklists/{id}" direction="outbound">
+    <endpoint method="PUT" path="{documenti_ok.base_url}/checklists/{id}" direction="outbound">
       <request>
         { name, code, category_external_id, description, is_active,
           sections: [ { external_id: string, name, description: string|null, sort_order: int } ],
@@ -141,14 +141,14 @@
     - Nessuna nuova dipendenza, nessun nuovo permesso (`document-checklists.*`), nessun throttle.
     - Authz server-side invariata (policy checklist). `$fillable` sul nuovo model, FK con indice, nomi indice sotto i 64 caratteri (MySQL).
     - Migrazione dei dati reversibile e idempotente; mai modificare migrazioni già committate.
-    - Limiti in config (`archivio-smart.max_sections`, `max_lengths.date_field`), non nel codice.
+    - Limiti in config (`documenti-ok.max_sections`, `max_lengths.date_field`), non nel codice.
     - Mai token o body nei log di sync (0403).
   </constraints>
 
   <plan>
     <task id="BE-01" owner="backend" lane="sequenziale" write="backend/database/migrations, app/Models">Migrazioni (sections, section_id, date_field, migrazione dati + drop section), model `DocumentChecklistSection`, relazioni. AC-004.</task>
     <task id="BE-02" owner="backend" lane="dopo BE-01" write="app/Http/Requests, app/DataObjects, app/Services/DocumentChecklistService.php, app/Http/Resources, resources/api-docs, lang">Validazione, DTO, sync delle sezioni nel service, resource, API docs. AC-001..003, AC-006.</task>
-    <task id="BE-03" owner="backend" lane="dopo BE-01" write="app/Services/ArchivioSmart/DocumentChecklistPayloadBuilder.php, tests">Payload D-1/D-6. AC-005.</task>
+    <task id="BE-03" owner="backend" lane="dopo BE-01" write="app/Services/DocumentiOk/DocumentChecklistPayloadBuilder.php, tests">Payload D-1/D-6. AC-005.</task>
     <task id="FE-01" owner="frontend" lane="parallelo a BE (contratto congelato)" write="features/document-checklists/{types,schema,form-values,api}">Tipi, schema Zod, mappatura valori del form. AC-008/009 (logica).</task>
     <task id="FE-02" owner="frontend" lane="dopo FE-01" write="features/document-checklists/*editor*, *fields*, sections editor, i18n">Card gruppi, select gruppo, spunta più documenti, campo data. AC-007..009.</task>
     <task id="FE-03" owner="frontend" lane="dopo FE-02" write="features/help/content/{it,en}/document-checklists.ts">Guide in-app. AC-010.</task>

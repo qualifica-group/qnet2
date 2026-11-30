@@ -10,7 +10,7 @@ interface DocumentChecklistDetailViewProps {
 
 /**
  * Detail of a checklist: the editable form itself (entries, sync state and
- * the latest ArchivioSmart calls), saved in place with the normal PUT.
+ * the latest DocumentiOk calls), saved in place with the normal PUT.
  */
 export function DocumentChecklistDetailView({ checklist, onChanged }: DocumentChecklistDetailViewProps) {
   const handleSuccess = useCallback(() => onChanged?.(), [onChanged])

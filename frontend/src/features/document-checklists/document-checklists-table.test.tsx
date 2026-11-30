@@ -29,8 +29,8 @@ vi.mock('@/components/page-header', () => ({
   PageHeader: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div>,
 }))
 
-vi.mock('@/features/document-checklists/archivio-smart-connection-button', () => ({
-  ArchivioSmartConnectionButton: () => <button type="button">connection</button>,
+vi.mock('@/features/document-checklists/documenti-ok-connection-button', () => ({
+  DocumentiOkConnectionButton: () => <button type="button">connection</button>,
 }))
 
 const syncMock = vi.fn()

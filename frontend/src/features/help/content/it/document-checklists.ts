@@ -3,7 +3,7 @@ import type { HelpGuide } from '../../types'
 const guide: HelpGuide = {
   key: 'document-checklists',
   title: 'Checklist documentali',
-  summary: 'Elenchi di documenti da raccogliere, sincronizzati con ArchivioSmart.',
+  summary: 'Elenchi di documenti da raccogliere, sincronizzati con DocumentiOk.',
   sections: [
     {
       id: 'overview',
@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Il modulo si trova in **Configurazione › Documenti › Checklist documentali**. Una checklist definisce i documenti da raccogliere. Ogni salvataggio viene inviato automaticamente ad **ArchivioSmart**, che si occupa della raccolta e della validazione dei documenti con l\'AI. Il **codice** della checklist servirà per creare le richieste di documenti.',
+          text: 'Il modulo si trova in **Configurazione › Documenti › Checklist documentali**. Una checklist definisce i documenti da raccogliere. Ogni salvataggio viene inviato automaticamente ad **DocumentiOk**, che si occupa della raccolta e della validazione dei documenti con l\'AI. Il **codice** della checklist servirà per creare le richieste di documenti.',
         },
       ],
     },
@@ -24,7 +24,7 @@ const guide: HelpGuide = {
           items: [
             '**Nome**: il nome mostrato negli elenchi.',
             '**Codice**: solo lettere, cifre, _ e -; viene salvato in maiuscolo ed è unico. Non si può più modificare dopo la prima sincronizzazione riuscita.',
-            '**Categoria**: facoltativa, una sola per checklist; si sceglie tra le categorie create in **Configurazione › Documenti › Categorie checklist** e si può svuotare. Serve a filtrare checklist e richieste in ArchivioSmart.',
+            '**Categoria**: facoltativa, una sola per checklist; si sceglie tra le categorie create in **Configurazione › Documenti › Categorie checklist** e si può svuotare. Serve a filtrare checklist e richieste in DocumentiOk.',
             '**Descrizione**: nota libera.',
             '**Attiva**: per smettere di usare una checklist è meglio disattivarla che eliminarla.',
           ],
@@ -66,7 +66,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Quando correggi una checklist che ha richieste di documenti aperte (in bozza, inviate o in corso), dopo il salvataggio QNet chiede se **Aggiornare le regole delle richieste aperte** o lasciarle **Solo per le nuove richieste**. Le richieste già inviate restano con le regole iniziali finché non scegli di aggiornarle; l\'aggiornamento parte quando la checklist risulta inviata ad ArchivioSmart. Correggi la voce esistente invece di eliminarla e crearne una nuova: una voce nuova non raggiunge le richieste aperte. La domanda compare solo a chi può modificare le richieste di documenti.',
+          text: 'Quando correggi una checklist che ha richieste di documenti aperte (in bozza, inviate o in corso), dopo il salvataggio QNet chiede se **Aggiornare le regole delle richieste aperte** o lasciarle **Solo per le nuove richieste**. Le richieste già inviate restano con le regole iniziali finché non scegli di aggiornarle; l\'aggiornamento parte quando la checklist risulta inviata a DocumentiOk. Correggi la voce esistente invece di eliminarla e crearne una nuova: una voce nuova non raggiunge le richieste aperte. La domanda compare solo a chi può modificare le richieste di documenti.',
         },
       ],
     },
@@ -81,7 +81,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Sincronizzata**: ArchivioSmart è allineato.',
+            '**Sincronizzata**: DocumentiOk è allineato.',
             '**In errore**: passa il mouse o il focus sul badge per leggere l\'errore.',
             '**In attesa**: invio in corso; lo stato si aggiorna ricaricando la pagina.',
           ],
@@ -96,9 +96,9 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Nuova checklist**: crea una checklist.',
-            '**Sincronizza di nuovo** (riga): rinvia la checklist ad ArchivioSmart.',
+            '**Sincronizza di nuovo** (riga): rinvia la checklist a DocumentiOk.',
             '**Attiva** / **Disattiva** (riga).',
-            '**Elimina** (riga): la checklist viene tolta anche da ArchivioSmart.',
+            '**Elimina** (riga): la checklist viene tolta anche da DocumentiOk.',
             '**Sincronizza tutte**: allineamento iniziale; invia prima tutte le categorie e poi tutte le checklist, e un messaggio indica quante sono state messe in coda.',
           ],
         },
@@ -110,17 +110,17 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nel dettaglio di una checklist, la sezione **Sincronizzazioni** mostra le ultime 20 chiamate ad ArchivioSmart con data, operazione, esito, codice HTTP e messaggio.',
+          text: 'Nel dettaglio di una checklist, la sezione **Sincronizzazioni** mostra le ultime 20 chiamate a DocumentiOk con data, operazione, esito, codice HTTP e messaggio.',
         },
       ],
     },
     {
       id: 'connection',
-      title: 'Connessione ArchivioSmart',
+      title: 'Connessione DocumentiOk',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Visibile solo a chi ha il permesso dedicato. Si imposta l\'**indirizzo base dell\'API** e il **token**. Il token non viene mai mostrato: lascia il campo vuoto per non cambiarlo. Anche il **segreto del webhook** (che inizia con whsec_) non viene mai mostrato: serve a verificare gli aggiornamenti che ArchivioSmart invia a QNet. Copia l\'**URL del webhook** con **Copia** e incollalo in ArchivioSmart; senza segreto gli aggiornamenti non vengono accettati. **Prova connessione** verifica che i dati siano corretti.',
+          text: 'Visibile solo a chi ha il permesso dedicato. Si imposta l\'**indirizzo base dell\'API** e il **token**. Il token non viene mai mostrato: lascia il campo vuoto per non cambiarlo. Anche il **segreto del webhook** (che inizia con whsec_) non viene mai mostrato: serve a verificare gli aggiornamenti che DocumentiOk invia a QNet. Copia l\'**URL del webhook** con **Copia** e incollalo in DocumentiOk; senza segreto gli aggiornamenti non vengono accettati. **Prova connessione** verifica che i dati siano corretti.',
         },
       ],
     },
@@ -132,7 +132,7 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Token non valido**: aggiorna il token nella connessione.',
-            '**Codice già usato in ArchivioSmart**: scegli un altro codice.',
+            '**Codice già usato in DocumentiOk**: scegli un altro codice.',
             '**Connessione non configurata**: imposta indirizzo e token.',
             '**Troppe richieste**: il sistema riprova da solo; basta attendere.',
           ],

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 
 /**
- * Document checklist synced to ArchivioSmart (spec 0403). Soft deleted so the id
+ * Document checklist synced to DocumentiOk (spec 0403). Soft deleted so the id
  * (the remote external_id) is never reused (D-3); the code is locked once a sync
  * succeeded (D-4).
  */

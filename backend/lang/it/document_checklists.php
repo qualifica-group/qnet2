@@ -3,7 +3,7 @@
 return [
 
     // Spec 0403, D-4: shown on `code` when a synced checklist's code is changed.
-    'code_locked' => 'Il codice non è più modificabile dopo la prima sincronizzazione con ArchivioSmart.',
+    'code_locked' => 'Il codice non è più modificabile dopo la prima sincronizzazione con DocumentiOk.',
 
     // Spec 0410.
     'category_name_taken' => 'Esiste già una categoria con questo nome.',

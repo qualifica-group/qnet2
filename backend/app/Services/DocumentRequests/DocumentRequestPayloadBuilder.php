@@ -7,7 +7,7 @@ namespace App\Services\DocumentRequests;
 use App\Models\DocumentRequest;
 
 /**
- * Body of the ArchivioSmart PUT /requests/{external_id} (spec 0428, D-4, D-7).
+ * Body of the DocumentiOk PUT /requests/{external_id} (spec 0428, D-4, D-7).
  * Creation carries the project and the checklist; an edit only the four editable
  * fields. `customer_external_id` is never sent.
  */

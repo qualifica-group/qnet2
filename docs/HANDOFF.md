@@ -18,7 +18,7 @@
 
 ## Regole corrette sulle richieste aperte (spec 0432, 2026-11-27) — VERDE, COMMITTATO
 
-- Nuove operazioni del job `refresh_rules` / `revalidate` / `stop_validation` (`DocumentRequestOperation`), client `refreshRequestRules` / `revalidateItem` / `stopItemValidation`; `PushesToArchivioSmart` accetta anche 202 (revalidate). `meta.updated_items` salvato in `document_requests.rules_updated_item_ids` (json); migrazione `2026_12_28_100000` allarga `document_request_sync_logs.operation` a 20.
+- Nuove operazioni del job `refresh_rules` / `revalidate` / `stop_validation` (`DocumentRequestOperation`), client `refreshRequestRules` / `revalidateItem` / `stopItemValidation`; `PushesToDocumentiOk` accetta anche 202 (revalidate). `meta.updated_items` salvato in `document_requests.rules_updated_item_ids` (json); migrazione `2026_12_28_100000` allarga `document_request_sync_logs.operation` a 20.
 - `DocumentRequestRulesService` (refreshRules, revalidate per `item_ids`, stopValidation con `reviewer_name`, openRequestsCount, refreshOpenRequests che vuole la checklist `synced`, altrimenti 422 `checklist`); registro attivita' con eventi `rules_refresh_requested` / `revalidation_requested` / `validation_stop_requested`. Rotte: `POST document-requests/{id}/refresh-rules` (update), `POST .../revalidate` body `item_ids` (review), `POST .../items/{item}/stop-validation` (review), `GET document-checklists/{id}/open-requests` e `POST .../refresh-open-requests` (checklist update + `document-requests.update`). Resource: `rules_updated_item_ids`, `permissions.refresh_rules`. `DocumentRequest::acceptsRulesRefresh()` / `snapshotItem()`, `DocumentRequestStatus::open()`.
 - FE: `ChecklistOpenRequestsDialog` montato dal form checklist dopo ogni salvataggio in modifica (key incrementale; tace senza `document-requests.update` o senza richieste aperte; "Aggiorna" attende `sync_status` synced con polling), `DocumentRequestRefreshRulesButton`, `DocumentRequestRevalidateNotice` (voci cambiate ko/review, una conferma), `DocumentRequestItemActions` (approva/rifiuta estratti dalla riga + Rivalida con AI con avviso sulla decisione manuale + Interrompi validazione). Hook in `use-document-request-rules.ts`. Guide work-orders e document-checklists IT/EN aggiornate.
 - Test: Pest `DocumentRequestRulesTest` (AC-001..007), `DocumentRequests` 213 verdi, `DocumentChecklists` 154 verdi; Vitest `document-request-rules.test.tsx` + richieste/checklist/help 287 verdi; tsc, ESLint, Pint puliti. REQUIREMENT CHANGED: shape `permissions` (Endpoints test) e `requestActions` (schema test); i test del form checklist mockano `useAbilities` (il dialog lo usa).
@@ -265,12 +265,12 @@
 - Fallimento preesistente non toccato: `ExposureAccessTest` AC-001 cerca la sezione menu `management-control-section`, che non esiste piu' (voce spostata in `config/navigation/accounting.php`).
 - In progettazione (nessun codice): import statini paga (file costi del consulente -> costo reale sulle commesse via segnatempo; file netti -> documento "Cedolino" in Fatture Acquisto con rata = netto). Decisioni utente 2026-11-25: campo codice fiscale nella scheda utente (compilato dall'utente; oggi 0/428), societa' riconosciute dal codice azienda del consulente (mappa una tantum), Italian Quality Institute SRL da creare, divisore della tariffa = ore registrate nel segnatempo, fine rapporto riconosciuta dal TIPO CEDOLINO, costo di 13a/14a sul mese in cui sono pagate. File netti: CF nella colonna `RIP.1: CODICE` con `RIP.1: TIPO` = "Codice fiscale", codifica non UTF-8, campi tra virgolette. Report per la direzione: `C:\Users\PC\Documents\Statini_paga_flusso_di_lavoro.pdf`. Prossimo passo: `/plan-feature` fase A (costi sulle commesse).
 
-## Richieste documenti mai arrivate ad ArchivioSmart + email obbligatoria (spec 0428 rev. 2026-11-25, AC-021/022) — NON PROVATO NEL BROWSER
+## Richieste documenti mai arrivate a DocumentiOk + email obbligatoria (spec 0428 rev. 2026-11-25, AC-021/022) — NON PROVATO NEL BROWSER
 
-- Bug: richiesta creata senza email → upsert 422 → mai creata su ArchivioSmart; cancel/refresh davano sempre 404, richiesta bloccata.
-- `DocumentRequest::neverReachedArchivioSmart()` = `status` null e `delivery_status` diverso da pending.
-  - `cancel` su quella richiesta: annullata solo in QNet (`status` cancelled, `cancelled_at`, delivered, niente job). Con upsert ancora in coda passa da ArchivioSmart come prima.
-  - `refresh`: 422 `status` (`archivio_smart.request_never_delivered`); il FE nasconde "Aggiorna stato" (`neverReachedArchivioSmart` in `document-request-status.ts`).
+- Bug: richiesta creata senza email → upsert 422 → mai creata su DocumentiOk; cancel/refresh davano sempre 404, richiesta bloccata.
+- `DocumentRequest::neverReachedDocumentiOk()` = `status` null e `delivery_status` diverso da pending.
+  - `cancel` su quella richiesta: annullata solo in QNet (`status` cancelled, `cancelled_at`, delivered, niente job). Con upsert ancora in coda passa da DocumentiOk come prima.
+  - `refresh`: 422 `status` (`documenti_ok.request_never_delivered`); il FE nasconde "Aggiorna stato" (`neverReachedDocumentiOk` in `document-request-status.ts`).
 - `recipient_email` obbligatoria in POST e PUT (FormRequest + schema Zod, `FormLabel required`, chiave i18n `validation.emailRequired`).
 - Authz di store/update spostata in `StoreDocumentRequestRequest::authorize()` / `UpdateDocumentRequestRequest::authorize()` (prima del validate: senza permesso resta 403, non 422); tolte le `authorize()` duplicate dal controller.
 - Test: Pest `tests/Feature/DocumentRequests` + `DocumentChecklists` 329 verdi; Vitest `document-requests` + `help` 211 verdi; tsc -b e ESLint puliti. Guide IT/EN `work-orders` aggiornate.
@@ -489,8 +489,8 @@
 - Download: `GET /api/document-requests/{id}/documents/{document}/download`.
   - `DocumentRequestFileController` → `DocumentRequestFileDownloader`.
   - Sincrono, il file passa in streaming e non viene salvato su disco.
-  - Il documento deve stare nello snapshot, altrimenti 404 senza chiamare ArchivioSmart.
-  - Accetta solo URL http/https; un errore di ArchivioSmart dà 502.
+  - Il documento deve stare nello snapshot, altrimenti 404 senza chiamare DocumentiOk.
+  - Accetta solo URL http/https; un errore di DocumentiOk dà 502.
   - Nei log e nella risposta non compaiono mai l'URL temporaneo né il token.
 - `POST .../items/{item}/approve` (`note` facoltativa) e `.../reject` (`note` obbligatoria), max 1000 caratteri.
   - Nuovo permesso `document-requests.review`: abilità in `DocumentRequestPolicy::abilities()`, etichetta "Revisionare".
@@ -498,7 +498,7 @@
 - `POST .../complete`: richiede update; ammesso da sent e in_progress; su completed risponde 200 senza job.
 - `SyncDocumentRequestJob(id, operation, send, array $arguments)`: nuove operazioni approve/reject/complete.
   - Il job invia `note` e `reviewer_name` (nome dell'utente QNet), che non finiscono mai nei log.
-  - Un 404 di ArchivioSmart dà failed "azione non rilasciata".
+  - Un 404 di DocumentiOk dà failed "azione non rilasciata".
 - Risorsa:
   - `items[].documents` (senza sha256) e `current_document_id`;
   - `permissions.review` e `permissions.complete`.
@@ -508,7 +508,7 @@
   - "Chiudi richiesta" con conferma;
   - etichette degli 8 stati voce;
   - guide IT/EN `work-orders`.
-- DIPENDENZA: ArchivioSmart deve ancora esporre nell'API pubblica `POST /requests/{external_id}/items/{item_id}/approve|reject` `{note, reviewer_name}` e `POST /requests/{external_id}/complete`. All'utente è stato consegnato il prompt per implementarli; serve anche una gestione del revisore senza utente ArchivioSmart. Il download funziona già.
+- DIPENDENZA: DocumentiOk deve ancora esporre nell'API pubblica `POST /requests/{external_id}/items/{item_id}/approve|reject` `{note, reviewer_name}` e `POST /requests/{external_id}/complete`. All'utente è stato consegnato il prompt per implementarli; serve anche una gestione del revisore senza utente DocumentiOk. Il download funziona già.
 - Migliorabile, non bloccante: in caso di errore del download il toast è generico, perché il messaggio del server dentro il blob non viene letto.
 - Manuale Claude Docs da aggiornare a mano: scarica file, approva/rifiuta, chiudi richiesta, permesso Revisionare.
 - Verifica: AC 14/14 PASS.
@@ -517,13 +517,13 @@
   - Frontend: 10949 test verdi, tsc pulito.
   - Restano 11 "Unhandled Rejection" (`toast.error is not a function`) nei test dei form absence-type, vat-rate, skill e altri, estranei alla feature.
 
-## Richieste di documenti dalla commessa verso ArchivioSmart (spec 0428, 2026-11-24) — NON PROVATO NEL BROWSER
+## Richieste di documenti dalla commessa verso DocumentiOk (spec 0428, 2026-11-24) — NON PROVATO NEL BROWSER
 
 - Tabelle:
   - `document_requests`: figlia di `work_orders`; `external_id` = id QNet; snapshot JSON di gruppi e voci; `status` remoto null fino alla prima risposta; `delivery_status` pending|delivered|failed; `pending_operation`; `delivery_error`.
   - `document_request_sync_logs`.
-  - `archivio_smart_webhook_events`, con `event_id` unico.
-  - `archivio_smart_settings.webhook_secret` (encrypted, hidden).
+  - `documenti_ok_webhook_events`, con `event_id` unico.
+  - `documenti_ok_settings.webhook_secret` (encrypted, hidden).
 - Permessi `document-requests.viewAny|view|create|update`, in `permission_only_resources`.
   - view e update richiedono anche view sulla commessa (`DocumentRequestPolicy`).
   - Dopo il deploy: `php artisan migrate` + `php artisan permissions:sync`.
@@ -535,33 +535,33 @@
 - Invio:
   - `SyncDocumentRequestJob(id, operation, send)`, accodato `afterCommit`, con WithoutOverlapping;
   - 5xx/429 → retry; 422/409 → failed con messaggio;
-  - il trait `PushesToArchivioSmart` ora accetta un `BackedEnum` come operazione;
+  - il trait `PushesToDocumentiOk` ora accetta un `BackedEnum` come operazione;
   - `customer_external_id` non viene mai inviato.
-- Webhook `POST /api/webhooks/archivio-smart` (`routes/api/webhooks.php`, senza auth né throttle):
-  - `VerifyArchivioSmartSignature`: HMAC-SHA256 sul raw body; 404 senza segreto, 401 con firma errata, altrimenti 202.
-  - Registrazione evento e dispatch stanno in un'unica transazione: se la coda fallisce l'evento non resta "received" e il retry di ArchivioSmart viene elaborato.
-  - `ProcessArchivioSmartWebhookJob` → `ArchivioSmartWebhookApplier`: l'ordine si decide confrontando `occurred_at` con `remote_updated_at`; ogni `document.*` aggiorna subito lo stato della voce e accoda un refresh, perché il payload reale non porta contatori né elenco file; le richieste sconosciute vengono marcate ignored.
+- Webhook `POST /api/webhooks/documenti-ok` (`routes/api/webhooks.php`, senza auth né throttle):
+  - `VerifyDocumentiOkSignature`: HMAC-SHA256 sul raw body; 404 senza segreto, 401 con firma errata, altrimenti 202.
+  - Registrazione evento e dispatch stanno in un'unica transazione: se la coda fallisce l'evento non resta "received" e il retry di DocumentiOk viene elaborato.
+  - `ProcessDocumentiOkWebhookJob` → `DocumentiOkWebhookApplier`: l'ordine si decide confrontando `occurred_at` con `remote_updated_at`; ogni `document.*` aggiorna subito lo stato della voce e accoda un refresh, perché il payload reale non porta contatori né elenco file; le richieste sconosciute vengono marcate ignored.
 - Frontend:
   - `features/document-requests/`: scheda "Richieste documenti" nel gruppo documenti della commessa, dialog crea/modifica, sollecita, annulla con conferma, aggiorna stato, log; polling ogni 5 s mentre l'invio è pending.
-  - Connessione ArchivioSmart: segreto webhook (vuoto = invariato; la UI non permette di rimuoverlo) e `webhook_url` copiabile.
+  - Connessione DocumentiOk: segreto webhook (vuoto = invariato; la UI non permette di rimuoverlo) e `webhook_url` copiabile.
   - Guide IT/EN `work-orders` e `document-checklists`; etichette dei permessi IT/EN.
-- DA CONFERMARE con ArchivioSmart:
+- DA CONFERMARE con DocumentiOk:
   - nomi dei campi della risposta (`data.*`, con `updated_at` → `remote_updated_at`);
   - nomi del webhook: header `X-Archiviosmart-Event`, `-Event-Id`, `-Timestamp`; campi `data.request.external_id`, `data.item.id`, `data.validation.*`;
-  - se cambiano, si correggono in `DocumentRequestRemoteWriter` e `ArchivioSmartWebhookApplier`;
+  - se cambiano, si correggono in `DocumentRequestRemoteWriter` e `DocumentiOkWebhookApplier`;
   - etichette degli stati voce: oggi solo pending/uploaded/ok/ko;
-  - nelle note ArchivioSmart deve usare il campo `body`, non `content`;
+  - nelle note DocumentiOk deve usare il campo `body`, non `content`;
   - serve un URL HTTPS pubblico per il webhook.
-- Manuale Claude Docs da aggiornare a mano: commessa > Richieste documenti; connessione ArchivioSmart (segreto webhook).
+- Manuale Claude Docs da aggiornare a mano: commessa > Richieste documenti; connessione DocumentiOk (segreto webhook).
 - Verifica: AC 20/20 PASS.
   - Gate completo backend: 53 rossi, tutti pre-esistenti o estranei alla feature: ZipArchive, dropForeign SQLite, permessi request-management duplicati nel catalogo, seeder demo, `TaskBoardEndpointsTest:69`, `PendingChangeRequestsColumnTest:89` (in contraddizione con la spec 0086), `RequestManagementAllColumnsSortFilterTest:113`.
   - Frontend: 10928 test verdi, tsc pulito.
 
-## Gruppi di documenti nelle checklist, allineati ad ArchivioSmart (spec 0427, 2026-11-23) — NON PROVATO NEL BROWSER
+## Gruppi di documenti nelle checklist, allineati a DocumentiOk (spec 0427, 2026-11-23) — NON PROVATO NEL BROWSER
 
-- Tabella `document_checklist_sections` (name, description, position; massimo 20 per checklist, `config('archivio-smart.max_sections')`; nomi unici senza distinzione di maiuscole). Sulla voce: `section_id` (FK nullOnDelete) e `date_field` varchar(64). La colonna testo `section` è stata rimossa: la migrazione dati ha convertito i valori distinti in gruppi, nell'ordine della prima voce che li usava.
+- Tabella `document_checklist_sections` (name, description, position; massimo 20 per checklist, `config('documenti-ok.max_sections')`; nomi unici senza distinzione di maiuscole). Sulla voce: `section_id` (FK nullOnDelete) e `date_field` varchar(64). La colonna testo `section` è stata rimossa: la migrazione dati ha convertito i valori distinti in gruppi, nell'ordine della prima voce che li usava.
 - Il PUT/POST della checklist richiede sempre `sections: [{id|null, name, description}]` (sostituzione completa). Le voci indicano il gruppo con `section_index`, cioè l'indice in `sections`, e accettano `date_field` (snake_case, solo insieme a `max_age_days`). La risposta restituisce `sections[]` e `items[].section_index`.
-- Verso ArchivioSmart (D-1, nomi dei campi da confermare con chi sviluppa ArchivioSmart): `sections: [{external_id, name, description, sort_order}]`; sulle voci `section_external_id` più `section` (nome del gruppo, per transizione: oggi ArchivioSmart ricava il gruppo da questo nome); `validation_rules.date_field` vale `date_field` oppure `issue_date`.
+- Verso DocumentiOk (D-1, nomi dei campi da confermare con chi sviluppa DocumentiOk): `sections: [{external_id, name, description, sort_order}]`; sulle voci `section_external_id` più `section` (nome del gruppo, per transizione: oggi DocumentiOk ricava il gruppo da questo nome); `validation_rules.date_field` vale `date_field` oppure `issue_date`.
 - Frontend:
   - card "Gruppi di documenti" (`checklist-sections-editor.tsx`, hook `use-checklist-sections.ts`);
   - select "Gruppo" nella voce (`checklist-item-section-select.tsx`);
@@ -572,7 +572,7 @@
 - Numerazione: 0422 e 0426 sono già usati dal remoto (formalab), da qui il numero 0427.
 - Prossimi passi:
   - prova nel browser;
-  - conferma di ArchivioSmart sui nomi dei campi D-1;
+  - conferma di DocumentiOk sui nomi dei campi D-1;
   - manuale Claude Docs (gruppi, select "Gruppo", "Più documenti", "Campo data estratto");
   - spec delle richieste documentali (gruppi e categoria sulle richieste).
 
@@ -594,11 +594,11 @@
 - Fix (2026-11-23, COMMITTATO 823617dc1): il "Nome Corso / Ed." in sola lettura mostrava l'edition_id. Causa: `features/attributes/attribute-value-display.tsx` (dettaglio Commessa/Offerta/Prodotto) stampava l'id nudo di ogni attributo `relation` (difetto generico, colpiva anche gli altri campi relazione). Ora risolve l'etichetta con `useForSelectLabels` su `relation_target.for_select_resource` ('…' in attesa); `DisplayableAttribute.relation_target` opzionale. Test nuovo `attribute-value-display.test.tsx`; Vitest attributes/work-orders/quotes/products 150 file/1231, tsc, ESLint puliti. Se l'attributo e' ancora `text` (ClassSelectSeeder non lanciato) il numero resta: serve la conversione.
 - Sync ogni ORA (richiesta utente 2026-11-23, VERDE MIRATO, COMMITTATO): default `FORMALAB_SYNC_INTERVAL_MINUTES` 60 (config + .env.example); `FormalabServiceProvider::schedule` con intervallo >= 60 usa `0 * * * *` (prima tetto a 59 = */59). Health "sync_stale" scala con l'intervallo (STALE_AFTER_INTERVALS x 60 min). Se l'.env di produzione imposta 10 esplicitamente va cambiato/tolto + config:cache. Test: Activation (+dataset default/60/120), Admin (REQUIREMENT CHANGED 10->60); Pest Formalab 81 verdi. Guida formalab IT/EN "ogni ora".
 
-## Categorie delle checklist + sincronizzazione ArchivioSmart (spec 0410, 2026-11-23) — COMMITTATO (6d5beb16a), NON PROVATO NEL BROWSER
+## Categorie delle checklist + sincronizzazione DocumentiOk (spec 0410, 2026-11-23) — COMMITTATO (6d5beb16a), NON PROVATO NEL BROWSER
 
 - Menu Configurazione > Documenti > Categorie checklist (`/document-checklist-categories`). Stessi permessi delle checklist (`document-checklists.*`), nessun permesso nuovo. Resource key authz/tabella `document-checklist-categories`, policy `DocumentChecklistCategoryPolicy` con prefisso `document-checklists`.
 - Tabelle `document_checklist_categories` (name unico, description, sort_order, `external_id` stabile, stato di sync, soft delete) e `document_checklist_category_sync_logs` (indice `dc_category_sync_logs_category_created_at_index`, nome corto per MySQL). Su `document_checklists` c'è `category_id` (FK, facoltativa).
-- Sync con `SyncDocumentChecklistCategoryJob`: PUT o DELETE su `/categories/{external_id}`. Logica comune ai due job nel trait `app/Jobs/Concerns/PushesToArchivioSmart.php` (enum `ArchivioSmartCallResult`): 429 rispetta Retry-After; 5xx e rete con backoff; 401/409/422 falliscono senza retry. Il job della checklist (D-7) aspetta che la categoria sia sincronizzata prima di inviarsi; il PUT della checklist contiene sempre `category_external_id`, anche null.
+- Sync con `SyncDocumentChecklistCategoryJob`: PUT o DELETE su `/categories/{external_id}`. Logica comune ai due job nel trait `app/Jobs/Concerns/PushesToDocumentiOk.php` (enum `DocumentiOkCallResult`): 429 rispetta Retry-After; 5xx e rete con backoff; 401/409/422 falliscono senza retry. Il job della checklist (D-7) aspetta che la categoria sia sincronizzata prima di inviarsi; il PUT della checklist contiene sempre `category_external_id`, anche null.
 - Eliminare una categoria con checklist è bloccato: 422 con `errors.category`. "Sincronizza tutte" (`POST /document-checklists/sync-all`) accoda prima le categorie e risponde `{queued, queued_categories}`.
 - Endpoint: CRUD, `/for-select` (ADR 0011), `/{id}/sync`, `/{id}/sync-logs` (ultime 20 chiamate), griglia SSRM. La checklist espone `category {id,name}|null` e accetta `category_id`; la griglia ha `category_name`.
 - Frontend: `features/document-checklist-categories/*`. Il componente `checklist-sync-logs-section.tsx` è diventato generico (props `record`, `logsQueryKey`, `fetchLogs`). Nel form della checklist la categoria si sceglie con un `AsyncPaginatedSelect`. Guide in-app IT/EN `document-checklist-categories`, `HELP_GUIDE_KEYS` = 111.
@@ -615,13 +615,13 @@
   - aggiornare il manuale Claude Docs ("Categorie checklist" e campo "Categoria" nelle checklist);
   - spec delle richieste documentali, che includerà la categoria sulle richieste (punto 8 del brief).
 
-## Checklist documentali + sincronizzazione ArchivioSmart (spec 0403, 2026-11-23) — COMMITTATO (06770e785), NON PROVATO NEL BROWSER
+## Checklist documentali + sincronizzazione DocumentiOk (spec 0403, 2026-11-23) — COMMITTATO (06770e785), NON PROVATO NEL BROWSER
 
 - Menu Configurazione > Documenti > Checklist documentali (`/document-checklists`, permessi `document-checklists.*` + `document-checklists.manageConnection`). Checklist con voci ordinate; ogni salvataggio, attivazione (`PATCH /{id}/activation`) ed eliminazione (soft delete, la riga resta come traccia: id mai riusato) mette `sync_status=pending` e dispatcha `SyncDocumentChecklistJob(id)->afterCommit()`.
-- Job (`app/Jobs/SyncDocumentChecklistJob.php`): legge lo stato attuale; PUT `/checklists/{id}` o DELETE se eliminata; `WithoutOverlapping(id)`; 2xx -> synced (+ `first_synced_at`, che blocca il codice); 401/409/422 -> failed senza retry; 429 -> release(Retry-After); 5xx/rete -> backoff `config('archivio-smart.backoff')`; connessione assente -> failed senza HTTP. Log per tentativo in `document_checklist_sync_logs` (mai token/body). Aggiornamenti di stato fuori dall'activity log.
-- Connessione: tabella `archivio_smart_settings` a riga singola, token cast `encrypted` + hidden; endpoint `GET/PUT /api/archivio-smart/settings`, `POST .../test` (GET /me), solo `manageConnection`; la risposta espone solo `has_token`. Client: `App\Services\ArchivioSmart\ArchivioSmartClient`.
+- Job (`app/Jobs/SyncDocumentChecklistJob.php`): legge lo stato attuale; PUT `/checklists/{id}` o DELETE se eliminata; `WithoutOverlapping(id)`; 2xx -> synced (+ `first_synced_at`, che blocca il codice); 401/409/422 -> failed senza retry; 429 -> release(Retry-After); 5xx/rete -> backoff `config('documenti-ok.backoff')`; connessione assente -> failed senza HTTP. Log per tentativo in `document_checklist_sync_logs` (mai token/body). Aggiornamenti di stato fuori dall'activity log.
+- Connessione: tabella `documenti_ok_settings` a riga singola, token cast `encrypted` + hidden; endpoint `GET/PUT /api/documenti-ok/settings`, `POST .../test` (GET /me), solo `manageConnection`; la risposta espone solo `has_token`. Client: `App\Services\DocumentiOk\DocumentiOkClient`.
 - MySQL: l'indice di `document_checklist_sync_logs` ha il nome esplicito `dc_sync_logs_checklist_created_at_index` (quello generato superava i 64 caratteri; SQLite dei test non lo rileva). Migrazioni applicate sul DB locale `qnet2`, `permissions:sync` + `roles:create-super-admin` eseguiti.
-- Griglia `document-checklists` (TableDefinition): azioni riga `view|delete|activity|sync|activate`; toolbar "Sincronizza tutte" (`POST /document-checklists/sync-all`) + "Connessione ArchivioSmart". Frontend `features/document-checklists/` (form con editor voci dnd-kit + su/giu', sezione Sincronizzazioni ultime 20). Guide in-app IT/EN `document-checklists`, `HELP_GUIDE_KEYS` = 109.
+- Griglia `document-checklists` (TableDefinition): azioni riga `view|delete|activity|sync|activate`; toolbar "Sincronizza tutte" (`POST /document-checklists/sync-all`) + "Connessione DocumentiOk". Frontend `features/document-checklists/` (form con editor voci dnd-kit + su/giu', sezione Sincronizzazioni ultime 20). Guide in-app IT/EN `document-checklists`, `HELP_GUIDE_KEYS` = 109.
 - Verifica: Pest 15.202 test, i 134 problemi sono identici su HEAD (ZipArchive mancante nel PHP locale, ApiDocs attachments/archive + merge, duplicati `request-management.*` nel catalogo permessi, ecc.); Vitest completo verde dopo il fix di `workspaces-help.test.ts` (108 -> 109); `tsc -b` e Pint/ESLint puliti. Ambiente: in bash `php` non e' nel PATH (`/c/laragon-6.0.0/bin/php/php-8.4.19/php`, `pdo_sqlite` non abilitato nel suo ini); vitest va lanciato da `C:/` maiuscolo; tsc serve `NODE_OPTIONS=--max-old-space-size=8192`.
 - Aperto: manuale Claude Docs non raggiungibile da questa sessione (sezione nuova "Configurazione > Documenti > Checklist documentali" da aggiungere a mano); prova nel browser; drag dnd-kit senza test automatico; la creazione delle richieste di documenti (`PUT /requests/{id}` con `checklist_code`, solo checklist attive e sincronizzate) e' la prossima spec.
 

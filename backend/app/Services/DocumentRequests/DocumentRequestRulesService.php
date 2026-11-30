@@ -29,7 +29,7 @@ class DocumentRequestRulesService
     public function refreshRules(DocumentRequest $request, User $actor): DocumentRequest
     {
         if (! $request->acceptsRulesRefresh()) {
-            $this->refuse('status', __('archivio_smart.request_rules_not_refreshable'));
+            $this->refuse('status', __('documenti_ok.request_rules_not_refreshable'));
         }
 
         return DB::transaction(function () use ($request, $actor): DocumentRequest {
@@ -45,12 +45,12 @@ class DocumentRequestRulesService
     }
 
     /**
-     * Refreshes every open request of the checklist; ArchivioSmart must already hold the corrected checklist (D-1).
+     * Refreshes every open request of the checklist; DocumentiOk must already hold the corrected checklist (D-1).
      */
     public function refreshOpenRequests(DocumentChecklist $checklist, User $actor): int
     {
         if ($checklist->sync_status !== DocumentChecklistSyncStatus::Synced) {
-            $this->refuse('checklist', __('archivio_smart.checklist_not_synced'));
+            $this->refuse('checklist', __('documenti_ok.checklist_not_synced'));
         }
 
         return DB::transaction(function () use ($checklist, $actor): int {
@@ -75,7 +75,7 @@ class DocumentRequestRulesService
         $this->assertReviewable($request);
         foreach ($itemIds as $itemId) {
             if (empty($this->itemOf($request, $itemId)['documents'])) {
-                $this->refuse('document', __('archivio_smart.request_item_without_document'));
+                $this->refuse('document', __('documenti_ok.request_item_without_document'));
             }
         }
 
@@ -96,10 +96,10 @@ class DocumentRequestRulesService
         // Step 1: the item must have a file waiting for the AI
         $this->assertReviewable($request);
         if (! in_array($this->itemOf($request, $itemId)['status'] ?? null, self::STOPPABLE_ITEM_STATUSES, true)) {
-            $this->refuse('document', __('archivio_smart.request_item_not_stoppable'));
+            $this->refuse('document', __('documenti_ok.request_item_not_stoppable'));
         }
 
-        // Step 2: record who asked and queue the call, with the name shown in ArchivioSmart
+        // Step 2: record who asked and queue the call, with the name shown in DocumentiOk
         return DB::transaction(function () use ($request, $itemId, $actor): DocumentRequest {
             $this->audit($request, $actor, 'validation_stop_requested', ['item_id' => $itemId]);
 
@@ -125,13 +125,13 @@ class DocumentRequestRulesService
      */
     private function itemOf(DocumentRequest $request, int $itemId): array
     {
-        return $request->snapshotItem($itemId) ?? $this->refuse('item', __('archivio_smart.request_item_not_found'));
+        return $request->snapshotItem($itemId) ?? $this->refuse('item', __('documenti_ok.request_item_not_found'));
     }
 
     private function assertReviewable(DocumentRequest $request): void
     {
         if (! $request->isReviewable()) {
-            $this->refuse('status', __('archivio_smart.request_not_reviewable'));
+            $this->refuse('status', __('documenti_ok.request_not_reviewable'));
         }
     }
 

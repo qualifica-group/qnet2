@@ -1,11 +1,11 @@
 /**
- * Document requests domain (spec 0428): requests sent to ArchivioSmart from the work
+ * Document requests domain (spec 0428): requests sent to DocumentiOk from the work
  * order. Mirror of `it-document-requests.ts`.
  */
 
 export const documentRequests = {
   tab: 'Document requests',
-  subtitle: 'Document requests sent to the customer through ArchivioSmart and their progress.',
+  subtitle: 'Document requests sent to the customer through DocumentiOk and their progress.',
   empty: 'No document requests for this work order.',
   loadError: 'Could not load the document requests.',
   status: {
@@ -66,7 +66,7 @@ export const documentRequests = {
   },
   cancel: {
     title: 'Cancel the request?',
-    description: 'The request "{{name}}" will be cancelled on ArchivioSmart and the customer will no longer be able to upload documents.',
+    description: 'The request "{{name}}" will be cancelled on DocumentiOk and the customer will no longer be able to upload documents.',
     confirm: 'Cancel request',
     keep: 'Keep',
   },
@@ -134,8 +134,8 @@ export const documentRequests = {
       'There is {{count}} open request created with this checklist. The changes apply to new requests; you can also bring them into the open one.',
     description_other:
       'There are {{count}} open requests created with this checklist. The changes apply to new requests; you can also bring them into the open ones.',
-    waiting: 'Sending the checklist to ArchivioSmart…',
-    syncFailed: 'The checklist could not be sent to ArchivioSmart: the open requests cannot be refreshed.',
+    waiting: 'Sending the checklist to DocumentiOk…',
+    syncFailed: 'The checklist could not be sent to DocumentiOk: the open requests cannot be refreshed.',
     onlyNew: 'Only for new requests',
     refresh: 'Refresh rules of open requests',
     queued_one: 'Refresh queued for {{count}} request.',
@@ -188,7 +188,7 @@ export const documentRequests = {
   },
   syncLogs: {
     title: 'Syncs',
-    description: 'Latest calls to ArchivioSmart.',
+    description: 'Latest calls to DocumentiOk.',
     empty: 'No sync performed.',
     loadError: 'Could not load the syncs.',
     columns: {

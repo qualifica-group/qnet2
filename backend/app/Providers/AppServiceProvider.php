@@ -17,7 +17,6 @@ use App\Models\AbsenceType;
 use App\Models\Address;
 use App\Models\AgentFiscalProfile;
 use App\Models\AiMessage;
-use App\Models\ArchivioSmartSetting;
 use App\Models\Attachment;
 use App\Models\Attribute;
 use App\Models\AttributeLayout;
@@ -43,6 +42,7 @@ use App\Models\CustomFieldOption;
 use App\Models\DocumentBundle;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistCategory;
+use App\Models\DocumentiOkSetting;
 use App\Models\DocumentLayout;
 use App\Models\DocumentRequest;
 use App\Models\EmailTemplate;
@@ -433,7 +433,7 @@ class AppServiceProvider extends ServiceProvider
             // Spec 0403: activity-log subject of the document checklists.
             'document_checklist' => DocumentChecklist::class,
             'document_checklist_category' => DocumentChecklistCategory::class,
-            'archivio_smart_setting' => ArchivioSmartSetting::class,
+            'documenti_ok_setting' => DocumentiOkSetting::class,
             // Spec 0428: activity-log subject of the document requests.
             'document_request' => DocumentRequest::class,
             'outbound_email' => OutboundEmail::class,

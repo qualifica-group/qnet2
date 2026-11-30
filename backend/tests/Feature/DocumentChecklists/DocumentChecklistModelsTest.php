@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\DocumentChecklistSyncStatus;
-use App\Models\ArchivioSmartSetting;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistItem;
+use App\Models\DocumentiOkSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -53,10 +53,10 @@ it('stores the sync logs with created_at only', function () {
         ->and($checklist->syncLogs()->count())->toBe(1);
 });
 
-it('encrypts the ArchivioSmart token at rest and hides it', function () {
-    $setting = ArchivioSmartSetting::factory()->create();
+it('encrypts the DocumentiOk token at rest and hides it', function () {
+    $setting = DocumentiOkSetting::factory()->create();
 
-    $raw = DB::table('archivio_smart_settings')->where('id', $setting->id)->value('token');
+    $raw = DB::table('documenti_ok_settings')->where('id', $setting->id)->value('token');
 
     expect($raw)->not->toBe('as_test_token_123456')
         ->and($setting->fresh()->token)->toBe('as_test_token_123456')
@@ -64,10 +64,10 @@ it('encrypts the ArchivioSmart token at rest and hides it', function () {
 });
 
 it('reports whether the connection is configured', function () {
-    expect(ArchivioSmartSetting::current())->toBeNull();
+    expect(DocumentiOkSetting::current())->toBeNull();
 
-    $setting = ArchivioSmartSetting::factory()->create();
-    expect(ArchivioSmartSetting::current()?->is($setting))->toBeTrue()
+    $setting = DocumentiOkSetting::factory()->create();
+    expect(DocumentiOkSetting::current()?->is($setting))->toBeTrue()
         ->and($setting->isConfigured())->toBeTrue();
 
     $setting->update(['token' => null]);

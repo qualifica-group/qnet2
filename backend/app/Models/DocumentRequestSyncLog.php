@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Append-only record of one ArchivioSmart call attempt of a document request
+ * Append-only record of one DocumentiOk call attempt of a document request
  * (spec 0428). Never holds the token, the body or personal data.
  */
 #[Fillable(['document_request_id', 'operation', 'outcome', 'http_status', 'attempt', 'message'])]

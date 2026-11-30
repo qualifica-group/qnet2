@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\DocumentChecklistSyncStatus;
-use App\Models\ArchivioSmartSetting;
 use App\Models\Contact;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistCategory;
+use App\Models\DocumentiOkSetting;
 use App\Models\DocumentRequest;
 use App\Models\Opportunity;
 use App\Models\PersonalData;
@@ -50,9 +50,9 @@ if (! function_exists('documentRequestUserWith')) {
 }
 
 if (! function_exists('documentRequestConnection')) {
-    function documentRequestConnection(?string $webhookSecret = null): ArchivioSmartSetting
+    function documentRequestConnection(?string $webhookSecret = null): DocumentiOkSetting
     {
-        return ArchivioSmartSetting::factory()->create([
+        return DocumentiOkSetting::factory()->create([
             'base_url' => DR_BASE_URL.'/',
             'token' => DR_TOKEN,
             'webhook_secret' => $webhookSecret,
@@ -128,7 +128,7 @@ if (! function_exists('documentRequestMultiQuoteWorkOrder')) {
 
 if (! function_exists('documentRequestRemote')) {
     /**
-     * An ArchivioSmart request representation (the `data` object of a response).
+     * An DocumentiOk request representation (the `data` object of a response).
      *
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
@@ -159,7 +159,7 @@ if (! function_exists('documentRequestRemote')) {
 
 if (! function_exists('documentRequestFor')) {
     /**
-     * A request already answered by ArchivioSmart (delivered, status sent, snapshot filled).
+     * A request already answered by DocumentiOk (delivered, status sent, snapshot filled).
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -205,18 +205,18 @@ if (! function_exists('documentRequestWithFiles')) {
     }
 }
 
-if (! function_exists('postArchivioSmartWebhook')) {
+if (! function_exists('postDocumentiOkWebhook')) {
     /**
-     * Signs the body like ArchivioSmart does (hex HMAC-SHA256 of the raw body) and posts it.
+     * Signs the body like DocumentiOk does (hex HMAC-SHA256 of the raw body) and posts it.
      *
      * @param  array<string, mixed>  $body
      * @param  array<string, string>  $headers  overrides, `Signature` included
      */
-    function postArchivioSmartWebhook(object $test, array $body, string $event, string $eventId, array $headers = [], string $secret = DR_WEBHOOK_SECRET): TestResponse
+    function postDocumentiOkWebhook(object $test, array $body, string $event, string $eventId, array $headers = [], string $secret = DR_WEBHOOK_SECRET): TestResponse
     {
         $raw = json_encode($body, JSON_THROW_ON_ERROR);
 
-        return $test->call('POST', '/api/webhooks/archivio-smart', [], [], [], [
+        return $test->call('POST', '/api/webhooks/documenti-ok', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
             'HTTP_SIGNATURE' => $headers['Signature'] ?? hash_hmac('sha256', $raw, $secret),

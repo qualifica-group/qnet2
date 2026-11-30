@@ -1,6 +1,6 @@
 /**
  * Document checklist categories types (spec 0410 frozen `data_contract`). A
- * category is synchronized asynchronously to ArchivioSmart like a checklist:
+ * category is synchronized asynchronously to DocumentiOk like a checklist:
  * `sync_status` tracks it and the sync logs share the checklist log shape.
  */
 

@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 
 /**
- * Request of documents of a work order, mirrored from ArchivioSmart (spec 0428).
- * `external_id` towards ArchivioSmart is (string) id (D-1). Remote state fields
+ * Request of documents of a work order, mirrored from DocumentiOk (spec 0428).
+ * `external_id` towards DocumentiOk is (string) id (D-1). Remote state fields
  * and the snapshot are written by the sync job and the webhook, never by users.
  */
 #[Fillable([
@@ -107,16 +107,16 @@ class DocumentRequest extends Model
     }
 
     /**
-     * ArchivioSmart never answered and no call is queued: the request exists only
+     * DocumentiOk never answered and no call is queued: the request exists only
      * in QNet 2, so every remote call would answer 404 (spec 0428, D-5 revision 2026-11-25).
      */
-    public function neverReachedArchivioSmart(): bool
+    public function neverReachedDocumentiOk(): bool
     {
         return $this->status === null && $this->delivery_status !== DocumentRequestDeliveryStatus::Pending;
     }
 
     /**
-     * Draft, sent or in progress: ArchivioSmart can copy the current checklist rules into it (spec 0432).
+     * Draft, sent or in progress: DocumentiOk can copy the current checklist rules into it (spec 0432).
      */
     public function acceptsRulesRefresh(): bool
     {

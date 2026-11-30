@@ -1,12 +1,12 @@
 /**
  * Document checklists domain (spec 0403): checklists synchronized with
- * ArchivioSmart. Side file to keep `en.ts` within size limits, mirror of
+ * DocumentiOk. Side file to keep `en.ts` within size limits, mirror of
  * `it-document-checklists.ts`.
  */
 
 export const documentChecklists = {
   title: 'Document checklists',
-  subtitle: 'Manage the checklists of documents to collect and their synchronization status with ArchivioSmart.',
+  subtitle: 'Manage the checklists of documents to collect and their synchronization status with DocumentiOk.',
   forbidden: 'You do not have permission to view document checklists.',
   columns: {
     name: 'Name',
@@ -40,7 +40,7 @@ export const documentChecklists = {
     syncAll: 'Sync all',
     activate: 'Activate',
     deactivate: 'Deactivate',
-    connection: 'ArchivioSmart connection',
+    connection: 'DocumentiOk connection',
     testConnection: 'Test connection',
     addItem: 'Add item',
     removeItem: 'Remove item',
@@ -60,7 +60,7 @@ export const documentChecklists = {
   },
   detail: {
     title: 'Document checklist detail',
-    subtitle: 'Checklist items and synchronization status with ArchivioSmart.',
+    subtitle: 'Checklist items and synchronization status with DocumentiOk.',
     loadError: 'Unable to load the document checklist. Try again.',
     items: 'Items',
     noItems: 'No items in this checklist.',
@@ -169,8 +169,8 @@ export const documentChecklists = {
     maxAgeRange: 'Maximum age must be an integer between 1 and 3650 days.',
   },
   connection: {
-    title: 'ArchivioSmart connection',
-    description: 'Address, token and webhook secret of the ArchivioSmart platform, shared by the whole installation.',
+    title: 'DocumentiOk connection',
+    description: 'Address, token and webhook secret of the DocumentiOk platform, shared by the whole installation.',
     baseUrl: 'Base URL',
     token: 'Token',
     tokenSet: 'Token set',
@@ -183,7 +183,7 @@ export const documentChecklists = {
     webhookSecret: 'Webhook secret',
     webhookSecretSet: 'Secret set',
     webhookSecretNotSet: 'Secret not set',
-    webhookSecretHint: 'The secret (whsec_…) signs the events sent by ArchivioSmart. It is never shown: leave the field empty to keep it unchanged.',
+    webhookSecretHint: 'The secret (whsec_…) signs the events sent by DocumentiOk. It is never shown: leave the field empty to keep it unchanged.',
     save: 'Save connection',
     saving: 'Saving…',
     close: 'Close',
@@ -207,7 +207,7 @@ export const documentChecklists = {
   },
   syncLogs: {
     title: 'Synchronizations',
-    description: 'Latest calls to ArchivioSmart.',
+    description: 'Latest calls to DocumentiOk.',
     empty: 'No synchronization yet.',
     loadError: 'Unable to load the synchronizations. Try again.',
     columns: {

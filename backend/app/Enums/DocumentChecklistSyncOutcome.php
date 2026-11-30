@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Result of one ArchivioSmart call attempt, as logged (spec 0403).
+ * Result of one DocumentiOk call attempt, as logged (spec 0403).
  */
 enum DocumentChecklistSyncOutcome: string
 {

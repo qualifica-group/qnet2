@@ -20,8 +20,8 @@ abstract class SaveDocumentRequestRequest extends FormRequest
     {
         return [
             'due_date' => $this->dueDateRules(),
-            'recipient_email' => ['required', 'string', 'email', 'max:'.(int) config('archivio-smart.max_length.email')],
-            'message' => ['nullable', 'string', 'max:'.(int) config('archivio-smart.max_length.request_message')],
+            'recipient_email' => ['required', 'string', 'email', 'max:'.(int) config('documenti-ok.max_length.email')],
+            'message' => ['nullable', 'string', 'max:'.(int) config('documenti-ok.max_length.request_message')],
             'send' => ['sometimes', 'boolean'],
         ];
     }
@@ -40,10 +40,10 @@ abstract class SaveDocumentRequestRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'due_date' => __('archivio_smart.attributes.due_date'),
-            'recipient_email' => __('archivio_smart.attributes.recipient_email'),
-            'message' => __('archivio_smart.attributes.message'),
-            'document_checklist_id' => __('archivio_smart.attributes.document_checklist_id'),
+            'due_date' => __('documenti_ok.attributes.due_date'),
+            'recipient_email' => __('documenti_ok.attributes.recipient_email'),
+            'message' => __('documenti_ok.attributes.message'),
+            'document_checklist_id' => __('documenti_ok.attributes.document_checklist_id'),
         ];
     }
 

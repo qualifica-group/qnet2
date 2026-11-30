@@ -10,7 +10,7 @@ use App\Policies\Abstracts\BasePolicy;
 /**
  * Policy for the `document-checklists` resource (spec 0403, D-5). Checklists
  * are never imported or exported, so `export`/`import` are dropped; the extra
- * `manageConnection` ability gates the single ArchivioSmart connection
+ * `manageConnection` ability gates the single DocumentiOk connection
  * (base URL + token), which is not a per-record permission.
  */
 class DocumentChecklistPolicy extends BasePolicy

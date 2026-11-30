@@ -8,7 +8,7 @@ import { ResourceActivityDialog } from '@/features/activity-log/resource-activit
 import { useModuleOpener } from '@/features/modules/use-module-opener'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import type { ActionIconMap } from '@/features/table/action-icon-map'
-import { ArchivioSmartConnectionButton } from '@/features/document-checklists/archivio-smart-connection-button'
+import { DocumentiOkConnectionButton } from '@/features/document-checklists/documenti-ok-connection-button'
 import { documentChecklistColumnRenderers } from '@/features/document-checklists/column-renderers'
 import { useDocumentChecklistRowActions } from '@/features/document-checklists/use-document-checklist-row-actions'
 
@@ -22,7 +22,7 @@ const CHECKLIST_ACTION_ICONS: ActionIconMap = {
 
 /**
  * Thin adapter over the generic table for the document checklists (spec
- * 0403): create button, "Sync all" and the ArchivioSmart connection button in
+ * 0403): create button, "Sync all" and the DocumentiOk connection button in
  * the page header, row actions (sync again, activate/deactivate, delete,
  * activity). Permission gating is an affordance only; the backend re-authorizes.
  */
@@ -38,7 +38,7 @@ export function DocumentChecklistsTable() {
       <PageHeader
         actions={
           <>
-            <ArchivioSmartConnectionButton />
+            <DocumentiOkConnectionButton />
             <Can permission="document-checklists.update">
               <Button type="button" size="sm" variant="secondary" onClick={actions.syncAll} disabled={actions.isSyncingAll}>
                 <RefreshCw aria-hidden="true" />

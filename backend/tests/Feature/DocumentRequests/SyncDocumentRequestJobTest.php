@@ -5,7 +5,7 @@ use App\Enums\DocumentRequestOperation;
 use App\Enums\DocumentRequestStatus;
 use App\Jobs\SyncDocumentRequestJob;
 use App\Models\DocumentRequest;
-use App\Services\ArchivioSmart\ArchivioSmartClient;
+use App\Services\DocumentiOk\DocumentiOkClient;
 use App\Services\DocumentRequests\DocumentRequestPayloadBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -33,7 +33,7 @@ function runDocumentRequestJob(DocumentRequest $request, DocumentRequestOperatio
 }
 
 /**
- * A request not yet answered by ArchivioSmart, as the API leaves it.
+ * A request not yet answered by DocumentiOk, as the API leaves it.
  *
  * @param  array<string, mixed>  $attributes
  */
@@ -185,7 +185,7 @@ it('AC-003: a 5xx on the last attempt fails the request', function () {
     Http::fake(['*' => Http::response([], 503)]);
     $request = newDocumentRequest();
 
-    $job = runDocumentRequestJob($request, DocumentRequestOperation::Upsert, (int) config('archivio-smart.tries'));
+    $job = runDocumentRequestJob($request, DocumentRequestOperation::Upsert, (int) config('documenti-ok.tries'));
 
     $job->assertNotReleased();
     expect($request->fresh()->delivery_status)->toBe(DocumentRequestDeliveryStatus::Failed);
@@ -213,7 +213,7 @@ it('AC-003: a connection error is retried without exposing its message', functio
     expect(json_encode($request->syncLogs()->get()))->not->toContain('cURL');
 });
 
-it('a 401 and a 409 are final; the 409 shows the message of ArchivioSmart', function () {
+it('a 401 and a 409 are final; the 409 shows the message of DocumentiOk', function () {
     documentRequestConnection();
     $request = newDocumentRequest();
 
@@ -222,7 +222,7 @@ it('a 401 and a 409 are final; the 409 shows the message of ArchivioSmart', func
         ->push(['message' => 'Richiesta gia presente con altro progetto.'], 409)]);
     runDocumentRequestJob($request, DocumentRequestOperation::Upsert)->assertNotReleased();
     expect($request->fresh()->delivery_status)->toBe(DocumentRequestDeliveryStatus::Failed)
-        ->and($request->fresh()->delivery_error)->toBe(__('archivio_smart.unauthorized'));
+        ->and($request->fresh()->delivery_error)->toBe(__('documenti_ok.unauthorized'));
 
     runDocumentRequestJob($request, DocumentRequestOperation::Upsert)->assertNotReleased();
     expect($request->fresh()->delivery_error)->toBe('Richiesta gia presente con altro progetto.');
@@ -236,7 +236,7 @@ it('fails the request when the connection is not configured, without any call', 
 
     Http::assertNothingSent();
     expect($request->fresh()->delivery_status)->toBe(DocumentRequestDeliveryStatus::Failed)
-        ->and($request->fresh()->delivery_error)->toBe(__('archivio_smart.not_configured'));
+        ->and($request->fresh()->delivery_error)->toBe(__('documenti_ok.not_configured'));
 });
 
 it('AC-008: remind posts to /remind and saves the answer', function () {
@@ -311,7 +311,7 @@ it('does nothing for a request that no longer exists', function () {
     $id = $request->id;
     $request->delete();
 
-    (new SyncDocumentRequestJob($id, DocumentRequestOperation::Upsert))->handle(app(ArchivioSmartClient::class), app(DocumentRequestPayloadBuilder::class));
+    (new SyncDocumentRequestJob($id, DocumentRequestOperation::Upsert))->handle(app(DocumentiOkClient::class), app(DocumentRequestPayloadBuilder::class));
 
     Http::assertNothingSent();
 });

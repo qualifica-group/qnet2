@@ -430,23 +430,23 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Nella scheda **Documenti › Richieste documenti** del dettaglio della commessa chiedi al cliente i documenti di una **checklist documentale** tramite ArchivioSmart e ne segui l'avanzamento. La scheda compare solo se hai il permesso di vedere le richieste documenti.",
+          text: "Nella scheda **Documenti › Richieste documenti** del dettaglio della commessa chiedi al cliente i documenti di una **checklist documentale** tramite DocumentiOk e ne segui l'avanzamento. La scheda compare solo se hai il permesso di vedere le richieste documenti.",
         },
         {
           type: 'list',
           items: [
-            "**Richiedi documenti**: scegli la checklist (puoi restringere l'elenco per **categoria**; compaiono solo le checklist attive e già sincronizzate con ArchivioSmart), la **scadenza** (oggi o dopo), l'**email del destinatario** (obbligatoria; precompilata con l'email principale dell'anagrafica del cliente, se c'è, altrimenti va scritta a mano) e un **messaggio** di al massimo 2000 caratteri. Con l'interruttore acceso la richiesta parte subito.",
+            "**Richiedi documenti**: scegli la checklist (puoi restringere l'elenco per **categoria**; compaiono solo le checklist attive e già sincronizzate con DocumentiOk), la **scadenza** (oggi o dopo), l'**email del destinatario** (obbligatoria; precompilata con l'email principale dell'anagrafica del cliente, se c'è, altrimenti va scritta a mano) e un **messaggio** di al massimo 2000 caratteri. Con l'interruttore acceso la richiesta parte subito.",
             "**Stato**: ogni richiesta mostra lo stato remoto (**Inviata**, **In corso**, **Completata**, **Scaduta**, **Annullata**, **Bozza**), una barra con le voci soddisfatte sul totale e le voci raggruppate come nella checklist, ciascuna con il suo stato, il motivo (per esempio perché un documento va corretto) e il numero di file caricati. Le richieste chiuse (**Completata**, **Scaduta**, **Annullata**) compaiono compatte, con solo stato e avanzamento: clicca il titolo per aprirle o richiuderle. Quelle ancora aperte restano sempre espanse.",
-            "**In attesa di invio** significa che la richiesta è in coda verso ArchivioSmart; se l'invio non riesce compare **Invio non riuscito** con il messaggio di ArchivioSmart, e puoi correggere i dati con **Modifica**.",
+            "**In attesa di invio** significa che la richiesta è in coda verso DocumentiOk; se l'invio non riesce compare **Invio non riuscito** con il messaggio di DocumentiOk, e puoi correggere i dati con **Modifica**.",
           ],
         },
         {
           type: 'paragraph',
-          text: "Azioni (con il permesso di modifica): **Modifica** (scadenza, destinatario e messaggio; la checklist non cambia, e non è possibile se la richiesta è completata, scaduta o annullata), **Sollecita** (solo se la richiesta è inviata o in corso), **Annulla richiesta** (chiede conferma e non è possibile se è completata o scaduta; se la richiesta non è mai arrivata ad ArchivioSmart, per esempio perché l'invio è fallito, viene annullata subito solo in QNet), **Aggiorna stato** (rilegge la richiesta da ArchivioSmart; non compare se la richiesta non vi è mai arrivata: correggila con **Modifica** e inviala di nuovo) e **Sincronizzazioni** (le ultime 20 chiamate verso ArchivioSmart).",
+          text: "Azioni (con il permesso di modifica): **Modifica** (scadenza, destinatario e messaggio; la checklist non cambia, e non è possibile se la richiesta è completata, scaduta o annullata), **Sollecita** (solo se la richiesta è inviata o in corso), **Annulla richiesta** (chiede conferma e non è possibile se è completata o scaduta; se la richiesta non è mai arrivata a DocumentiOk, per esempio perché l'invio è fallito, viene annullata subito solo in QNet), **Aggiorna stato** (rilegge la richiesta da DocumentiOk; non compare se la richiesta non vi è mai arrivata: correggila con **Modifica** e inviala di nuovo) e **Sincronizzazioni** (le ultime 20 chiamate verso DocumentiOk).",
         },
         {
           type: 'paragraph',
-          text: "Su ogni voce, accanto al numero di file, compare **Scarica** per ciascun file caricato dal cliente (anche quelli scartati o non ancora verificati): il file si salva con il suo nome originale. Con il permesso dedicato **Revisionare** (richieste documenti, assegnabile dal ruolo) puoi **Approvare** una voce che ha un documento (nota facoltativa) oppure **Rifiutarla** (nota obbligatoria, massimo 1000 caratteri), scavalcando l'esito automatico: lo stato diventa **Approvato manualmente** o **Rifiutato manualmente**. Approva non compare se la voce è già approvata, Rifiuta se è già rifiutata; entrambe sono possibili solo con richiesta inviata o in corso. **Chiudi richiesta** (con il permesso di modifica) la chiude come completata anche se mancano voci e disattiva il link del cliente; **Annulla richiesta** invece la scarta. Le azioni vengono messe in coda verso ArchivioSmart: se falliscono, il messaggio compare sulla richiesta.",
+          text: "Su ogni voce, accanto al numero di file, compare **Scarica** per ciascun file caricato dal cliente (anche quelli scartati o non ancora verificati): il file si salva con il suo nome originale. Con il permesso dedicato **Revisionare** (richieste documenti, assegnabile dal ruolo) puoi **Approvare** una voce che ha un documento (nota facoltativa) oppure **Rifiutarla** (nota obbligatoria, massimo 1000 caratteri), scavalcando l'esito automatico: lo stato diventa **Approvato manualmente** o **Rifiutato manualmente**. Approva non compare se la voce è già approvata, Rifiuta se è già rifiutata; entrambe sono possibili solo con richiesta inviata o in corso. **Chiudi richiesta** (con il permesso di modifica) la chiude come completata anche se mancano voci e disattiva il link del cliente; **Annulla richiesta** invece la scarta. Le azioni vengono messe in coda verso DocumentiOk: se falliscono, il messaggio compare sulla richiesta.",
         },
         {
           type: 'paragraph',
@@ -454,7 +454,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Con il permesso **Revisionare**, su una voce con file compare **Rivalida con AI**: l'AI rivaluta i file con le regole attuali e la voce torna in verifica finché arriva l'esito; se la voce era stata approvata o rifiutata a mano, la conferma avvisa che quella decisione si perde. Ogni rivalidazione è una chiamata all'AI: usala solo dove serve. Su una voce **Caricato** o **In verifica** compare **Interrompi validazione**: i file passano alla verifica manuale e poi la voce si approva o si rifiuta a mano; in ArchivioSmart resta il tuo nome. Chi chiede queste azioni, e quando, resta nel registro attività della richiesta.",
+          text: "Con il permesso **Revisionare**, su una voce con file compare **Rivalida con AI**: l'AI rivaluta i file con le regole attuali e la voce torna in verifica finché arriva l'esito; se la voce era stata approvata o rifiutata a mano, la conferma avvisa che quella decisione si perde. Ogni rivalidazione è una chiamata all'AI: usala solo dove serve. Su una voce **Caricato** o **In verifica** compare **Interrompi validazione**: i file passano alla verifica manuale e poi la voce si approva o si rifiuta a mano; in DocumentiOk resta il tuo nome. Chi chiede queste azioni, e quando, resta nel registro attività della richiesta.",
         },
       ],
     },

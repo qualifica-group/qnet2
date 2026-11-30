@@ -438,7 +438,7 @@ return [
             'relations' => ['documents'],
             'documents_permissions' => ['attachments.viewAny'],
         ],
-        // spec 0403: checklist documentali sincronizzate con ArchivioSmart.
+        // spec 0403: checklist documentali sincronizzate con DocumentiOk.
         'document-checklists' => [
             'model' => DocumentChecklist::class,
         ],

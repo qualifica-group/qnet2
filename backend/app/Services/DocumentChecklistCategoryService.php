@@ -103,7 +103,7 @@ class DocumentChecklistCategoryService
         return $category->syncLogs()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit((int) config('archivio-smart.sync_log_display_limit'))
+            ->limit((int) config('documenti-ok.sync_log_display_limit'))
             ->get();
     }
 

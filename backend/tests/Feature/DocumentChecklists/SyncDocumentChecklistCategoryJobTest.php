@@ -3,9 +3,9 @@
 use App\Enums\DocumentChecklistSyncStatus;
 use App\Jobs\SyncDocumentChecklistCategoryJob;
 use App\Jobs\SyncDocumentChecklistJob;
-use App\Models\ArchivioSmartSetting;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistCategory;
+use App\Models\DocumentiOkSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -25,9 +25,9 @@ uses(RefreshDatabase::class);
 const CATEGORY_AS_BASE_URL = 'https://archivio.test/api/v1';
 const CATEGORY_AS_TOKEN = 'as_secret_token_category_555';
 
-function categoryArchivioSetting(): ArchivioSmartSetting
+function categoryArchivioSetting(): DocumentiOkSetting
 {
-    return ArchivioSmartSetting::factory()->create(['base_url' => CATEGORY_AS_BASE_URL.'/', 'token' => CATEGORY_AS_TOKEN]);
+    return DocumentiOkSetting::factory()->create(['base_url' => CATEGORY_AS_BASE_URL.'/', 'token' => CATEGORY_AS_TOKEN]);
 }
 
 function runCategoryJob(DocumentChecklistCategory $category, int $attempt = 1): SyncDocumentChecklistCategoryJob
@@ -100,7 +100,7 @@ it('AC-005: 409 fails with the category i18n message', function () {
 
     runCategoryJob($category)->assertNotReleased();
 
-    expect($category->fresh()->sync_error)->toBe(__('archivio_smart.category_conflict'))
+    expect($category->fresh()->sync_error)->toBe(__('documenti_ok.category_conflict'))
         ->and($category->fresh()->sync_error)->toContain('una categoria non creata da QNet 2');
 });
 
@@ -124,7 +124,7 @@ it('AC-005: the last attempt fails instead of releasing', function (string $kind
         : Http::fake(fn () => throw new ConnectionException('down '.CATEGORY_AS_TOKEN));
     $category = DocumentChecklistCategory::factory()->create();
 
-    $job = runCategoryJob($category, config('archivio-smart.tries'));
+    $job = runCategoryJob($category, config('documenti-ok.tries'));
 
     $job->assertNotReleased();
     expect($category->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
@@ -140,7 +140,7 @@ it('AC-005: without a connection nothing is sent and the category fails', functi
 
     Http::assertNothingSent();
     expect($category->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
-        ->and($category->fresh()->sync_error)->toBe(__('archivio_smart.not_configured'))
+        ->and($category->fresh()->sync_error)->toBe(__('documenti_ok.not_configured'))
         ->and($category->syncLogs()->sole()->http_status)->toBeNull();
 });
 
@@ -189,7 +189,7 @@ it('AC-007: the pending-checklist retry still ends in failed at the last attempt
     $category->delete();
     DocumentChecklist::factory()->create(['sync_status' => 'pending']);
 
-    runCategoryJob($category, config('archivio-smart.tries'))->assertNotReleased();
+    runCategoryJob($category, config('documenti-ok.tries'))->assertNotReleased();
 
     expect(DocumentChecklistCategory::withTrashed()->find($category->id)->sync_status)->toBe(DocumentChecklistSyncStatus::Failed);
 });
@@ -256,7 +256,7 @@ it('AC-010: a category rejected with 422 fails the checklist without sending it'
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/checklists/'));
     expect($category->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
         ->and($checklist->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
-        ->and($checklist->fresh()->sync_error)->toStartWith(__('archivio_smart.category_not_synced', ['reason' => '']))
+        ->and($checklist->fresh()->sync_error)->toStartWith(__('documenti_ok.category_not_synced', ['reason' => '']))
         ->and($checklist->fresh()->sync_error)->toContain('Nome gia usato.')
         ->and($checklist->fresh()->sync_error)->toStartWith('Categoria non sincronizzata');
 });
@@ -284,7 +284,7 @@ it('AC-015: the token never reaches sync logs, sync_error, the activity log or L
     });
     $category = DocumentChecklistCategory::factory()->create();
 
-    runCategoryJob($category, config('archivio-smart.tries'));
+    runCategoryJob($category, config('documenti-ok.tries'));
     (new SyncDocumentChecklistCategoryJob($category->id))->failed(new RuntimeException(CATEGORY_AS_TOKEN));
 
     $dump = json_encode([
@@ -299,7 +299,7 @@ it('AC-015: the token never reaches sync logs, sync_error, the activity log or L
 it('serialises runs for the same category and exposes the configured tries', function () {
     $job = new SyncDocumentChecklistCategoryJob(5);
 
-    expect($job->tries)->toBe(config('archivio-smart.tries'))
+    expect($job->tries)->toBe(config('documenti-ok.tries'))
         ->and($job->middleware()[0])->toBeInstanceOf(WithoutOverlapping::class)
         ->and($job->middleware()[0]->key)->toContain('category-5');
 });

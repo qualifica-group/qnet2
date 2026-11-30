@@ -359,12 +359,12 @@ it('AC-009: cancel answers 422 on a completed or expired request', function (str
     Queue::assertNothingPushed();
 })->with(['completed', 'expired']);
 
-it('AC-022: cancel on a request that never reached ArchivioSmart cancels it only in QNet, with nothing queued', function () {
+it('AC-022: cancel on a request that never reached DocumentiOk cancels it only in QNet, with nothing queued', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), [
         'status' => null,
         'delivery_status' => 'failed',
         'pending_operation' => 'refresh',
-        'delivery_error' => 'Risposta imprevista da ArchivioSmart (404)',
+        'delivery_error' => 'Risposta imprevista da DocumentiOk (404)',
     ]);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 
@@ -379,7 +379,7 @@ it('AC-022: cancel on a request that never reached ArchivioSmart cancels it only
     Queue::assertNothingPushed();
 });
 
-it('AC-022: cancel while the first upsert is still queued goes through ArchivioSmart', function () {
+it('AC-022: cancel while the first upsert is still queued goes through DocumentiOk', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), ['status' => null, 'delivery_status' => 'pending', 'pending_operation' => 'upsert']);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 
@@ -391,7 +391,7 @@ it('AC-022: cancel while the first upsert is still queued goes through ArchivioS
     Queue::assertPushed(SyncDocumentRequestJob::class, fn (SyncDocumentRequestJob $job) => $job->operation === DocumentRequestOperation::Cancel);
 });
 
-it('AC-022: refresh answers 422 on status without a job on a request that never reached ArchivioSmart', function () {
+it('AC-022: refresh answers 422 on status without a job on a request that never reached DocumentiOk', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), ['status' => null, 'delivery_status' => 'failed']);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 

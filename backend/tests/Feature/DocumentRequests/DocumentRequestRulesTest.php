@@ -5,7 +5,7 @@ use App\Enums\DocumentRequestOperation;
 use App\Jobs\SyncDocumentRequestJob;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentRequest;
-use App\Services\ArchivioSmart\DocumentChecklistPayloadBuilder;
+use App\Services\DocumentiOk\DocumentChecklistPayloadBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -341,7 +341,7 @@ describe('job', function () {
             ->and(DB::table('document_request_sync_logs')->sole()->http_status)->toBe(202);
     });
 
-    it('AC-004: AI validation disabled in ArchivioSmart fails with its message', function () {
+    it('AC-004: AI validation disabled in DocumentiOk fails with its message', function () {
         Http::fake(['*' => Http::response(['errors' => ['ai_validation_enabled' => ['Validazione AI disattivata']]], 422)]);
         $request = rulesRequest(['delivery_status' => 'pending', 'pending_operation' => 'revalidate']);
 
