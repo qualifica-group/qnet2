@@ -3,6 +3,30 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Prestazioni: verdetto di competenza calcolato sulla pagina, non per riga (2026-11-30) — VERDE, NON COMMITTATO
+
+- Origine: indagine sulla lentezza in produzione (misure locali su copia prod, transazione annullata, script solo nello
+  scratchpad). Provata e ANNULLATA (decisione utente) la soglia dei filtri a 500: non cambiava nulla, resta 2000.
+- Fatto (ok utente): la colonna `competence_scoped` (spec 0340, AC-016) non e' piu' una sottoquery correlata nella query
+  delle righe: nuovo `App\Services\Assignment\CompetenceVerdictProjector::attach()` registra un `afterQuery` che, dopo il
+  caricamento, fa UNA query sugli id caricati (stessa sottoquery di `scopeToActor()`) e imposta l'attributo come dato
+  originale (`syncOriginalAttribute`, mai sporco). Usato da `WorkOrderVisibilityScope::withCompetenceVerdict()` e
+  `QuoteVisibilityScope::withCompetenceVerdict()` (Offerte e Contratti). Filtro di visibilita' invariato; un caricamento
+  senza `get()` (es. `cursor()`) ricade sul controllo per riga di `isVisibleTo()` (piu' lento, mai piu' permissivo).
+- Misura su copia prod, operatrice #79 (competenza): righe Commesse 660 -> 300 ms (+1 query per pagina); Offerte e
+  Contratti invariati (li' la colonna costava ~10 ms). Super-admin invariato. Risposte JSON identiche al byte prima/dopo
+  (12 confronti: 3 griglie x 2 pagine x 2 utenti).
+- Test: i 3 test AC-016 che controllavano il testo SQL ora controllano il verdetto sulle righe caricate (stesso requisito)
+  + l'assenza della sottoquery per riga (falliva prima del fix); helper condiviso `competenceVerdictsById()` in
+  `tests/Helpers/CompetenceVisibilityHelpers.php`. Competence* 31/31; cartelle WorkOrders 640/645, Quotes 554/558,
+  Contracts 243/243, Table 318/320: i 9 rossi (QuoteDocumentPdf, SupplierCommissionDirection, TableBulkDelete,
+  TableDefinitionContract, QuoteLineWorkOrderMigration, WorkOrderAttributeLocks) falliscono identici senza la modifica.
+  Pint pulito. Manuale: nessun impatto.
+- Altri colli di bottiglia misurati, NON toccati (da decidere con l'utente):
+  1. Colonne Gestione Richieste a freddo ~820 ms: 9 query valori distinti ~370 ms + 18 `TableService::hasBlankValues()`
+     ~330-380 ms (la sonda `TableLargeValueColumnsService` non ha bisogno del controllo celle vuote).
+  2. Righe Attivita' per operatore ~290 ms: totali (175 ms) + conteggio (107 ms) sull'unione di visibilita'.
+
 ## Gestione Richieste: Data richiamo editabile nel popup Note (2026-11-28) — VERDE, NON COMMITTATO
 
 - Richiesta utente: cliccando le Note di una riga, la "Data richiamo" in alto deve essere modificabile da chi la puo'

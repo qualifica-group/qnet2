@@ -4,6 +4,8 @@ use App\Models\BusinessFunction;
 use App\Models\EmploymentProfile;
 use App\Models\ProductCategory;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Models\Permission;
 
 // Shared by the `viewCompetence` visibility tests of spec 0340 (one file per module).
@@ -93,5 +95,25 @@ if (! function_exists('competenceVisibilityProfile')) {
     {
         return EmploymentProfile::query()->where('user_id', $user->id)->first()
             ?? EmploymentProfile::factory()->create(['user_id' => $user->id]);
+    }
+}
+
+if (! function_exists('competenceVerdictsById')) {
+    /**
+     * Each loaded row's competence verdict by id: true / false, or null when
+     * the verdict was not projected. Also asserts that projecting it leaves
+     * the rows clean, so a later save never writes the verdict column.
+     *
+     * @return array<int, bool|null>
+     */
+    function competenceVerdictsById(Builder $query, string $attribute): array
+    {
+        $rows = $query->get();
+
+        expect($rows->contains(fn (Model $row): bool => $row->isDirty()))->toBeFalse();
+
+        return $rows->mapWithKeys(fn (Model $row): array => [
+            $row->getKey() => array_key_exists($attribute, $row->getAttributes()) ? $row->getAttribute($attribute) !== null : null,
+        ])->sortKeys()->all();
     }
 }
