@@ -12,6 +12,7 @@ import { StatusFilterTabs } from '@/features/table/status-filter-tabs'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import { useQuoteSystemStatusTabs } from '@/features/quote-system-statuses/use-quote-system-status-tabs'
 import { ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE } from '@/features/table/use-table-config'
+import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 import { quoteColumnRenderers } from '@/features/quotes/column-renderers'
 import { QUOTES_ACTION_ICONS } from '@/features/quotes/action-icons'
 import { QUOTE_CREATE_WITH_OPPORTUNITY_PARAM } from '@/features/quotes/quote-create-params'
@@ -35,6 +36,7 @@ export function QuotesTable() {
   const { t } = useTranslation()
 
   const tableRef = useRef<TableViewHandle>(null)
+  const page = useParentCategoryPage('/quotes', 'navigation.quotes', ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
   const statusTabs = useQuoteSystemStatusTabs(tableRef)
   const refreshGrid = useCallback(() => {
     tableRef.current?.refresh()
@@ -85,9 +87,11 @@ export function QuotesTable() {
       />
 
       <TableView
+        key={page.tableKey}
         ref={tableRef}
         domain={QUOTES_DOMAIN}
-        scope={ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE}
+        scope={page.scope}
+        hiddenAdvancedFilters={page.hiddenAdvancedFilters}
         renderers={quoteColumnRenderers}
         onAction={handleAction}
         resolveActionHref={quoteActionHref}

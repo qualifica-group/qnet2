@@ -58,12 +58,24 @@ trait AppendsCategoryAttributeColumns
 
     public function scopeAttributeColumnsForRows(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($advancedFilters, PresetListFilters::moduleOf($this->inner->advancedFilters())), union: true);
+        $this->useAttributeCategories($this->columnCategories->fromFilters($this->attributeColumnFilters($advancedFilters), PresetListFilters::moduleOf($this->inner->advancedFilters())), union: true);
     }
 
     public function scopeAttributeColumnsForConfig(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($advancedFilters, PresetListFilters::moduleOf($this->inner->advancedFilters())), union: false);
+        $this->useAttributeCategories($this->columnCategories->fromFilters($this->attributeColumnFilters($advancedFilters), PresetListFilters::moduleOf($this->inner->advancedFilters())), union: false);
+    }
+
+    /**
+     * The advanced filters the `attr.*` columns follow; a class scoped to a
+     * parent category page puts that category in (spec 0439).
+     *
+     * @param  array<string, mixed>  $advancedFilters
+     * @return array<string, mixed>
+     */
+    protected function attributeColumnFilters(array $advancedFilters): array
+    {
+        return $advancedFilters;
     }
 
     public function scopeAttributeColumnsForValues(): void

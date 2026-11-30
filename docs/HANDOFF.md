@@ -3,6 +3,39 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Menu: pagine per categoria madre di Commesse, Opportunita', Offerte (spec 0439, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: come le pagine legacy `commesse_iso`, `opportunities_soa`, `preventivi-iso`... ma agnostico e A
+  LIVELLO DI MENU (i tab nella pagina, provati prima, sono stati rifiutati e rimossi). Scelta utente: solo categorie
+  madri attuali (niente [OLD]).
+- Backend: `ParentCategoryMenuItems` genera sotto Commesse/Opportunita'/Offerte (`parent_category_menu` nei config
+  `config/navigation/{operations,commercial}.php`) una voce per categoria madre attuale, attiva, nell'area del
+  modulo e nei limiti dell'utente (`ActorParentCategories`), precedute da "Tutte" (`navigation.allParentCategories`,
+  route della lista; nessuna sotto-voce se l'utente non ha categorie), route `{lista}?parent_category={id}`, campo `text`
+  (etichetta letterale) in `NavigationItemResource`; `NavigationService::prune` tiene le voci generate se la voce
+  madre e' nell'App. Le tre griglie ora sono `ProductCategoryScopable` (trait `ScopesToParentCategoryBranch` su
+  `QuoteScopedTableDefinition`, `OpportunityScopedTableDefinition`, `RegistryScopedTableDefinition`): il ramo
+  restringe con il filtro "Categoria madre" del dominio stesso; `AppendsCategoryAttributeColumns::attributeColumnFilters`
+  porta le colonne `attr.*` della categoria. Export: `productCategoryBranchId` in `CreateExportRequest`,
+  `ExportController`, `ExportService` (vale anche per i tab radice di Gestione Richieste, prima l'export li ignorava).
+- Frontend: `useParentCategoryPage` (scope `productCategoryBranchId`, filtro `parent_category` nascosto, `key` per
+  rimontare, titolo "{lista} · {categoria}" dalla voce di menu in cache, `useLoadedNavigation`);
+  `nav-route-match.ts` (voce attiva con query, `navLabel` per `text`); sidebar con `Link` + `aria-current` calcolato;
+  `ExportDialog`/`table-view-slots` passano `productCategoryBranchId`.
+- Noto: i filtri salvati sono per dominio: salvare filtri da una pagina di categoria svuota la "Categoria madre"
+  salvata della pagina senza categoria (scritto nella guida).
+- Guide in-app IT/EN: sezione `parent-category-menu` (Commesse via `parts/work-orders-list-filters.ts`, che ora
+  contiene anche `list-filters` per tenere la guida sotto 500 righe; Opportunita', Offerte).
+- Test: Pest `Navigation/ParentCategoryMenuTest` (5), `CategoryTabs/ParentCategoryPageScopeTest` (6); Navigation,
+  Workspaces, CategoryTabs, CommercialListFilters, WorkOrderListFilters, Registries verdi; RequestManagement solo
+  `managers is not sortable` (preesistente). Suite completa: 63 rossi, preesistenti o del parallelo
+  (`ImportValueMappingTest` da solo 21/21). Vitest
+  `nav-route-match` (4), `use-parent-category-page` (3), `project-work-orders` +1 (wrapper QueryClient per il nuovo
+  hook); list pages/table/navigation/help verdi; `tsc -b --force` e ESLint puliti; Pint pulito.
+- Prossimo (proposto, in attesa del via): pagina "Impostazioni di sistema" in Develop (super-admin) con una scheda per
+  Commesse/Opportunita'/Offerte: categorie madri attuali accendibili e ordinabili, tabella nuova riempita con lo stato
+  attuale (tutte accese, alfabetico); `ParentCategoryMenuItems::roots()` la legge, nuove categorie in fondo accese.
+
 ## Utenti: unione dei due account Calderon/Claderon (2026-11-30) — COMMITTATO, SEEDER NON ESEGUITO
 
 - Decisione utente: `yailin.calderon@` (#31, legacy `old_id` 300, ore/task/accessi) e `lilly.claderon@` (#98, mai

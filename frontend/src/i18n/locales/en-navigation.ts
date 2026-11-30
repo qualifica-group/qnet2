@@ -135,4 +135,6 @@ export const navigation = {
   develop: 'Develop',
   settings: 'Settings',
   toggleSidebar: 'Toggle sidebar',
+  parentCategoryPageTitle: '{{list}} · {{category}}',
+  allParentCategories: 'All',
 }

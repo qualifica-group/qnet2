@@ -6,6 +6,7 @@ import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-row-actions'
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
 import { WorkPhaseTabs } from '@/features/work-orders/work-phase-tabs'
+import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 
 interface WorkOrdersGridProps {
   /** Grid domain: `work-orders` or the project-only `project-work-orders` (same columns and actions). */
@@ -16,6 +17,8 @@ interface WorkOrdersGridProps {
   showWorkPhaseTabs?: boolean
   /** The legacy Commesse filters always in view, no quick-search (user request 2026-11-27); only the "Commesse" page. */
   pinnedFilters?: boolean
+  /** Filters the grid does not offer; the parent category menu pages hide "Categoria madre" (spec 0439). */
+  hiddenAdvancedFilters?: readonly string[]
 }
 
 /**
@@ -23,7 +26,13 @@ interface WorkOrdersGridProps {
  * (the eye, Responsabili e Partecipanti, the tab menu, via `useWorkOrderRowActions`, spec 0405)
  * and its dialogs. Permission gating is an affordance only; the backend re-authorizes each call.
  */
-export function WorkOrdersGrid({ domain, scope, showWorkPhaseTabs = false, pinnedFilters = false }: WorkOrdersGridProps) {
+export function WorkOrdersGrid({
+  domain,
+  scope,
+  showWorkPhaseTabs = false,
+  pinnedFilters = false,
+  hiddenAdvancedFilters,
+}: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
     tableRef.current?.refresh()
@@ -54,6 +63,7 @@ export function WorkOrdersGrid({ domain, scope, showWorkPhaseTabs = false, pinne
         domain={domain}
         scope={scope}
         pinnedFilters={pinnedFilters}
+        hiddenAdvancedFilters={hiddenAdvancedFilters}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
         onAggregatesChange={workPhaseTabs.onAggregatesChange}
         renderers={renderers}
@@ -68,7 +78,21 @@ export function WorkOrdersGrid({ domain, scope, showWorkPhaseTabs = false, pinne
   )
 }
 
-/** "Commesse" adapter: the `work-orders` grid with every work order type, processing and project (user decision 2026-11-17, supersedes spec 0359 D-2). */
+/**
+ * "Commesse" adapter: the `work-orders` grid with every work order type, processing and project (user decision
+ * 2026-11-17, supersedes spec 0359 D-2), or one parent category's commesse when opened from its menu entry (spec 0439).
+ */
 export function WorkOrdersTable() {
-  return <WorkOrdersGrid domain={WORK_ORDERS_DOMAIN} scope={ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE} showWorkPhaseTabs pinnedFilters />
+  const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+
+  return (
+    <WorkOrdersGrid
+      key={page.tableKey}
+      domain={WORK_ORDERS_DOMAIN}
+      scope={page.scope}
+      hiddenAdvancedFilters={page.hiddenAdvancedFilters}
+      showWorkPhaseTabs
+      pinnedFilters
+    />
+  )
 }

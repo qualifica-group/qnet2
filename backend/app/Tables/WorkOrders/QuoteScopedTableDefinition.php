@@ -12,9 +12,11 @@ use App\Tables\CategoryTabs\Concerns\AppendsCategoryAttributeColumns;
 use App\Tables\CategoryTabs\Concerns\WritesCategoryAttributeCells;
 use App\Tables\CategoryTabs\FilterScopedAttributeColumns;
 use App\Tables\CustomFields\DelegatesUnaugmentedTableMethods;
+use App\Tables\ProductCategoryScopable;
 use App\Tables\RegistryScopable;
 use App\Tables\RequestManagement\AttributeColumnBuilder;
 use App\Tables\RequestManagement\AttributeGridColumns;
+use App\Tables\Shared\Concerns\ScopesToParentCategoryBranch;
 use App\Tables\TableDefinition;
 use App\WorkOrders\WorkOrderAttributeResolver;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,9 +54,10 @@ use Illuminate\Support\Collection;
  * for the category the advanced filters select (`FilterScopedAttributeColumns`):
  * no row logic of its own, the filters already narrow the rows.
  */
-class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, RegistryScopable, TableDefinition
+class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, ProductCategoryScopable, RegistryScopable, TableDefinition
 {
-    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, WritesCategoryAttributeCells {
+    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, ScopesToParentCategoryBranch, WritesCategoryAttributeCells {
+        ScopesToParentCategoryBranch::attributeColumnFilters insteadof AppendsCategoryAttributeColumns;
         // Both declare editableColumnIds()/updateCell(); the attr.* aware pair
         // delegates to $this->inner for every other column.
         WritesCategoryAttributeCells::editableColumnIds insteadof DelegatesUnaugmentedTableMethods;
@@ -108,6 +111,8 @@ class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, Regist
         if ($this->registryScope !== null) {
             $query->withQuoteLineOfRegistry($this->registryScope);
         }
+
+        $this->narrowToParentCategoryBranch($query);
 
         return $query;
     }

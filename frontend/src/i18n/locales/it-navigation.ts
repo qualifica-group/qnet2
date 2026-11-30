@@ -136,4 +136,6 @@ export const navigation = {
   develop: 'Develop',
   settings: 'Impostazioni',
   toggleSidebar: 'Apri/chiudi sidebar',
+  parentCategoryPageTitle: '{{list}} · {{category}}',
+  allParentCategories: 'Tutte',
 }

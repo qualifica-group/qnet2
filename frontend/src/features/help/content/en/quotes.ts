@@ -1,4 +1,5 @@
 import type { HelpGuide } from '../../types'
+import { parentCategoryMenuSection } from './parts/parent-category-menu'
 
 const guide: HelpGuide = {
   key: 'quotes',
@@ -188,6 +189,7 @@ const guide: HelpGuide = {
         },
       ],
     },
+    parentCategoryMenuSection({ list: 'Quotes', records: 'quotes', attributeColumns: true }),
     {
       id: 'list-editing',
       title: "Quick editing from the list",
