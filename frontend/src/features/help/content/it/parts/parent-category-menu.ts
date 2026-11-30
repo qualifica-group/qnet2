@@ -22,7 +22,7 @@ export function parentCategoryMenuSection({ list, records, attributeColumns }: P
       },
       {
         type: 'paragraph',
-        text: `Aprendo una voce l'elenco mostra solo ${records} di quella categoria madre, con tutte le sue sottocategorie, il titolo diventa per esempio **${list} · ISO**${columns}. Il filtro **Categoria madre** non compare, perché la categoria la decide la pagina; l'esportazione comprende solo quella categoria. Gli altri filtri e le colonne sono quelli della pagina **${list}**: un filtro cambiato qui vale anche lì, dove la **Categoria madre** torna vuota.`,
+        text: `Aprendo una voce l'elenco mostra solo ${records} di quella categoria madre, con tutte le sue sottocategorie, il titolo diventa per esempio **${list} · ISO**${columns}. Il filtro **Categoria madre** mostra la categoria della pagina; l'esportazione comprende solo quella categoria. Se nel filtro scegli un'altra categoria madre passi alla sua pagina, se è nel menu; altrimenti passi a **Tutte**, filtrata sulla categoria scelta (la scelta resta salvata come filtro di **Tutte**). Se svuoti il filtro, o scegli **Tutte**, passi a **Tutte** con tutte le categorie. Per vedere più categorie madri insieme usa la pagina **Tutte**. Gli altri filtri e le colonne sono quelli della pagina **${list}**: un filtro cambiato qui vale anche lì, dove la **Categoria madre** torna vuota.`,
       },
     ],
   }

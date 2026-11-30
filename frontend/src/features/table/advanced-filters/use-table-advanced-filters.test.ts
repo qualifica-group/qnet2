@@ -38,4 +38,29 @@ describe('useTableAdvancedFilters', () => {
     expect(result.current.descriptors.map(({ name }) => name)).toEqual(['registry'])
     expect(result.current.filters.getApplied()).toEqual({})
   })
+
+  it('shows the page filter with the page value, never sends it and hands its changes to the page', () => {
+    const onChange = vi.fn()
+    const pageFilter = { name: 'assignment', value: 'team', onChange }
+    const { result } = renderHook(() =>
+      useTableAdvancedFilters({
+        domain: 'work-orders',
+        descriptors: DESCRIPTORS,
+        applied: { assignment: 'all', registry: 'all' },
+        onApplied: vi.fn(),
+        pageFilter,
+      }),
+    )
+    const [assignment] = result.current.descriptors
+
+    expect(result.current.descriptors.map(({ name }) => name)).toEqual(['assignment', 'registry'])
+    expect(result.current.filters.draft.assignment).toBe('team')
+    expect(result.current.filters.getApplied()).toEqual({ registry: 'all' })
+    expect(result.current.filters.isFieldInvalid(assignment)).toBe(false)
+
+    result.current.filters.setFieldValue('assignment', 'mine')
+
+    expect(onChange).toHaveBeenCalledWith('mine')
+    expect(result.current.filters.draft.assignment).toBe('team')
+  })
 })

@@ -3,6 +3,28 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Pagine per categoria madre: filtro "Categoria madre" visibile (spec 0439 rev. D-4, 2026-11-30) — VERDE MIRATO, COMMITTATO SU MAIN
+
+- Richiesta utente: sulla pagina di categoria (es. Commesse · ISO) il filtro **Categoria madre** deve esserci, impostato
+  sulla categoria; se si cambia si va alla pagina della categoria scelta (se e' nel menu) oppure a "Tutte".
+- Solo frontend. Nuovo `PageAdvancedFilter` (`advanced-filters/types.ts`) e prop `pageAdvancedFilter` di `TableView`
+  (passata come `hiddenAdvancedFilters` fino a `useTableAdvancedFilters`): il descrittore resta nel pannello con il
+  valore della pagina, ma e' tolto dallo stato di `useAdvancedFilters` (mai inviato ne' salvato: lo scope di ramo
+  restringe gia'); `withPageFilter` gira i suoi cambi alla pagina. `useParentCategoryPage(listRoute, labelKey, domain,
+  fallbackScope)` ora restituisce `pageAdvancedFilter` (non piu' `hiddenAdvancedFilters`); destinazione in
+  `parent-category-page/parent-category-change.ts` (`resolveParentCategoryChange`): un'altra categoria con voce di
+  menu -> sua pagina (niente salvataggio); senza voce -> salva `parent_category` = [id] nei filtri del dominio
+  (mantenendo gli altri) e apre "Tutte"; svuotato / "Tutte" (id 0) -> toglie la categoria salvata e apre "Tutte";
+  piu' categorie insieme -> "Tutte" su tutte. Vale per Commesse, Opportunita', Offerte.
+- Invariato (gia' noto): un filtro cambiato sulla pagina di categoria salva i filtri del dominio senza la "Categoria
+  madre" (quella di "Tutte" torna vuota).
+- Test: Vitest `parent-category-change` (5, nuovo), `use-parent-category-page` (6, REQUIREMENT CHANGED: filtro
+  mostrato), `use-table-advanced-filters` +1, `project-work-orders` (REQUIREMENT CHANGED: stub con
+  `pageAdvancedFilter`); `src/features/table`, `navigation`, `help`, `work-orders`, `opportunities`, `quotes` verdi;
+  `tsc -b --force` ed ESLint puliti. Non provato nel browser.
+- Manuale: guide in-app IT/EN `parts/parent-category-menu.ts`; Manuale Claude Docs, paragrafi "Pagine per categoria
+  madre" di Opportunita', Offerte, Commesse.
+
 ## Commesse: campi delle sottocategorie e filtro Sottocategoria (richiesta utente 2026-11-30) — VERDE MIRATO, COMMITTATO
 
 - Segnalazione: su /work-orders (e su "Commesse · Formazione") mancavano le colonne/filtri "€ Totale Ricevuto

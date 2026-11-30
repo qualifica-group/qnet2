@@ -22,7 +22,7 @@ export function parentCategoryMenuSection({ list, records, attributeColumns }: P
       },
       {
         type: 'paragraph',
-        text: `Opening an entry shows only the ${records} of that parent category, with all its subcategories, and the title becomes for example **${list} · ISO**${columns}. The **Parent category** filter is not shown, because the page decides the category; the export covers only that category. The other filters and the columns are those of the **${list}** page: a filter changed here applies there too, where **Parent category** goes back to empty.`,
+        text: `Opening an entry shows only the ${records} of that parent category, with all its subcategories, and the title becomes for example **${list} · ISO**${columns}. The **Parent category** filter shows the page's category; the export covers only that category. Picking another parent category in the filter moves you to its page, if it is in the menu; otherwise to **All**, filtered on the chosen category (the choice stays saved as the **All** filter). Emptying the filter, or picking **All**, moves you to **All** with every category. To see several parent categories together use the **All** page. The other filters and the columns are those of the **${list}** page: a filter changed here applies there too, where **Parent category** goes back to empty.`,
       },
     ],
   }

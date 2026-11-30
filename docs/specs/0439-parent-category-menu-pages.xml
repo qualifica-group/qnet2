@@ -37,6 +37,13 @@
         nascosto. Il ramo restringe con il filtro "Categoria madre" del dominio stesso con quella sola radice, quindi
         valgono i limiti dell'utente e le [OLD] collegate. I filtri salvati restano quelli del dominio (condivisi con
         la pagina senza categoria; salvare dalla pagina di categoria svuota la "Categoria madre" salvata).
+        Rev. 2026-11-30 (richiesta utente: "il filtro categoria madre ci deve stare lo stesso"): il filtro
+        `parent_category` e' visibile, impostato sulla categoria della pagina (`pageAdvancedFilter` di `TableView`:
+        mostrato, mai inviato ne' salvato, lo scope di ramo restringe gia'). Cambiarlo (`resolveParentCategoryChange`):
+        un'altra categoria con voce di menu -> la sua pagina; una senza voce -> "Tutte" con quella categoria salvata
+        come filtro; svuotato o "Tutte" (id 0) -> "Tutte" con la categoria salvata tolta; piu' categorie insieme ->
+        "Tutte" su tutte. Scegliere una seconda categoria sulla pagina = passare a quella (la pagina ha una sola
+        categoria). Vale per Commesse, Opportunita' e Offerte (stesso hook `useParentCategoryPage`).
     D-5 Titolo pagina "{elenco} · {categoria}" (nome preso dalla voce di menu gia' caricata). Voce attiva: una voce con
         query corrisponde a percorso + query; la voce madre non e' evidenziata mentre e' aperta una sua sotto-voce.
     D-6 Export: `productCategoryBranchId` nel payload, congelato nello stato dell'export e riapplicato dal job.
@@ -57,7 +64,8 @@
       le sotto-voci restano in una App che contiene la voce.</criterion>
     <criterion id="AC-002">Righe e colonne `attr.*` delle tre griglie seguono `productCategoryBranchId`.</criterion>
     <criterion id="AC-003">L'export dalla pagina di categoria contiene solo quella categoria.</criterion>
-    <criterion id="AC-004">FE: la pagina con `?parent_category=` passa lo scope di ramo, nasconde il filtro, si
+    <criterion id="AC-004">FE: la pagina con `?parent_category=` passa lo scope di ramo, mostra il filtro sulla
+      categoria della pagina (rev. D-4: cambiarlo porta alla pagina della categoria scelta o a "Tutte"), si
       intitola "{elenco} · {categoria}"; la voce attiva del menu tiene conto della query.</criterion>
     <criterion id="AC-005">Guide in-app IT/EN di Commesse, Opportunita' e Offerte aggiornate.</criterion>
   </acceptance>

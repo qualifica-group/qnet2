@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import { ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE, type TableConfigScope } from '@/features/table/use-table-config'
+import type { PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-row-actions'
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
@@ -17,8 +18,8 @@ interface WorkOrdersGridProps {
   showWorkPhaseTabs?: boolean
   /** The legacy Commesse filters always in view, no quick-search (user request 2026-11-27); only the "Commesse" page. */
   pinnedFilters?: boolean
-  /** Filters the grid does not offer; the parent category menu pages hide "Categoria madre" (spec 0439). */
-  hiddenAdvancedFilters?: readonly string[]
+  /** The "Categoria madre" filter of a parent category menu page, showing the page's category (spec 0439). */
+  pageAdvancedFilter?: PageAdvancedFilter
 }
 
 /**
@@ -31,7 +32,7 @@ export function WorkOrdersGrid({
   scope,
   showWorkPhaseTabs = false,
   pinnedFilters = false,
-  hiddenAdvancedFilters,
+  pageAdvancedFilter,
 }: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
@@ -63,7 +64,7 @@ export function WorkOrdersGrid({
         domain={domain}
         scope={scope}
         pinnedFilters={pinnedFilters}
-        hiddenAdvancedFilters={hiddenAdvancedFilters}
+        pageAdvancedFilter={pageAdvancedFilter}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
         onAggregatesChange={workPhaseTabs.onAggregatesChange}
         renderers={renderers}
@@ -83,14 +84,14 @@ export function WorkOrdersGrid({
  * 2026-11-17, supersedes spec 0359 D-2), or one parent category's commesse when opened from its menu entry (spec 0439).
  */
 export function WorkOrdersTable() {
-  const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+  const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', WORK_ORDERS_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
 
   return (
     <WorkOrdersGrid
       key={page.tableKey}
       domain={WORK_ORDERS_DOMAIN}
       scope={page.scope}
-      hiddenAdvancedFilters={page.hiddenAdvancedFilters}
+      pageAdvancedFilter={page.pageAdvancedFilter}
       showWorkPhaseTabs
       pinnedFilters
     />

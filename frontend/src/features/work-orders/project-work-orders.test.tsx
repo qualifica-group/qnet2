@@ -31,16 +31,16 @@ vi.mock('@/features/table/table-view', () => ({
       domain: string
       rowScope?: { workOrderType?: string }
       scope?: { attributeColumnsFromFilters?: boolean; productCategoryBranchId?: number }
-      hiddenAdvancedFilters?: readonly string[]
+      pageAdvancedFilter?: { name: string; value: unknown }
     }
   >(
-    function TableViewStub({ domain, rowScope, scope, hiddenAdvancedFilters }, ref) {
+    function TableViewStub({ domain, rowScope, scope, pageAdvancedFilter }, ref) {
       useImperativeHandle(ref, () => ({ refresh: vi.fn() }))
       return (
         <div role="region" aria-label={`table-${domain}-${rowScope?.workOrderType ?? 'unscoped'}`}>
           <p>{scope?.attributeColumnsFromFilters ? 'attr-columns-from-filters' : 'no-attr-columns'}</p>
           {scope?.productCategoryBranchId ? <p>{`branch-${scope.productCategoryBranchId}`}</p> : null}
-          {hiddenAdvancedFilters ? <p>{`hidden-${hiddenAdvancedFilters.join(',')}`}</p> : null}
+          {pageAdvancedFilter ? <p>{`page-filter-${pageAdvancedFilter.name}-${JSON.stringify(pageAdvancedFilter.value)}`}</p> : null}
         </div>
       )
     },
@@ -69,11 +69,12 @@ describe('work orders pages (spec 0359)', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 
-  it('"Commesse" opened from a parent category menu entry is narrowed to that category, its filter hidden (spec 0439)', () => {
+  // REQUIREMENT CHANGED (2026-11-30): the page's "Categoria madre" filter is shown, set to the page's category.
+  it('"Commesse" opened from a parent category menu entry is narrowed to that category, its filter showing it (spec 0439)', () => {
     renderPage(<WorkOrdersTable />, '/work-orders?parent_category=3')
 
     expect(screen.getByText('branch-3')).toBeInTheDocument()
-    expect(screen.getByText('hidden-parent_category')).toBeInTheDocument()
+    expect(screen.getByText('page-filter-parent_category-[3]')).toBeInTheDocument()
   })
 
   it('"Commesse di Progetto" mounts the project-work-orders grid, unscoped and without the category strip', () => {
