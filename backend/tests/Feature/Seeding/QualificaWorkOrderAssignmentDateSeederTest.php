@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\PeopleChangeLog;
 use Database\Seeders\QualificaWorkOrderAssignmentDateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
@@ -83,4 +85,78 @@ it('corrects the four impossible years, only while the wrong date is still there
     expect($typo->fresh()->assignment_date->toDateString())->toBe('2024-10-14')
         ->and($typo->fresh()->updated_at->toDateTimeString())->toBe('2026-11-18 10:00:00')
         ->and($alreadyFixed->fresh()->assignment_date->toDateString())->toBe('2026-05-08');
+});
+
+/**
+ * A people-log entry changing the Responsabili of the commessa, at the given UTC time.
+ *
+ * @param  list<int>  $before
+ * @param  list<int>  $after
+ */
+function logSupervisorChange(WorkOrder $workOrder, array $before, array $after, string $at): void
+{
+    $activity = activity('work_orders')
+        ->performedOn($workOrder)
+        ->event('updated')
+        ->withProperties(['attributes' => ['supervisors' => $after], 'old' => ['supervisors' => $before]])
+        ->log(PeopleChangeLog::DESCRIPTION);
+    $activity->forceFill(['created_at' => $at])->save();
+}
+
+/**
+ * A commessa born in qnet-2 at the given UTC time, with Responsabili.
+ *
+ * @param  list<int>  $supervisorIds
+ */
+function qnetBornWorkOrder(string $createdAt, array $supervisorIds): WorkOrder
+{
+    $workOrder = assignmentSeederWorkOrder(['old_id' => null, 'created_at' => $createdAt]);
+    $workOrder->supervisors()->sync($supervisorIds);
+
+    return $workOrder;
+}
+
+it('dates a commessa born in qnet-2 with its Responsabili to its creation, the office day', function () {
+    // 23:30 UTC on Nov 13 is already Nov 14 in the office.
+    $workOrder = qnetBornWorkOrder('2026-11-13 23:30:00', [User::factory()->create()->id]);
+    $removedOnly = qnetBornWorkOrder('2026-11-10 09:00:00', [User::factory()->create()->id]);
+    logSupervisorChange($removedOnly, [$removedOnly->supervisors()->value('users.id'), 999], [$removedOnly->supervisors()->value('users.id')], '2026-11-20 09:00:00');
+
+    runAssignmentDateSeeder();
+
+    expect($workOrder->fresh()->assignment_date->toDateString())->toBe('2026-11-14')
+        ->and($workOrder->fresh()->updated_at->toDateTimeString())->toBe('2026-11-18 10:00:00')
+        ->and($removedOnly->fresh()->assignment_date->toDateString())->toBe('2026-11-10');
+});
+
+it('dates it to the last Responsabile added, as the automation', function () {
+    [$first, $second] = User::factory()->count(2)->create()->pluck('id')->all();
+    $bornWith = qnetBornWorkOrder('2026-11-10 09:00:00', [$first, $second]);
+    logSupervisorChange($bornWith, [$first], [$first, $second], '2026-11-20 09:00:00');
+    $bornWithout = qnetBornWorkOrder('2026-11-10 09:00:00', [$first]);
+    logSupervisorChange($bornWithout, [], [$first], '2026-11-17 09:00:00');
+
+    runAssignmentDateSeeder();
+
+    expect($bornWith->fresh()->assignment_date->toDateString())->toBe('2026-11-20')
+        ->and($bornWithout->fresh()->assignment_date->toDateString())->toBe('2026-11-17');
+});
+
+it('takes the qnet-2 addition on a migrated commessa before the legacy date, and leaves one without Responsabili alone', function () {
+    $user = User::factory()->create()->id;
+    $migrated = assignmentSeederWorkOrder(['old_id' => 60]);
+    $migrated->supervisors()->sync([$user]);
+    logSupervisorChange($migrated, [], [$user], '2026-11-12 09:00:00');
+    $legacyOnly = assignmentSeederWorkOrder(['old_id' => 61]);
+    $legacyOnly->supervisors()->sync([$user]);
+    $noSupervisors = assignmentSeederWorkOrder(['old_id' => null, 'created_at' => '2026-11-10 09:00:00']);
+
+    runAssignmentDateSeeder([
+        ['id' => 60, 'assignment_date' => '2025-01-01'],
+        ['id' => 61, 'assignment_date' => '2025-02-02'],
+    ]);
+
+    expect($migrated->fresh()->assignment_date->toDateString())->toBe('2026-11-12')
+        ->and($legacyOnly->fresh()->assignment_date->toDateString())->toBe('2025-02-02')
+        ->and($noSupervisors->fresh()->assignment_date)->toBeNull();
 });

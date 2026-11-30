@@ -33,7 +33,10 @@
   colonna e' vuota, poi corregge le 4 date con anno impossibile (COM-0500, COM-10987, COM-4474, COM-7216: erano le
   "doppie voci vuote" del filtro, JS non legge l'anno 0024/0025); il legacy invia le stesse correzioni. Le date prima
   del 1900 sono rifiutate in salvataggio (`work-orders.assignment_date_min`). In locale l'utente ha gia' eseguito
-  migrazioni e seeder (6.566 commesse con la data): basta rilanciare il seeder per le 4 correzioni.
+  migrazioni e seeder (6.566 commesse con la data): basta rilanciare il seeder. Rev. bis: il seeder ricostruisce per
+  primo la data dallo storico di qnet-2 (ultimo Responsabile aggiunto nel registro persone, o creazione in qnet-2 con
+  Responsabili; 235 commesse, nessuna ISO: prima del 14/11 la regola non c'era, dopo scriveva solo sul campo ISO).
+  Restano senza data ~6.214 commesse migrate che ne' il legacy ne' qnet-2 sanno datare.
   Cancellato `QualificaIsoAssignmentDateSeeder` (ripiego inaffidabile); campi tolti da `IsoWorkOrderCatalogue` e dalla
   mappa di `QualificaLinkedAttributesSeeder`.
 - Legacy (`../qnet`, commit 5a8407c1 + correzione date): `WorkOrderMigrationController` `assignment_date` senza ripiego "ultimo tecnico";
