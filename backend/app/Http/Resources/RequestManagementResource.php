@@ -179,6 +179,9 @@ class RequestManagementResource extends JsonResource
             'client_identity' => $this->summarizeClientIdentity($opportunity->registry),
             'client_contacts' => $this->summarizeContacts($opportunity->registry),
             'client_address' => $this->summarizeClientAddress($opportunity->registry),
+            // The client's "Referenti" group (user request 2026-11-30), as `{id, name}` in link order.
+            'client_referents' => $opportunity->registry?->referents
+                ->map(fn (Model $referent): array => $this->summarizeByName($referent))->values()->all() ?? [],
             'referent_contacts' => $this->summarizeContacts($opportunity->referent),
             'next_callback_at' => $quote->next_callback_at?->format('Y-m-d\TH:i'),
             // "Informazioni aggiuntive" (user directive 2026-08-07): the same

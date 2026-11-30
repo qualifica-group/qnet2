@@ -249,6 +249,8 @@ class RequestManagementController extends BaseApiController
                         'estimated_value',
                         'expected_close_date',
                         'success_probability',
+                        // The client's "Referenti" (user request 2026-11-30).
+                        'client_referent_ids',
                     ]),
                     // Typed DTOs (ContactInput/AddressInput), not raw arrays:
                     // the client anagraphic block never reaches the service as

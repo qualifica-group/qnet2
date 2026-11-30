@@ -36,6 +36,7 @@ function panel(overrides: Partial<RequestWorkPanel> = {}): RequestWorkPanel {
     client_identity: null,
     client_contacts: { owner: { type: 'personal_data', id: 10 }, items: [] },
     client_address: null,
+    client_referents: [],
     referent_contacts: { owner: { type: 'personal_data', id: 20 }, items: [] },
     next_callback_at: null,
     attribute_values: {},
@@ -62,6 +63,7 @@ function formValues(overrides: Partial<RequestWorkFormValues> = {}): RequestWork
     client_identity: null,
     client_contacts: [],
     client_address: [],
+    client_referent_ids: [],
     product_lines: [],
     offer_lines: [],
     rewards: [],
@@ -489,5 +491,29 @@ describe('buildRequestWorkPayload — client select (decisione utente 2026-11-09
 
   it('never sends an emptied client', () => {
     expect(buildRequestWorkPayload(formValues({ registry_id: null }), panel())).toEqual({})
+  })
+})
+
+describe('buildRequestWorkPayload — client referents (user request 2026-11-30)', () => {
+  const linked = panel({ client_referents: [{ id: 31, name: 'Mario Rossi' }] })
+
+  it('omits client_referent_ids while the links are untouched', () => {
+    expect(buildRequestWorkPayload(formValues({ client_referent_ids: [31] }), linked)).toEqual({})
+  })
+
+  it('sends the whole list when a referent was added', () => {
+    expect(buildRequestWorkPayload(formValues({ client_referent_ids: [31, 32] }), linked)).toEqual({
+      client_referent_ids: [31, 32],
+    })
+  })
+
+  it('sends [] when the last referent was removed', () => {
+    expect(buildRequestWorkPayload(formValues({ client_referent_ids: [] }), linked)).toEqual({ client_referent_ids: [] })
+  })
+
+  it('leaves the referents behind when another client is picked', () => {
+    expect(buildRequestWorkPayload(formValues({ registry_id: 11, client_referent_ids: [32] }), panel())).toEqual({
+      registry_id: 11,
+    })
   })
 })

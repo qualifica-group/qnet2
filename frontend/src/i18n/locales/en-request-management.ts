@@ -295,7 +295,7 @@ export const requestManagement = {
     },
     client: {
       title: 'Client details',
-      description: 'Identity, contacts and address of the client.',
+      description: 'Identity, contacts, referents and address of the client.',
       registryLabel: 'Client',
       registryHint: 'If you change the client, every offer on this opportunity moves to the new client.',
       registryChanged: "The new client's details will appear after saving. Any edits to the previous client's details will not be saved.",
@@ -305,6 +305,9 @@ export const requestManagement = {
       },
       identityGroup: 'Identity',
       contactsGroup: 'Contacts',
+      referentsGroup: 'Referents',
+      referentsLabel: 'Linked referents',
+      referentsHint: "A referent can be linked to several companies. A linked referent's phone can also be used in the client's contacts.",
       addressGroup: 'Address',
     },
     header: {

@@ -3,6 +3,24 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Referenti del cliente nel pannello della richiesta (2026-11-30) — VERDE, COMMITTATO
+
+- Segnalazione utente (richiesta 31176): non salvava il telefono del cliente perche' era di un referente gia'
+  collegato a un'altra azienda. La deroga del 2026-11-11 vale solo tra un'anagrafica e i suoi referenti collegati, e dal
+  pannello non si potevano collegare.
+- Backend: PATCH `/api/request-management/{quote}` accetta `client_referent_ids` (lista autoritativa, `[]` scollega
+  tutto; vietata insieme al cambio cliente). `RequestClientReferentWriter` sincronizza `referent_registry` + 
+  `PrimaryReferentElector`, gira PRIMA di `RequestClientProfileWriter` (Step 4-bis): il referente collegato nello stesso
+  salvataggio libera il suo telefono. Log attivita' sull'opportunita' (`client_referent_ids` old/new ordinati). La
+  risposta espone `client_referents` `{id,name}`. Test: `RequestManagementClientReferentsTest` (10).
+- Frontend: gruppo **Referenti** nella sezione Anagrafica del pannello (`request-client-section.tsx`,
+  `RelationMultiSelectField` su `referents`), campo form `client_referent_ids`, payload solo se la lista cambia.
+- Manuale: guida in-app IT/EN `request-management` + Manuale Claude Docs (voce Referenti nel pannello, regola telefono in
+  Anagrafiche). Fuori scope: il form di creazione richiesta; il numero presente sulla scheda di un'ALTRA azienda resta
+  bloccato (serve decisione utente per allargare la deroga tra aziende).
+- Nota: `UpdateRequestRequest.php` era gia' a 540 righe (oltre il limite 500), ora 544: da dividere in un task a parte.
+  `RequestManagementAllColumnsSortFilterTest` (colonna `managers` non ordinabile) fallisce indipendentemente da questa modifica.
+
 ## Fix: ordinamento per ID nella vista Sintetica dei task (2026-11-30) — VERDE, COMMITTATO
 
 - Bug prod: in vista albero (`tasks`, Sintetica) l'ordinamento sulla colonna ID inviava `sortModel.colId = ag-Grid-AutoColumn`

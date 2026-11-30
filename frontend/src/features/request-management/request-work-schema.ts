@@ -229,6 +229,8 @@ export function buildRequestWorkSchema(
       client_identity: z.custom<PersonalDataDraft | null>(),
       client_contacts: z.array(z.custom<ContactDraft>()),
       client_address: z.array(z.custom<AddressDraft>()),
+      // The client's referents (user request 2026-11-30): existence is a server rule.
+      client_referent_ids: z.array(z.number()),
       // "Funzione aziendale" + "categoria prodotto" (user directive
       // 2026-07-31): the same rows the create form edits, with the same two
       // rules (at least one row, every row complete) — but gated on the

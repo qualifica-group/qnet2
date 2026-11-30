@@ -162,6 +162,7 @@ const guide: HelpGuide = {
             "**Sales forecast**: expected close date, estimated value and success probability. They are the opportunity's values: changing them here changes them in **Opportunities** and in the other requests of the same opportunity too.",
             '**Status**: some statuses require a **Note**. A validated status requires at least one offer row. Closing does not, with either a positive or a negative outcome: the product row becomes mandatory when the contract is validated.',
             "**Client details**: the field at the top shows the request's client and lets you pick another one. The change applies to every offer on the opportunity. After picking another client, its details appear once you save, and any edits to the previous client's details are not saved. If a contract already exists, or the client comes from the lead, the field cannot be changed.",
+            "**Referents**: the referents linked to the client, the same ones as on the **Registries** card. You can add or remove them; a referent can be linked to several companies. The first one linked becomes the main referent if the client has none.",
             '**Attribution** (**Source**, **Reporter**, **Sales rep**, **Commercial partner**) and **Team** (**Supervisor** and **Account managers**). A **Sales rep** or **Commercial partner** changed here applies to this request (the quote) only: the opportunity\'s ones do not change. Whoever you add among the **Account managers**, in any position (also from the table\'s **Account manager** columns), receives the **You were assigned as Account Manager** notification in the bell and by email; people only moved to another position and people adding themselves do not.',
             'The **Additional information**, which depends on the categories picked.',
           ],
@@ -176,7 +177,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter a tax code, VAT number or phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client. The values already on the client stay editable.',
+          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter a tax code, VAT number or phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client: if the referent is not linked yet, add it in **Referents** and save it together with the phone. The values already on the client stay editable.',
         },
         {
           type: 'paragraph',

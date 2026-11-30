@@ -162,6 +162,7 @@ const guide: HelpGuide = {
             "**Previsione commerciale**: data chiusura prevista, valore stimato e probabilità di successo. Sono i valori dell'opportunità: se cambiano qui, cambiano anche in **Opportunità** e nelle altre richieste della stessa opportunità.",
             "**Stato**: alcuni stati richiedono una **Nota**. Per uno stato validato serve almeno una riga offerta. Per chiudere non serve, né con esito positivo né con esito negativo: la riga prodotto diventa obbligatoria quando si valida il contratto.",
             "**Anagrafica**: il campo in alto mostra il cliente della richiesta e permette di sceglierne un altro. Il cambio vale per tutte le offerte dell'opportunità. Scelto un altro cliente, i suoi dati compaiono dopo il salvataggio e le modifiche fatte ai dati del cliente precedente non vengono salvate. Se c'è già un contratto, o il cliente arriva dal lead, il campo non è modificabile.",
+            "**Referenti**: i referenti collegati al cliente, gli stessi della scheda **Anagrafiche**. Puoi aggiungerne o toglierne; un referente può essere collegato a più aziende. Il primo collegato diventa il referente principale se il cliente non ne ha uno.",
             '**Attribuzione** (**Fonte**, **Segnalatore**, **Commerciale**, **Partner commerciale**) e **Team** (**Supervisore** e **Gestori account**). **Commerciale** e **Partner commerciale** modificati qui valgono solo per questa richiesta (l\'offerta): quelli dell\'opportunità non cambiano. Chi aggiungi tra i **Gestori account**, in qualsiasi posizione (anche dalle colonne **Gestore account** della tabella), riceve la notifica **Sei stato inserito come Gestore Account** nella campanella e per email; non la ricevono chi viene solo spostato di posizione e chi inserisce se stesso.',
             'Le **Informazioni aggiuntive**, che dipendono dalle categorie scelte.',
           ],
@@ -176,7 +177,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale, una partita IVA o un telefono che appartengono già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente. I valori già presenti sul cliente restano modificabili.",
+          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale, una partita IVA o un telefono che appartengono già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente: se il referente non è ancora collegato, aggiungilo in **Referenti** e salva insieme al telefono. I valori già presenti sul cliente restano modificabili.",
         },
         {
           type: 'paragraph',

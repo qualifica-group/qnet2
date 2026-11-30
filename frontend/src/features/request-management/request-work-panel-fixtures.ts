@@ -115,6 +115,7 @@ export function workPanel(overrides: Partial<RequestWorkPanelWithPermissions> = 
       items: [{ id: 1, type: 'email', label: null, value: 'client@acme.test', is_primary: true }],
     },
     client_address: null,
+    client_referents: [],
     referent_contacts: { owner: { type: 'personal_data', id: 2000 }, items: [] },
     next_callback_at: null,
     // "Informazioni aggiuntive" (user directive 2026-08-07): empty by

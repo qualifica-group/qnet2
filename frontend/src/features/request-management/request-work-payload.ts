@@ -243,6 +243,12 @@ export function buildRequestWorkPayload(
     payload.client_contacts = values.client_contacts.map(toClientContactPayload)
   }
 
+  // The client's referents (user request 2026-11-30): the list order elects the principale.
+  const referentIds = panel.client_referents.map((referent) => referent.id)
+  if (!registryChanged && values.client_referent_ids.join() !== referentIds.join()) {
+    payload.client_referent_ids = values.client_referent_ids
+  }
+
   // "Funzione aziendale" + "categoria prodotto" (user directive 2026-07-31):
   // an authoritative-replace idiom, sent only when the pairs changed. Every
   // row is complete by then — the schema refuses the submit otherwise.
