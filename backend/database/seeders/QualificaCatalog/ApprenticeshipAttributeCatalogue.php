@@ -5,27 +5,19 @@ namespace Database\Seeders\QualificaCatalog;
 use App\Enums\LayoutSectionVariant;
 
 /**
- * The OFFERTA-context fields of the apprenticeship practices, transcribed from
- * the "Apprendistato - Campi Operatore" sheet (user directive 2026-10-05): its
- * DATI PRATICA, FORMAZIONE and FORMAZIONE - UNITÀ FORMATIVE blocks. Pure data,
- * like AplInternshipAttributeCatalogue — QualificaCatalogSeeder creates and
- * assigns them on the CATEGORY, QualificaQuoteLayoutSeeder lays them out in
- * the SECTIONS below.
+ * The OFFERTA-context fields of the apprenticeship practices: the documents to
+ * collect BEFORE the practice is worked and the training data to write on the
+ * checklist, from the "Prima della lavorazione" column of the APL sheet (user
+ * directive 2026-11-30), which REPLACES the "Apprendistato - Campi Operatore"
+ * fields of 2026-10-05. Two checkbox lists, one per party (the company and the
+ * apprentice), and the training mode, one choice only. Pure data, like
+ * AplInternshipAttributeCatalogue — QualificaCatalogSeeder creates and assigns
+ * them on the CATEGORY, QualificaQuoteLayoutSeeder lays them out in the
+ * SECTIONS below, QualificaAplPracticeChecklistSeeder brings an installation
+ * already seeded up to them.
  *
  * They are the category's WHOLE offer form: it is cut off the "APL" root
  * (CategoryInheritanceRules), so a field assigned on the root never reaches it.
- *
- * NOT FIELDS, by design, as for the internships: "Operatore" is the offer's
- * `operator_id`, "Commerciale" and "Segnalatore" its `commercial_id` and
- * `reporter_id`; "Stato pratica" is the working state and "Percorso" its
- * history (ApprenticeshipWorkflowStatusCatalogue). The annualità is the
- * product (the legacy "Formazione Apprendistato 1°/2°/3° Anno"). Out of scope (user
- * directive 2026-10-05): DATI AZIENDA, DATI APPRENDISTA, DOCUMENTAZIONE.
- *
- * Every training unit (UF) is the sheet's "Casella + motivo + giorni" triple:
- * whether Qualifica delivered it, why not when it did not, and the training
- * days with the hours done on each. Its planned hours are the section
- * description. The per-UF attachments have no field type to land on.
  *
  * `code` is the English identifier; `name` and the option labels are the
  * user-facing values, kept in their original language.
@@ -39,142 +31,75 @@ final class ApprenticeshipAttributeCatalogue
      */
     public const string CATEGORY = 'Apprendistato';
 
-    /**
-     * The sheet's suggestions for a UF not delivered by Qualifica.
-     *
-     * @var list<array{value: string, label: string}>
-     */
-    private const array REASON_OPTIONS = [
-        ['value' => 'internal_company_training', 'label' => 'Formazione interna aziendale'],
-        ['value' => 'other_accredited_body', 'label' => 'Svolta da altro ente accreditato'],
-        ['value' => 'not_yet_done', 'label' => 'Non ancora svolta'],
-    ];
+    /** A list of checkboxes, several ticked together (spec 0424 D-1). */
+    private const array CHECKLIST = ['display' => 'checklist'];
+
+    /** One option only: "Bisogna flaggarne solo uno". */
+    private const array RADIO = ['display' => 'radio'];
 
     /**
-     * One row per training day: the date and the hours done that day.
-     *
-     * @var array{columns: list<array<string, mixed>>}
-     */
-    private const array SESSIONS_CONFIG = ['columns' => [
-        ['key' => 'day', 'label' => 'Giorno', 'type' => 'date', 'required' => true],
-        ['key' => 'hours', 'label' => 'Ore svolte', 'type' => 'decimal', 'required' => true, 'config' => ['min' => 0, 'decimals' => 1]],
-    ]];
-
-    /**
-     * @var list<array{code: string, name: string, type: string, options?: list<array{value: string, label: string}>, relation_target?: array<string, mixed>, config?: array<string, mixed>}>
+     * @var list<array{code: string, name: string, type: string, config: array<string, string>, options: list<array{value: string, label: string}>}>
      */
     public const array ATTRIBUTES = [
-        AplInternshipAttributeCatalogue::DECREE_STATUS,
-        AplInternshipAttributeCatalogue::DECREE_ID,
-        ['code' => 'teaching_tutor', 'name' => 'Tutor didattico', 'type' => 'relation', 'relation_target' => [
-            'entity_type' => 'users',
-            'cardinality' => 'one',
-            'for_select_resource' => 'users',
+        ['code' => 'apprenticeship_company_documents', 'name' => 'Azienda', 'type' => 'enum', 'config' => self::CHECKLIST, 'options' => [
+            ['value' => 'completed_checklist', 'label' => 'Checklist compilata'],
+            ['value' => 'company_registry_extract', 'label' => 'Visura camerale'],
+            ['value' => 'legal_representative_id', 'label' => 'C.I. del legale rappresentante'],
+            ['value' => 'company_tutor_id', 'label' => 'C.I. del tutor aziendale, se diverso dal datore di lavoro, con cellulare ed email'],
+            ['value' => 'apprenticeship_portal_credentials', 'label' => 'Credenziali del portale apprendistatoregionecampania.it; se assenti, l\'azienda deve crearle.'],
         ]],
-        ['code' => 'hiring_date', 'name' => 'Data assunzione', 'type' => 'date'],
-        ['code' => 'contract_duration_months', 'name' => 'Durata (mesi)', 'type' => 'integer'],
-        ['code' => 'contract_end_date', 'name' => 'Data fine contratto', 'type' => 'date'],
-        AplInternshipAttributeCatalogue::REPORTING_ID,
-        ['code' => 'company_training_capacity', 'name' => 'Capacità formativa dell\'azienda', 'type' => 'enum', 'options' => [
-            ['value' => 'internal_delivered_internally', 'label' => 'Ha capacità formativa interna e svolge internamente la formazione'],
-            ['value' => 'internal_accredited_body', 'label' => 'Ha capacità formativa interna ma individua un ente accreditato'],
-            ['value' => 'accredited_body', 'label' => 'Non ha capacità formativa interna e individua un ente accreditato'],
+        ['code' => 'apprenticeship_apprentice_documents', 'name' => 'Apprendista', 'type' => 'enum', 'config' => self::CHECKLIST, 'options' => [
+            ['value' => 'psp', 'label' => 'PSP'],
+            ['value' => 'c2', 'label' => 'C2'],
+            ['value' => 'identity_document', 'label' => 'C.I.'],
+            ['value' => 'curriculum_vitae', 'label' => 'C.V.'],
+            ['value' => 'contact_details', 'label' => 'Cellulare ed email. Se non presenti sul CV.'],
         ]],
-        ['code' => 'apprenticeship_y1_uf1_done_by_us', 'name' => 'Fatta da noi (A1 UF1)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y1_uf1_reason', 'name' => 'Motivo (A1 UF1)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y1_uf1_sessions', 'name' => 'Giorni di formazione (A1 UF1)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y1_uf2_done_by_us', 'name' => 'Fatta da noi (A1 UF2)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y1_uf2_reason', 'name' => 'Motivo (A1 UF2)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y1_uf2_sessions', 'name' => 'Giorni di formazione (A1 UF2)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y1_uf3_done_by_us', 'name' => 'Fatta da noi (A1 UF3)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y1_uf3_reason', 'name' => 'Motivo (A1 UF3)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y1_uf3_sessions', 'name' => 'Giorni di formazione (A1 UF3)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y1_stage_done_by_us', 'name' => 'Fatta da noi (A1 Stage)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y1_stage_reason', 'name' => 'Motivo (A1 Stage)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y1_stage_sessions', 'name' => 'Giorni di formazione (A1 Stage)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y2_uf1_done_by_us', 'name' => 'Fatta da noi (A2 UF1)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y2_uf1_reason', 'name' => 'Motivo (A2 UF1)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y2_uf1_sessions', 'name' => 'Giorni di formazione (A2 UF1)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y2_uf4_done_by_us', 'name' => 'Fatta da noi (A2 UF4)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y2_uf4_reason', 'name' => 'Motivo (A2 UF4)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y2_uf4_sessions', 'name' => 'Giorni di formazione (A2 UF4)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y2_uf5_done_by_us', 'name' => 'Fatta da noi (A2 UF5)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y2_uf5_reason', 'name' => 'Motivo (A2 UF5)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y2_uf5_sessions', 'name' => 'Giorni di formazione (A2 UF5)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y2_stage_done_by_us', 'name' => 'Fatta da noi (A2 Stage)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y2_stage_reason', 'name' => 'Motivo (A2 Stage)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y2_stage_sessions', 'name' => 'Giorni di formazione (A2 Stage)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y3_uf2_done_by_us', 'name' => 'Fatta da noi (A3 UF2)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y3_uf2_reason', 'name' => 'Motivo (A3 UF2)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y3_uf2_sessions', 'name' => 'Giorni di formazione (A3 UF2)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y3_uf5_done_by_us', 'name' => 'Fatta da noi (A3 UF5)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y3_uf5_reason', 'name' => 'Motivo (A3 UF5)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y3_uf5_sessions', 'name' => 'Giorni di formazione (A3 UF5)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
-        ['code' => 'apprenticeship_y3_stage_done_by_us', 'name' => 'Fatta da noi (A3 Stage)', 'type' => 'boolean'],
-        ['code' => 'apprenticeship_y3_stage_reason', 'name' => 'Motivo (A3 Stage)', 'type' => 'enum', 'options' => self::REASON_OPTIONS],
-        ['code' => 'apprenticeship_y3_stage_sessions', 'name' => 'Giorni di formazione (A3 Stage)', 'type' => 'table', 'config' => self::SESSIONS_CONFIG],
+        ['code' => 'apprenticeship_training_mode', 'name' => 'Dati formazione', 'type' => 'enum', 'config' => self::RADIO, 'options' => [
+            ['value' => 'internal', 'label' => 'Formazione interna (l\'azienda ha capacità formativa e la svolge in proprio)'],
+            ['value' => 'external_with_internal_capacity', 'label' => 'Formazione esterna, con capacità formativa interna, tramite un ente accreditato (D.G.R. 242/2013, elenco D.D. 156/2016)'],
+            ['value' => 'external_without_internal_capacity', 'label' => 'Formazione esterna, senza capacità formativa interna, tramite un ente accreditato'],
+        ]],
     ];
 
     /**
-     * The offer form in the sheet's reading order: the practice data, then
-     * the company's training capacity, then one section per UF grouped by
-     * annualità. Every section white (user directive 2026-10-05).
+     * The codes the 2026-10-05 revision assigned and the 2026-11-30 directive
+     * took off the apprenticeship: withdrawn from THIS category only, because
+     * the decree and reporting fields stay on the orientation work order, and
+     * every code on the categories that were given it by hand.
+     *
+     * @var list<string>
+     */
+    public const array RETIRED_ATTRIBUTES = [
+        'decree_status', 'decree_id', 'teaching_tutor', 'hiring_date', 'contract_duration_months',
+        'contract_end_date', 'reporting_id', 'company_training_capacity',
+        'apprenticeship_y1_uf1_done_by_us', 'apprenticeship_y1_uf1_reason', 'apprenticeship_y1_uf1_sessions',
+        'apprenticeship_y1_uf2_done_by_us', 'apprenticeship_y1_uf2_reason', 'apprenticeship_y1_uf2_sessions',
+        'apprenticeship_y1_uf3_done_by_us', 'apprenticeship_y1_uf3_reason', 'apprenticeship_y1_uf3_sessions',
+        'apprenticeship_y1_stage_done_by_us', 'apprenticeship_y1_stage_reason', 'apprenticeship_y1_stage_sessions',
+        'apprenticeship_y2_uf1_done_by_us', 'apprenticeship_y2_uf1_reason', 'apprenticeship_y2_uf1_sessions',
+        'apprenticeship_y2_uf4_done_by_us', 'apprenticeship_y2_uf4_reason', 'apprenticeship_y2_uf4_sessions',
+        'apprenticeship_y2_uf5_done_by_us', 'apprenticeship_y2_uf5_reason', 'apprenticeship_y2_uf5_sessions',
+        'apprenticeship_y2_stage_done_by_us', 'apprenticeship_y2_stage_reason', 'apprenticeship_y2_stage_sessions',
+        'apprenticeship_y3_uf2_done_by_us', 'apprenticeship_y3_uf2_reason', 'apprenticeship_y3_uf2_sessions',
+        'apprenticeship_y3_uf5_done_by_us', 'apprenticeship_y3_uf5_reason', 'apprenticeship_y3_uf5_sessions',
+        'apprenticeship_y3_stage_done_by_us', 'apprenticeship_y3_stage_reason', 'apprenticeship_y3_stage_sessions',
+    ];
+
+    /**
+     * The offer form in the sheet's order: the documents, one list per party
+     * on its own row, then the training data. The sheet's key rule leads the
+     * first section, where the operator starts.
      *
      * @var list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>
      */
     public const array SECTIONS = [
-        ['apprenticeship-data', 'Dati pratica', [
-            ['decree_status', 'decree_id'],
-            ['teaching_tutor'],
-            ['hiring_date', 'contract_duration_months'],
-            ['contract_end_date', 'reporting_id'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Decreto, tutor didattico e date del contratto di apprendistato.']],
-        ['apprenticeship-training', 'Formazione', [
-            ['company_training_capacity'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 1, 'description' => 'Per ogni unità formativa: se non è fatta da noi indica il motivo, altrimenti registra i giorni e le ore svolte.']],
-        ['apprenticeship-y1-uf1', 'Annualità 1 - UF1 Accoglienza', [
-            ['apprenticeship_y1_uf1_done_by_us', 'apprenticeship_y1_uf1_reason'],
-            ['apprenticeship_y1_uf1_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 2 (Sicurezza sui luoghi di lavoro).']],
-        ['apprenticeship-y1-uf2', 'Annualità 1 - UF2 Formazione generale sulla sicurezza', [
-            ['apprenticeship_y1_uf2_done_by_us', 'apprenticeship_y1_uf2_reason'],
-            ['apprenticeship_y1_uf2_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 10 (Sicurezza sui luoghi di lavoro).']],
-        ['apprenticeship-y1-uf3', 'Annualità 1 - UF3 La contrattualistica del lavoro: diritti e doveri dei lavoratori, la contrattazione collettiva', [
-            ['apprenticeship_y1_uf3_done_by_us', 'apprenticeship_y1_uf3_reason'],
-            ['apprenticeship_y1_uf3_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 2 (Sicurezza sui luoghi di lavoro).']],
-        ['apprenticeship-y1-stage', 'Annualità 1 - UF5 Stage', [
-            ['apprenticeship_y1_stage_done_by_us', 'apprenticeship_y1_stage_reason'],
-            ['apprenticeship_y1_stage_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 26 (Stage).']],
-        ['apprenticeship-y2-uf1', 'Annualità 2 - UF1 Comportamenti sicuri sul luogo di lavoro', [
-            ['apprenticeship_y2_uf1_done_by_us', 'apprenticeship_y2_uf1_reason'],
-            ['apprenticeship_y2_uf1_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 12 (Sistemi di qualità aziendale).']],
-        ['apprenticeship-y2-uf4', 'Annualità 2 - UF4 Informatica avanzata: internet e posta elettronica', [
-            ['apprenticeship_y2_uf4_done_by_us', 'apprenticeship_y2_uf4_reason'],
-            ['apprenticeship_y2_uf4_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 2 (Sistemi di qualità aziendale).']],
-        ['apprenticeship-y2-uf5', 'Annualità 2 - UF5 Tecniche di comunicazione e relazione interpersonale', [
-            ['apprenticeship_y2_uf5_done_by_us', 'apprenticeship_y2_uf5_reason'],
-            ['apprenticeship_y2_uf5_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 4 (Sistemi di qualità aziendale).']],
-        ['apprenticeship-y2-stage', 'Annualità 2 - UF5 Stage', [
-            ['apprenticeship_y2_stage_done_by_us', 'apprenticeship_y2_stage_reason'],
-            ['apprenticeship_y2_stage_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 22 (Stage).']],
-        ['apprenticeship-y3-uf2', 'Annualità 3 - UF2 Assumere comportamenti civici e sociali', [
-            ['apprenticeship_y3_uf2_done_by_us', 'apprenticeship_y3_uf2_reason'],
-            ['apprenticeship_y3_uf2_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 4 (Organizzazione e comunicazione aziendale).']],
-        ['apprenticeship-y3-uf5', 'Annualità 3 - UF5 Elementi di base della professione/mestiere', [
-            ['apprenticeship_y3_uf5_done_by_us', 'apprenticeship_y3_uf5_reason'],
-            ['apprenticeship_y3_uf5_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 4 (Organizzazione e comunicazione aziendale).']],
-        ['apprenticeship-y3-stage', 'Annualità 3 - UF5 Stage', [
-            ['apprenticeship_y3_stage_done_by_us', 'apprenticeship_y3_stage_reason'],
-            ['apprenticeship_y3_stage_sessions'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Ore previste: 32 (Stage).']],
+        ['apprenticeship-documents', 'Prima della lavorazione', [
+            ['apprenticeship_company_documents'],
+            ['apprenticeship_apprentice_documents'],
+        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 1, 'description' => 'Documenti da raccogliere prima di avviare la lavorazione. REGOLA CHIAVE: prima il CPI, poi l\'UNILAV. Informare subito l\'azienda che il candidato deve essere inviato al CPI.']],
+        ['apprenticeship-checklist-data', 'Dati da inserire sulla checklist', [
+            ['apprenticeship_training_mode'],
+        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 1, 'description' => 'Bisogna flaggarne solo uno.']],
     ];
 }

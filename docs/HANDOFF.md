@@ -3,6 +3,27 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Tirocinio e Apprendistato: "Informazioni aggiuntive" = checklist "Prima della lavorazione" (2026-11-30) — VERDE MIRATO, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: togliere i campi Offerta di Tirocinio (#27) e Apprendistato (#28) e metterci la sola colonna
+  "Prima della lavorazione" del Word APL; seeder one-shot.
+- Catalogo (fonte di verita'): `AplInternshipAttributeCatalogue` -> `internship_host_documents` ("Azienda / Soggetto
+  ospitante", 6 voci) + `internship_trainee_documents` ("Tirocinante", 4 voci); `ApprenticeshipAttributeCatalogue` ->
+  `apprenticeship_company_documents` (5), `apprenticeship_apprentice_documents` (5), `apprenticeship_training_mode`
+  ("Dati formazione", radio, 3 voci). Checklist = enum `config.display: 'checklist'` (spec 0424). La "REGOLA CHIAVE"
+  (prima il CPI, poi l'UNILAV) e' la descrizione della sezione "Prima della lavorazione" di Apprendistato.
+- Vecchi codici in `RETIRED_ATTRIBUTES` di ciascun catalogo (ritiro SOLO da quella categoria: Orientamento,
+  Accompagnamento al lavoro e Somministrazione #376, configurata a mano con i campi apprendistato, restano intatti).
+  Righe `attributes` e valori nelle offerte NON cancellati (tutti `null`/flag di default sul DB locale).
+- Tolto codice morto: `PREVIOUS_SECTIONS` del tirocinio, `AplPracticeCatalogue::PREVIOUS_FORMS`,
+  `PREVIOUSLY_HIGHLIGHTED`/`highlightedAsBefore` di `QualificaQuoteLayoutSeeder` (riguardavano solo i vecchi form APL).
+- One-shot `QualificaAplPracticeChecklistSeeder` (`php artisan db:seed --class=QualificaAplPracticeChecklistSeeder --force`):
+  ritira, crea/assegna, riscrive il form Offerta (una modifica a mano del form di queste due categorie si perde).
+  Una transazione, idempotente. Provato sul MySQL locale in transazione annullata.
+- Test: nuovo `tests/Feature/Seeding/QualificaAplPracticeChecklistSeederTest.php` (3); aggiornati (REQUIREMENT CHANGED)
+  `QualificaAplInternshipCatalogueTest`, `QualificaApprenticeshipCatalogueTest`, `QualificaAplOrientationCatalogueTest`.
+- Manuale: nessun impatto (guide in-app e manuale Claude Docs non descrivono questi campi).
+
 ## Lead: l'Operatore collegato a un referente diventa il Commerciale dell'anagrafica (2026-11-30) — VERDE, COMMITTATO SU MAIN
 
 - Richiesta utente: aggiungendo un operatore a un lead, se l'operatore e' collegato a un referente (`referents.user_id`,

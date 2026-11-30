@@ -1,6 +1,5 @@
 <?php
 
-use App\CustomFields\Table\TableFieldConfigValidator;
 use App\Enums\AttributeContext;
 use App\Enums\FormMode;
 use App\Models\Attribute;
@@ -21,10 +20,9 @@ use Database\Seeders\QualificaCatalog\WorkflowStatusCatalogue;
 use Database\Seeders\QualificaCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-// The apprenticeship practices (user directive 2026-10-05, "Apprendistato -
-// Campi Operatore" sheet): "Formazione Apprendistato" gets its own offer
-// fields, form and working states, sharing the decree fields with the APL
-// internships.
+// The apprenticeship practices (user directive 2026-10-05): "Apprendistato"
+// gets its own offer fields, form and working states. The fields are the
+// "Prima della lavorazione" checklists since the user directive 2026-11-30.
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
@@ -59,58 +57,40 @@ it('gives the apprenticeships their own offer fields, cut off the APL root', fun
         ->and($category->inherits_quote_attributes)->toBeFalse()
         ->and(app(CategoryHierarchy::class)->effectiveAttributes($category, AttributeContext::Quote)->pluck('code')->sort()->values()->all())
         ->toBe(collect($ownCodes)->sort()->values()->all())
-        // 8 practice/training fields + 11 UF x (done by us, reason, days).
-        ->and($ownCodes)->toHaveCount(8 + 11 * 3);
+        ->and($ownCodes)->toBe(['apprenticeship_company_documents', 'apprenticeship_apprentice_documents', 'apprenticeship_training_mode']);
 
-    // One "Decreto" attribute for every APL practice that keeps it, not a copy
-    // per category: the internships dropped it (user directive 2026-10-07).
-    expect(Attribute::query()->where('code', 'decree_status')->sole()->categories()->pluck('name')->sort()->values()->all())
-        ->toBe(collect([ApprenticeshipAttributeCatalogue::CATEGORY, AplOrientationAttributeCatalogue::CATEGORY])->sort()->values()->all());
+    // "Decreto" stays on the orientation work order alone: the apprenticeship
+    // dropped it (user directive 2026-11-30), as the internship did before.
+    expect(Attribute::query()->where('code', 'decree_status')->sole()->categories()->pluck('name')->all())
+        ->toBe([AplOrientationAttributeCatalogue::CATEGORY]);
 
-    expect(Attribute::query()->where('code', 'company_training_capacity')->sole()->options()->count())->toBe(3)
-        ->and(Attribute::query()->where('code', 'apprenticeship_y2_stage_reason')->sole()->options()->orderBy('sort_order')->pluck('label')->all())
-        ->toBe(['Formazione interna aziendale', 'Svolta da altro ente accreditato', 'Non ancora svolta'])
-        ->and(Attribute::query()->where('code', 'teaching_tutor')->sole()->relation_target['entity_type'])->toBe('users');
-
-    // Every UF's training days are a valid table: a date and the hours done.
-    $sessions = Attribute::query()->where('type', 'table')->where('code', 'like', 'apprenticeship_%_sessions')->get();
-
-    expect($sessions)->toHaveCount(11);
-    $sessions->each(fn (Attribute $attribute) => expect(app(TableFieldConfigValidator::class)->validate($attribute->config))->toBe([]));
+    expect(Attribute::query()->where('code', 'apprenticeship_company_documents')->sole()->config)->toBe(['display' => 'checklist'])
+        ->and(Attribute::query()->where('code', 'apprenticeship_company_documents')->sole()->options()->count())->toBe(5)
+        ->and(Attribute::query()->where('code', 'apprenticeship_training_mode')->sole()->config)->toBe(['display' => 'radio'])
+        ->and(Attribute::query()->where('code', 'apprenticeship_training_mode')->sole()->options()->orderBy('sort_order')->pluck('value')->all())
+        ->toBe(['internal', 'external_with_internal_capacity', 'external_without_internal_capacity']);
 });
 
-it('lays the apprenticeship offer form out per UF, leaving the internship form alone', function (): void {
+it('lays the apprenticeship offer form out as the sheet, leaving the internship form alone', function (): void {
     test()->seed(QualificaCatalogSeeder::class);
 
     $layouts = app(AttributeLayoutService::class);
     $category = ProductCategory::query()->where('name', ApprenticeshipAttributeCatalogue::CATEGORY)->sole();
     $sections = $layouts->resolveWithFallback($category, AttributeContext::Quote, FormMode::Create)['sections'];
 
-    expect(array_column($sections, 'title'))->toBe([
-        'Dati pratica', 'Formazione',
-        ...array_column(array_slice(ApprenticeshipAttributeCatalogue::SECTIONS, 2), 1),
-    ])
-        ->and(count($sections))->toBe(13)
+    expect(array_column($sections, 'title'))->toBe(['Prima della lavorazione', 'Dati da inserire sulla checklist'])
         ->and(array_unique(array_column($sections, 'variant')))->toBe(['default'])
-        ->and(apprenticeshipSectionCodes($sections)[0])->toBe([
-            'decree_status', 'decree_id', 'teaching_tutor', 'hiring_date', 'contract_duration_months', 'contract_end_date', 'reporting_id',
+        ->and(apprenticeshipSectionCodes($sections))->toBe([
+            ['apprenticeship_company_documents', 'apprenticeship_apprentice_documents'],
+            ['apprenticeship_training_mode'],
         ])
-        ->and(apprenticeshipSectionCodes($sections)[2])->toBe([
-            'apprenticeship_y1_uf1_done_by_us', 'apprenticeship_y1_uf1_reason', 'apprenticeship_y1_uf1_sessions',
-        ])
-        ->and($sections[2]['description'])->toBe('Ore previste: 2 (Sicurezza sui luoghi di lavoro).');
+        ->and($sections[0]['description'])->toContain('REGOLA CHIAVE: prima il CPI, poi l\'UNILAV.');
 
-    // The shared decree fields do not drag the apprenticeship sections onto
-    // the internships, nor theirs here.
+    // Each practice keeps its own checklist, not the other's.
     $internship = ProductCategory::query()->where('name', AplInternshipAttributeCatalogue::CATEGORY)->sole();
     $internshipSections = $layouts->resolveWithFallback($internship, AttributeContext::Quote, FormMode::Create)['sections'];
 
-    expect(array_column($internshipSections, 'title'))->toBe(['Testata', 'Dati tirocinio', 'Soggetto ospitante'])
-        ->and(apprenticeshipSectionCodes($internshipSections))->toBe([
-            ['reporting_id', 'decree_id'],
-            ['internship_type', 'vacancy_code', 'inail_position_number', 'liability_policy_number', 'insurance_company', 'practice_start_date', 'practice_end_date'],
-            ['host_registry'],
-        ]);
+    expect(apprenticeshipSectionCodes($internshipSections))->toBe([['internship_host_documents', 'internship_trainee_documents']]);
 });
 
 it('gives the apprenticeships their own working states, winning over the APL branch set', function (): void {
