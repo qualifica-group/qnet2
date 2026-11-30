@@ -19,6 +19,7 @@ return [
             'type' => 'Type',
             'start_date' => 'Start date',
             'callback_date' => 'Callback date',
+            'assignment_date' => 'Assignment date',
             'description' => 'Description',
         ],
 

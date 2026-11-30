@@ -17,6 +17,39 @@
   `tests/Feature/Seeding/QualificaDuplicateUserMergeSeederTest.php`.
 - Rosso preesistente non correlato: `TestUsersSeederTest` (admin senza i permessi `contracts.*`).
 
+## Commesse: "Data di assegnazione" campo proprio della commessa (spec 0438, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: la data non e' piu' un campo flessibile ISO (`iso_assignment_date`, `data_inizio_lavorazione`) ma
+  la colonna `work_orders.assignment_date` di ogni commessa; si recuperano dal legacy le date mancanti (3.728 commesse
+  migrate, quasi tutte non ISO: il legacy le esportava solo per la card ISO). Date diverse legacy/qnet-2: non toccate.
+- BE: migrazione `2026_12_29_100000_add_assignment_date_to_work_orders_table`; campo in modello, DTO, Store/Update
+  request, `WorkOrdersAuthorization` (tetto come `callback_date`), risorsa, colonna SSRM modificabile in cella;
+  `WorkOrderAssignmentDateStamper` scrive la colonna su ogni commessa (stesse regole del task 428419, firma
+  `stamp($workOrder, $addedSupervisorIds, ?string $dateBefore)`); tolta `work-orders.assignment_date_attribute_codes`;
+  variabile email `{work_order.assignment_date}`; import e riallineamento leggono `assignment_date` del legacy.
+- Rev. richiesta utente: la migrazione `2026_12_29_100100_move_assignment_date_attribute_to_work_orders`
+  (`WorkOrderAssignmentDateAttributeMover`) sposta i valori flessibili nella colonna ed elimina i due campi flessibili;
+  il seeder una tantum `QualificaWorkOrderAssignmentDateSeeder` (eseguito in locale dall'utente) recupera dal legacy solo dove la
+  colonna e' vuota, poi corregge le 4 date con anno impossibile (COM-0500, COM-10987, COM-4474, COM-7216: erano le
+  "doppie voci vuote" del filtro, JS non legge l'anno 0024/0025); il legacy invia le stesse correzioni. Le date prima
+  del 1900 sono rifiutate in salvataggio (`work-orders.assignment_date_min`). In locale l'utente ha gia' eseguito
+  migrazioni e seeder (6.566 commesse con la data): basta rilanciare il seeder per le 4 correzioni.
+  Cancellato `QualificaIsoAssignmentDateSeeder` (ripiego inaffidabile); campi tolti da `IsoWorkOrderCatalogue` e dalla
+  mappa di `QualificaLinkedAttributesSeeder`.
+- Legacy (`../qnet`, commit 5a8407c1 + correzione date): `WorkOrderMigrationController` `assignment_date` senza ripiego "ultimo tecnico";
+  `data_inizio_lavorazione` in `RETIRED_CODES`, tolto da card ISO e layout. Verificato con tinker su 733/1121/10787/18224.
+- ORDINE DI RILASCIO: prima il legacy, poi qnet-2 (migrate), poi il seeder: col legacy vecchio il seeder
+  scriverebbe le date di ripiego.
+- FE: campo nel form di creazione e nel dettaglio (sezione "Date", ex "Data richiamo"), colonna nell'elenco; campo data
+  facoltativo condiviso `WorkOrderOptionalDateField`. Guide IT/EN e manuale Claude Docs aggiornati.
+- Pre-esistente, fuori scope: `AttributeCurrentAttributeTest` "rolls the link column back and forth" fallisce su
+  SQLite anche senza questa modifica (dropConstrainedForeignId della migrazione spec 0429).
+- Verifiche: test mirati verdi (WorkOrders assignment/meta/grid/table, EmailTemplates, Migration 943, Seeding, FE
+  work-orders 414 + help 166), Pint, ESLint, `tsc -b --force` puliti. Suite completa 2026-11-30: 16.237/16.304,
+  rossi di altri moduli (catalogo permessi 756 vs 736, UsageMapSchema FK spec 0429/Formalab, WriteOff,
+  AgentSalesReport, Formalab, AiAssistant, request-management, rollback SQLite) con working tree condiviso con altre
+  sessioni; nessuno tocca la spec 0438.
+
 ## Offerte: un'offerta per categoria madre anche dal modulo Offerte (spec 0437, 2026-11-30) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: allineare Offerte a Gestione Richieste (spec 0411). Creazione con prodotti di piu' madri = N offerte

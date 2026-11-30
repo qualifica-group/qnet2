@@ -59,6 +59,8 @@ it('creates the work order with its lines, supervisors, participants and legacy 
         ->and($workOrder->type)->toBe(WorkOrderType::Project)
         ->and($workOrder->start_date->toDateString())->toBe('2024-05-01')
         ->and($workOrder->callback_date->toDateString())->toBe('2024-06-01')
+        // Spec 0438 AC-005: the legacy date, untouched by the muted Responsabile of the import.
+        ->and($workOrder->assignment_date->toDateString())->toBe('2024-05-15')
         ->and($workOrder->description)->toBe("Legacy notes\n\nData fine (legacy): 31/12/2024")
         ->and($workOrder->is_force_closed)->toBeFalse()
         ->and($workOrder->task_template_id)->toBeNull()

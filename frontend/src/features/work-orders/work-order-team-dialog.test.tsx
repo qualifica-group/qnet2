@@ -75,6 +75,7 @@ function workOrder(
     force_close_reason: null,
     open_tasks_count: 0,
     callback_date: null,
+    assignment_date: null,
     start_date: '2026-03-01',
     supervisors: [{ id: 21, name: 'Ada Alberti' }],
     participants: [

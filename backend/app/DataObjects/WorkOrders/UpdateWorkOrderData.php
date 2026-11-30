@@ -12,7 +12,7 @@ use App\Enums\WorkOrderType;
  * GONE — immutable after create (D-1/D-5, rejected at the FormRequest layer
  * via `prohibited`, never reach this DTO).
  *
- * Nullable columns (`callback_date`/`description`/
+ * Nullable columns (`callback_date`/`assignment_date`/`description`/
  * `force_close_reason`) each carry a `*Submitted` flag so "not submitted"
  * (leave as-is) is distinguishable from "submitted as null" (clear it) —
  * mirrors UpdateUnitOfMeasureData. `quoteLineIds` is null when the key was
@@ -39,6 +39,8 @@ final readonly class UpdateWorkOrderData
         public ?string $startDate = null,
         public ?string $callbackDate = null,
         public bool $callbackDateSubmitted = false,
+        public ?string $assignmentDate = null,
+        public bool $assignmentDateSubmitted = false,
         public ?string $description = null,
         public bool $descriptionSubmitted = false,
         public ?bool $isForceClosed = null,
@@ -69,6 +71,8 @@ final readonly class UpdateWorkOrderData
             startDate: array_key_exists('start_date', $data) ? (string) $data['start_date'] : null,
             callbackDate: array_key_exists('callback_date', $data) ? $data['callback_date'] : null,
             callbackDateSubmitted: array_key_exists('callback_date', $data),
+            assignmentDate: array_key_exists('assignment_date', $data) ? $data['assignment_date'] : null,
+            assignmentDateSubmitted: array_key_exists('assignment_date', $data),
             description: array_key_exists('description', $data) ? $data['description'] : null,
             descriptionSubmitted: array_key_exists('description', $data),
             isForceClosed: array_key_exists('is_force_closed', $data) ? (bool) $data['is_force_closed'] : null,
@@ -114,6 +118,10 @@ final readonly class UpdateWorkOrderData
 
         if ($this->callbackDateSubmitted) {
             $attributes['callback_date'] = $this->callbackDate;
+        }
+
+        if ($this->assignmentDateSubmitted) {
+            $attributes['assignment_date'] = $this->assignmentDate;
         }
 
         if ($this->descriptionSubmitted) {

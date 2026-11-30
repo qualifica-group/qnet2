@@ -29,7 +29,8 @@ it('GET /api/tables/work-orders/columns declares the columns, status non-sortabl
     // REQUIREMENT CHANGED (user directive 2026-11-17): `line_payment_statuses` ("Stato pagamento") appended.
     // REQUIREMENT CHANGED (user request 2026-11-27): the legacy "Ultima Nota"/"U.N. Responsabile" appended.
     $ids = collect($data['columns'])->pluck('id')->all();
-    expect($ids)->toBe(['id', 'code', 'title', 'contract_number', 'quote', 'contract_expiry_date', 'renewal_number', 'registry', 'type', 'callback_date', 'is_force_closed', 'status', 'completion_percentage', 'created_at', 'updated_at', 'start_date', 'supervisors', 'participants', 'work_order_workflow_status', 'line_payment_statuses', 'last_note_at', 'supervisor_last_note_at']);
+    // REQUIREMENT CHANGED (spec 0438): `assignment_date` right after `callback_date`.
+    expect($ids)->toBe(['id', 'code', 'title', 'contract_number', 'quote', 'contract_expiry_date', 'renewal_number', 'registry', 'type', 'callback_date', 'assignment_date', 'is_force_closed', 'status', 'completion_percentage', 'created_at', 'updated_at', 'start_date', 'supervisors', 'participants', 'work_order_workflow_status', 'line_payment_statuses', 'last_note_at', 'supervisor_last_note_at']);
 
     $columns = collect($data['columns'])->keyBy('id');
     expect($columns['status']['sortable'])->toBeFalse()

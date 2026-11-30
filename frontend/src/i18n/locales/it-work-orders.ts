@@ -73,6 +73,7 @@ export const workOrders = {
     registry: 'Anagrafica',
     type: 'Tipo commessa',
     callback_date: 'Data richiamo',
+    assignment_date: 'Data di assegnazione',
     start_date: 'Data inizio',
     supervisors: 'Responsabili',
     is_force_closed: 'Chiusura forzata',
@@ -135,6 +136,7 @@ export const workOrders = {
     created_at: 'Creata il',
     updated_at: 'Aggiornata il',
     sections: {
+      dates: 'Date',
       identity: 'Dettagli',
       team: 'Responsabili e partecipanti',
       description: 'Descrizione commessa',
@@ -253,6 +255,7 @@ export const workOrders = {
     title: 'Titolo',
     type: 'Tipo commessa',
     callbackDate: 'Data richiamo',
+    assignmentDate: 'Data di assegnazione',
     startDate: 'Data inizio',
     supervisors: 'Responsabili',
     supervisorsSearch: 'Cerca utente per nome…',

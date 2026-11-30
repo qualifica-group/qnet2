@@ -55,6 +55,7 @@ export function buildWorkOrderColumnRenderers(
     work_order_workflow_status: (params) => <StatusBadgeCell {...params} />,
     is_force_closed: (params) => <BooleanBadgeCell {...params} />,
     callback_date: (params) => <DateCell {...params} />,
+    assignment_date: (params) => <DateCell {...params} />,
     start_date: (params) => <DateCell {...params} />,
     contract_expiry_date: (params) => <DateCell {...params} />,
     supervisors: (params) => <UserStackCell {...params} />,

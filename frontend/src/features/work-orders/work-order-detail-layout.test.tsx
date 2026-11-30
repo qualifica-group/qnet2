@@ -62,6 +62,7 @@ function workOrder(overrides: Partial<WorkOrderDetailWithPermissions> = {}): Wor
     force_close_reason: null,
     open_tasks_count: 0,
     callback_date: null,
+    assignment_date: null,
     start_date: '2026-03-01',
     supervisors: [{ id: 21, name: 'Ada Alberti' }],
     participants: [],
@@ -161,7 +162,8 @@ describe('WorkOrderDetailView — record skeleton layout (spec 0331)', () => {
     expect(columnTitles(rightColumn).slice(0, 5)).toEqual([
       'description',
       'company references and business functions',
-      'callback date',
+      // REQUIREMENT CHANGED (spec 0438): "Callback date" became "Dates", with the assignment date.
+      'dates',
       'work order description',
       'additional information',
     ])
@@ -183,7 +185,11 @@ describe('WorkOrderDetailView — record skeleton layout (spec 0331)', () => {
 
   // REQUIREMENT CHANGED (user decision 2026-11-27): the description is the yellow callout of the right column, no longer a row of the section.
   it('moves code, type and callback date to the work order description on the right, the description text on top', () => {
-    render(<WorkOrderDetailView workOrder={workOrder({ callback_date: '2026-04-10', description: 'Testo libero' })} />)
+    render(
+      <WorkOrderDetailView
+        workOrder={workOrder({ callback_date: '2026-04-10', assignment_date: '2026-03-02', description: 'Testo libero' })}
+      />,
+    )
 
     const description = screen.getByRole('heading', { level: 3, name: /work order description/i }).closest('section') as HTMLElement
     expect(within(description).getByText('COM-0001')).toBeInTheDocument()
@@ -198,8 +204,11 @@ describe('WorkOrderDetailView — record skeleton layout (spec 0331)', () => {
     expect(callout.parentElement).toBe(company.parentElement)
     expect(callout.compareDocumentPosition(company) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByText('Work order notes')).not.toBeInTheDocument()
-    const callback = screen.getByRole('heading', { level: 3, name: /callback date/i }).closest('section') as HTMLElement
-    expect(within(callback).getByText('10/04/2026')).toBeInTheDocument()
+    // REQUIREMENT CHANGED (spec 0438): the "Dates" section holds the callback and the assignment date.
+    const dates = screen.getByRole('heading', { level: 3, name: 'Dates' }).closest('section') as HTMLElement
+    expect(within(dates).getByText('10/04/2026')).toBeInTheDocument()
+    expect(within(dates).getByText('Assignment date')).toBeInTheDocument()
+    expect(within(dates).getByText('02/03/2026')).toBeInTheDocument()
     // REQUIREMENT CHANGED (user directive 2026-11-16): "Dati commessa" merged into "Dati contrattuali commessa".
     const data = screen.getByRole('heading', { level: 3, name: /work order contract data/i }).closest('section') as HTMLElement
     // REQUIREMENT CHANGED (spec 0403): no work order title in the contract data.
