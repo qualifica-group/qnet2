@@ -6240,7 +6240,7 @@
 - Verifica: Vitest quotes+contracts+help 71 file/724 test verdi, `tsc -b --force` pulito, ESLint pulito. Guide in-app
   IT/EN (`quotes.ts`, sezione righe) e manuale Claude Docs aggiornati. Verifica visiva su /quotes/28020 da fare a mano.
   Committato in `f27f63f8` (solo questi file; la spec 0306 resta nel working tree).
-- Seguito (NON COMMITTATO): la matita delle righe Offerta/Costi sta nell'intestazione del riquadro, accanto a
+- Seguito (COMMITTATO): la matita delle righe Offerta/Costi sta nell'intestazione del riquadro, accanto a
   "Righe dell'offerta (n)", non piu' fuori. `RecordInlineField` accetta `children` come funzione
   `(editAction) => ReactNode` (il chiamante colloca la matita; `null` se non modificabile, altri usi invariati);
   `QuoteLineEditorFrame` e `QuoteLinesReadOnlyList` hanno lo slot `headerAction`.
@@ -9896,7 +9896,7 @@
   legacy ora applicate al margine riga, non al prezzo.
 - Al commit: due repo (qnet-2 e qnet legacy); in qnet-2 ESCLUDERE i file di altre sessioni (registries,
   commission-configurations FE, `RegistryScopedTableDefinition`, `TableRegistry`).
-- Seguito (NON COMMITTATO): `DemoCommissionShowcaseSeeder` (+ `DemoCatalog/DemoCommissionShowcaseCatalogue`) in
+- Seguito (COMMITTATO): `DemoCommissionShowcaseSeeder` (+ `DemoCatalog/DemoCommissionShowcaseCatalogue`) in
   `DemoDataSeeder` dopo `DemoContractSeeder`: 6 commesse "Demo commissioni - ..." (dev DB: id 11-16) con un caso
   ciascuna (PAID, RECEIVED %, RECEIVED fissa, fornitore mancante, tipologia `demo_training` senza calcolo, mista con
   costi e stati pagamento). Regole scope PRODUCT solo sui prodotti showcase. Test Seeding 142/142, Pint ok.
