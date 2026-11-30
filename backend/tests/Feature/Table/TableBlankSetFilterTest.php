@@ -3,7 +3,10 @@
 use App\Models\Contact;
 use App\Models\PersonalData;
 use App\Models\User;
+use App\Services\TableService;
+use App\Tables\TableRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -113,4 +116,29 @@ it('drops the blank entry while the user is searching the value list', function 
         ->json('data.values');
 
     expect($values)->toBe(['ada@example.com']);
+});
+
+it('leaves out the blank lookups when only the values are asked for, with the same hasMore (large-columns probe)', function () {
+    $actor = blankFilterActor();
+    $reachable = User::factory()->create(['name' => 'Reachable']);
+    $card = PersonalData::factory()->individual()->for($reachable, 'personable')->create();
+    Contact::factory()->primary()->for($card, 'contactable')->create(['type' => 'email', 'value' => 'ada@example.com']);
+    $undated = User::factory()->create(['name' => 'No contact']);
+    DB::table('users')->where('id', $undated->id)->update(['created_at' => null]);
+    Sanctum::actingAs($actor);
+    $definition = app(TableRegistry::class)->resolve('users');
+    $tables = app(TableService::class);
+
+    DB::enableQueryLog();
+    $derived = $tables->distinctValues($definition, $actor, 'primary_contact', null, [], 10, withBlank: false);
+    $real = $tables->distinctValues($definition, $actor, 'created_at', null, [], 10, withBlank: false);
+    $blankLookups = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_starts_with($sql, 'select exists'));
+    DB::disableQueryLog();
+
+    expect($blankLookups)->toBeEmpty()
+        ->and($derived->values)->toBe(['ada@example.com'])
+        ->and($derived->hasMore)->toBeFalse()
+        ->and($real->values)->not->toBeEmpty()->not->toContain(null)
+        ->and($tables->distinctValues($definition, $actor, 'primary_contact', null, [], 10)->values)->toBe([null, 'ada@example.com'])
+        ->and($tables->distinctValues($definition, $actor, 'created_at', null, [], 10)->values[0])->toBeNull();
 });

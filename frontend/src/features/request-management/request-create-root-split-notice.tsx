@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Info } from 'lucide-react'
+import { InfoNotice } from '@/components/info-notice'
 import { useProductCategoryTree } from '@/features/product-categories/use-product-category-tree'
 import type { ProductCategoryTreeNode } from '@/features/product-categories/types'
 import type { ProductLineRow } from '@/features/product-lines/types'
@@ -27,12 +27,6 @@ export function RequestCreateRootSplitNotice({ rows }: RequestCreateRootSplitNot
   }
 
   return (
-    <div
-      role="status"
-      className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5 text-sm text-foreground"
-    >
-      <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-      <span>{t('requestManagement.form.create.rootSplitNotice', { count: names.length, roots: names.join(', ') })}</span>
-    </div>
+    <InfoNotice>{t('requestManagement.form.create.rootSplitNotice', { count: names.length, roots: names.join(', ') })}</InfoNotice>
   )
 }

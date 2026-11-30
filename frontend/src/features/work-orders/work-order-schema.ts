@@ -32,6 +32,7 @@ function baseFields(t: TFunction, attributes: ApplicableAttributeSummary[]) {
       .array(z.number().nullable())
       .max(MAX_MANAGER_SLOTS, t('workOrders.form.participantsMax')),
     callback_date: z.string().nullable(),
+    assignment_date: z.string().nullable(),
     description: z.string().nullable(),
     quote_line_ids: z.array(z.number()),
     // "Modello di Task" (spec 0124 D-9): opzionale, immutabile dopo la

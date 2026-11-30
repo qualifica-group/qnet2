@@ -10,7 +10,7 @@ use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\User;
 use App\Services\OpportunityService;
-use App\Services\QuoteService;
+use App\Services\Quotes\QuoteCreationPerRoot;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
@@ -19,11 +19,11 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**
- * Creates an Opportunity and its first Offerta in ONE transaction (spec 0396,
- * POST /api/quotes/with-opportunity). Each block is validated by the UNCHANGED
+ * Creates an Opportunity and its Offerte in ONE transaction (spec 0396,
+ * POST /api/quotes/with-opportunity; one Offerta per root category, spec 0437). Each block is validated by the UNCHANGED
  * StoreOpportunityRequest / StoreQuoteRequest (rules, closures, field
  * permissions) run as sub-requests, and written by the same OpportunityService
- * / QuoteService the standalone endpoints use. Any failure rolls everything
+ * / QuoteCreationPerRoot the standalone endpoints use. Any failure rolls everything
  * back, so no orphan Opportunity survives a rejected Offerta.
  *
  * Errors of each block come back keyed `opportunity.<field>` / `quote.<field>`.
@@ -36,16 +36,17 @@ final class CreateQuoteWithOpportunity
 
     public function __construct(
         private readonly OpportunityService $opportunityService,
-        private readonly QuoteService $quoteService,
+        private readonly QuoteCreationPerRoot $creationPerRoot,
     ) {}
 
     /**
      * @param  array<string, mixed>  $opportunityInput  body of POST /api/opportunities
      * @param  array<string, mixed>  $quoteInput  body of POST /api/quotes, without `opportunity_id`
+     * @return array{quote: Quote, created_quote_ids: array<int, int>}
      */
-    public function handle(Request $request, User $actor, array $opportunityInput, array $quoteInput): Quote
+    public function handle(Request $request, User $actor, array $opportunityInput, array $quoteInput): array
     {
-        return DB::transaction(function () use ($request, $actor, $opportunityInput, $quoteInput): Quote {
+        return DB::transaction(function () use ($request, $actor, $opportunityInput, $quoteInput): array {
             // Step 1: validate the opportunity block with the standalone rules.
             $opportunityData = $this->prefixed(
                 self::OPPORTUNITY_PREFIX,
@@ -70,10 +71,15 @@ final class CreateQuoteWithOpportunity
                 ])->toData(),
             );
 
-            // Step 4: create the quote through its service.
+            // Step 4 (spec 0437 D-2): one offer per root category of the new
+            // opportunity's lines and of the offer rows, as in Gestione Richieste.
             return $this->prefixed(
                 self::QUOTE_PREFIX,
-                fn (): Quote => $this->quoteService->create($quoteData, $actor),
+                fn (): array => $this->creationPerRoot->create(
+                    $quoteData,
+                    $actor,
+                    $opportunity->productLines()->pluck('product_category_id')->map(intval(...))->all(),
+                ),
             );
         });
     }

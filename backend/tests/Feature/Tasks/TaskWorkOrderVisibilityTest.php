@@ -9,6 +9,7 @@ use App\Models\WorkOrder;
 use App\Services\Tasks\TaskVisibilityScope;
 use App\Tables\Tasks\TaskAdvancedFilterCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
@@ -221,4 +222,56 @@ it('AC-009 offers the "visible" assignment option to whoever holds work-orders.v
 
     expect($excluded(workOrderTierActor()))->not->toContain('visible')
         ->and($excluded(workOrderTierActor(workOrderAbilities: [])))->toContain('visible');
+});
+
+/**
+ * Runs $callback and returns the SQL of the queries it issued.
+ *
+ * @return array<int, string>
+ */
+function workOrderTierLoggedQueries(callable $callback): array
+{
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $callback();
+    $queries = collect(DB::getQueryLog())->pluck('query')->all();
+    DB::disableQueryLog();
+
+    return $queries;
+}
+
+it('resolves the visible commesse once per actor and hands them to every task query as ids', function () {
+    $supervisor = workOrderTierActor();
+    $mine = WorkOrder::factory()->create();
+    $mine->supervisors()->attach($supervisor->id);
+    workOrderTierTask($mine, 'Mia commessa');
+    workOrderTierTask(WorkOrder::factory()->create(), 'Altra commessa');
+
+    $queries = workOrderTierLoggedQueries(function () use ($supervisor): void {
+        expect(TaskVisibilityScope::scopeToActor(Task::query(), $supervisor)->pluck('title')->all())->toBe(['Mia commessa'])
+            ->and(TaskVisibilityScope::scopeToActor(Task::query(), $supervisor)->count())->toBe(1);
+    });
+    $workOrderLookups = array_filter($queries, fn (string $sql): bool => str_contains($sql, 'from "work_orders"'));
+
+    expect($workOrderLookups)->toHaveCount(1)
+        ->and(array_values($workOrderLookups)[0])->not->toContain('from "tasks"');
+});
+
+it('keeps the commesse as a subquery past the inline limit, with the same tasks', function () {
+    config(['tasks.work_order_tier_inline_ids_limit' => 1]);
+    $supervisor = workOrderTierActor();
+    foreach (['Prima', 'Seconda'] as $title) {
+        $workOrder = WorkOrder::factory()->create();
+        $workOrder->supervisors()->attach($supervisor->id);
+        workOrderTierTask($workOrder, $title);
+    }
+    workOrderTierTask(WorkOrder::factory()->create(), 'Altra commessa');
+
+    $queries = workOrderTierLoggedQueries(function () use ($supervisor): void {
+        expect(TaskVisibilityScope::scopeToActor(Task::query(), $supervisor)->orderBy('title')->pluck('title')->all())
+            ->toBe(['Prima', 'Seconda']);
+    });
+
+    expect(collect($queries)->contains(fn (string $sql): bool => str_contains($sql, 'from "tasks"') && str_contains($sql, 'from "work_orders"')))
+        ->toBeTrue();
 });

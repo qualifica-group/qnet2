@@ -21,7 +21,6 @@ class QualificaLinkedAttributesSeeder extends Seeder
 
     /** Legacy code => current code. Commessa fields first, then offer fields. */
     public const array LINKS = [
-        'data_inizio_lavorazione' => 'iso_assignment_date',
         'data_fine_lavorazione' => 'iso_work_end_date',
         'data_ultimo_audit' => 'iso_last_audit_date',
         'data_urgenza_emissione' => 'iso_urgent_issue_date',

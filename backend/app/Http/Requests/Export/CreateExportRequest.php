@@ -7,6 +7,7 @@ use App\Http\Requests\Table\TableRowsRequest;
 use App\Services\Table\AdvancedFilterApplier;
 use App\Services\Table\CustomFilterRuleValidator;
 use App\Tables\CategoryTabs\FilterScopedAttributeColumns;
+use App\Tables\ProductCategoryScopable;
 use App\Tables\TableDefinition;
 use App\Tables\TableRegistry;
 use Illuminate\Foundation\Http\FormRequest;
@@ -97,6 +98,10 @@ class CreateExportRequest extends FormRequest
             // export to one client's records — a no-op key for every other domain.
             'registryId' => ['sometimes', 'nullable', 'integer', Rule::exists('registries', 'id')],
 
+            // Spec 0439: scopes an `opportunities`/`quotes`/`work-orders` export to
+            // the parent category of the menu page it starts from.
+            'productCategoryBranchId' => ['sometimes', 'nullable', 'integer', Rule::exists('product_categories', 'id')],
+
             // Spec 0336: scopes `commission-configurations` to the rules of one
             // Referente (the Referente detail's card) — a no-op key for every other domain.
             'referentId' => ['sometimes', 'nullable', 'integer', Rule::exists('referents', 'id')],
@@ -178,6 +183,11 @@ class CreateExportRequest extends FormRequest
         if ($this->resolvedDefinition === null) {
             $domain = (string) $this->route('domain');
             $definition = app(TableRegistry::class)->resolve($domain);
+
+            // Spec 0439: the `attr.*` columns of a parent category page are allowed too.
+            if ($definition instanceof ProductCategoryScopable && is_numeric($this->input('productCategoryBranchId'))) {
+                $definition->scopeToProductCategoryBranch((int) $this->input('productCategoryBranchId'));
+            }
 
             if ($definition instanceof FilterScopedAttributeColumns) {
                 $advancedFilters = $this->input('advancedFilters');

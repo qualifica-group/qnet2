@@ -4,6 +4,7 @@ import { useFormState } from 'react-hook-form'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
 import { FormTabStrip, TabErrorDot } from '@/components/form-tab-strip'
+import { InfoNotice } from '@/components/info-notice'
 import {
   QuoteCostLinesEditor,
   QuoteLinesLiveSummary,
@@ -25,7 +26,9 @@ const NO_LINES: QuoteLine[] = []
  * editors, not single fields, and the Offerta one already opens on an empty
  * row (directive 2026-09-01) — and the live summary below, visible on both
  * tabs (AC-070/071). A tab whose rows hold an error carries a dot. Without
- * `view_costs` (spec 0412) there is no Costi tab.
+ * `view_costs` (spec 0412) there is no Costi tab. Rows of several parent
+ * categories show, above the summary, that the save creates one quote each
+ * (spec 0437 D-6).
  */
 export function QuoteCreateLines({ quoteForm }: { quoteForm: QuoteFormState }) {
   const { t } = useTranslation()
@@ -33,6 +36,8 @@ export function QuoteCreateLines({ quoteForm }: { quoteForm: QuoteFormState }) {
   const { errors } = useFormState({ control: quoteForm.form.control, name: ['offer_lines', 'cost_lines'] })
   const tabHasErrorsLabel = t('quotes.form.tabs.tabHasErrors')
   const costsVisible = useQuoteCostsVisible()
+  // Spec 0437 D-6: the server says which parent categories the save splits into.
+  const splitRoots = quoteForm.attributeContext.split_roots ?? []
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-0">
@@ -58,6 +63,14 @@ export function QuoteCreateLines({ quoteForm }: { quoteForm: QuoteFormState }) {
           <TabsContent value={COSTS_TAB}>
             <QuoteCostLinesEditor quoteForm={quoteForm} knownLines={NO_LINES} />
           </TabsContent>
+        ) : null}
+        {splitRoots.length > 1 ? (
+          <InfoNotice>
+            {t('quotes.form.offerTab.rootSplitNotice', {
+              count: splitRoots.length,
+              roots: splitRoots.map((root) => root.name).join(', '),
+            })}
+          </InfoNotice>
         ) : null}
         <QuoteLinesLiveSummary quoteForm={quoteForm} />
       </div>

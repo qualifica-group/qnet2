@@ -23,6 +23,8 @@ return [
             'icon' => 'clipboard-list',
             'route' => '/work-orders',
             'permission' => 'work-orders.view',
+            // Spec 0439: one sub-entry per parent category (ParentCategoryMenuItems).
+            'parent_category_menu' => ['module' => 'work-orders'],
         ],
         [
             'key' => 'project-work-orders',

@@ -57,9 +57,10 @@ it('AC-003: exposes work_order, sender and the reused quote categories, NOT tota
 
     $workOrderCategory = collect($response->json('data'))->firstWhere('key', 'work_order');
     $tokens = collect($workOrderCategory['variables'])->pluck('variable')->all();
+    // REQUIREMENT CHANGED (spec 0438, D-4): the assignment date right after the callback date.
     expect($tokens)->toBe([
         '{work_order.code}', '{work_order.title}', '{work_order.type}',
-        '{work_order.start_date}', '{work_order.callback_date}', '{work_order.description}',
+        '{work_order.start_date}', '{work_order.callback_date}', '{work_order.assignment_date}', '{work_order.description}',
     ]);
 
     foreach ($workOrderCategory['variables'] as $variable) {

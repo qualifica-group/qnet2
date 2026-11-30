@@ -73,6 +73,7 @@ export const workOrders = {
     registry: 'Registry',
     type: 'Work order type',
     callback_date: 'Callback date',
+    assignment_date: 'Assignment date',
     start_date: 'Start date',
     supervisors: 'Supervisors',
     is_force_closed: 'Force closed',
@@ -98,6 +99,7 @@ export const workOrders = {
     participants: 'Participants',
     parentCategory: 'Parent category',
     productCategory: 'Product category',
+    subCategory: 'Subcategory',
     registry: 'Client',
     registryPlaceholder: 'Select a client…',
     // The Commesse page filters taken from the legacy QNet (user request 2026-11-27).
@@ -135,6 +137,7 @@ export const workOrders = {
     created_at: 'Created at',
     updated_at: 'Updated at',
     sections: {
+      dates: 'Dates',
       identity: 'Details',
       team: 'Supervisors and participants',
       description: 'Work order description',
@@ -255,6 +258,7 @@ export const workOrders = {
     title: 'Title',
     type: 'Work order type',
     callbackDate: 'Callback date',
+    assignmentDate: 'Assignment date',
     startDate: 'Start date',
     supervisors: 'Supervisors',
     supervisorsSearch: 'Search a user by name…',

@@ -253,6 +253,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       registryId,
       referentId,
       workOrderType,
+      productCategoryBranchId,
       exportMenu,
     })
 

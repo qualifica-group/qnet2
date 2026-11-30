@@ -215,6 +215,8 @@ export interface WorkOrderDetail {
   /** `Y-m-d` (spec 0096): a commessa always has a start date. */
   start_date: string
   callback_date: string | null
+  /** Spec 0438: "Data di assegnazione", `Y-m-d`; today when a Responsabile is added. */
+  assignment_date: string | null
   /** "Responsabili": at least one, ordered by name server-side. */
   supervisors: WorkOrderSupervisor[]
   /** "Partecipanti": the ordered team, gaps preserved via `position`. */
@@ -318,6 +320,7 @@ export interface CreateWorkOrderPayload {
   start_date: string
   supervisor_ids: number[]
   callback_date?: string | null
+  assignment_date?: string | null
   description?: string | null
   is_force_closed?: boolean
   force_close_reason?: string | null

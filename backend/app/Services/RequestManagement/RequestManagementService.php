@@ -92,6 +92,8 @@ final class RequestManagementService
         'opportunity.registry.personalData.addresses.province',
         'opportunity.registry.personalData.addresses.state',
         'opportunity.registry.personalData.addresses.country',
+        // The client's "Referenti" group (user request 2026-11-30).
+        'opportunity.registry.referents',
         'opportunity.referent.personalData.contacts',
         // Attribution block (user directive 2026-07-22): "Fonte" (spec 0332),
         // "Segnalatore"/Sede operativa/GA2 Operatore ride on the Quote itself.
@@ -155,6 +157,7 @@ final class RequestManagementService
 
     public function __construct(
         private readonly RequestClientProfileWriter $clientProfileWriter,
+        private readonly RequestClientReferentWriter $clientReferentWriter,
         private readonly RequestRegistryWriter $registryWriter,
         private readonly ProductCategoryCoherence $coherence,
         private readonly RequestProductLineWriter $productLineWriter,
@@ -182,7 +185,7 @@ final class RequestManagementService
      * submitted keys change) and returns the SAME work-panel shape as
      * loadWorkPanel(), post-save.
      *
-     * @param  array{next_callback_at?: string|null, general_notes?: string|null, estimated_value?: float|int|string|null, expected_close_date?: string|null, success_probability?: int|null, product_lines?: array<int, array{business_function_id: int, product_category_id: int}>, offer_lines?: array<int, array<string, mixed>>, source_id?: int|null, reporter_id?: int|null, commercial_id?: int|null, commercial_partner_id?: int|null, supervisor_id?: int|null, manager_slots?: array<int, int|null>, operational_site_id?: int|null, rewards?: array<int, array{reward_type_id: int}>, attribute_values?: array<string, mixed>, quote_workflow_status_id?: int|null, note?: string|null, client_identity?: CreatePersonalData, client_contacts?: array<int, ContactInput>, client_address?: AddressInput}  $data
+     * @param  array{next_callback_at?: string|null, general_notes?: string|null, estimated_value?: float|int|string|null, expected_close_date?: string|null, success_probability?: int|null, product_lines?: array<int, array{business_function_id: int, product_category_id: int}>, offer_lines?: array<int, array<string, mixed>>, source_id?: int|null, reporter_id?: int|null, commercial_id?: int|null, commercial_partner_id?: int|null, supervisor_id?: int|null, manager_slots?: array<int, int|null>, operational_site_id?: int|null, rewards?: array<int, array{reward_type_id: int}>, attribute_values?: array<string, mixed>, quote_workflow_status_id?: int|null, note?: string|null, client_identity?: CreatePersonalData, client_contacts?: array<int, ContactInput>, client_address?: AddressInput, client_referent_ids?: array<int, int>}  $data
      * @return array{quote: Quote}
      */
     public function updateWork(Quote $quote, User $actor, array $data): array
@@ -324,6 +327,10 @@ final class RequestManagementService
             // of whether `rewards` itself was submitted; the sync half only
             // when `rewards` was submitted. The owner is now the Quote.
             $this->attributionWriter->applyRewards($quote, $previousReporterId, $data, $changed, $old);
+
+            // Step 4-bis: the client's referents (user request 2026-11-30),
+            // before the card: a referent linked here frees its phone for it.
+            $this->clientReferentWriter->apply($opportunity, $data, $changed, $old);
 
             // Step 5: client anagraphic (spec 0049 amendment; spec 0055 D-7
             // for the inline channel's four sparse single-field keys) —

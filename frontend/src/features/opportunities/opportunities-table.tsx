@@ -17,6 +17,7 @@ import { opportunityColumnRenderers } from '@/features/opportunities/column-rend
 import { OpportunityQuotesDetailRenderer } from '@/features/opportunities/opportunity-quotes-detail-renderer'
 import { OPPORTUNITIES_DOMAIN } from '@/features/opportunities/api'
 import { useOpportunityRowActions } from '@/features/opportunities/use-opportunity-row-actions'
+import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 
 /**
  * Thin Opportunities adapter over the generic table (spec 0040, mirrors
@@ -45,6 +46,7 @@ export function OpportunitiesTable() {
   const invalidateStats = useInvalidateModuleStats(OPPORTUNITIES_DOMAIN)
 
   const tableRef = useRef<TableViewHandle>(null)
+  const page = useParentCategoryPage('/opportunities', 'navigation.opportunities')
   const statusTabs = useQuoteSystemStatusTabs(tableRef)
 
   // Every mutation (modal save, delete, documents/notes change) refreshes the
@@ -87,8 +89,11 @@ export function OpportunitiesTable() {
       <ModuleStatsPanel domain={OPPORTUNITIES_DOMAIN} isOpen={stats.isOpen} />
 
       <TableView
+        key={page.tableKey}
         ref={tableRef}
         domain={OPPORTUNITIES_DOMAIN}
+        scope={page.scope}
+        hiddenAdvancedFilters={page.hiddenAdvancedFilters}
         renderers={opportunityColumnRenderers}
         onAction={handleAction}
         isBusy={isBusy}

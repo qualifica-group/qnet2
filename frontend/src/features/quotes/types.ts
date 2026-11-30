@@ -276,6 +276,10 @@ export interface QuoteDetail extends ContractedQuoteFlags {
    */
   attribute_view_layout?: LayoutBlob | null
   offer_lines: QuoteLine[]
+  /** Spec 0437 D-7: the roots the offer rows may use; [] = any. */
+  offer_root_categories?: QuoteRootCategoryRef[]
+  /** Spec 0437 D-5: create responses only, every offer created (one per root). */
+  created_quote_ids?: number[]
   /** Spec 0412: absent without `permissions.actions.view_costs`. */
   cost_lines?: QuoteLine[]
   summary: QuoteSummary
@@ -423,8 +427,16 @@ export interface ApplicableAttributeSummary {
  * fields the products picked so far resolve to, for a quote that may not be
  * saved yet.
  */
+/** A root product category ("categoria madre") by name (spec 0437). */
+export interface QuoteRootCategoryRef {
+  id: number
+  name: string
+}
+
 export interface QuoteFormContext {
   applicable_attributes: ApplicableAttributeSummary[]
   attribute_layout: LayoutBlob | null
+  /** Spec 0437 D-6: the roots a creation would split into (one offer each); absent/[] = one offer. */
+  split_roots?: QuoteRootCategoryRef[]
 }
 

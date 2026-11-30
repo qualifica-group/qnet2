@@ -2,6 +2,7 @@ import type { HelpGuide } from '../../types'
 import { recurringEmailSections } from './parts/work-orders-recurring-emails'
 import { costsSections } from './parts/work-orders-costs'
 import { taskSections } from './parts/work-orders-tasks'
+import { listFilterSections } from './parts/work-orders-list-filters'
 
 const guide: HelpGuide = {
   key: 'work-orders',
@@ -18,7 +19,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "La scheda **Info** è divisa in due colonne come nel vecchio QNet. A sinistra: **Info cliente** (**Azienda** con il link all'anagrafica, **Sede legale** con P.IVA e codice fiscale, **Tag**, **Email/PEC**, **Telefono**, **Referente 1** cioè il referente principale dell'anagrafica, **Referente 2** cioè il referente secondario dell'anagrafica (vuoto se non è indicato), **Commerciale**, **Partner commerciale**, **Settore** e **Commenti** cioè le note generali dell'anagrafica; email, PEC e telefoni si toccano per scrivere o chiamare), poi **Dati contrattuali commessa** (Data inizio, il link al Contratto, poi ogni prodotto della commessa con i suoi campi di pagamento e i totali Totale Consulenza, Totale Ente e Totale Ricavi) e **Avanzamento commessa**; Responsabili e Partecipanti si gestiscono dai **tre puntini** in alto (**Responsabili e Partecipanti**). A destra: **Riferimenti Società e Funzioni Aziendali** (Società, Sede, Sede operativa, Funzione aziendale: le funzioni aziendali delle Linee prodotto), **Data richiamo**, **Descrizione commessa** (Commessa n. e Tipo commessa) e sotto i campi flessibili (**Informazioni aggiuntive**), se le righe prodotto ne prevedono. Info cliente viene dall'anagrafica e si modifica lì; i Riferimenti vengono dall'offerta, in sola lettura; in una commessa con righe di più offerte non compaiono. Indirizzo, P.IVA, codice fiscale e recapiti si vedono solo se hai il permesso di vedere anagrafiche e referenti. Nella commessa non ci sono le sezioni Contesto (Fonte), Buoni, Documento e pagamento né il Modello di Task.",
+          text: "La scheda **Info** è divisa in due colonne come nel vecchio QNet. A sinistra: **Info cliente** (**Azienda** con il link all'anagrafica, **Sede legale** con P.IVA e codice fiscale, **Tag**, **Email/PEC**, **Telefono**, **Referente 1** cioè il referente principale dell'anagrafica, **Referente 2** cioè il referente secondario dell'anagrafica (vuoto se non è indicato), **Commerciale**, **Partner commerciale**, **Settore** e **Commenti** cioè le note generali dell'anagrafica; email, PEC e telefoni si toccano per scrivere o chiamare), poi **Dati contrattuali commessa** (Data inizio, il link al Contratto, poi ogni prodotto della commessa con i suoi campi di pagamento e i totali Totale Consulenza, Totale Ente e Totale Ricavi) e **Avanzamento commessa**; Responsabili e Partecipanti si gestiscono dai **tre puntini** in alto (**Responsabili e Partecipanti**). A destra: **Riferimenti Società e Funzioni Aziendali** (Società, Sede, Sede operativa, Funzione aziendale: le funzioni aziendali delle Linee prodotto), **Date** (**Data richiamo** e **Data di assegnazione**), **Descrizione commessa** (Commessa n. e Tipo commessa) e sotto i campi flessibili (**Informazioni aggiuntive**), se le righe prodotto ne prevedono. Info cliente viene dall'anagrafica e si modifica lì; i Riferimenti vengono dall'offerta, in sola lettura; in una commessa con righe di più offerte non compaiono. Indirizzo, P.IVA, codice fiscale e recapiti si vedono solo se hai il permesso di vedere anagrafiche e referenti. Nella commessa non ci sono le sezioni Contesto (Fonte), Buoni, Documento e pagamento né il Modello di Task.",
         },
         {
           type: 'note',
@@ -47,7 +48,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "Quando aggiungi un **Responsabile** a una commessa (alla creazione, dal dettaglio o dall'elenco), il campo **Data di assegnazione** delle Informazioni aggiuntive prende la data di oggi, anche se ne aveva già una. Se nello stesso salvataggio scrivi tu la data, resta la tua. Togliere un Responsabile o aggiungere solo Partecipanti non cambia la data; le commesse le cui righe non prevedono il campo non cambiano.",
+          text: "Quando aggiungi un **Responsabile** a una commessa (alla creazione, dal dettaglio o dall'elenco), la **Data di assegnazione** della commessa prende la data di oggi, anche se ne aveva già una. Se nello stesso salvataggio scrivi tu la data, resta la tua. Togliere un Responsabile o aggiungere solo Partecipanti non cambia la data. La data vale per ogni commessa, di qualunque categoria: si modifica nel dettaglio (sezione **Date**) e in creazione, è una colonna dell'elenco (si ordina, si filtra, si esporta e si modifica nella cella) e nelle email della commessa è la variabile **Data di assegnazione** della categoria Commessa.",
         },
         {
           type: 'note',
@@ -99,7 +100,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Un clic su una cella modificabile (Titolo, Tipo commessa, Data richiamo, Data inizio, Responsabili, Partecipanti) la modifica **direttamente nell'elenco**, con le **stesse regole del dettaglio**: per esempio il Titolo e la Data inizio sono obbligatori, mentre Responsabili e Partecipanti si possono anche togliere tutti; un valore non valido viene rifiutato e la cella torna al valore di prima.",
+          text: "Un clic su una cella modificabile (Titolo, Tipo commessa, Data richiamo, Data di assegnazione, Data inizio, Responsabili, Partecipanti) la modifica **direttamente nell'elenco**, con le **stesse regole del dettaglio**: per esempio il Titolo e la Data inizio sono obbligatori, mentre Responsabili e Partecipanti si possono anche togliere tutti; un valore non valido viene rifiutato e la cella torna al valore di prima.",
         },
         {
           type: 'note',
@@ -127,36 +128,7 @@ const guide: HelpGuide = {
         },
       ],
     },
-    {
-      id: 'list-filters',
-      title: "Filtri predefiniti, categoria e anagrafica",
-      blocks: [
-        {
-          type: 'paragraph',
-          text: "Come nel vecchio QNet, i filtri della pagina **Commesse** stanno sopra l'elenco, senza riquadro. Si mostrano e si nascondono, insieme ai **filtri salvati**, con l'icona dell'**imbuto** nell'intestazione della tabella, accanto ai tre puntini, e li ritrovi come li hai lasciati (aperti o chiusi) anche le volte successive, nel browser che stai usando; quando sono nascosti l'imbuto mostra quanti filtri sono attivi. I filtri sono: **Titolo** (le commesse il cui titolo contiene il testo scritto), **Anagrafica** (il cliente), **Mese**, **Categoria madre** e **Utenti**. In ogni elenco a tendina puoi scrivere per cercare la voce. Non ci sono i pulsanti **Applica** e **Azzera**: l'elenco si aggiorna da solo appena scegli una voce o smetti di scrivere; per togliere un filtro svuota il campo (nelle tendine con la **X**). I filtri applicati compaiono nell'intestazione della tabella, accanto al numero di righe, ognuno con la sua **X**, seguiti da **Azzera tutto**. **Mese** tiene le commesse con la **data di inizio** in quel mese dell'**anno in corso**, come nel vecchio QNet: per un altro anno usa il filtro della colonna **Data inizio**. In questa pagina non c'è la ricerca rapida: per cercare per codice usa il filtro della colonna **Commessa n.**.",
-        },
-        {
-          type: 'paragraph',
-          text: "All'apertura la pagina **Commesse** mostra tutti i record che il tuo profilo ti permette di vedere, senza un filtro **Assegnazione**: con il permesso di vedere tutto vedi tutto, altrimenti vedi le commesse dove sei **Responsabile** o **Partecipante** (e quelle della tua sede o della tua competenza, se il profilo lo prevede). La **Categoria madre** parte vuota, e vuota vale per tutte le categorie madri in cui sei abilitato: se sei abilitato a tutte vedi le commesse di ogni categoria, altrimenti le commesse delle tue categorie (con tutte le loro sottocategorie) più quelle, di qualunque categoria, dove sei **Responsabile** o **Partecipante**: una commessa che ti assegnano fuori dalla tua competenza resta in elenco. Aprendo l'elenco del campo trovi solo le categorie madri che puoi scegliere: tutte se sei abilitato a tutto, altrimenti solo le tue. Scegline una o più per restringere (nella pagina **Commesse** l'elenco si aggiorna subito, in **Commesse di Progetto** premi **Applica**): vedi solo le commesse di quelle categorie (anche quelle dove sei Responsabile o Partecipante di altre categorie escono dall'elenco) e la scelta resta salvata.",
-        },
-        {
-          type: 'paragraph',
-          text: "Con il permesso di vedere tutto (per esempio il ruolo admin) sei abilitato a tutte le categorie madri, qualunque sia la tua competenza. Altrimenti le categorie in cui sei abilitato sono le categorie di competenza del tuo profilo (l'ambito di assegnazione); se non hai categorie di competenza **Categoria madre** non limita nulla. I filtri non allargano mai ciò che il tuo profilo può vedere.",
-        },
-        {
-          type: 'paragraph',
-          text: "In **Anagrafica** puoi scegliere uno o più clienti (in **Commesse di Progetto** c'è anche **Categoria prodotto**, solo quella categoria). I filtri non allargano ciò che puoi vedere: restano valide le regole di visibilità del tuo profilo. Una commessa rientra in una categoria se la categoria è tra i prodotti delle **righe di ricavo delle offerte da cui nasce**: l'offerta collegata e, per una commessa multi-offerta, le offerte delle righe che contiene. Le righe di costo non contano. Per una commessa multi-offerta vale anche il cliente di ciascuna offerta.",
-        },
-        {
-          type: 'paragraph',
-          text: "Le colonne dei campi flessibili compaiono in fondo all'elenco quando la **Categoria madre** indica una sola categoria madre attuale (per esempio ISO). Scegliendo una categoria madre attuale entrano nell'elenco anche i record delle categorie vecchie collegate (per esempio [OLD] ISO), che nel filtro non compaiono come voci a parte, e le colonne sono prima quelle della categoria attuale, poi quelle delle vecchie. Con due categorie madri attuali diverse vedi i record di entrambe ma nessuna colonna; lo stesso con la **Categoria madre** vuota. Scegliendo una categoria vecchia collegata valgono la sua categoria attuale e tutto il gruppo. Un campo vecchio collegato al suo **Campo attuale** (vedi la guida Attributi) sta nella colonna del campo attuale: mostra il valore del campo nuovo sulle commesse nuove e quello del campo vecchio sulle commesse vecchie, e filtro, ordinamento ed esportazione valgono su entrambi; modificando la cella il valore va nel campo che quella commessa ha. Due campi con lo stesso nome non collegati compaiono in due colonne. Sono i campi della commessa: si ordinano, si filtrano e si esportano; se hai il permesso di modificare le commesse si modificano nella cella, tranne quando il campo non riguarda quella commessa (la cella resta in sola lettura). I valori restano leggibili anche nel dettaglio. Le **Verifiche ispettive** compaiono come colonna **Data verifica ispettiva**: la data della verifica segnata come attiva, vuota se nessuna riga è attiva; le verifiche si gestiscono nel dettaglio della commessa.",
-        },
-        {
-          type: 'note',
-          text: "Il limite alle tue categorie con la **Categoria madre** vuota vale solo nella pagina **Commesse**: in **Commesse di Progetto** il campo vuoto non filtra (il suo elenco mostra comunque solo le categorie madri in cui sei abilitato), e nelle sezioni **Commesse** di un contratto o di un'anagrafica il campo non compare. L'esportazione segue i filtri attivi.",
-        },
-      ],
-    },
+    ...listFilterSections,
     {
       id: 'force-close',
       title: 'Chiusura forzata e riapertura',

@@ -67,6 +67,7 @@ final readonly class CreateWorkOrderData
         public ?int $workOrderWorkflowStatusId = null,
         public ?int $forceCloseStatusId = null,
         public ?StandaloneWorkOrderReferences $standaloneReferences = null,
+        public ?string $assignmentDate = null,
     ) {}
 
     /**
@@ -101,6 +102,7 @@ final readonly class CreateWorkOrderData
                 ? (int) $data['work_order_workflow_status_id']
                 : null,
             forceCloseStatusId: isset($data['force_close_status_id']) ? (int) $data['force_close_status_id'] : null,
+            assignmentDate: array_key_exists('assignment_date', $data) ? $data['assignment_date'] : null,
         );
     }
 
@@ -108,7 +110,7 @@ final readonly class CreateWorkOrderData
      * Built from GenerateContractWorkOrderRequest (spec 0095, D-6/D-11):
      * `quote_id` is the CONTRACT's own (server-derived, never the client's),
      * `code` is always generated, and the fields D-11 excludes from that
-     * dialog (`callback_date`/`description`/force-close) are
+     * dialog (`callback_date`/`assignment_date`/`description`/force-close) are
      * defaulted exactly as a bare create would — the resulting work order is
      * indistinguishable from one made via POST /api/work-orders (AC-035).
      *
@@ -224,6 +226,7 @@ final readonly class CreateWorkOrderData
             taskTemplateId: $base->taskTemplateId,
             workOrderWorkflowStatusId: $base->workOrderWorkflowStatusId,
             standaloneReferences: StandaloneWorkOrderReferences::fromValidated($data),
+            assignmentDate: $base->assignmentDate,
         );
     }
 
@@ -249,6 +252,7 @@ final readonly class CreateWorkOrderData
             'type' => $this->type,
             'start_date' => $this->startDate,
             'callback_date' => $this->callbackDate,
+            'assignment_date' => $this->assignmentDate,
             'description' => $this->description,
             'is_force_closed' => $this->isForceClosed,
             'force_close_reason' => $this->forceCloseReason,

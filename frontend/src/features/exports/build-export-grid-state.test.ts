@@ -10,10 +10,12 @@ const ACTIONS = '__actions'
 function stubGridApi(
   columnState: ColumnState[],
   filterModel: Record<string, unknown> = {},
+  treeData = false,
 ): GridApi<TableRow> {
   return {
     getColumnState: () => columnState,
     getFilterModel: () => filterModel,
+    getGridOption: (key: string) => (key === 'treeData' ? treeData : undefined),
   } as unknown as GridApi<TableRow>
 }
 
@@ -91,6 +93,24 @@ describe('buildExportGridState', () => {
 
     expect(result.columns.map((c) => c.colId)).toEqual(['name'])
     expect(result.sortModel).toEqual([])
+  })
+
+  it('keeps a sort on the tree group column under the column it renders (tree mode)', () => {
+    const columnState: ColumnState[] = [
+      { colId: 'ag-Grid-AutoColumn', hide: false, sort: 'desc', sortIndex: 0 } as ColumnState,
+      { colId: 'id', hide: true } as ColumnState,
+      { colId: 'title', hide: false } as ColumnState,
+    ]
+
+    const result = buildExportGridState({
+      gridApi: stubGridApi(columnState, {}, true),
+      columns: [column({ id: 'id', label: 'id' }), column({ id: 'title', label: 'title' })],
+      search: '',
+      t: i18n.t,
+    })
+
+    expect(result.columns.map((c) => c.colId)).toEqual(['title'])
+    expect(result.sortModel).toEqual([{ colId: 'id', sort: 'desc' }])
   })
 
   it('derives the sort model from column state, ordered by sortIndex', () => {

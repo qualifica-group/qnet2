@@ -139,21 +139,28 @@ it('a created entry has old_value=null for every field (AC-008)', function () {
 // Hidden fields never leak (AC-011)
 // ---------------------------------------------------------------------------
 
-it('hidden fields never appear in changes[] (AC-011)', function () {
+/*
+ * REQUIREMENT CHANGED (user decision 2026-11-30): the history must hold every
+ * value entered, so data deleted by mistake can be read back. Tax code, VAT
+ * number, birth date, contact value and street lines are now logged; only the
+ * values derived from them (normalized contact value, geocoded coordinates)
+ * stay out.
+ */
+it('logs personal identifiers, contact values and street lines, never derived values (AC-011)', function () {
     $actor = activityLogActor(['view', 'viewActivity']);
     $profile = userWithFullProfile();
     Sanctum::actingAs($actor);
 
-    // Each update pairs a hidden field with a visible one, so an entry IS
-    // logged (dontSubmitEmptyLogs would otherwise suppress a hidden-only diff).
     $profile['personalData']->update(['tax_code' => 'AAAAAA00A00A000A', 'gender' => 'female']);
     $profile['contact']->update(['value' => 'changed@example.com', 'label' => 'New label']);
-    $profile['address']->update(['line1' => 'New Street 1', 'postal_code' => '00100']);
+    $profile['address']->update(['line1' => 'New Street 1', 'latitude' => 41.9, 'longitude' => 12.5]);
 
     $items = collect($this->getJson("/api/activity-log/users/{$profile['user']->id}")->assertOk()->json('data.items'));
 
     $loggedFields = $items->flatMap(fn (array $item): array => collect($item['changes'])->pluck('field')->all());
 
-    expect($loggedFields)->not->toContain('tax_code', 'birth_date', 'value', 'line1', 'latitude', 'longitude')
-        ->and($loggedFields)->toContain('gender', 'label', 'postal_code');
+    expect($loggedFields)->toContain('tax_code', 'gender', 'value', 'label', 'line1');
+    foreach (['normalized_value', 'latitude', 'longitude'] as $derived) {
+        expect($loggedFields)->not->toContain($derived);
+    }
 });

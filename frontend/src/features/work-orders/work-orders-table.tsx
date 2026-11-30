@@ -7,6 +7,7 @@ import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-row-actions'
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
 import { WorkPhaseTabs } from '@/features/work-orders/work-phase-tabs'
+import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 
 /**
  * "Commesse" lists the `processing` work orders only: the project ones are in "Commesse di
@@ -26,6 +27,8 @@ interface WorkOrdersGridProps {
   createAction?: ReactNode
   /** The legacy Commesse filters always in view, no quick-search (user request 2026-11-27); only the "Commesse" page. */
   pinnedFilters?: boolean
+  /** Filters the grid does not offer; the parent category menu pages hide "Categoria madre" (spec 0439). */
+  hiddenAdvancedFilters?: readonly string[]
 }
 
 /**
@@ -40,6 +43,7 @@ export function WorkOrdersGrid({
   showWorkPhaseTabs = false,
   pinnedFilters = false,
   createAction,
+  hiddenAdvancedFilters,
 }: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
@@ -74,6 +78,7 @@ export function WorkOrdersGrid({
         scope={scope}
         rowScope={rowScope}
         pinnedFilters={pinnedFilters}
+        hiddenAdvancedFilters={hiddenAdvancedFilters}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
         onAggregatesChange={workPhaseTabs.onAggregatesChange}
         renderers={renderers}
@@ -88,13 +93,20 @@ export function WorkOrdersGrid({
   )
 }
 
-/** "Commesse" adapter: the `work-orders` grid narrowed to `processing` work orders. */
+/**
+ * "Commesse" adapter: the `work-orders` grid narrowed to `processing` work orders, or one parent category's
+ * commesse when opened from its menu entry (spec 0439).
+ */
 export function WorkOrdersTable() {
+  const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+
   return (
     <WorkOrdersGrid
+      key={page.tableKey}
       domain={WORK_ORDERS_DOMAIN}
       rowScope={PROCESSING_ROW_SCOPE}
-      scope={ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE}
+      scope={page.scope}
+      hiddenAdvancedFilters={page.hiddenAdvancedFilters}
       showWorkPhaseTabs
       pinnedFilters
     />

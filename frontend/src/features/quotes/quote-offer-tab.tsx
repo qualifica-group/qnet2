@@ -17,8 +17,9 @@ import { QuoteLineAdditionalDescription } from '@/features/quotes/quote-line-add
 import { QuoteLineCommissionsAction } from '@/features/quotes/quote-line-commissions-action'
 import type { QuoteLineRowErrors } from '@/features/quotes/quote-line-types'
 import { MAX_LINES_PER_TAB, type QuoteFormValues, type QuoteLineFormValues } from '@/features/quotes/quote-schema'
-import type { QuoteCommissionContext, QuoteLine } from '@/features/quotes/types'
+import type { QuoteCommissionContext, QuoteLine, QuoteRootCategoryRef } from '@/features/quotes/types'
 import { useQuoteLineCommissions } from '@/features/quotes/use-quote-line-commissions'
+import { categoryIdsUnderRoots, offerCatalogCategoryIds } from '@/features/quotes/offer-root-scope'
 
 interface QuoteOfferTabProps {
   control: Control<QuoteFormValues>
@@ -32,11 +33,20 @@ interface QuoteOfferTabProps {
   /** Spec 0144: feeds the shared product name cache the Cost tab's association select and the live per-product margin block read. */
   rememberProductName?: (productId: number, name: string) => void
   quoteId?: number
+  /** Spec 0437 D-7: the parent categories an existing quote's rows stay under; empty/absent = free. */
+  lockedRoots?: QuoteRootCategoryRef[]
+  /**
+   * Spec 0396: the product-line categories of an opportunity not saved yet
+   * (new opportunity + quote): they scope the catalogue in place of the
+   * selected opportunity's.
+   */
+  pendingOpportunityCategoryIds?: number[]
 }
 
 /** Stable empty tree while the shared query is still loading: no fresh reference per render. */
 const EMPTY_TREE: ProductCategoryTreeNode[] = []
 const NO_CATEGORY_IDS: number[] = []
+const NO_ROOTS: QuoteRootCategoryRef[] = []
 
 /**
  * Offer (revenue) lines tab (spec 0065 AC-072, catalogue editor since spec
@@ -44,9 +54,16 @@ const NO_CATEGORY_IDS: number[] = []
  * product-line categories, refetched whenever `opportunity_id` changes. The
  * "Tutto il catalogo" chip, confirmed via `useConfirm()`, drops that scope
  * (D-2) — a cross-category quote line still widens the opportunity's coverage
- * server-side (OpportunityProductLineCoverage).
+ * server-side (OpportunityProductLineCoverage). An existing quote locked to its
+ * parent categories (spec 0437 D-7) lists only theirs, the chip included.
  */
-export function QuoteOfferTab({ control, quoteId, ...props }: QuoteOfferTabProps) {
+export function QuoteOfferTab({
+  control,
+  quoteId,
+  lockedRoots = NO_ROOTS,
+  pendingOpportunityCategoryIds,
+  ...props
+}: QuoteOfferTabProps) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const [unlocked, setUnlocked] = useState(false)
@@ -68,23 +85,33 @@ export function QuoteOfferTab({ control, quoteId, ...props }: QuoteOfferTabProps
   const opportunityQuery = useQuery({
     queryKey: opportunityId !== null ? opportunityDetailQueryKey(opportunityId) : ['opportunities', 'detail', null],
     queryFn: () => fetchOpportunity(opportunityId as number),
-    enabled: opportunityId !== null,
+    enabled: opportunityId !== null && pendingOpportunityCategoryIds === undefined,
     staleTime: 5 * 60 * 1000,
   })
 
-  const scopedCategoryIds = useMemo(
-    () =>
-      opportunityQuery.data
+  const categoryTree = useProductCategoryTree().data ?? EMPTY_TREE
+  // Spec 0437 D-7: a quote locked to its parent categories lists only theirs,
+  // "Tutto il catalogo" included.
+  const lockedRootIds = useMemo(() => lockedRoots.map((root) => root.id), [lockedRoots])
+  const scopedCategoryIds = useMemo(() => {
+    const opportunityCategoryIds = pendingOpportunityCategoryIds
+      ? [...new Set(pendingOpportunityCategoryIds)]
+      : opportunityQuery.data
         ? [...new Set(opportunityQuery.data.product_lines.map((line) => line.product_category.id))]
-        : NO_CATEGORY_IDS,
-    [opportunityQuery.data],
+        : NO_CATEGORY_IDS
+    return lockedRootIds.length > 0
+      ? offerCatalogCategoryIds(categoryTree, opportunityCategoryIds, lockedRootIds)
+      : opportunityCategoryIds
+  }, [pendingOpportunityCategoryIds, opportunityQuery.data, categoryTree, lockedRootIds])
+  const fullCatalogCategoryIds = useMemo(
+    () => (lockedRootIds.length > 0 ? categoryIdsUnderRoots(categoryTree, lockedRootIds) : undefined),
+    [categoryTree, lockedRootIds],
   )
 
   // Spec 0077: an opportunity managed on a `single` product category carries
   // one offer row, resolved over ALL the covered categories against the
   // cached tree, where the mode lives. The whole-catalogue switch widens the
   // catalogue, it never lifts the cap, which the server enforces either way.
-  const categoryTree = useProductCategoryTree().data ?? EMPTY_TREE
   const singleCategoryMode = resolveManagementMode(categoryTree, scopedCategoryIds) === 'single'
 
   const requestUnlock = async () => {
@@ -104,33 +131,45 @@ export function QuoteOfferTab({ control, quoteId, ...props }: QuoteOfferTabProps
     kind: 'categories',
     categoryIds: scopedCategoryIds,
     fullCatalog: { active: unlocked, onActivate: () => void requestUnlock(), onRelease: () => setUnlocked(false) },
+    fullCatalogCategoryIds,
   }
 
   return (
-    // The editor's rows pane already titles the collection: the field label
-    // stays for assistive tech only.
-    <MetaFieldRowContext.Provider value="offer_lines">
-      <MetaField control={control} name="offer_lines" metaKey="offer_lines" label={t('quotes.form.offerTab.fieldLabel')}>
-        {({ field, disabled }) => (
-          <OfferLinesBody
-            {...props}
-            value={field.value}
-            onChange={field.onChange}
-            disabled={disabled}
-            catalogScope={catalogScope}
-            lockedHint={t(opportunityId === null ? 'quotes.form.offerTab.hintNoOpportunity' : 'quotes.form.offerTab.hintNoCategories')}
-            categoryTree={categoryTree}
-            singleCategoryMode={singleCategoryMode}
-            commissionContext={commissionContext}
-            allocatedCostNetMap={allocatedCostNetMap}
-          />
-        )}
-      </MetaField>
-    </MetaFieldRowContext.Provider>
+    <div className="flex min-w-0 flex-col gap-2">
+      {lockedRoots.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {t('quotes.form.offerTab.rootLocked', { roots: lockedRoots.map((root) => root.name).join(', ') })}
+        </p>
+      ) : null}
+      {/* The editor's rows pane already titles the collection: the field label stays for assistive tech only. */}
+      <MetaFieldRowContext.Provider value="offer_lines">
+        <MetaField control={control} name="offer_lines" metaKey="offer_lines" label={t('quotes.form.offerTab.fieldLabel')}>
+          {({ field, disabled }) => (
+            <OfferLinesBody
+              {...props}
+              value={field.value}
+              onChange={field.onChange}
+              disabled={disabled}
+              catalogScope={catalogScope}
+              lockedHint={t(
+              opportunityId === null && pendingOpportunityCategoryIds === undefined
+                ? 'quotes.form.offerTab.hintNoOpportunity'
+                : 'quotes.form.offerTab.hintNoCategories',
+            )}
+              categoryTree={categoryTree}
+              singleCategoryMode={singleCategoryMode}
+              commissionContext={commissionContext}
+              allocatedCostNetMap={allocatedCostNetMap}
+            />
+          )}
+        </MetaField>
+      </MetaFieldRowContext.Provider>
+    </div>
   )
 }
 
-interface OfferLinesBodyProps extends Omit<QuoteOfferTabProps, 'control' | 'quoteId'> {
+interface OfferLinesBodyProps
+  extends Omit<QuoteOfferTabProps, 'control' | 'quoteId' | 'lockedRoots' | 'pendingOpportunityCategoryIds'> {
   value: QuoteLineFormValues[]
   onChange: (rows: QuoteLineFormValues[]) => void
   disabled: boolean

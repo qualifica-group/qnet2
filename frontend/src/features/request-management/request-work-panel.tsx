@@ -333,6 +333,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
                 control={form.control}
                 registry={panel.registry}
                 registryLockReason={panel.registry_lock_reason}
+                referents={panel.client_referents}
               />
 
               {/* Provenance and ownership of the request (user directive

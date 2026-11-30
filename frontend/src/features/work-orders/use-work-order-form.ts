@@ -49,6 +49,7 @@ const SERVER_ERROR_FIELDS = [
   'supervisor_ids',
   'participant_slots',
   'callback_date',
+  'assignment_date',
   'description',
   'quote_line_ids',
   'task_template_id',

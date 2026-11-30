@@ -1,6 +1,7 @@
 import type { ColumnState, GridApi } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
 import type { TableColumn, TableRow } from '@/features/table/types'
+import { resolveTreeGroupColumnId, resolveTreeSortModel } from '@/features/table/row-grouping'
 import type {
   ExportColumnInput,
   ExportGridState,
@@ -34,7 +35,8 @@ function toSortModel(columnState: ColumnState[]): ExportSortModelItem[] {
  * Only colIds declared in `columns` are sent: AG Grid's synthetic columns (row
  * actions, 'ag-Grid-SelectionColumn' on tables with bulk actions,
  * 'ag-Grid-AutoColumn' on grouped/tree tables) are not in the server's
- * `Rule::in` allow-list, and a single one 422s the whole export.
+ * `Rule::in` allow-list, and a single one 422s the whole export. A sort on the
+ * tree's group column is kept, under the column it renders (as the grid rows).
  */
 export function buildExportGridState({
   gridApi,
@@ -43,7 +45,12 @@ export function buildExportGridState({
   t,
 }: BuildExportGridStateArgs): ExportGridState {
   const labelById = new Map(columns.map((column) => [column.id, column.label]))
-  const columnState = gridApi.getColumnState().filter((state) => labelById.has(state.colId))
+  const allColumnState = gridApi.getColumnState()
+  const columnState = allColumnState.filter((state) => labelById.has(state.colId))
+  const treeGroupColumnId = resolveTreeGroupColumnId(gridApi.getGridOption('treeData'), columns)
+  const sortModel = resolveTreeSortModel(toSortModel(allColumnState), treeGroupColumnId).filter((item) =>
+    labelById.has(item.colId),
+  )
 
   const exportColumns: ExportColumnInput[] = columnState
     .filter((state) => !state.hide)
@@ -51,7 +58,7 @@ export function buildExportGridState({
 
   return {
     columns: exportColumns,
-    sortModel: toSortModel(columnState),
+    sortModel,
     filterModel: gridApi.getFilterModel(),
     search: search.trim(),
   }

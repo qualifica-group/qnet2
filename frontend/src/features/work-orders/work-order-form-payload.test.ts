@@ -17,6 +17,7 @@ const formValues: WorkOrderFormValues = {
   supervisor_ids: [21],
   participant_slots: [31, null],
   callback_date: null,
+  assignment_date: null,
   description: null,
   quote_line_ids: [11, 12],
   task_template_id: null,
@@ -47,6 +48,7 @@ function original(overrides: Partial<WorkOrderDetail> = {}): WorkOrderDetail {
     supervisors: [{ id: 21, name: 'Ada Alberti' }],
     participants: [{ id: 31, name: 'Bruno Bianchi', position: 1 }],
     callback_date: null,
+    assignment_date: null,
     description: null,
     is_multi_quote: false,
     source_quotes: [],
@@ -79,6 +81,8 @@ describe('buildCreatePayload (spec 0093, D-1)', () => {
       supervisor_ids: [21],
       participant_slots: [31, null],
       callback_date: null,
+      // REQUIREMENT CHANGED (spec 0438): the create payload carries the assignment date.
+      assignment_date: null,
       description: null,
       quote_line_ids: [11, 12],
       task_template_id: null,
@@ -129,6 +133,15 @@ describe('buildUpdatePayload (spec 0093, AC-077)', () => {
 
   it('sends null when the title is cleared: back to the automatic one (spec 0215 AC-029)', () => {
     expect(buildUpdatePayload({ ...formValues, title: '  ' }, original())).toEqual({ title: null })
+  })
+
+  it('includes only the changed or cleared assignment date (spec 0438)', () => {
+    expect(buildUpdatePayload({ ...formValues, assignment_date: '2026-11-14' }, original())).toEqual({
+      assignment_date: '2026-11-14',
+    })
+    expect(
+      buildUpdatePayload({ ...formValues, assignment_date: null }, original({ assignment_date: '2026-11-14' })),
+    ).toEqual({ assignment_date: null })
   })
 
   it('includes only the changed type', () => {

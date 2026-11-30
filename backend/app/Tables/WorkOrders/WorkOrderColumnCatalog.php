@@ -12,8 +12,8 @@ use App\Enums\WorkOrderType;
  * engineering.md §6): pure data (no logic), mirroring
  * UnitOfMeasureColumnCatalog/ContractColumnCatalog.
  *
- * `code`/`title`/`type`/`callback_date`/`is_force_closed`/`created_at`/
- * `updated_at` are real `work_orders` columns handled entirely by the
+ * `code`/`title`/`type`/`callback_date`/`assignment_date`/`is_force_closed`/
+ * `created_at`/`updated_at` are real `work_orders` columns handled entirely by the
  * generic engine. `contract_number`/`quote` are DERIVED through the `quote`
  * relation (D-2, resolved by WorkOrdersTableDefinition) and declare
  * `hasFilterValues: false`: no real DB column on `work_orders` to
@@ -25,8 +25,8 @@ use App\Enums\WorkOrderType;
  * `contract_expiry_date` is DERIVED through `quote.contract` (the Contratto's
  * own `expiry_date`): read-only, `date`-filterable and sortable.
  *
- * Spec 0206: `title`/`type`/`callback_date`/`start_date`/`supervisors` are
- * inline-editable and write through WorkOrderCellWriter (the form's own
+ * Spec 0206: `title`/`type`/`callback_date`/`assignment_date`/`start_date`/
+ * `supervisors` are inline-editable and write through WorkOrderCellWriter (the form's own
  * UpdateWorkOrderRequest + WorkOrderService). `is_force_closed` stays a row
  * action (it needs a reason, D-7); every other column is read-only.
  */
@@ -138,6 +138,18 @@ final class WorkOrderColumnCatalog
             [
                 'id' => 'callback_date',
                 'label' => 'workOrders.columns.callback_date',
+                'type' => 'date',
+                'visible' => true,
+                'sortable' => true,
+                'filterable' => true,
+                'filterType' => 'date',
+                'editable' => true,
+                'nullable' => true,
+            ],
+            [
+                // Spec 0438: the "Data di assegnazione", a real column like callback_date.
+                'id' => 'assignment_date',
+                'label' => 'workOrders.columns.assignment_date',
                 'type' => 'date',
                 'visible' => true,
                 'sortable' => true,

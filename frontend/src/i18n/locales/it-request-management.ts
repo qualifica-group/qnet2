@@ -36,10 +36,14 @@ export const requestManagement = {
     transferred: 'Trasferito',
     quoteWorkflowStatus: 'Stato di lavorazione',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Data richiamo: {{date}}',
     callbackNone: 'Data richiamo non impostata',
+    callbackLabel: 'Data richiamo',
+    callbackSave: 'Salva',
+    callbackSaved: 'Data richiamo salvata.',
+    callbackError: 'Impossibile salvare la data richiamo. Riprova.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} richiesta di modifica in attesa',
@@ -294,7 +298,7 @@ export const requestManagement = {
     },
     client: {
       title: 'Anagrafica',
-      description: 'Dati identificativi, contatti e indirizzo del cliente.',
+      description: 'Dati identificativi, contatti, referenti e indirizzo del cliente.',
       registryLabel: 'Anagrafica',
       registryHint: "Cambiando anagrafica, tutte le offerte di questa opportunità passano al nuovo cliente.",
       registryChanged: "I dati della nuova anagrafica saranno visibili dopo il salvataggio. Eventuali modifiche ai dati del cliente precedente non verranno salvate.",
@@ -304,6 +308,9 @@ export const requestManagement = {
       },
       identityGroup: 'Dati identificativi',
       contactsGroup: 'Contatti',
+      referentsGroup: 'Referenti',
+      referentsLabel: 'Referenti collegati',
+      referentsHint: "Un referente può essere collegato a più aziende. Il telefono di un referente collegato si può usare anche nei contatti del cliente.",
       addressGroup: 'Indirizzo',
     },
     header: {

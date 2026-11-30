@@ -16,6 +16,8 @@ use App\Models\Quote;
 use App\Models\User;
 use App\Quotes\QuoteAttributeResolver;
 use App\Services\Quotes\ContractedQuoteGuard;
+use App\Services\Quotes\QuoteCreationPerRoot;
+use App\Services\Quotes\QuoteRootGroups;
 use App\Services\QuoteService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -44,6 +46,8 @@ class QuoteController extends BaseApiController
         private readonly ResourcePermissionsBuilder $permissionsBuilder,
         private readonly QuoteAttributeResolver $attributeResolver,
         private readonly ContractedQuoteGuard $contractedGuard,
+        private readonly QuoteCreationPerRoot $creationPerRoot,
+        private readonly QuoteRootGroups $rootGroups,
     ) {}
 
     /**
@@ -64,15 +68,17 @@ class QuoteController extends BaseApiController
                 $this->authorize('view', $quote);
             }
 
-            return $this->ok(new QuoteFormContextResource(
-                $this->attributeResolver->formContext(
-                    $request->opportunityId(),
-                    $request->productIds(),
-                    FormMode::Create,
-                    $request->productCategoryIds(),
-                    $quote?->root_product_category_id,
-                ),
-            ));
+            // Spec 0437 D-6: a creation reads only the opportunity lines of the roots it splits into.
+            $splitRoots = $quote === null ? $this->rootGroups->namedRootIds($request->productIds(), $request->productCategoryIds()) : [];
+            $context = $this->attributeResolver->formContext(
+                $request->opportunityId(),
+                $request->productIds(),
+                FormMode::Create,
+                $request->productCategoryIds(),
+                $quote === null ? array_column($splitRoots, 'id') : [$quote->root_product_category_id],
+            );
+
+            return $this->ok(new QuoteFormContextResource([...$context, 'split_roots' => $splitRoots]));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -112,18 +118,20 @@ class QuoteController extends BaseApiController
     }
 
     /**
-     * POST /api/quotes — create a new quote.
+     * POST /api/quotes — create a new quote, one per root category (spec 0437):
+     * the first in `data`, every id in `data.created_quote_ids`.
      */
     public function store(StoreQuoteRequest $request): JsonResponse
     {
         try {
             $this->authorize('create', Quote::class);
 
-            $quote = $this->service->create($request->toData(), $request->user());
+            // Spec 0437 D-1: one offer per root category of the offer rows.
+            $created = $this->creationPerRoot->create($request->toData(), $request->user());
 
             return $this->okWithPermissions(
-                new QuoteResource($quote),
-                $this->buildPermissions($request->user(), $quote),
+                [...(new QuoteResource($created['quote']))->resolve($request), 'created_quote_ids' => $created['created_quote_ids']],
+                $this->buildPermissions($request->user(), $created['quote']),
                 'Created',
                 HttpStatusEnum::CREATED,
             );

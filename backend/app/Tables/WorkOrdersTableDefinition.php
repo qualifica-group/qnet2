@@ -349,6 +349,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'supervisors' => $row->supervisors->map(fn (User $user): array => $this->userSummary($user))->all(),
             'participants' => $row->participants->map(fn (User $user): array => $this->userSummary($user))->all(),
             'callback_date' => $row->callback_date,
+            'assignment_date' => $row->assignment_date,
             'is_force_closed' => $row->is_force_closed,
             WorkOrderWorkPhaseColumn::COLUMN => $this->workPhaseColumn->project($row),
             ...$this->workflowStatusColumn->project($row),

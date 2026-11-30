@@ -90,6 +90,7 @@ class WorkOrderResource extends JsonResource
             'open_tasks_count' => app(WorkOrderTaskForceCloser::class)->countOpenTasks($this->resource),
             'start_date' => $this->formatDate($this->start_date),
             'callback_date' => $this->formatDate($this->callback_date),
+            'assignment_date' => $this->formatDate($this->assignment_date),
             'supervisors' => $this->summarizeUsers($this->supervisors),
             'participants' => $this->summarizeSlots($this->participants),
             'description' => $this->description,

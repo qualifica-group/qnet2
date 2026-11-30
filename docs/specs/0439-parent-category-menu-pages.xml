@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0439-parent-category-menu-pages" status="approved" owner="utente" date="2026-11-30">
+
+  <goal>
+    Richiesta utente 2026-11-30: nel legacy Commesse, Opportunita' e Preventivi hanno, oltre all'elenco di tutto,
+    pagine gia' filtrate per servizio raggiungibili dal menu (commesse_iso, commesse_soa, opportunities_iso,
+    preventivi-iso...), scritte a mano una per una. In qnet-2 lo stesso concetto, a livello di MENU (non tab nella
+    pagina: decisione utente dello stesso giorno), ma agnostico: le voci si generano dai dati.
+  </goal>
+
+  <context>
+    - Legacy `routes/web.php`: `commesse_{servizio}`, `opportunities_{servizio}`, `preventivi-{servizio}` passano
+      `service = N` (la categoria madre) alla stessa vista; il menu e' statico in `layouts/admin.blade.php`.
+    - qnet-2: filtro "Categoria madre" (`PresetListFilters`, limiti `ActorParentCategories`); scope di ramo
+      `productCategoryBranchId` gia' cablato frontend/backend per Gestione Richieste (`ProductCategoryScopable`,
+      spec 0337); menu backend-driven (`NavigationService`) con voci cliccabili che hanno figli.
+    - Prossimo passo dichiarato dall'utente (non in questa spec): una sezione admin che raccoglie App, import
+      richieste, API e integrazioni, migrazioni e altre impostazioni di sistema, tra cui la scelta delle categorie
+      madri che gli operatori vedono nel menu. Il punto di aggancio e' `ParentCategoryMenuItems`.
+  </context>
+
+  <decisions>
+    D-1 Una voce di menu config con `parent_category_menu` (`module`, `usage_area` opzionale) riceve dal backend una
+        sotto-voce per categoria madre (`ParentCategoryMenuItems`): Commesse (`work-orders`), Opportunita'
+        (`opportunities`, area opportunities) e Offerte (`quotes`, area opportunities). La voce madre resta
+        cliccabile e mostra tutto.
+    D-2 Voci = categorie madri attuali (`is_legacy` false) e attive (`is_active`), nell'area del modulo, limitate
+        alle categorie madri dell'utente nel modulo (`ActorParentCategories::rootIdsFor`, nessun limite con
+        `{module}.viewAll`), per nome (scelta utente 2026-11-30: "solo attuali", niente [OLD]).
+        Rev. 2026-11-30 (richiesta utente "non c'e' la voce tutti"): prima voce "Tutte" (route della lista, label
+        `navigation.allParentCategories`), come nel legacy; nessuna sotto-voce se l'utente non ha categorie. Nel menu e'
+        evidenziata una sola voce: "Tutte" sulla lista intera, la categoria sulla sua pagina, mai la voce madre.
+    D-3 Sotto-voce: `key` `{voce}.parent-category.{id}`, `text` = nome categoria (etichetta letterale, non i18n),
+        `route` `{route}?parent_category={id}`. Nelle App (Workspace) le sotto-voci seguono la voce assegnata.
+    D-4 Pagina di categoria: `?parent_category=<id>` = scope `productCategoryBranchId` della griglia (righe, config
+        con le colonne `attr.*` della categoria, valori distinti, export); il filtro avanzato `parent_category` e'
+        nascosto. Il ramo restringe con il filtro "Categoria madre" del dominio stesso con quella sola radice, quindi
+        valgono i limiti dell'utente e le [OLD] collegate. I filtri salvati restano quelli del dominio (condivisi con
+        la pagina senza categoria; salvare dalla pagina di categoria svuota la "Categoria madre" salvata).
+    D-5 Titolo pagina "{elenco} · {categoria}" (nome preso dalla voce di menu gia' caricata). Voce attiva: una voce con
+        query corrisponde a percorso + query; la voce madre non e' evidenziata mentre e' aperta una sua sotto-voce.
+    D-6 Export: `productCategoryBranchId` nel payload, congelato nello stato dell'export e riapplicato dal job.
+  </decisions>
+
+  <data_contract>
+    <shape name="GET /api/navigation item">aggiunge `text?: string` (solo sulle voci generate).</shape>
+    <shape name="POST /api/tables/{work-orders|opportunities|quotes}/rows">`productCategoryBranchId` ora
+      restringe anche questi domini (prima solo Gestione Richieste/Iscritti).</shape>
+    <shape name="GET /api/tables/{domain}/columns">`product_category_branch_id` porta le colonne `attr.*` della
+      categoria per work-orders e quotes.</shape>
+    <endpoint method="POST" path="/api/exports/{domain}">accetta `productCategoryBranchId: ?int`.</endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Il menu di Commesse/Opportunita'/Offerte ha una sotto-voce per ogni categoria madre attuale
+      e attiva, per nome; niente [OLD], inattive o figlie; utente limitato = solo le sue; area del modulo rispettata;
+      le sotto-voci restano in una App che contiene la voce.</criterion>
+    <criterion id="AC-002">Righe e colonne `attr.*` delle tre griglie seguono `productCategoryBranchId`.</criterion>
+    <criterion id="AC-003">L'export dalla pagina di categoria contiene solo quella categoria.</criterion>
+    <criterion id="AC-004">FE: la pagina con `?parent_category=` passa lo scope di ramo, nasconde il filtro, si
+      intitola "{elenco} · {categoria}"; la voce attiva del menu tiene conto della query.</criterion>
+    <criterion id="AC-005">Guide in-app IT/EN di Commesse, Opportunita' e Offerte aggiornate.</criterion>
+  </acceptance>
+</spec>

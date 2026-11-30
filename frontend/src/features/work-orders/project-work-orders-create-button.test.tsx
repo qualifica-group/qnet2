@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { ProjectWorkOrdersTable } from '@/features/work-orders/project-work-orders-table'
 import { WorkOrdersTable } from '@/features/work-orders/work-orders-table'
@@ -72,10 +73,13 @@ describe('"New project work order" (spec 0431)', () => {
 
   it('never appears on "Commesse"', () => {
     granted.add('work-orders.create')
+    // The page titles itself from the menu query (spec 0439): it needs a client, nothing is fetched.
     render(
-      <MemoryRouter>
-        <WorkOrdersTable />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <WorkOrdersTable />
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
 
     expect(newButton()).not.toBeInTheDocument()

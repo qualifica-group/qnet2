@@ -75,11 +75,9 @@ class PersonalData extends BaseModel
     ];
 
     /**
-     * Truly sensitive identifiers. Hiding them here keeps them out of the
-     * activity log (LogsModelActivity excludes $hidden) AND out of default JSON
-     * serialization, avoiding over-exposure. Names stay visible so the audit
-     * trail and any future resource remain human-readable; they can still be
-     * subjected to GDPR erasure on the row itself.
+     * Truly sensitive identifiers, hidden from default JSON serialization to
+     * avoid over-exposure; they can still be subjected to GDPR erasure on the
+     * row itself.
      *
      * @var list<string>
      */
@@ -88,6 +86,18 @@ class PersonalData extends BaseModel
         'vat_number',
         'birth_date',
     ];
+
+    /**
+     * Nothing is left out of the history (user decision 2026-11-30): a tax
+     * code, VAT number or birth date overwritten or deleted by mistake must be
+     * readable there to be entered again.
+     *
+     * @return array<int, string>
+     */
+    protected function activityLogExcludedAttributes(): array
+    {
+        return [];
+    }
 
     /*
     |--------------------------------------------------------------------------

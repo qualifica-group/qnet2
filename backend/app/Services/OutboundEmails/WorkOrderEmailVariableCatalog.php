@@ -62,6 +62,7 @@ final class WorkOrderEmailVariableCatalog
             ['key' => 'type', 'type' => self::TYPE_STRING, 'example' => 'Processing'],
             ['key' => 'start_date', 'type' => self::TYPE_DATE, 'example' => '2026-09-01'],
             ['key' => 'callback_date', 'type' => self::TYPE_DATE, 'example' => '2026-09-15'],
+            ['key' => 'assignment_date', 'type' => self::TYPE_DATE, 'example' => '2026-09-10'],
             ['key' => 'description', 'type' => self::TYPE_STRING, 'example' => 'Sostituzione componenti usurati'],
         ]);
     }

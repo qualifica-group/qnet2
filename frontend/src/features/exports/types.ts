@@ -63,6 +63,8 @@ export interface CreateExportPayload {
   referentId?: number | null
   /** Row-set scope to one work order type (spec 0359 D-2); snake_case like the rows payload; a no-op for every domain but `work-orders`. */
   work_order_type?: WorkOrderTypeScope | null
+  /** Row-set scope to one parent category's branch (spec 0439: a parent category menu page). */
+  productCategoryBranchId?: number | null
 }
 
 /** The export run resource returned by every endpoint (`ExportRunResource`). */

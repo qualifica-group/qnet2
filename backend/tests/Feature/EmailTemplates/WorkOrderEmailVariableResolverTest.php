@@ -87,3 +87,16 @@ it('strips newlines from a multi-line value in the subject but preserves them (e
     expect($result['subject'])->toBe('Note: Riga 1 Riga 2')
         ->and($result['body'])->toBe("<p>Riga 1\nRiga 2</p>");
 });
+
+it('spec 0438 AC-004: resolves the assignment date of the commessa, empty when missing', function () {
+    $workOrder = workOrderWithQuoteClient('Cliente');
+    $sender = User::factory()->create();
+    $resolver = app(WorkOrderEmailVariableResolver::class);
+
+    $empty = $resolver->render('[{work_order.assignment_date}]', '', $workOrder, $sender);
+    $workOrder->forceFill(['assignment_date' => '2026-11-14'])->save();
+    $filled = $resolver->render('[{work_order.assignment_date}]', '', $workOrder->fresh(), $sender);
+
+    expect($empty['subject'])->toBe('[]')
+        ->and($filled['subject'])->toBe('[2026-11-14]');
+});
