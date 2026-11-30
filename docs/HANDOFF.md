@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Rinomina ArchivioSmart -> DocumentiOk (2026-11-30) — COMMITTATO (5d8e801e1)
+
+- Decisione utente 2026-11-30: rinomina completa, vecchio URL del webhook rimosso subito (nessun alias). Nomi nuovi: classi `DocumentiOk*` (namespace `App\Services\DocumentiOk`, `Http\Controllers\DocumentiOk`, `Http\Requests\DocumentiOk`, `PushesToDocumentiOk`, `ProcessDocumentiOkWebhookJob`, `VerifyDocumentiOkSignature`), config `config/documenti-ok.php`, lang `documenti_ok.*`, rotte `GET|PUT api/documenti-ok/settings`, `POST api/documenti-ok/settings/test`, webhook `POST api/webhooks/documenti-ok` (nome `webhooks.documenti-ok`); FE file `documenti-ok-*.tsx`, `useDocumentiOkConnection`, chiavi i18n `documentiOk`. Testi IT: "a DocumentiOk" (non "ad").
+- Migrazione `2026_12_29_100000_rename_archivio_smart_to_documenti_ok`: tabelle `documenti_ok_settings` / `documenti_ok_webhook_events`, `activity_log.log_name` e alias morph `documenti_ok_setting`; reversibile. Le due migrazioni di creazione restano coi nomi vecchi (committate).
+- NON rinominati: header in ingresso `X-Archiviosmart-Event`, `-Event-Id`, `-Timestamp` (li decide il sistema esterno: da cambiare solo se DocumentiOk li cambia), `docs/handoff-archive/`.
+- Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
+- Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
+
 ## Cambio di stato massivo degli ODA (spec 0433, 2026-11-27) — COMMITTATO (43dd11f2d)
 
 - `POST /api/purchase-orders/bulk-status` `{ids, to_status, dry_run}` -> `{applied, to_status, total, changed[{id,code}], skipped[{id,code,reason}]}`; `PurchaseOrderBulkStatusService` riusa `PurchaseOrderStatusService::change()` per ODA (transazione propria); nuovo `PurchaseOrderStatusService::check()` (permesso, matrice, guard ricevimenti, senza scrivere) usato da change() e dall'anteprima. Esito parziale; id duplicati contati una volta; 5 stati manuali; max `config('purchase-orders.bulk_status_max')` = 200. Permesso: `view` piu' changeStatus o approve (come il cambio singolo, decisione utente 2026-11-27). ApiDocsDescriptionsTest rosso preesistente: 12 operazioni senza descrizione da main (attachments, notes, merge referenti/anagrafiche, pagina commessa).
