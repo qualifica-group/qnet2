@@ -172,6 +172,10 @@ const guide: HelpGuide = {
           text: 'At the bottom you find the **Notes**, **Documents**, **Opportunity documents** and **History** tabs. **Documents** are the files of this request (you upload and delete them here); **Opportunity documents** are the ones already on the opportunity, read-only. Press **Save**: you go back to the table, on the category tab you started from (for example **GOL Abruzzo**). The same goes for **Transfer contact**, next to **Save**: once the transfer is done you go back to the table, because the contact moves to the new site and operator. **Transfer to another registry** (same-name permission) moves the offer to another customer instead: choose the new registry, optionally change the offer\'s **Title** and review the **Additional information**; the offer lands on the customer\'s open opportunity or on a new one, as explained in the **Quotes** guide. When a category has **Contact transfer before the contract** (for example **Orientamento specialistico**), the request cannot move to a **Won** status until you have used **Transfer contact**.',
         },
         {
+          type: 'note',
+          text: 'In the **Notes** tab you can also involve a colleague who cannot see the request: press **Mention anyone**, type **@** and pick the name (it shows **Will be added as Account Manager**). Pressing **Send** opens a summary of what happens: the colleague joins the offer\'s **Account managers** on the first free slot (never as **Operator**) and, if missing, those of the opportunity too; from then on they see the request, read its notes and get the notification of the mention. Choose **Send and add** to confirm or **Cancel** to go back to the text. If the Account managers are already full the note is not saved. Removing the mention later does not remove the colleague from the team.',
+        },
+        {
           type: 'warning',
           text: 'Closing with a positive outcome requires the client\'s tax code or VAT number.',
         },

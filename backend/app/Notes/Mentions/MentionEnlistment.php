@@ -65,16 +65,17 @@ final class MentionEnlistment
 
     /**
      * Adds the outsiders to the record; returns the ids genuinely added.
+     * $quoteId is the note's Offerta, for the hosts whose role lives there.
      *
      * @param  array<int, int>  $outsideIds
      * @return array<int, int>
      */
-    public function enlist(string $entityType, Model $record, array $outsideIds): array
+    public function enlist(string $entityType, Model $record, array $outsideIds, User $author, ?int $quoteId): array
     {
         if ($outsideIds === []) {
             return [];
         }
 
-        return $this->registry->enlisterFor($entityType)?->enlist($record, $outsideIds) ?? [];
+        return $this->registry->enlisterFor($entityType)?->enlist($record, $outsideIds, $author, $quoteId) ?? [];
     }
 }

@@ -7,6 +7,7 @@ namespace App\RequestManagement;
 use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\User;
+use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use App\Services\Assignment\OperatorCompetence;
 use App\Services\Opportunities\OpportunityVisibilityScope;
@@ -45,7 +46,7 @@ use Spatie\Permission\Models\Permission;
  * module() (mirrors EnrolleeManagementPolicy extends
  * RequestManagementPolicy). No method body is duplicated.
  */
-class RequestManagementNotable implements NotableEntity
+class RequestManagementNotable implements EnlistsMentionedUsers, NotableEntity
 {
     private const OPPORTUNITY_VIEW_PERMISSION = 'opportunities.view';
 
@@ -57,6 +58,29 @@ class RequestManagementNotable implements NotableEntity
     public function modelClass(): string
     {
         return Opportunity::class;
+    }
+
+    /** Spec 0441 D-1: a mentioned outsider joins the note's Offerta as Gestore Account. */
+    public function enlistmentRole(): string
+    {
+        return self::ROLE_ACCOUNT_MANAGER;
+    }
+
+    /** Spec 0441 D-3: whoever reads the thread, as every other enlisting module. */
+    public function canEnlist(User $actor, Model $record): bool
+    {
+        return $this->authorizeRead($actor, $record);
+    }
+
+    public function modulePermission(): string
+    {
+        return $this->module()->permission('view');
+    }
+
+    public function enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array
+    {
+        /** @var Opportunity $record */
+        return app(RequestMentionEnlister::class)->enlist($record, $userIds, $actor, $quoteId);
     }
 
     /**

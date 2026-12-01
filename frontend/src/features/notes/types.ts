@@ -70,7 +70,10 @@ export interface Note {
 }
 
 /** Ruolo con cui il modulo ospite aggiunge al record chi viene menzionato fuori perimetro (spec 0353 D-3). */
-export type MentionOutsideRole = 'participant' | 'watcher'
+export type MentionOutsideRole = 'participant' | 'watcher' | 'account_manager'
+
+/** Ruoli che vivono su un'Offerta (spec 0441 D-2): servono una nota indirizzata a un'Offerta. */
+export const QUOTE_SCOPED_MENTION_ROLES: readonly MentionOutsideRole[] = ['account_manager']
 
 /** `meta.mention_outside` di `GET /api/notes` (spec 0353). */
 export interface MentionOutsideMeta {

@@ -2,54 +2,28 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { Loader2, Send, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { NoteQuoteScopeSelect } from '@/features/notes/note-quote-scope-select'
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
 import { applyServerValidationErrors } from '@/features/auth/form-errors'
 import { RichTextEditor } from '@/components/rich-text/rich-text-editor'
 import { RICH_TEXT_NOTE_TEXT_MAX } from '@/components/rich-text/rich-text-constants'
+import {
+  buildNoteComposerSchema,
+  CHARACTER_COUNTER_THRESHOLD,
+  type NoteComposerFormValues,
+} from '@/features/notes/note-composer-schema'
 import { isPayloadTooLargeError } from '@/components/rich-text/rich-text-errors'
 import { extractMentionIds, getVisibleTextLength } from '@/features/notes/note-rich-text'
+import { MentionOutsideConfirmDialog } from '@/features/notes/mention-outside-confirm-dialog'
 import { MentionOutsideSummary } from '@/features/notes/mention-outside-summary'
 import { mentionsErrorMessage, useMentionOutside } from '@/features/notes/use-mention-outside'
 import { useNoteMentionExtension } from '@/features/notes/use-note-mention-extension'
 import { useCreateNote, useUpdateNote } from '@/features/notes/use-note-mutations'
+import { QUOTE_SCOPED_MENTION_ROLES } from '@/features/notes/types'
 import type { MentionableUser, MentionOutsideMeta, Note, NoteMutationResult, NoteQuoteRef } from '@/features/notes/types'
-
-/** Below this many characters left the hint gives way to a countdown. */
-const CHARACTER_COUNTER_THRESHOLD = 500
-
-function buildNoteComposerSchema(t: TFunction) {
-  return z.object({
-    body: z
-      .string()
-      .nullable()
-      .superRefine((value, ctx) => {
-        if (!value) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t('notes.composer.bodyRequired', { defaultValue: 'Scrivi qualcosa prima di inviare.' }),
-          })
-          return
-        }
-        if (getVisibleTextLength(value) > RICH_TEXT_NOTE_TEXT_MAX) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: t('notes.composer.bodyTooLong', {
-              defaultValue: `La nota puo' contenere al massimo ${RICH_TEXT_NOTE_TEXT_MAX} caratteri.`,
-              count: RICH_TEXT_NOTE_TEXT_MAX,
-            }),
-          })
-        }
-      }),
-  })
-}
-
-type NoteComposerFormValues = z.infer<ReturnType<typeof buildNoteComposerSchema>>
 
 /** Hoistato: un `[]` inline creerebbe un riferimento nuovo a ogni render. */
 const NO_QUOTES: NoteQuoteRef[] = []
@@ -72,6 +46,8 @@ export interface NoteComposerProps {
   defaultQuoteId?: number | null
   /** Dettaglio Offerta: destinazione fissa, nessuna scelta da offrire. */
   lockQuote?: boolean
+  /** Reply: l'Offerta della root, che la risposta eredita (spec 0441 D-2). */
+  parentQuote?: NoteQuoteRef | null
   /** Spec 0353: `meta.mention_outside` del thread; con `allowed` compare l'interruttore "Menziona chiunque". */
   mentionOutside?: MentionOutsideMeta
   /** Spec 0353: chiamata dopo un salvataggio che ha aggiunto persone al record, cosi' l'host ricarica il dettaglio. */
@@ -97,6 +73,7 @@ export function NoteComposer({
   quotes = NO_QUOTES,
   defaultQuoteId = null,
   lockQuote = false,
+  parentQuote = null,
   mentionOutside,
   onMembersAdded,
 }: NoteComposerProps) {
@@ -111,6 +88,16 @@ export function NoteComposer({
   const outside = useMentionOutside({ entityType, entityId, mentionOutside, existingMentionIds })
   const mentionExtension = useNoteMentionExtension({ entityType, entityId, source: outside.source })
   const editorContainerRef = useRef<HTMLDivElement | null>(null)
+  // Spec 0441 D-5: i valori in attesa della conferma del popup.
+  const [pendingValues, setPendingValues] = useState<NoteComposerFormValues | null>(null)
+  const targetQuote = editingNote
+    ? editingNote.quote
+    : parentId
+      ? parentQuote
+      : (quotes.find((quote) => quote.id === quoteTarget) ?? null)
+  // Spec 0441 D-2: un ruolo che vive su un'Offerta richiede una nota indirizzata a un'Offerta.
+  const canMentionOutside =
+    outside.allowed && (outside.role === null || !QUOTE_SCOPED_MENTION_ROLES.includes(outside.role) || targetQuote !== null)
 
   const form = useForm<NoteComposerFormValues>({
     resolver: zodResolver(buildNoteComposerSchema(t)),
@@ -138,7 +125,7 @@ export function NoteComposer({
     onMembersAdded?.()
   }
 
-  const handleSubmit = form.handleSubmit(async (values) => {
+  const submitNote = async (values: NoteComposerFormValues) => {
     // Step 1: derive the wire body/mentions from what the editor actually holds
     // Step 2: dispatch create or update depending on the composer's mode
     // Step 3: on success, reset the draft (root only) and notify the caller
@@ -192,7 +179,20 @@ export function NoteComposer({
         message: t('notes.composer.genericError', { defaultValue: "Invio non riuscito. Riprova." }),
       })
     }
-  })
+  }
+
+  // Spec 0441 D-5: chi non vede il record passa prima dal popup di conferma.
+  const handleSubmit = form.handleSubmit((values) =>
+    outside.allowed && outside.outsidersIn(values.body).length > 0 ? setPendingValues(values) : submitNote(values),
+  )
+
+  const confirmPending = () => {
+    const values = pendingValues
+    setPendingValues(null)
+    if (values) {
+      void submitNote(values)
+    }
+  }
 
   const bodyValue = useWatch({ control: form.control, name: 'body' })
   const outsiders = outside.outsidersIn(bodyValue)
@@ -225,6 +225,14 @@ export function NoteComposer({
           )}
         />
         <MentionOutsideSummary outsiders={outsiders} role={outside.role} />
+        <MentionOutsideConfirmDialog
+          open={pendingValues !== null}
+          outsiders={outsiders}
+          role={outside.role}
+          quoteCode={targetQuote?.code ?? null}
+          onCancel={() => setPendingValues(null)}
+          onConfirm={confirmPending}
+        />
         <div className="flex flex-wrap items-center justify-end gap-2">
           {/* Destinazione: solo sulle root (una reply eredita, D-4) e solo se
               c'e' davvero una scelta da fare (non sul dettaglio Offerta). */}
@@ -233,7 +241,14 @@ export function NoteComposer({
               value={quoteTarget}
               // Il selettore parla il vocabolario completo (`all` incluso), la
               // destinazione no: senza `includeAll` quel ramo non e' raggiungibile.
-              onChange={(scope) => setQuoteTarget(scope === 'all' ? 'general' : scope)}
+              onChange={(scope) => {
+                const next = scope === 'all' ? 'general' : scope
+                setQuoteTarget(next)
+                // Una nota generale non aggiunge nessuno (spec 0441 D-2): l'interruttore si spegne.
+                if (next === 'general') {
+                  outside.reset()
+                }
+              }}
               quotes={quotes}
               label={t('notes.scope.targetLabel')}
               className="mr-auto h-8 w-auto min-w-40 text-xs"
@@ -249,7 +264,7 @@ export function NoteComposer({
                   defaultValue: 'Digita @ per menzionare un collega',
                 })}
           </p>
-          {outside.allowed ? (
+          {canMentionOutside ? (
             <Button
               type="button"
               variant={outside.enabled ? 'default' : 'secondary'}

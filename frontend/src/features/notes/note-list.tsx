@@ -84,6 +84,7 @@ export function NoteList({ roots, entityType, entityId, hasNextPage, isFetchingN
                 entityType={entityType}
                 entityId={entityId}
                 parentId={root.id}
+                parentQuote={root.quote}
                 onDone={() => {
                   setReplyingRootId(null)
                   onThreadChanged?.()

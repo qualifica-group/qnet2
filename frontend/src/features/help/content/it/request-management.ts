@@ -172,6 +172,10 @@ const guide: HelpGuide = {
           text: 'In fondo trovi le schede **Note**, **Documenti**, **Documenti opportunità** e **Storico**. **Documenti** sono i file di questa richiesta (li carichi ed elimini qui); **Documenti opportunità** sono quelli già presenti sull\'opportunità, in sola lettura. Premi **Salva**: torni alla tabella, sulla scheda categoria da cui eri partito (ad esempio **GOL Abruzzo**). Lo stesso vale per **Trasferisci contatto**, accanto a **Salva**: a trasferimento concluso torni alla tabella, perché il contatto passa alla nuova sede e al nuovo operatore. Con **Trasferisci ad altra anagrafica** (permesso omonimo) sposti invece l\'offerta su un altro cliente: scegli la nuova anagrafica, puoi cambiare il **Titolo** dell\'offerta e controlli le **Informazioni aggiuntive**; l\'offerta va sull\'opportunità aperta del cliente o su una nuova, come spiegato nella guida **Offerte**. Se una categoria ha **Trasferimento contatto prima del contratto** (ad esempio **Orientamento specialistico**), la richiesta non passa a uno stato **Vinto** finché non hai usato **Trasferisci contatto**.',
         },
         {
+          type: 'note',
+          text: 'Nella scheda **Note** puoi coinvolgere anche un collega che non vede la richiesta: premi **Menziona chiunque**, digita **@** e scegli il nome (accanto compare **Verrà aggiunto come Gestore Account**). Premendo **Invia** si apre un riepilogo che spiega cosa succede: il collega entra tra i **Gestori account** dell\'offerta al primo posto libero (mai come **Operatore**) e, se manca, anche tra quelli dell\'opportunità; da quel momento vede la richiesta e ne legge le note, e riceve la notifica della menzione. Scegli **Invia e aggiungi** per confermare o **Annulla** per tornare al testo. Se i Gestori account sono già al completo la nota non viene salvata. Togliere la menzione in seguito non toglie il collega dal team.',
+        },
+        {
           type: 'warning',
           text: 'Per chiudere con esito positivo serve il codice fiscale oppure la partita IVA del cliente.',
         },

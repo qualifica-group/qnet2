@@ -168,7 +168,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
   const { canAction, canResource } = useResourcePermissions()
   const canUpdate = canResource('update')
   const canViewActivity = canAction('view_activity')
-  const { form, onSubmit, submitError, isSubmitting, vatRatePercentFor, rememberVatRatePercent } =
+  const { form, onSubmit, onMembersAdded, submitError, isSubmitting, vatRatePercentFor, rememberVatRatePercent } =
     useRequestWorkForm(panel, onSaved)
   const queryClient = useQueryClient()
   const transfer = useRequestTransfer(panel, onSaved)
@@ -388,7 +388,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
               any actor who can read the record. The notes composer has its own
               native `<form>`, so it cannot nest inside the one above (see
               REQUEST_WORK_FORM_ID). */}
-          <RequestWorkCollaboration panel={panel} canViewActivity={canViewActivity} />
+          <RequestWorkCollaboration panel={panel} canViewActivity={canViewActivity} onMembersAdded={onMembersAdded} />
           </div>
         </div>
       </Form>
