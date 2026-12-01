@@ -34,6 +34,7 @@ export const activityLog = {
     registry_transferred: 'Transferred to another registry',
     contract: {
       removed: 'Contract removed (offer no longer won)',
+      removed_without_product: 'Contract removed (offer without products)',
     },
     impersonation: {
       started: 'Impersonation started',

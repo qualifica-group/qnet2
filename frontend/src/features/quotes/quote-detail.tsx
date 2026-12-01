@@ -15,6 +15,7 @@ import { NotesSection } from '@/features/notes/notes-section'
 import { QuoteDetailHeader, QuoteDetailStats } from '@/features/quotes/quote-detail-header'
 import { QuoteRegistryTransferNotice } from '@/features/quotes/registry-transfer/quote-registry-transfer-notice'
 import { ContractedQuoteNotice } from '@/features/quotes/contracted-quote-notice'
+import { ContractAwaitsProductNotice } from '@/features/quotes/contract-awaits-product-notice'
 import { freezeContractedPermissions, isContractedFrozen } from '@/features/quotes/contracted-quote'
 import { QuoteDetailLines } from '@/features/quotes/quote-detail-lines'
 import { QuoteDetailAttributes, QuoteDetailSections } from '@/features/quotes/quote-detail-sections'
@@ -141,6 +142,7 @@ function QuoteDetailContent({ quote, onChanged }: QuoteDetailViewProps) {
           <>
             <QuoteDetailHeader quote={quote} onChanged={onChanged} />
             <ContractedQuoteNotice flags={quote} />
+            {quote.contract_awaits_product ? <ContractAwaitsProductNotice /> : null}
             {quote.registry_transfer ? <QuoteRegistryTransferNotice transfer={quote.registry_transfer} /> : null}
             <QuoteDetailStats quote={quote} />
           </>

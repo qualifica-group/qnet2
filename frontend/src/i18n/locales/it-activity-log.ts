@@ -24,6 +24,7 @@ export const activityLog = {
     registry_transferred: 'Trasferimento ad altra anagrafica',
     contract: {
       removed: 'Contratto eliminato (offerta non più vinta)',
+      removed_without_product: 'Contratto eliminato (offerta senza prodotti)',
     },
     impersonation: {
       started: 'Inizio impersonificazione',

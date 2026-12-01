@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
+
+- Origine: /quotes/31152 (QUO-107496) vinta senza righe offerta con contratto 11969. Decisioni utente 2026-12-01 in `docs/specs/0442-contract-requires-product.xml` (D-1..D-5).
+- BE: `ContractEligibility::allowsContract()` = almeno una riga REVENUE + gate categoria (vale anche per l'import legacy); `awaitsProduct()` -> `QuoteResource.contract_awaits_product`. `QuoteLineCoverageWriter::writeSubmitted()` ora restituisce `bool` (offerta passata da 0 a >=1 riga REVENUE), passato da `QuoteService::update()` a `ContractLifecycleManager::syncOnStatusChange($quote, $prev, $gainedFirstProduct)`: won->won + primo prodotto = nasce il contratto (le 31 offerte vinte storiche con prodotti e senza contratto restano senza). `QuoteLineWriter::assertContractKeepsProduct()`: offerta con contratto e righe -> `offer_lines: []` = 422 `quotes.contract_requires_product` (tutti i canali, anche Gestione Richieste). `deleteContract()` accetta l'evento: nuovo `contract.removed_without_product`.
+- Comando una tantum `php artisan contracts:remove-without-product [--dry-run]`: cancella i contratti mai lavorati delle offerte vinte senza prodotti (in locale 6, tra cui 11969; i 3 validati dal legacy restano: 406, 5697, 6569). DA ESEGUIRE IN PRODUZIONE dopo il deploy (prima `--dry-run`).
+- FE: `ContractAwaitsProductNotice` sul dettaglio offerta; voce storico `contract.removed_without_product`; guide in-app quotes/contracts IT+EN; manuale Claude Docs aggiornato (sezione workflow offerte + paragrafo Offerte).
+- Verifica: `tests/Feature/Contracts/ContractRequiresProductTest.php` 6/6; suite Contracts 249, Migration 943, ActivityLog 103 verdi; Quotes/RequestManagement/WorkOrders: fallimenti solo d'ambiente o preesistenti (LibreOffice, SQLite drop FK, `WorkOrderAttributeLocksTest` senza tabelle anche da solo, `managers is not sortable`). Vitest quote-detail/activity-log/help verdi; `tsc -b --force` 0 errori.
+- `QuoteService.php` resta a 507 righe (gia' oltre il limite prima di questa modifica, nessuna riga aggiunta): da splittare.
+
 ## Anteprima dei file: allegati e richieste di documenti (spec 0437, 2026-11-30) — COMMITTATO
 
 - Decisioni utente 2026-11-30: stessa tecnologia del backoffice DocumentiOk portata in QNet (nessuna richiesta a DocumentiOk); nuova dipendenza `react-pdf` ^11.1.0 (pdfjs-dist 6.5) autorizzata; anteprima di PDF, immagini, Excel, Word e testo; la finestra sostituisce in TUTTI i moduli l'apertura in nuova scheda dell'Anteprima allegati.

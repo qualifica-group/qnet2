@@ -317,7 +317,7 @@ class QuoteService
                 ? $this->managerWriter->sync($quote, $data->managerSlots, $data->promoteManagersToOpportunity)
                 : [];
 
-            $this->lineCoverageWriter->writeSubmitted(
+            $gainedFirstProduct = $this->lineCoverageWriter->writeSubmitted(
                 $quote,
                 $data->hasOfferLines() ? Opportunity::findOrFail($quote->opportunity_id) : null,
                 $data->offerLines,
@@ -381,7 +381,7 @@ class QuoteService
             PeopleChangeLog::log($peopleBefore);
 
             // Contract lifecycle automation (spec 0072, BR-1).
-            $this->contractLifecycleManager->syncOnStatusChange($quote, $previousStatusId);
+            $this->contractLifecycleManager->syncOnStatusChange($quote, $previousStatusId, $gainedFirstProduct);
 
             // Spec 0186, D-3/D-5: last, once title and status are final.
             $this->assignmentNotifier->notify($quote, $actor, null, $attachedManagers);

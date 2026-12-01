@@ -15,6 +15,8 @@ return [
         'same_registry' => 'The offer already belongs to this registry.',
         'contracted' => "The offer's contract has already been worked on (status changed, validated, data filled in, documents, renewals or work orders): its registry can no longer change.",
     ],
+    // Spec 0442, D-3: an offer under contract keeps at least one product.
+    'contract_requires_product' => 'The offer has a contract: at least one product must remain.',
     // Spec 0360, D-4: a REVENUE row assigned to a work order is frozen.
     'line_removal_blocked_by_work_order' => 'The line :product is assigned to work order :code: delete the work order first.',
     'line_locked_by_work_order' => 'The line is assigned to work order :code and cannot be changed.',

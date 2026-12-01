@@ -37,6 +37,7 @@ const EVENT_BADGE_VARIANT: Record<ActivityLogEvent, 'default' | 'secondary' | 'd
   moved: 'outline',
   registry_transferred: 'outline',
   'contract.removed': 'destructive',
+  'contract.removed_without_product': 'destructive',
   'impersonation.started': 'outline',
   'impersonation.stopped': 'outline',
 }

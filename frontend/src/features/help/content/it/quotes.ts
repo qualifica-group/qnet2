@@ -287,6 +287,10 @@ const guide: HelpGuide = {
           text: "Portando l'offerta in uno stato **Vinto** nasce il contratto; **Vinto provvisorio** non lo genera. Se poi l'offerta esce da **Vinto** (anche verso **Vinto provvisorio**) e il contratto non è ancora stato lavorato, il contratto viene eliminato; altrimenti viene sospeso. Da quel momento il pulsante **Apri contratto** in cima al dettaglio dell'offerta, e la voce **Apri contratto** nel menu delle altre azioni (i tre puntini) della riga in tabella, aprono il contratto in una finestra sopra l'offerta. Li vedi solo se il tuo ruolo può consultare i Contratti.",
         },
         {
+          type: 'paragraph',
+          text: "Il contratto nasce solo se l'offerta ha almeno un **prodotto** nelle righe offerta (le righe di costo non contano). Un'offerta vinta senza prodotti mostra in cima al dettaglio l'avviso **Offerta vinta senza prodotti: il contratto verrà generato quando inserisci almeno un prodotto**; il contratto nasce nel salvataggio in cui aggiungi il primo prodotto, con data di accettazione di quel giorno. Un'offerta con contratto non può restare senza prodotti: se togli l'ultimo, il salvataggio viene rifiutato.",
+        },
+        {
           type: 'note',
           text: "Se una categoria dell'opportunità ha **Trasferimento contatto prima del contratto** (ad esempio **Orientamento specialistico**), l'offerta passa a **Vinto** e il contratto nasce come sempre, ma il contratto non si può validare finché l'offerta non è stata trasferita con **Trasferisci contatto** (in Gestione Richieste) o con **Trasferisci ad altra anagrafica**: **Valida contratto** viene rifiutato con \"Questa categoria richiede un trasferimento prima di validare il contratto\".",
         },

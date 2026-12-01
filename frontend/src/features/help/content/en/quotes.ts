@@ -287,6 +287,10 @@ const guide: HelpGuide = {
           text: 'Moving the quote to a **Won** status generates the contract; **Provisionally won** does not. If the quote then leaves **Won** (also towards **Provisionally won**) and the contract has not been worked on yet, the contract is deleted; otherwise it is suspended. From then on the **Open contract** button at the top of the quote detail, and the **Open contract** entry in the more-actions menu (the three dots) of the row in the table, open the contract in a window over the quote. You see them only if your role may view Contracts.',
         },
         {
+          type: 'paragraph',
+          text: 'The contract is born only if the quote has at least one **product** among its offer lines (cost lines do not count). A won quote without products shows the notice **Won offer without products: the contract will be generated when you add at least one product** at the top of its detail; the contract is born on the save that adds the first product, with that day as its accepted date. A quote with a contract cannot be left without products: removing the last one is refused on save.',
+        },
+        {
           type: 'note',
           text: 'When a category of the opportunity has **Contact transfer before the contract** (for example **Orientamento specialistico**), the quote moves to **Won** and its contract is born as usual, but the contract cannot be validated until the quote has been transferred with **Transfer contact** (in Gestione Richieste) or with **Transfer to another registry**: **Validate contract** is refused with "This category requires a transfer before the contract is validated".',
         },
