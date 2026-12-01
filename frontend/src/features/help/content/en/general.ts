@@ -173,6 +173,7 @@ const guide: HelpGuide = {
         { type: 'warning', text: 'Deleting a note also removes its replies.' },
         { type: 'paragraph', text: 'The **Documents** section collects the files of a record, for example in **Registries**, **Opportunities**, **Quotes**, **Contracts**, **Work orders**, **Tasks** and **Request Management**.' },
         { type: 'steps', items: ["Open the record's **Documents** section, or the **Documents** action on the row.", 'Drag one or more files into the upload area, or click it to pick them.', 'Wait for the upload to finish.'] },
+        { type: 'paragraph', text: 'Under its name, every document shows its format, size and upload date; next to the buttons is the avatar of whoever uploaded it. Hovering the avatar shows the full name; clicking it opens the person’s profile. For documents migrated from the old QNet the avatar appears when whoever uploaded them is a QNet user; otherwise it is not shown.' },
         {
           type: 'table',
           headers: ['Command', 'What it does'],

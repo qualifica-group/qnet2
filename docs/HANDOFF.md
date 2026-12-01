@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Documenti: avatar di chi ha caricato il file su ogni elenco documenti (2026-12-01) — COMMITTATO
+
+- Segnalazione utente (commessa 2952, tab Documenti): il vecchio QNet mostrava chi aveva caricato il file. Esteso a tutti i moduli: l'unico elenco documenti e' `DocumentsSection` -> `AttachmentTile`. Su richiesta dell'utente niente testo: avatar dell'autore (`UserAvatar` size `sm`) dentro `UserProfileHoverCard` (hover = nome completo, click = profilo; senza `users.view` tooltip col nome), tra il nome file e i pulsanti.
+- Contratto: ogni documento ha `uploader: {id, name} | null` (`AttachmentResource`, `whenLoaded`); `GET /api/attachments` aggiunge `meta.uploaders: [{id, name, avatar_url}]`, un elemento per autore distinto. Motivo: gli avatar sono data URI fino a ~2 MB (media 570 KB nel DB locale), ripeterli su ogni documento moltiplicherebbe il payload. `listAttachments` (`features/attachments/api.ts`) ricollega l'avatar ai documenti per id. show/store restituiscono `uploader` senza avatar; gli allegati embedded (`TaskTemplateItemResource`) non lo hanno.
+- Fuori scope (non usano `AttachmentTile`): file DocumentiOK (caricati dal destinatario esterno), allegati email, allegati AI.
+- Dati locali: 30.349 documenti su 33.619 hanno l'autore; 3.270 migrati senza autore (utente legacy non migrato) -> nessun avatar.
+- Da segnalare (fuori scope): note, tabelle (`managers.avatar` ecc.) ripetono gli avatar data URI per riga, stesso problema di peso.
+- Test: Pest `tests/Feature/Attachments` + `TaskTemplates` 197 verdi; Vitest `features/attachments` (nuovo `api.test.ts`) + `features/help` 194 verdi; ESLint, Pint, `tsc -b --force` puliti.
+- Manuale: guida in-app `general` IT+EN (`notes-and-documents`) e manuale Claude Docs (Note e documenti) aggiornati.
+
 ## Le voci del segnatempo seguono commessa/opportunita'/cliente del task (spec 0443, 2026-12-01) — COMMITTATO
 
 - Segnalazione utente (Valentina Sorrentino, /time-entries): commessa collegata alle task dopo aver registrato il tempo, ma le voci restavano senza commessa. Causa: `TimeEntryLinkResolver::fromTask()` copia i collegamenti solo alla scrittura della voce; spec 0167 riallineava soltanto la fase.

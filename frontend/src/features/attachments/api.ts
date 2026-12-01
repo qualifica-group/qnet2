@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
+import type { UserProfileSummary } from '@/components/user-profile-hover-card'
 import type { Attachment, AttachmentList } from '@/features/attachments/types'
 import type { FilePreview } from '@/features/file-preview/types'
 import { filenameFromContentDisposition } from '@/lib/download'
@@ -12,9 +13,20 @@ export function attachmentsQueryKey(resource: string, id: number, collection: st
   return ['attachments', resource, id, collection] as const
 }
 
-/** The list envelope carries `meta.legacy_url` beside the documents (spec 0343). */
+/**
+ * The list envelope carries `meta.legacy_url` beside the documents (spec 0343)
+ * and each uploader once, with the avatar the documents only reference by id.
+ */
 interface AttachmentListResponse extends ApiResponse<Attachment[]> {
-  meta?: { legacy_url: string | null; unread?: number }
+  meta?: { legacy_url: string | null; unread?: number; uploaders?: UserProfileSummary[] }
+}
+
+/** Gives every document its uploader's avatar, sent once per person in `meta.uploaders`. */
+function withUploaderAvatars(documents: Attachment[], uploaders: UserProfileSummary[]): Attachment[] {
+  const byId = new Map(uploaders.map((uploader) => [uploader.id, uploader]))
+  return documents.map((document) =>
+    document.uploader ? { ...document, uploader: byId.get(document.uploader.id) ?? document.uploader } : document,
+  )
 }
 
 /**
@@ -30,7 +42,11 @@ export async function listAttachments(
   const { data } = await apiClient.get<AttachmentListResponse>('/attachments', {
     params: { attachable_type: resource, attachable_id: id, collection },
   })
-  return { documents: data.data, legacyUrl: data.meta?.legacy_url ?? null, unread: data.meta?.unread ?? 0 }
+  return {
+    documents: withUploaderAvatars(data.data, data.meta?.uploaders ?? []),
+    legacyUrl: data.meta?.legacy_url ?? null,
+    unread: data.meta?.unread ?? 0,
+  }
 }
 
 /**

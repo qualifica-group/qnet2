@@ -173,6 +173,7 @@ const guide: HelpGuide = {
         { type: 'warning', text: 'Eliminando una nota scompaiono anche le sue risposte.' },
         { type: 'paragraph', text: 'La sezione **Documenti** raccoglie i file di un record, per esempio in **Anagrafiche**, **Opportunità**, **Offerte**, **Contratti**, **Commesse**, **Task** e **Gestione Richieste**.' },
         { type: 'steps', items: ['Apri la sezione **Documenti** del record, oppure l’azione **Documenti** nella riga.', 'Trascina uno o più file nell’area di caricamento, oppure cliccala per sceglierli.', 'Attendi la fine del caricamento.'] },
+        { type: 'paragraph', text: 'Sotto il nome, ogni documento riporta formato, dimensione e data di caricamento; accanto ai pulsanti c’è l’avatar di chi lo ha caricato. Passando il mouse sull’avatar compare il nome completo; cliccandolo si apre il profilo della persona. Per i documenti migrati dal vecchio QNet l’avatar compare quando chi li aveva caricati è un utente di QNet; altrimenti non c’è.' },
         {
           type: 'table',
           headers: ['Comando', 'A cosa serve'],
