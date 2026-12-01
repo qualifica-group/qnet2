@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Dimensione pagina degli elenchi ricordata tra le sessioni (2026-12-01) — COMMITTATO
+
+- Richiesta utente: la dimensione pagina scelta su un elenco resta anche alle sessioni successive. Ordinamento e pagina restano solo in memoria (invariati).
+- `frontend/src/features/table/table-page-size-storage.ts` (nuovo): localStorage, chiave `table-page-size:<userId>:<domain>` (per utente e modulo, come `table-advanced-filters-open`; lo stesso elenco incorporato in piu' schede condivide la scelta). Lettura difensiva: solo interi positivi.
+- `table-position-store.ts`: `write` salva anche la dimensione pagina; `read` = posizione in memoria, oppure (nuova sessione o dimensione cambiata su un'altra istanza dello stesso modulo) prima pagina alla dimensione salvata, ordinamento in memoria mantenuto. Dimensione non piu' offerta dal pager (config cambiata) -> scartata da `restorablePosition` (invariato).
+- Test: `table-position-store.test.tsx` (6) + caso "stores the page size the user picks" in `grid-position.test.tsx`; suite `features/table` + `components/data-table` 683 verdi; ESLint e `tsc -b --force` puliti.
+- Manuale: guide in-app `general` IT+EN (riga Dimensione Pagina + paragrafo sul ricaricare) e manuale Claude Docs aggiornati.
+
 ## Allineamento Sedi operative al file "Confronto_sedi_qnet" (seeder una tantum, 2026-12-01) — COMMITTATO
 
 - `database/seeders/QualificaOperationalSitesAlignmentSeeder.php` + test `tests/Feature/Seeding/QualificaOperationalSitesAlignmentSeederTest.php` (6 verdi). DA ESEGUIRE IN PRODUZIONE: `php artisan db:seed --class=QualificaOperationalSitesAlignmentSeeder --force`.
