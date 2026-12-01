@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
+import type { FilePreview } from '@/features/file-preview/types'
 import type {
   CreateDocumentRequestPayload,
   DocumentRequest,
@@ -30,7 +31,7 @@ export async function fetchDocumentRequestDefaults(workOrderId: number): Promise
   return data.data
 }
 
-/** Creates the request; the call to ArchivioSmart is queued by the backend. */
+/** Creates the request; the call to DocumentiOk is queued by the backend. */
 export async function createDocumentRequest(
   workOrderId: number,
   payload: CreateDocumentRequestPayload,
@@ -100,10 +101,16 @@ export async function refreshChecklistOpenRequests(checklistId: number): Promise
   return data.data.queued
 }
 
-/** One file of an item, streamed by the backend through the authenticated client (the browser never sees the ArchivioSmart URL). */
+/** One file of an item, streamed by the backend through the authenticated client (the browser never sees the DocumentiOk URL). */
 export async function downloadDocumentRequestFile(id: number, documentId: number | string): Promise<Blob> {
   const { data } = await apiClient.get<Blob>(`/document-requests/${id}/documents/${documentId}/download`, {
     responseType: 'blob',
   })
   return data
+}
+
+/** How to show one file in its preview: decided and, for text and spreadsheets, read by the backend (spec 0437). */
+export async function fetchDocumentRequestFilePreview(id: number, documentId: number | string): Promise<FilePreview> {
+  const { data } = await apiClient.get<ApiResponse<FilePreview>>(`/document-requests/${id}/documents/${documentId}/preview`)
+  return data.data
 }

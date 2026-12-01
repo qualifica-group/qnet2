@@ -311,7 +311,10 @@ it('AC-010: the 201 response is a full RequestManagementResource, matching the G
 
     // REQUIREMENT CHANGED (spec 0411 data_contract): the 201 also lists every
     // offer the creation produced (one per parent category), the GET does not.
+    // REQUIREMENT CHANGED (user request 2026-12-01): so does
+    // `attached_opportunity`, null when a new opportunity was created.
     $shown = $this->getJson("/api/request-management/{$quoteId}")->assertOk();
     expect($created->json('data.created_quote_ids'))->toBe([$quoteId])
-        ->and(array_values(array_diff(array_keys($created->json('data')), ['created_quote_ids'])))->toBe(array_keys($shown->json('data')));
+        ->and($created->json('data.attached_opportunity'))->toBeNull()
+        ->and(array_values(array_diff(array_keys($created->json('data')), ['created_quote_ids', 'attached_opportunity'])))->toBe(array_keys($shown->json('data')));
 });

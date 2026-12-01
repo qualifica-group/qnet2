@@ -29,8 +29,6 @@ export const attachments = {
       tooLarge: 'Il file supera la dimensione massima consentita: riducilo (ad esempio comprimendo il PDF) e riprova.',
     },
     delete: 'Impossibile eliminare il documento. Riprova.',
-    preview: 'Impossibile aprire il documento. Riprova.',
-    previewBlocked: 'Il browser ha bloccato la finestra di anteprima. Consenti i pop-up per questo sito.',
     download: 'Impossibile scaricare il documento. Riprova.',
     downloadAll: 'Impossibile scaricare i documenti. Riprova.',
   },

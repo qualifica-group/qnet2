@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0437-document-requests-file-preview" status="approved" owner="utente" date="2026-11-30">
+
+  <goal>
+    Chi segue una richiesta di documenti vede i file caricati dal cliente in anteprima dentro QNet, senza scaricarli,
+    come nel backoffice di DocumentiOk, e decide la voce (approva/rifiuta) guardando il documento. Estende la spec 0429.
+  </goal>
+
+  <context>
+    - Spec 0429: `GET /api/document-requests/{documentRequest}/documents/{document}/download` inoltra il file da
+      DocumentiOk (permesso `document-requests.view`); il frontend lo legge come Blob (`downloadDocumentRequestFile`).
+    - DocumentiOk mostra l'anteprima solo nel suo backoffice (`BuildDocumentPreview`: PDF con react-pdf, immagini,
+      testo estratto da Word/OpenDocument/txt, HEIC convertito in JPEG). Le API v1 usate da QNet danno solo il download.
+  </context>
+
+  <decisions>
+    <decision id="D-1">
+      L'anteprima si costruisce in QNet con la stessa tecnologia del backoffice di DocumentiOk, senza chiedere nulla a
+      DocumentiOk (decisione utente 2026-11-30): nuovo endpoint `GET .../documents/{document}/preview` che decide il tipo dal
+      mime dello snapshot e, quando serve, legge il file con lo stesso canale del download (spec 0429).
+    </decision>
+    <decision id="D-2">
+      PDF con react-pdf (PDF.js), nuova dipendenza autorizzata dall'utente il 2026-11-30, caricata in lazy; pagine nel
+      dialog con zoom. Immagini JPEG, PNG, WebP, GIF: il frontend usa i byte del download. PDF e immagini non leggono il
+      file nell'endpoint di anteprima (solo il tipo).
+    </decision>
+    <decision id="D-3">
+      Sul server: HEIC/HEIF convertito in JPEG (Imagick con HEIC, ripiego GD; se non riesce: none/unreadable); Word (docx),
+      OpenDocument (odt) e testo: testo estratto con ZipArchive/XMLReader come DocumentiOk, troncato a
+      `documenti-ok.preview.max_text_chars`; fogli di calcolo (xlsx, xls, ods, csv) con PhpSpreadsheet: valori formattati,
+      fino a `max_sheets` fogli e `max_sheet_rows` x `max_sheet_columns` celle per foglio. File oltre
+      `preview.max_bytes`: none/too_large. Altri formati: none/unsupported, resta "Scarica".
+    </decision>
+    <decision id="D-4">
+      Il dialog mostra un file alla volta tra quelli della voce, con frecce precedente/successivo, lo stato e il motivo
+      del file, il download e le azioni della voce (approva, rifiuta, rivalida, interrompi) con i permessi già esistenti.
+    </decision>
+    <decision id="D-5">
+      La stessa finestra sostituisce l'apertura in una nuova scheda dell'Anteprima degli allegati, in tutti i moduli
+      (decisione utente 2026-11-30, "in tutti i moduli"): logica server comune `App\Services\FilePreview\FilePreviewBuilder`
+      (usata da richieste e allegati), frontend comune `features/file-preview` (dialog, corpo, PDF, fogli), testi in
+      `filePreview.*`. Limiti in `config('documents.preview.*')`.
+    </decision>
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/document-requests/{documentRequest}/documents/{document}/preview">
+      <auth>`view` sulla richiesta (come il download)</auth>
+      <response status="200">{ success, data: { kind: "pdf" } | { kind: "image", data_url: string|null } |
+        { kind: "text", text, truncated } | { kind: "sheet", sheets: [{ name, rows: string[][], truncated }], truncated } |
+        { kind: "none", reason: "unsupported"|"unreadable"|"too_large" } }. data_url valorizzato solo per HEIC convertito;
+        null = usare i byte del download.</response>
+      <errors>404 documento fuori dallo snapshot; 403 senza view; 502 DocumentiOk non raggiungibile.</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/attachments/{attachment}/preview">
+      <auth>`view` sull'allegato (come /view e /download)</auth>
+      <response status="200">stessa forma dell'anteprima delle richieste; pdf/immagini: i byte da /view. Allegato legacy:
+        byte letti dal vecchio QNet.</response>
+      <errors>404 file non più presente; 403 senza attachments.view.</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/document-requests/{documentRequest}/documents/{document}/download" exists="si">
+      <response status="200">contenuto del file, Content-Type = mime del file</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Ogni file di una voce ha "Anteprima" accanto a "Scarica"; apre il dialog su quel file.</criterion>
+    <criterion id="AC-002">Endpoint preview: pdf/immagine solo tipo senza chiamare DocumentiOk; docx/odt/txt testo estratto (troncato oltre il limite); xlsx/ods/csv fogli con righe e celle limitate; HEIC data_url JPEG o none/unreadable; formato ignoto none/unsupported; file troppo grande none/too_large; 404 fuori snapshot; 403 senza view.</criterion>
+    <criterion id="AC-006">Frontend: PDF con pagine e zoom; immagine mostrata; testo in un riquadro; foglio con una tabella per foglio (scelta del foglio); none con messaggio e "Scarica"; errore con messaggio.</criterion>
+    <criterion id="AC-003">Con più file le frecce passano al precedente/successivo; disabilitate agli estremi.</criterion>
+    <criterion id="AC-004">Nel dialog compaiono le azioni della voce solo se l'utente ha i permessi (come nella riga).</criterion>
+    <criterion id="AC-007">Allegati: "Anteprima" apre la stessa finestra in tutti i moduli (non più una nuova scheda); endpoint preview con le stesse regole, file da disco o dal vecchio QNet; 404 file mancante, 403 senza view.</criterion>
+    <criterion id="AC-005">Guida in-app work-orders IT/EN aggiornata.</criterion>
+  </acceptance_criteria>
+</spec>

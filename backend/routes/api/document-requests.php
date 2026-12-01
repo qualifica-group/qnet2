@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Route;
 | Document requests / "Richieste documenti" (spec 0428)
 |--------------------------------------------------------------------------
 |
-| Requests of documents of a work order, kept in step with ArchivioSmart.
-| Required from routes/api/archivio-smart.php INSIDE the existing `auth:sanctum`
+| Requests of documents of a work order, kept in step with DocumentiOk.
+| Required from routes/api/documenti-ok.php INSIDE the existing `auth:sanctum`
 | group. No throttle (backend.md section 2). Authorization (document-requests.*
 | plus view on the work order) is enforced in the controllers via
 | DocumentRequestPolicy. The inbound webhook is in routes/api/webhooks.php.
@@ -34,3 +34,4 @@ Route::post('document-requests/{documentRequest}/items/{item}/stop-validation', 
 Route::post('document-requests/{documentRequest}/items/{item}/approve', [DocumentRequestActionController::class, 'approveItem'])->whereNumber('item');
 Route::post('document-requests/{documentRequest}/items/{item}/reject', [DocumentRequestActionController::class, 'rejectItem'])->whereNumber('item');
 Route::get('document-requests/{documentRequest}/documents/{document}/download', [DocumentRequestFileController::class, 'download'])->whereNumber('document');
+Route::get('document-requests/{documentRequest}/documents/{document}/preview', [DocumentRequestFileController::class, 'preview'])->whereNumber('document');

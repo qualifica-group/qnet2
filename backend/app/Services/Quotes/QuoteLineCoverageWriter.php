@@ -48,9 +48,12 @@ final class QuoteLineCoverageWriter
      *
      * @param  array<int, QuoteLineData>|null  $offerLines
      * @param  array<int, QuoteLineData>|null  $costLines
+     * @return bool whether the offer went from no REVENUE line to at least one (spec 0442, D-2)
      */
-    public function writeSubmitted(Quote $quote, ?Opportunity $opportunity, ?array $offerLines, ?array $costLines): void
+    public function writeSubmitted(Quote $quote, ?Opportunity $opportunity, ?array $offerLines, ?array $costLines): bool
     {
+        $gainedFirstProduct = false;
+
         // Spec 0144, D-4: the REVENUE rows just persisted, so a COST row's
         // `offer_line_index` can resolve to their real id — null when
         // `offer_lines` was not submitted at all in this request (an
@@ -58,13 +61,17 @@ final class QuoteLineCoverageWriter
         $revenueLines = null;
 
         if ($offerLines !== null) {
+            $hadProduct = $quote->offerLines()->exists();
             $this->coverOpportunity($quote, $opportunity, $offerLines);
             $revenueLines = $this->lineWriter->sync($quote, QuoteLineType::Revenue, $offerLines);
+            $gainedFirstProduct = ! $hadProduct && $revenueLines !== [];
         }
 
         if ($costLines !== null) {
             $this->lineWriter->sync($quote, QuoteLineType::Cost, $costLines, $revenueLines);
         }
+
+        return $gainedFirstProduct;
     }
 
     /**

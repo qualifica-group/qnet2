@@ -133,7 +133,7 @@ final class NoteService
         $note = DB::transaction(function () use ($user, $record, $alias, $sanitizedBody, $data, $parentId, $quoteId, $outsideIds, &$enlisted): Note {
             // Step 2: enlist the outsiders FIRST, so a refusal (full team)
             // rolls back before any file side effect (spec 0353, D-6).
-            $enlisted = $this->enlistment->enlist($data->entityType, $record, $outsideIds);
+            $enlisted = $this->enlistment->enlist($data->entityType, $record, $outsideIds, $user, $quoteId);
 
             // Step 3: persist the owner first — RichTextImageProcessor
             // attaches images to an ALREADY EXISTING record.
@@ -180,7 +180,7 @@ final class NoteService
 
         $note = DB::transaction(function () use ($note, $data, $user, $entityType, $record, $outsideIds, &$referencedAttachmentIds, &$enlisted): Note {
             // Enlist first: a refusal rolls back before any file side effect.
-            $enlisted = $this->enlistment->enlist($entityType, $record, $outsideIds);
+            $enlisted = $this->enlistment->enlist($entityType, $record, $outsideIds, $user, $note->quote_id === null ? null : (int) $note->quote_id);
 
             // The note already exists (unlike create()): images attach
             // directly against it, working off the ORIGINAL $data->body so a

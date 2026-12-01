@@ -78,6 +78,16 @@ export type AdvancedFilterValue =
 export type AdvancedFilterValues = Record<string, AdvancedFilterValue>
 
 /**
+ * A filter the page itself fixes (the parent category menu pages, spec 0439): shown with `value`, never sent nor
+ * saved, since the page's own scope already narrows the grid; a change goes to `onChange`, which leaves the page.
+ */
+export interface PageAdvancedFilter {
+  name: string
+  value: AdvancedFilterValue
+  onChange: (value: AdvancedFilterValue) => void
+}
+
+/**
  * One advanced filter as declared by the backend catalog for a domain
  * (`GET /tables/{domain}/columns` -> `advancedFilters[]`). FE-facing only:
  * the backend's internal `target`/`operator` are never emitted here.

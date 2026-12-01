@@ -123,6 +123,17 @@ describe('DataTable — position kept across remounts', () => {
     )
   })
 
+  it('stores the page size the user picks', async () => {
+    const { datasource, requests } = fakeServer()
+    const store = memoryStore(null)
+    const { getApi } = renderGrid(datasource, store)
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0))
+
+    getApi().setGridOption('paginationPageSize', BLOCK_SIZE * 4)
+
+    await waitFor(() => expect(store.saved()?.pageSize).toBe(BLOCK_SIZE * 4))
+  })
+
   it('ignores a stored page size the pager no longer offers', async () => {
     const { datasource, requests } = fakeServer()
     renderGrid(datasource, memoryStore({ sortModel: [], page: 2, pageSize: 30 }))

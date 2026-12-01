@@ -23,7 +23,7 @@ interface ChecklistOpenRequestsDialogProps {
  * Asked right after a checklist is saved (spec 0432, D-1): the open requests keep
  * their rules unless the user chooses to refresh them. Nothing shows when there
  * is no open request; the caller mounts it again (new key) after every save.
- * "Aggiorna" waits until ArchivioSmart holds the corrected checklist.
+ * "Aggiorna" waits until DocumentiOk holds the corrected checklist.
  */
 export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistOpenRequestsDialogProps) {
   const { t } = useTranslation()
@@ -52,7 +52,7 @@ export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistO
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t('documentRequests.openRequests.title')}</DialogTitle>
           <DialogDescription>{t('documentRequests.openRequests.description', { count: count.data ?? 0 })}</DialogDescription>
@@ -69,7 +69,7 @@ export function ChecklistOpenRequestsDialog({ checklistId, onClose }: ChecklistO
             {t('documentRequests.openRequests.syncFailed')}
           </p>
         ) : null}
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t('documentRequests.openRequests.onlyNew')}
           </Button>

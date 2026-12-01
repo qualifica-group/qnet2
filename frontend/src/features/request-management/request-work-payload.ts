@@ -8,7 +8,7 @@ import { linesToFormValues, originalLineInputs, sameLines, toLineInputs } from '
 import { EMPTY_LINE_ROW } from '@/features/quotes/use-quote-lines-field'
 import type { QuoteLineFormValues } from '@/features/quotes/quote-schema'
 import type { QuoteLine } from '@/features/quotes/types'
-import { toProductLinesPayload } from '@/features/request-management/request-create-payload'
+import { pickAttributeValues, toProductLinesPayload } from '@/features/request-management/request-create-payload'
 import { buildForecastPayload } from '@/features/request-management/request-forecast'
 import type { RequestWorkFormValues } from '@/features/request-management/request-work-schema'
 import type {
@@ -275,13 +275,14 @@ export function buildRequestWorkPayload(
   }
 
   // "Informazioni aggiuntive" (user directive 2026-08-07): the map travels
-  // whole, only when something in it changed. The codes are the LIVE ones —
-  // a product-line change in this same form can have made a new attribute
-  // applicable, and it must be able to travel.
+  // whole, only when something in it changed, narrowed to the LIVE codes. The
+  // form keeps the keys it was mounted with, while a background refetch can
+  // bring a panel whose category no longer has some of those fields in
+  // Offerta: sending them back would fail the whole save with a 422.
   const attributeCodes = panel.applicable_attributes.map((attribute) => attribute.code)
   const originalAttributeValues = seedAttributeValues(panel.applicable_attributes, panel.attribute_values)
   if (attributeValuesChanged(values.attribute_values, originalAttributeValues, attributeCodes)) {
-    payload.attribute_values = values.attribute_values
+    payload.attribute_values = pickAttributeValues(values.attribute_values, attributeCodes)
   }
 
   // "Stato di lavorazione" (user directive 2026-08-07): sent only on a real

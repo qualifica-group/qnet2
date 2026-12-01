@@ -5,27 +5,18 @@ namespace Database\Seeders\QualificaCatalog;
 use App\Enums\LayoutSectionVariant;
 
 /**
- * The OFFERTA-context fields of the APL extracurricular internships,
- * transcribed from the "Campi Misure APL" sheet (user directive 2026-10-02,
- * which REPLACES the Orientamento/SFL GOL sheet of 2026-10-01: "Orientamento
- * Specialistico" keeps no field of its own), revised by the user directive
- * 2026-10-07. Pure data, like ECampusAttributeCatalogue — QualificaCatalogSeeder
- * creates and assigns them on the CATEGORY, QualificaQuoteLayoutSeeder lays
- * them out in the SECTIONS below.
+ * The OFFERTA-context fields of the APL extracurricular internships: the
+ * documents to collect BEFORE the practice is worked, from the "Prima della
+ * lavorazione" column of the APL sheet (user directive 2026-11-30), which
+ * REPLACES the "Campi Misure APL" fields of 2026-10-02/2026-10-07. Two
+ * checkbox lists, one per party: the host company and the trainee. Pure data,
+ * like ECampusAttributeCatalogue — QualificaCatalogSeeder creates and assigns
+ * them on the CATEGORY, QualificaQuoteLayoutSeeder lays them out in the
+ * SECTIONS below, QualificaAplPracticeChecklistSeeder brings an installation
+ * already seeded up to them.
  *
  * They are the category's WHOLE offer form: it is cut off the "APL" root
  * (CategoryInheritanceRules), so a field assigned on the root never reaches it.
- *
- * "Soggetto ospitante" is a field of its own, a link to the host entity's
- * registry (user directive 2026-10-07, as for the orientation "Anagrafica
- * Utente"): for the GOL programme the host is not the customer, so it cannot
- * be read off the opportunity.
- *
- * NOT FIELDS, by design: the trainee is the customer registry linked to the
- * offer; "Commerciale" and "Segnalatore" are the offer's own `commercial_id`
- * and `reporter_id`; "Stato pratica" is the working state
- * (AplInternshipWorkflowStatusCatalogue). Out of scope: "Tutor" (user
- * directive 2026-10-07), "Note" and the monthly-register automation.
  *
  * `code` is the English identifier; `name` and the option labels are the
  * user-facing values, kept in their original language.
@@ -40,11 +31,10 @@ final class AplInternshipAttributeCatalogue
     public const string CATEGORY = 'Tirocinio';
 
     /**
-     * The decree and reporting references, shared across the APL practices
-     * (ApprenticeshipAttributeCatalogue, AplOrientationAttributeCatalogue):
-     * one attribute per concept across the APL branch, so the values filter
-     * and report together. The internship itself no longer carries
-     * DECREE_STATUS (see RETIRED_ATTRIBUTES).
+     * The decree and reporting references of the APL practices, kept here
+     * since the internship first carried them: today only the orientation
+     * work order does (AplOrientationAttributeCatalogue), the internship and
+     * the apprenticeship dropped them (see RETIRED_ATTRIBUTES).
      *
      * @var array{code: string, name: string, type: string, options: list<array{value: string, label: string}>}
      */
@@ -64,74 +54,52 @@ final class AplInternshipAttributeCatalogue
     /** @var array{code: string, name: string, type: string} */
     public const array PRACTICE_END_DATE = ['code' => 'practice_end_date', 'name' => 'Data fine', 'type' => 'date'];
 
+    /** A list of checkboxes, several ticked together (spec 0424 D-1). */
+    private const array CHECKLIST = ['display' => 'checklist'];
+
     /**
-     * @var list<array{code: string, name: string, type: string, relation_target?: array<string, mixed>}>
+     * @var list<array{code: string, name: string, type: string, config: array<string, string>, options: list<array{value: string, label: string}>}>
      */
     public const array ATTRIBUTES = [
-        self::REPORTING_ID,
-        self::DECREE_ID,
-        ['code' => 'internship_type', 'name' => 'Tipologia tirocinio', 'type' => 'text'],
-        ['code' => 'vacancy_code', 'name' => 'Codice Vacancy', 'type' => 'text'],
-        ['code' => 'inail_position_number', 'name' => 'Posizione INAIL n.', 'type' => 'text'],
-        ['code' => 'liability_policy_number', 'name' => 'Polizza di responsabilità civile n.', 'type' => 'text'],
-        ['code' => 'insurance_company', 'name' => 'Compagnia assicuratrice', 'type' => 'text'],
-        ['code' => 'practice_start_date', 'name' => 'Data inizio', 'type' => 'date'],
-        self::PRACTICE_END_DATE,
-        ['code' => 'host_registry', 'name' => 'Soggetto ospitante', 'type' => 'relation', 'relation_target' => [
-            'entity_type' => 'registries',
-            'cardinality' => 'one',
-            'for_select_resource' => 'registries',
+        ['code' => 'internship_host_documents', 'name' => 'Azienda / Soggetto ospitante', 'type' => 'enum', 'config' => self::CHECKLIST, 'options' => [
+            ['value' => 'completed_checklist', 'label' => 'Checklist compilata in ogni sua parte'],
+            ['value' => 'signed_agreement', 'label' => 'Convenzione firmata'],
+            ['value' => 'company_registry_extract', 'label' => 'Visura camerale'],
+            ['value' => 'legal_representative_id', 'label' => 'C.I. del legale rappresentante'],
+            ['value' => 'company_tutor_id', 'label' => 'C.I. del tutor aziendale, se diverso dal datore di lavoro, con cellulare ed email'],
+            ['value' => 'inail', 'label' => 'Inail'],
+        ]],
+        ['code' => 'internship_trainee_documents', 'name' => 'Tirocinante', 'type' => 'enum', 'config' => self::CHECKLIST, 'options' => [
+            ['value' => 'c2', 'label' => 'C2'],
+            ['value' => 'identity_document', 'label' => 'C.I.'],
+            ['value' => 'curriculum_vitae', 'label' => 'C.V.'],
+            ['value' => 'contact_details', 'label' => 'Cellulare ed email, qualora non fossero indicati nel CV.'],
         ]],
     ];
 
     /**
-     * The codes the 2026-10-02 revision assigned and the 2026-10-07 directive
-     * took off the internship: withdrawn from THIS category only, because
-     * "decree_status" stays on the apprenticeship and orientation forms.
+     * The codes earlier revisions assigned and the 2026-11-30 directive took
+     * off the internship: withdrawn from THIS category only, because the
+     * decree and reporting fields stay on the orientation work order.
      *
      * @var list<string>
      */
-    public const array RETIRED_ATTRIBUTES = ['registers_status', 'decree_status', 'practice_number'];
+    public const array RETIRED_ATTRIBUTES = [
+        'registers_status', 'decree_status', 'practice_number',
+        'reporting_id', 'decree_id', 'internship_type', 'vacancy_code', 'inail_position_number',
+        'liability_policy_number', 'insurance_company', 'practice_start_date', 'practice_end_date', 'host_registry',
+    ];
 
     /**
-     * The offer form in the sheet's reading order: the header references, the
-     * internship's data (type, vacancy, insurance cover, period), then the host
-     * entity. Every section white (user
-     * directive 2026-10-05).
+     * The offer form: the sheet's column, one list per party, each on its own
+     * row so the long labels have room.
      *
      * @var list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>
      */
     public const array SECTIONS = [
-        ['apl-internship-header', 'Testata', [
-            ['reporting_id', 'decree_id'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Riferimenti di rendicontazione e decreto della pratica.']],
-        ['apl-internship-data', 'Dati tirocinio', [
-            ['internship_type', 'vacancy_code'],
-            ['inail_position_number', 'liability_policy_number'],
-            ['insurance_company'],
-            ['practice_start_date', 'practice_end_date'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Tipologia, vacancy, coperture assicurative e periodo del tirocinio.']],
-        ['apl-internship-host', 'Soggetto ospitante', [
-            ['host_registry'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Anagrafica del soggetto ospitante: per il programma GOL non è il cliente.']],
-    ];
-
-    /**
-     * The form the 2026-10-02 revision seeded: QualificaQuoteLayoutSeeder
-     * recognises it — once the retirement has stripped RETIRED_ATTRIBUTES out
-     * of it — and recomposes it, or an installation already seeded would get
-     * the new fields only in the synthesized "other information" section.
-     *
-     * @var list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>
-     */
-    public const array PREVIOUS_SECTIONS = [
-        ['apl-internship-status', 'Stato pratica', [
-            ['registers_status', 'decree_status'],
-            ['practice_start_date', 'practice_end_date'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Registri, decreto e periodo del tirocinio.']],
-        ['apl-internship-data', 'Dati pratica', [
-            ['practice_number'],
-            ['reporting_id', 'decree_id'],
-        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Numero pratica e riferimenti di rendicontazione.']],
+        ['apl-internship-documents', 'Prima della lavorazione', [
+            ['internship_host_documents'],
+            ['internship_trainee_documents'],
+        ], ['variant' => LayoutSectionVariant::Default, 'columns' => 1, 'description' => 'Documenti da raccogliere prima di avviare la lavorazione del tirocinio.']],
     ];
 }

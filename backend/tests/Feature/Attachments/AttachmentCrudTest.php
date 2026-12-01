@@ -46,6 +46,7 @@ it('upload: 201 + stores file on disk + persists metadata', function () {
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.original_name', 'report.pdf')
         ->assertJsonPath('data.mime_type', 'application/pdf')
+        ->assertJsonPath('data.uploader', ['id' => $actor->id, 'name' => $actor->name])
         // storage internals are never exposed
         ->assertJsonMissingPath('data.path')
         ->assertJsonMissingPath('data.disk');

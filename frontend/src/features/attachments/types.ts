@@ -1,3 +1,5 @@
+import type { UserProfileSummary } from '@/components/user-profile-hover-card'
+
 /**
  * Generic polymorphic file-attachment types. Mirrors the frozen contract of
  * the Attachment API (`/api/attachments*`): the endpoints are generic across
@@ -18,6 +20,12 @@ export interface Attachment {
   attachable_type: string
   attachable_id: number
   uploaded_by: number | null
+  /**
+   * Who uploaded the file: null when unknown (removed user, legacy uploader not
+   * migrated); absent when the file comes embedded in another resource. The
+   * avatar is filled in by `listAttachments` from the list's `meta.uploaders`.
+   */
+  uploader?: UserProfileSummary | null
   /** Authenticated, authorized download endpoint (forces "Save as"). */
   download_url: string
   /** Same authorization boundary as `download_url`, served inline for preview. */

@@ -23,8 +23,9 @@ use Illuminate\Support\Str;
  * The Commesse page has its own set, the filters of the legacy QNet page
  * (user request 2026-11-27): title, Anagrafica, month, parent category (preset
  * by WorkOrderAdvancedFilterApplier), the sub-category shown once a parent
- * category is picked (user request 2026-11-30) and the users who are
- * Responsabile or Partecipante. The Progetti grid keeps advancedFilters().
+ * category is picked (user request 2026-11-30), the Responsabili and the
+ * Partecipanti as two pickers (user request 2026-12-01, in place of the single
+ * "Utenti" picker that matched either role). The Progetti grid keeps advancedFilters().
  */
 final class WorkOrderAdvancedFilterCatalog
 {
@@ -33,15 +34,12 @@ final class WorkOrderAdvancedFilterCatalog
     /** Month of the start date in the current year, as the legacy "Mese" filter. */
     public const string MONTH = 'month';
 
-    /** Commesse where any picked user is Responsabile or Partecipante. */
-    public const string TEAM_MEMBERS = 'team_members';
-
     private const string TITLE = 'title';
 
     public const int MONTHS_IN_YEAR = 12;
 
     /** Applied by WorkOrderAdvancedFilterApplier; every other filter by the generic engine. */
-    public const array DERIVED_FILTERS = [PresetListFilters::PARENT_CATEGORY, PresetListFilters::PRODUCT_CATEGORY, self::REGISTRY, self::MONTH, self::TEAM_MEMBERS];
+    public const array DERIVED_FILTERS = [PresetListFilters::PARENT_CATEGORY, PresetListFilters::PRODUCT_CATEGORY, self::REGISTRY, self::MONTH];
 
     /**
      * @return array<int, array<string, mixed>>
@@ -93,7 +91,8 @@ final class WorkOrderAdvancedFilterCatalog
             ],
             PresetListFilters::parentCategoryFilter('workOrders', 4, ParentCategoryListModule::WorkOrders),
             PresetListFilters::subCategoryFilter('workOrders', 5, ParentCategoryListModule::WorkOrders),
-            [...self::lookupFilter(self::TEAM_MEMBERS, 'teamMembers', 6, ['resource' => 'users']), 'placeholder' => 'workOrders.advancedFilters.teamMembersPlaceholder'],
+            [...self::teamFilter('supervisors', 6), 'placeholder' => 'workOrders.advancedFilters.supervisorsPlaceholder'],
+            [...self::teamFilter('participants', 7), 'placeholder' => 'workOrders.advancedFilters.participantsPlaceholder'],
         ];
     }
 

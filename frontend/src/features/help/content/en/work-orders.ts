@@ -114,7 +114,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "In the filters above the list the **Users** field lets you pick one or more people (type to search them): the list shows the work orders where at least one of them is **Supervisor** or **Participant**. On **Project work orders** the **Advanced filters** panel keeps the two separate **Supervisors** and **Participants** fields instead: filling in both, a work order must satisfy both. The **Supervisors** and **Participants** columns of the list also have their own filter by name, with a **(Blanks)** entry for the work orders with nobody in that role.",
+          text: "In the filters above the list the **Supervisors** and **Participants** fields let you pick one or more people (type to search them): **Supervisors** keeps only the work orders where at least one of them is **Supervisor**, **Participants** those where at least one of them is **Participant**. Filling in both, a work order must satisfy both. The same two fields are on **Project work orders**, in the **Advanced filters** panel. The **Supervisors** and **Participants** columns of the list also have their own filter by name, with a **(Blanks)** entry for the work orders with nobody in that role.",
         },
       ],
     },
@@ -402,23 +402,23 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "In the **Documents › Document requests** tab of the work order detail you ask the customer for the documents of a **document checklist** through ArchivioSmart and follow their progress. The tab only appears if you can view document requests.",
+          text: "In the **Documents › Document requests** tab of the work order detail you ask the customer for the documents of a **document checklist** through DocumentiOk and follow their progress. The tab only appears if you can view document requests.",
         },
         {
           type: 'list',
           items: [
-            "**Request documents**: choose the checklist (you can narrow the list by **category**; only active checklists already synced with ArchivioSmart appear), the **due date** (today or later), the **recipient email** (mandatory; pre-filled with the primary email of the customer's registry, if any, otherwise type it by hand) and a **message** of at most 2000 characters. With the switch on, the request is sent right away.",
+            "**Request documents**: choose the checklist (you can narrow the list by **category**; only active checklists already synced with DocumentiOk appear), the **due date** (today or later), the **recipient email** (mandatory; pre-filled with the primary email of the customer's registry, if any, otherwise type it by hand) and a **message** of at most 2000 characters. With the switch on, the request is sent right away.",
             "**Status**: each request shows its remote status (**Sent**, **In progress**, **Completed**, **Expired**, **Cancelled**, **Draft**), a bar with the satisfied items out of the total and the items grouped as in the checklist, each with its status, the reason (for example why a document must be fixed) and the number of uploaded files. Closed requests (**Completed**, **Expired**, **Cancelled**) appear compact, with only status and progress: click the title to open or close them again. Requests still open always stay expanded.",
-            "**Waiting to be sent** means the request is queued towards ArchivioSmart; if sending fails, **Sending failed** appears with the ArchivioSmart message, and you can fix the data with **Edit**.",
+            "**Waiting to be sent** means the request is queued towards DocumentiOk; if sending fails, **Sending failed** appears with the DocumentiOk message, and you can fix the data with **Edit**.",
           ],
         },
         {
           type: 'paragraph',
-          text: "Actions (with the edit permission): **Edit** (due date, recipient and message; the checklist does not change, and it is not possible once the request is completed, expired or cancelled), **Remind** (only if the request is sent or in progress), **Cancel request** (asks for confirmation and is not possible once completed or expired; if the request never reached ArchivioSmart, for example because sending failed, it is cancelled right away in QNet only), **Refresh status** (rereads the request from ArchivioSmart; not shown if the request never reached it: fix it with **Edit** and send it again) and **Syncs** (the last 20 calls to ArchivioSmart).",
+          text: "Actions (with the edit permission): **Edit** (due date, recipient and message; the checklist does not change, and it is not possible once the request is completed, expired or cancelled), **Remind** (only if the request is sent or in progress), **Cancel request** (asks for confirmation and is not possible once completed or expired; if the request never reached DocumentiOk, for example because sending failed, it is cancelled right away in QNet only), **Refresh status** (rereads the request from DocumentiOk; not shown if the request never reached it: fix it with **Edit** and send it again) and **Syncs** (the last 20 calls to DocumentiOk).",
         },
         {
           type: 'paragraph',
-          text: "On each item, beside the number of files, **Download** appears for every file the customer uploaded (including rejected or not yet checked ones): the file is saved with its original name. With the dedicated **Review** permission (document requests, assignable from the role) you can **Approve** an item that has a document (optional note) or **Reject** it (mandatory note, up to 1000 characters), overriding the automatic outcome: the status becomes **Manually approved** or **Manually rejected**. Approve is not shown if the item is already approved, Reject if it is already rejected; both are only possible while the request is sent or in progress. **Close request** (with the edit permission) closes it as completed even if items are missing and disables the customer link; **Cancel request** instead discards it. The actions are queued towards ArchivioSmart: if they fail, the message appears on the request.",
+          text: "On each item, beside the number of files, **Preview** and **Download** appear for every file the customer uploaded (including rejected or not yet checked ones). **Preview** opens the file in a window without downloading it: a PDF to browse with zoom, images (iPhone HEIC photos too, where the server can convert them), the text of Word, OpenDocument and .txt files, the first rows and columns of Excel, OpenDocument and CSV files (one tab per sheet); the arrows move to the other files of the item, and the item can be approved or rejected from there. Other formats, or a file over 20 MB, keep **Download**, which saves the file with its original name. With the dedicated **Review** permission (document requests, assignable from the role) you can **Approve** an item that has a document (optional note) or **Reject** it (mandatory note, up to 1000 characters), overriding the automatic outcome: the status becomes **Manually approved** or **Manually rejected**. Approve is not shown if the item is already approved, Reject if it is already rejected; both are only possible while the request is sent or in progress. **Close request** (with the edit permission) closes it as completed even if items are missing and disables the customer link; **Cancel request** instead discards it. The actions are queued towards DocumentiOk: if they fail, the message appears on the request.",
         },
         {
           type: 'paragraph',
@@ -426,7 +426,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "With the **Review** permission, an item with files shows **Revalidate with AI**: the AI validates the files again with the current rules and the item goes back to checking until the outcome arrives; if the item had been approved or rejected by hand, the confirmation warns that the decision is lost. Every revalidation is a call to the AI: use it only where needed. On an item **Uploaded** or **Being checked**, **Stop validation** appears: the files go to manual review and the item is then approved or rejected by hand; ArchivioSmart keeps your name. Who asked for these actions, and when, stays in the activity log of the request.",
+          text: "With the **Review** permission, an item with files shows **Revalidate with AI**: the AI validates the files again with the current rules and the item goes back to checking until the outcome arrives; if the item had been approved or rejected by hand, the confirmation warns that the decision is lost. Every revalidation is a call to the AI: use it only where needed. On an item **Uploaded** or **Being checked**, **Stop validation** appears: the files go to manual review and the item is then approved or rejected by hand; DocumentiOk keeps your name. Who asked for these actions, and when, stays in the activity log of the request.",
         },
       ],
     },

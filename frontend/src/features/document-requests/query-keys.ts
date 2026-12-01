@@ -5,5 +5,6 @@ export const documentRequestKeys = {
   list: (workOrderId: number) => ['work-orders', 'document-requests', workOrderId] as const,
   defaults: (workOrderId: number) => ['work-orders', 'document-requests', workOrderId, 'defaults'] as const,
   syncLogs: (requestId: number) => ['document-requests', 'sync-logs', requestId] as const,
+  file: (requestId: number, documentId: number | string) => ['document-requests', 'file', requestId, documentId] as const,
   checklistOpenRequests: (checklistId: number) => ['document-checklists', 'open-requests', checklistId] as const,
 }

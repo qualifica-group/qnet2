@@ -31,6 +31,8 @@ vi.mock('sonner', () => ({
 
 const ALLOWED_WORK_ORDER: MentionOutsideMeta = { allowed: true, role: 'participant' }
 const ALLOWED_TASK: MentionOutsideMeta = { allowed: true, role: 'watcher' }
+const ALLOWED_REQUEST: MentionOutsideMeta = { allowed: true, role: 'account_manager' }
+const OFFER = { id: 7, code: 'QUO-7', title: 'Corso' }
 
 const INSIDER: MentionableUser = {
   id: 11, label: 'Ivo Dentro', subtitle: null, avatar_url: null, in_record: true, has_module_access: true,
@@ -196,6 +198,8 @@ describe('AC-017 — toast, host reload, toggle reset and 422', () => {
     await mention(/Olga Fuori/)
 
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    // REQUIREMENT CHANGED (spec 0441 D-5): an outsider in the body goes through the confirmation popup first.
+    fireEvent.click(await screen.findByRole('button', { name: 'Send and add' }))
 
     await waitFor(() => expect(onMembersAdded).toHaveBeenCalledTimes(1))
     expect(toastSuccess).toHaveBeenCalledWith('Added as Participants: Olga Fuori')
@@ -226,5 +230,49 @@ describe('AC-017 — toast, host reload, toggle reset and 422', () => {
 
     expect(await screen.findByText(/Partecipanti are full/)).toBeInTheDocument()
     expect(bodyEditor().textContent).toContain('Keep this text')
+  })
+})
+
+describe('spec 0441 — confirmation popup and offer-scoped role', () => {
+  it('AC-007: explains what happens, Cancel sends nothing, Send and add sends', async () => {
+    fetchMentionableUsersMock.mockResolvedValue(usersPage([OUTSIDER_NO_ACCESS]))
+    createMutateAsync.mockResolvedValue({ note: {}, enlistedUserIds: [OUTSIDER_NO_ACCESS.id] })
+    renderComposer({ mentionOutside: ALLOWED_WORK_ORDER })
+    fireEvent.click(screen.getByRole('button', { name: 'Mention anyone' }))
+    pasteText(bodyEditor(), '@n')
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /Nino Senzaccesso/ }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    const dialog = await screen.findByRole('alertdialog')
+
+    expect(dialog).toHaveTextContent('Nino Senzaccesso cannot see this work order yet')
+    expect(dialog).toHaveTextContent('Added to the work order Participants')
+    expect(dialog).toHaveTextContent('Will be notified but cannot open the record')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(createMutateAsync).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Send and add' }))
+    await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1))
+  })
+
+  it('names the offer the request colleague joins', async () => {
+    fetchMentionableUsersMock.mockResolvedValue(usersPage([OUTSIDER]))
+    renderComposer({ entityType: 'request-management', mentionOutside: ALLOWED_REQUEST, quotes: [OFFER], defaultQuoteId: OFFER.id, lockQuote: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Mention anyone' }))
+    await mention(/Olga Fuori/)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Olga Fuori cannot see this request yet')
+    expect(dialog).toHaveTextContent('Added to the Account Managers of offer QUO-7 (never as Operator)')
+  })
+
+  it('AC-008: no toggle on a request note addressed to no offer', () => {
+    renderComposer({ entityType: 'request-management', mentionOutside: ALLOWED_REQUEST, quotes: [OFFER] })
+
+    expect(screen.queryByRole('button', { name: 'Mention anyone' })).not.toBeInTheDocument()
   })
 })

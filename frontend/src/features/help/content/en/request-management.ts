@@ -101,6 +101,10 @@ const guide: HelpGuide = {
           text: 'Picking an existing registry hides the identity, contacts and address fields and links the request to that client.',
         },
         {
+          type: 'note',
+          text: "If the chosen client already has an open opportunity, **Create request** does not create another one: it adds the request to that opportunity, even when you could not see it, and a message tells you which one (for example **Request added to the already open opportunity OPP_33099**). The **Product lines** categories the opportunity lacked are added; the data already filled in on the opportunity (commercial, reporter, commercial forecast, general notes) stay as they were, the empty ones take the request's values. You become one of the opportunity's **Account managers**, so from then on you also find it in **Opportunities**. Creation is still blocked only when the open opportunity cannot take the request (for example a category that allows a single offer and already has one): the message then names the opportunity to complete or close. Categories that allow several open opportunities per client always create a new one.",
+        },
+        {
           type: 'tip',
           text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide).',
         },
@@ -170,6 +174,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: 'At the bottom you find the **Notes**, **Documents**, **Opportunity documents** and **History** tabs. **Documents** are the files of this request (you upload and delete them here); **Opportunity documents** are the ones already on the opportunity, read-only. Press **Save**: you go back to the table, on the category tab you started from (for example **GOL Abruzzo**). The same goes for **Transfer contact**, next to **Save**: once the transfer is done you go back to the table, because the contact moves to the new site and operator. **Transfer to another registry** (same-name permission) moves the offer to another customer instead: choose the new registry, optionally change the offer\'s **Title** and review the **Additional information**; the offer lands on the customer\'s open opportunity or on a new one, as explained in the **Quotes** guide. When a category has **Contact transfer before the contract** (for example **Orientamento specialistico**), the request cannot move to a **Won** status until you have used **Transfer contact**.',
+        },
+        {
+          type: 'note',
+          text: 'In the **Notes** tab you can also involve a colleague who cannot see the request: press **Mention anyone**, type **@** and pick the name (it shows **Will be added as Account Manager**). Pressing **Send** opens a summary of what happens: the colleague joins the offer\'s **Account managers** on the first free slot (never as **Operator**) and, if missing, those of the opportunity too; from then on they see the request, read its notes and get the notification of the mention. Choose **Send and add** to confirm or **Cancel** to go back to the text. If the Account managers are already full the note is not saved. Removing the mention later does not remove the colleague from the team.',
         },
         {
           type: 'warning',

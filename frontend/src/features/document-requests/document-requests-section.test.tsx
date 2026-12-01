@@ -56,7 +56,7 @@ describe('DocumentRequestsSection', () => {
     expect(within(card).getByText('cliente@example.com')).toBeInTheDocument()
   })
 
-  it('shows the queued send and the failed send with the ArchivioSmart message (AC-017)', async () => {
+  it('shows the queued send and the failed send with the DocumentiOk message (AC-017)', async () => {
     fetchListMock.mockResolvedValue({
       requests: [
         buildRequest({ id: 11, title: 'Coda', status: null, delivery_status: 'pending', pending_operation: 'upsert' }),

@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Remote state of a document request (spec 0428, D-5): written only from an
- * ArchivioSmart response or webhook.
+ * DocumentiOk response or webhook.
  */
 enum DocumentRequestStatus: string
 {
@@ -26,7 +26,7 @@ enum DocumentRequestStatus: string
     }
 
     /**
-     * States in which ArchivioSmart copies the current checklist rules into the request (spec 0432).
+     * States in which DocumentiOk copies the current checklist rules into the request (spec 0432).
      *
      * @return array<int, self>
      */

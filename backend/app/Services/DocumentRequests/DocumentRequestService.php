@@ -102,7 +102,7 @@ class DocumentRequestService
     public function remind(DocumentRequest $request): DocumentRequest
     {
         if (! $request->isRemindable()) {
-            $this->refuse(__('archivio_smart.request_not_remindable'));
+            $this->refuse(__('documenti_ok.request_not_remindable'));
         }
 
         return $this->request($request, DocumentRequestOperation::Remind);
@@ -118,10 +118,10 @@ class DocumentRequestService
         }
 
         if (in_array($request->status, [DocumentRequestStatus::Completed, DocumentRequestStatus::Expired], true)) {
-            $this->refuse(__('archivio_smart.request_not_cancellable'));
+            $this->refuse(__('documenti_ok.request_not_cancellable'));
         }
 
-        if ($request->neverReachedArchivioSmart()) {
+        if ($request->neverReachedDocumentiOk()) {
             return $this->cancelLocally($request);
         }
 
@@ -130,8 +130,8 @@ class DocumentRequestService
 
     public function refresh(DocumentRequest $request): DocumentRequest
     {
-        if ($request->neverReachedArchivioSmart()) {
-            $this->refuse(__('archivio_smart.request_never_delivered'));
+        if ($request->neverReachedDocumentiOk()) {
+            $this->refuse(__('documenti_ok.request_never_delivered'));
         }
 
         return $this->request($request, DocumentRequestOperation::Refresh);
@@ -160,7 +160,7 @@ class DocumentRequestService
         }
 
         if (! $request->isReviewable()) {
-            $this->refuse(__('archivio_smart.request_not_completable'));
+            $this->refuse(__('documenti_ok.request_not_completable'));
         }
 
         return $this->request($request, DocumentRequestOperation::Complete);
@@ -173,7 +173,7 @@ class DocumentRequestService
     {
         return $request->syncLogs()
             ->latest('id')
-            ->limit((int) config('archivio-smart.sync_log_display_limit'))
+            ->limit((int) config('documenti-ok.sync_log_display_limit'))
             ->get();
     }
 
@@ -206,16 +206,16 @@ class DocumentRequestService
     {
         // Step 1: the request must be open
         if (! $request->isReviewable()) {
-            $this->refuse(__('archivio_smart.request_not_reviewable'));
+            $this->refuse(__('documenti_ok.request_not_reviewable'));
         }
 
         // Step 2: the item must be in the snapshot and hold a file
         $item = $request->snapshotItem($itemId);
         if ($item === null) {
-            throw ValidationException::withMessages(['item' => __('archivio_smart.request_item_not_found')]);
+            throw ValidationException::withMessages(['item' => __('documenti_ok.request_item_not_found')]);
         }
         if (empty($item['current_document_id'])) {
-            throw ValidationException::withMessages(['document' => __('archivio_smart.request_item_without_document')]);
+            throw ValidationException::withMessages(['document' => __('documenti_ok.request_item_without_document')]);
         }
 
         // Step 3: record the intent and queue the call
@@ -227,7 +227,7 @@ class DocumentRequestService
     }
 
     /**
-     * ArchivioSmart does not know the request: cancelling it is a local decision, with no call to make.
+     * DocumentiOk does not know the request: cancelling it is a local decision, with no call to make.
      */
     private function cancelLocally(DocumentRequest $request): DocumentRequest
     {
@@ -245,7 +245,7 @@ class DocumentRequestService
     private function assertOpen(DocumentRequest $request): void
     {
         if ($request->isClosed()) {
-            $this->refuse(__('archivio_smart.request_status_closed'));
+            $this->refuse(__('documenti_ok.request_status_closed'));
         }
     }
 

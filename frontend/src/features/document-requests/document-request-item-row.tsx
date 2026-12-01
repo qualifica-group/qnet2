@@ -1,36 +1,24 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
-import { Download } from 'lucide-react'
+import { Download, Eye } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { downloadDocumentRequestFile } from '@/features/document-requests/api'
+import { DocumentRequestFilePreviewDialog } from '@/features/document-requests/document-request-file-preview-dialog'
 import { DocumentRequestItemActions } from '@/features/document-requests/document-request-item-actions'
+import { statusBadgeVariant } from '@/features/document-requests/document-request-status'
 import type { DocumentRequest, DocumentRequestDocument, DocumentRequestItem } from '@/features/document-requests/types'
+import { useDocumentRequestFileDownload } from '@/features/document-requests/use-document-request-file'
 import { formatBytes } from '@/features/attachments/format-bytes'
-import { saveBlob } from '@/lib/download'
 
-const OK_STATUSES: readonly string[] = ['ok', 'approved_manually']
-const KO_STATUSES: readonly string[] = ['ko', 'rejected_manually']
-
-function statusVariant(status: string) {
-  return OK_STATUSES.includes(status) ? 'default' : KO_STATUSES.includes(status) ? 'destructive' : 'secondary'
+interface DocumentFileProps {
+  requestId: number
+  document: DocumentRequestDocument
+  onPreview: () => void
 }
 
-function DocumentFile({ requestId, document }: { requestId: number; document: DocumentRequestDocument }) {
+function DocumentFile({ requestId, document, onPreview }: DocumentFileProps) {
   const { t } = useTranslation()
-  const [downloading, setDownloading] = useState(false)
-
-  async function download() {
-    setDownloading(true)
-    try {
-      saveBlob(await downloadDocumentRequestFile(requestId, document.id), document.original_name)
-    } catch {
-      toast.error(t('documentRequests.download.error'))
-    } finally {
-      setDownloading(false)
-    }
-  }
+  const { download, downloading } = useDocumentRequestFileDownload(requestId, document)
 
   return (
     <li className="flex flex-wrap items-center gap-2 text-muted-foreground">
@@ -42,9 +30,19 @@ function DocumentFile({ requestId, document }: { requestId: number; document: Do
         type="button"
         size="sm"
         variant="secondary"
+        aria-label={t('filePreview.label', { name: document.original_name })}
+        onClick={onPreview}
+      >
+        <Eye aria-hidden="true" />
+        {t('filePreview.button')}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
         disabled={downloading}
         aria-label={t('documentRequests.download.label', { name: document.original_name })}
-        onClick={() => void download()}
+        onClick={download}
       >
         <Download aria-hidden="true" />
         {t('documentRequests.download.button')}
@@ -53,9 +51,10 @@ function DocumentFile({ requestId, document }: { requestId: number; document: Do
   )
 }
 
-/** One item: status, reason, its files (each downloadable) and its actions (spec 0429, 0432). */
+/** One item: status, reason, its files (preview and download) and its actions (spec 0429, 0432, 0437). */
 export function DocumentRequestItemRow({ request, item }: { request: DocumentRequest; item: DocumentRequestItem }) {
   const { t } = useTranslation()
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
   return (
     <li className="flex flex-col gap-1 px-3 py-1.5 text-xs">
@@ -67,7 +66,7 @@ export function DocumentRequestItemRow({ request, item }: { request: DocumentReq
           )}
         </span>
         <span className="text-muted-foreground">{t('documentRequests.items.files', { count: item.documents_count })}</span>
-        <Badge variant={statusVariant(item.status)}>
+        <Badge variant={statusBadgeVariant(item.status)}>
           {t(`documentRequests.itemStatus.${item.status}`, { defaultValue: item.status })}
         </Badge>
       </div>
@@ -78,12 +77,19 @@ export function DocumentRequestItemRow({ request, item }: { request: DocumentReq
       ) : null}
       {item.documents.length > 0 ? (
         <ul className="flex flex-col gap-1">
-          {item.documents.map((document) => (
-            <DocumentFile key={document.id} requestId={request.id} document={document} />
+          {item.documents.map((document, index) => (
+            <DocumentFile key={document.id} requestId={request.id} document={document} onPreview={() => setPreviewIndex(index)} />
           ))}
         </ul>
       ) : null}
       <DocumentRequestItemActions request={request} item={item} />
+      <DocumentRequestFilePreviewDialog
+        request={request}
+        item={item}
+        index={previewIndex}
+        onIndexChange={setPreviewIndex}
+        onClose={() => setPreviewIndex(null)}
+      />
     </li>
   )
 }

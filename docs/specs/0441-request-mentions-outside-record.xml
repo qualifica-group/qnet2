@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0441-request-mentions-outside-record" status="approved" owner="utente" date="2026-12-01">
+
+  <goal>
+    Nelle note di Gestione Richieste (e Gestione Iscritti, stessa classe) chi legge le note puo' menzionare anche
+    un collega che oggi non vede la richiesta (segnalazione: "non posso taggare Roberto Sepe" su
+    /request-management/32144). Al salvataggio della nota la persona entra come Gestore Account dell'Offerta a
+    cui la nota e' indirizzata, cosi' riceve la notifica e puo' aprire la richiesta. Prima dell'invio, in tutti i
+    moduli che aggiungono persone dalle menzioni, un popup spiega cosa succedera'.
+  </goal>
+
+  <context>
+    - Estende la spec 0353 (D-1 aveva escluso opportunita'/offerte). Infrastruttura gia' presente:
+      `EnlistsMentionedUsers`, `MentionEnlistment`, `MentionableUserDirectory`, `meta.mention_outside`,
+      interruttore "Menziona chiunque", riepilogo sotto l'editor, toast.
+    - Team dell'Offerta = Gestori Account (`quote_user`, posizioni 1..`ManagerPositions::MAX`, posizione
+      `ManagerPositions::OPERATOR` = Operatore). Unico scrittore `QuoteManagerWriter`; il modulo passa da
+      `RequestOperatorWriter::applySlots()` con `promoteToOpportunity: true` (chi non e' Gestore dell'Opportunita'
+      viene aggiunto al primo posto libero dell'Opportunita'). Stare nel team = vedere la richiesta
+      (`RequestManagementScope`, spec 0373) e quindi rientrare nel perimetro delle menzioni.
+    - Il pannello di lavoro invia `manager_slots` (sostituzione completa) se il team del form differisce da
+      `panel.managers`: dopo un'aggiunta il form va riallineato, altrimenti un salvataggio successivo
+      toglierebbe la persona.
+    - Decisioni utente 2026-12-01: D-1 (ruolo = Gestore Account dell'Offerta), D-5 (popup ovunque).
+  </context>
+
+  <decisions>
+    <decision id="D-1">Ruolo di aggiunta in Gestione Richieste/Iscritti: Gestore Account dell'Offerta, nel primo
+      posto libero diverso da Operatore; se non e' gia' Gestore dell'Opportunita' viene aggiunto anche li' (stessa
+      regola del pannello di lavoro). Ruolo `account_manager`, etichetta "Gestore Account".</decision>
+    <decision id="D-2">Offerta di destinazione = l'Offerta della nota (`quote_id`; su una risposta quella della
+      nota principale). Una nota generale dell'Opportunita' (senza Offerta) non puo' aggiungere nessuno: 422 su
+      `mentions` "Per menzionare chi non vede la richiesta indirizza la nota a un'Offerta."; nel composer
+      l'interruttore "Menziona chiunque" non compare finche' la destinazione e' "Generale".</decision>
+    <decision id="D-3">Chi puo' aggiungere: chi legge le note (`authorizeRead`), come spec 0353 D-2 rev.</decision>
+    <decision id="D-4">Team al completo (tutti i posti tranne l'Operatore occupati): 422 su `mentions`, nessuna
+      nota salvata, nessuna aggiunta. Nessuna notifica di assegnazione (solo la menzione, spec 0353 D-7). La
+      modifica del team va nello storico operativo della richiesta (`manager_slots`), come dal pannello.</decision>
+    <decision id="D-5">Popup di conferma all'invio, in TUTTI i moduli con aggiunta (commesse, task, richieste):
+      se nel testo ci sono menzionati che non vedono il record, "Invia" apre un popup che li elenca e spiega cosa
+      succede (ruolo con cui entrano, cosa potranno fare, notifica, avviso di accesso mancante, togliere la
+      menzione non li rimuove). "Annulla" torna all'editor senza inviare; "Invia e aggiungi" invia. Supera la
+      frase "Nessun dialog di conferma" della spec 0353 D-9.</decision>
+    <decision id="D-6">Dopo un'aggiunta il pannello di lavoro si ricarica e il campo Gestori Account del form si
+      riallinea al team salvato (se l'utente non lo stava modificando); dettaglio Offerta e dettaglio Opportunita'
+      ricaricano il proprio dettaglio.</decision>
+  </decisions>
+
+  <data_contract>
+    <change>`EnlistsMentionedUsers::enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array`
+      (commesse e task ignorano gli ultimi due); nuova costante `ROLE_ACCOUNT_MANAGER = 'account_manager'`.</change>
+    <endpoint method="GET" path="/api/notes">`meta.mention_outside` su `request-management` /
+      `enrollee-management`: `{ allowed: authorizeRead, role: "account_manager" }`.</endpoint>
+    <endpoint method="GET" path="/api/notes/mentionable-users">`scope=extended` ammesso sulle richieste;
+      `has_module_access` = super-admin o `request-management.view` (`enrollee-management.view`).</endpoint>
+    <endpoint method="POST|PATCH" path="/api/notes">come spec 0353; errori 422 `mentions` aggiuntivi:
+      nota senza Offerta, team pieno ("The offer's Gestori Account are full (max :max): :users cannot be
+      added.").</endpoint>
+    <notification>Testo per l'aggiunto: ":author ti ha menzionato in :label e ti ha aggiunto come Gestore
+      Account: ..." (ruolo tradotto da `Str::headline($role)`).</notification>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">GET note di un'Opportunita' con lettore: `mention_outside = { allowed: true, role:
+      "account_manager" }`.</criterion>
+    <criterion id="AC-002">POST nota con `quote_id` che menziona un utente fuori perimetro: 201, l'utente e' nel
+      team dell'Offerta in una posizione diversa da Operatore, e' Gestore dell'Opportunita',
+      `enlisted_user_ids = [id]`, una sola NoteMentionNotification con "added you as Account Manager", nessuna
+      AssignmentNotification, voce di storico con `manager_slots`.</criterion>
+    <criterion id="AC-003">Con la posizione Operatore libera, l'aggiunto non la occupa (`operator_id`
+      invariato).</criterion>
+    <criterion id="AC-004">POST nota generale (senza `quote_id`) con fuori perimetro: 422 `mentions`, nessuna nota,
+      team invariato.</criterion>
+    <criterion id="AC-005">Team pieno: 422 `mentions` con il nome; nessuna nota, team invariato.</criterion>
+    <criterion id="AC-006">Risposta a una nota di un'Offerta: l'aggiunto entra nel team di quell'Offerta.</criterion>
+    <criterion id="AC-007">FE: con fuori perimetro nel testo "Invia" apre il popup con nomi e conseguenze; Annulla
+      non invia; "Invia e aggiungi" invia. Senza fuori perimetro nessun popup.</criterion>
+    <criterion id="AC-008">FE: ruolo `account_manager` con destinazione "Generale": nessun interruttore.</criterion>
+    <criterion id="AC-009">FE: dopo l'aggiunta dal pannello di lavoro il form contiene il nuovo Gestore e un
+      salvataggio non invia `manager_slots`.</criterion>
+    <criterion id="AC-010">Guide in-app IT/EN aggiornate (note generali e Gestione Richieste); parity verde.</criterion>
+  </acceptance_criteria>
+
+  <out_of_scope>
+    - Nessun permesso nuovo, nessuna rimozione automatica dal team.
+    - `QuoteManagerWriter::promoteToOpportunity()` puo' occupare la posizione Operatore dell'Opportunita' se
+      libera (comportamento esistente di tutti i canali del modulo): segnalato, non cambiato qui.
+  </out_of_scope>
+</spec>

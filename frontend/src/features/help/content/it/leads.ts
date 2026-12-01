@@ -24,7 +24,7 @@ const guide: HelpGuide = {
             ['**Anagrafica**', "Obbligatoria: un'anagrafica già presente."],
             ['**Campagna**', 'Obbligatoria.'],
             ['**Sede**', 'La sede operativa del lead.'],
-            ['**Operatore**', "Chi segue il lead; l'elenco mostra solo gli operatori della sede scelta."],
+            ['**Operatore**', "Chi segue il lead; l'elenco mostra solo gli operatori della sede scelta. Se l'operatore è collegato a un referente, quel referente diventa il **Commerciale** dell'anagrafica (anche cambiando operatore o assegnando in massa): un Commerciale scelto a mano non viene sostituito."],
             ['**Fonte**', 'Obbligatoria. Precompilata dalla Fonte della campagna, se presente; modificabile.'],
             ['Prodotti di interesse', 'Limitati alle categorie della campagna.'],
             ['**Note**', 'Testo libero, massimo 5000 caratteri.'],

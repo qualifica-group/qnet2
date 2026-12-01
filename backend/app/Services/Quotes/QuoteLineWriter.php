@@ -8,6 +8,7 @@ use App\DataObjects\Quotes\QuoteLineData;
 use App\Enums\ProductUsage;
 use App\Enums\QuoteLineType;
 use App\Enums\SupplierCommissionDirection;
+use App\Models\Contract;
 use App\Models\Product;
 use App\Models\Quote;
 use App\Models\QuoteLine;
@@ -57,6 +58,7 @@ final class QuoteLineWriter
         // Spec 0360, D-4: before any write, so a refused save leaves every row as it was.
         if ($type === QuoteLineType::Revenue) {
             $this->workOrderLock->assertRespected($lines, $existing);
+            $this->assertContractKeepsProduct($quote, $lines, $existing);
         }
 
         $this->assertProductsUsable($type, $lines, $existing);
@@ -143,6 +145,21 @@ final class QuoteLineWriter
         $quote->unsetRelations();
 
         return $saved;
+    }
+
+    /**
+     * Spec 0442, D-3: an offer under contract keeps at least one product. An
+     * offer that already has none (contracts born before the rule) may still
+     * resubmit its empty set.
+     *
+     * @param  array<int, QuoteLineData>  $lines
+     * @param  Collection<int, QuoteLine>  $existing
+     */
+    private function assertContractKeepsProduct(Quote $quote, array $lines, Collection $existing): void
+    {
+        if ($lines === [] && $existing->isNotEmpty() && Contract::query()->where('quote_id', $quote->id)->exists()) {
+            throw ValidationException::withMessages(['offer_lines' => [__('quotes.contract_requires_product')]]);
+        }
     }
 
     /** Neutral PAID (revenue = taxable amount) until a Supplier commission sets the real direction. */

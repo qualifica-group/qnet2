@@ -3,7 +3,7 @@ import type { HelpGuide } from '../../types'
 const guide: HelpGuide = {
   key: 'document-checklist-categories',
   title: 'Categorie checklist',
-  summary: 'Categorie per raggruppare le checklist documentali, sincronizzate con ArchivioSmart.',
+  summary: 'Categorie per raggruppare le checklist documentali, sincronizzate con DocumentiOk.',
   sections: [
     {
       id: 'overview',
@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Il modulo si trova in **Configurazione › Documenti › Categorie checklist**. Una categoria raggruppa le checklist documentali; in **ArchivioSmart** serve a filtrare checklist e richieste. Ogni salvataggio viene inviato automaticamente ad ArchivioSmart, sempre prima delle checklist che la usano.',
+          text: 'Il modulo si trova in **Configurazione › Documenti › Categorie checklist**. Una categoria raggruppa le checklist documentali; in **DocumentiOk** serve a filtrare checklist e richieste. Ogni salvataggio viene inviato automaticamente a DocumentiOk, sempre prima delle checklist che la usano.',
         },
       ],
     },
@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Sincronizzata**: ArchivioSmart è allineato.',
+            '**Sincronizzata**: DocumentiOk è allineato.',
             '**In errore**: passa il mouse o il focus sul badge per leggere l\'errore.',
             '**In attesa**: invio in corso; lo stato si aggiorna ricaricando la pagina.',
           ],
@@ -59,8 +59,8 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Nuova categoria**: crea una categoria.',
-            '**Sincronizza di nuovo** (riga): rinvia la categoria ad ArchivioSmart.',
-            '**Elimina** (riga): possibile solo se la categoria non contiene più checklist; la categoria viene tolta anche da ArchivioSmart.',
+            '**Sincronizza di nuovo** (riga): rinvia la categoria a DocumentiOk.',
+            '**Elimina** (riga): possibile solo se la categoria non contiene più checklist; la categoria viene tolta anche da DocumentiOk.',
           ],
         },
         {
@@ -75,7 +75,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nel dettaglio di una categoria, la sezione **Sincronizzazioni** mostra lo stato attuale, l\'ultimo errore e le ultime 20 chiamate ad ArchivioSmart con data, operazione, esito, codice HTTP e messaggio.',
+          text: 'Nel dettaglio di una categoria, la sezione **Sincronizzazioni** mostra lo stato attuale, l\'ultimo errore e le ultime 20 chiamate a DocumentiOk con data, operazione, esito, codice HTTP e messaggio.',
         },
       ],
     },
@@ -86,7 +86,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Nome già usato in ArchivioSmart**: una categoria creata direttamente in ArchivioSmart ha lo stesso nome; scegli un altro nome.',
+            '**Nome già usato in DocumentiOk**: una categoria creata direttamente in DocumentiOk ha lo stesso nome; scegli un altro nome.',
             '**Categoria non sincronizzata** su una checklist: la checklist non parte finché la sua categoria non è allineata; correggi la categoria e usa **Sincronizza di nuovo**.',
             '**Connessione non configurata** o **token non valido**: vedi la guida delle checklist documentali.',
           ],

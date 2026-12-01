@@ -31,8 +31,6 @@ export const attachments = {
       tooLarge: 'The file exceeds the maximum allowed size: make it smaller (for example by compressing the PDF) and try again.',
     },
     delete: 'Unable to delete the document. Please try again.',
-    preview: 'Unable to open the document. Please try again.',
-    previewBlocked: 'Your browser blocked the preview window. Allow pop-ups for this site.',
     download: 'Unable to download the document. Please try again.',
     downloadAll: 'Unable to download the documents. Please try again.',
   },

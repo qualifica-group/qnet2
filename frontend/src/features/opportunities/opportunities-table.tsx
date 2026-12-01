@@ -46,7 +46,7 @@ export function OpportunitiesTable() {
   const invalidateStats = useInvalidateModuleStats(OPPORTUNITIES_DOMAIN)
 
   const tableRef = useRef<TableViewHandle>(null)
-  const page = useParentCategoryPage('/opportunities', 'navigation.opportunities')
+  const page = useParentCategoryPage('/opportunities', 'navigation.opportunities', OPPORTUNITIES_DOMAIN)
   const statusTabs = useQuoteSystemStatusTabs(tableRef)
 
   // Every mutation (modal save, delete, documents/notes change) refreshes the
@@ -93,7 +93,7 @@ export function OpportunitiesTable() {
         ref={tableRef}
         domain={OPPORTUNITIES_DOMAIN}
         scope={page.scope}
-        hiddenAdvancedFilters={page.hiddenAdvancedFilters}
+        pageAdvancedFilter={page.pageAdvancedFilter}
         renderers={opportunityColumnRenderers}
         onAction={handleAction}
         isBusy={isBusy}

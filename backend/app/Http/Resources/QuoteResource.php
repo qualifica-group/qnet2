@@ -17,6 +17,7 @@ use App\Quotes\QuoteAttributeResolver;
 use App\RequestManagement\ApplicableAttribute;
 use App\Services\Commissions\QuoteCommissionPayloadRedactor;
 use App\Services\Commissions\QuoteCommissionSummaryCalculator;
+use App\Services\Contracts\ContractEligibility;
 use App\Services\Quotes\QuoteManagerLabelResolver;
 use App\Services\Quotes\QuoteManagerSyncMode;
 use App\Services\Quotes\QuoteRegistryTransferNotice;
@@ -196,6 +197,8 @@ class QuoteResource extends JsonResource
             'rewards' => $this->summarizeRewards($this->rewards),
             // Spec 0315: the Contract born from this Offerta (closed won), null when none.
             'contract_id' => $this->contract?->id,
+            // Spec 0442, D-4: won, no contract yet, only the product is missing.
+            'contract_awaits_product' => app(ContractEligibility::class)->awaitsProduct($this->resource),
             // Spec 0404 part E: the offer under contract is frozen.
             ...ContractedQuoteFlags::of($this->resource, $request->user()),
             'offer_lines' => QuoteLineResource::collection($this->offerLines),

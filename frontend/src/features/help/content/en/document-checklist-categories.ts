@@ -3,7 +3,7 @@ import type { HelpGuide } from '../../types'
 const guide: HelpGuide = {
   key: 'document-checklist-categories',
   title: 'Checklist categories',
-  summary: 'Categories to group document checklists, synchronized with ArchivioSmart.',
+  summary: 'Categories to group document checklists, synchronized with DocumentiOk.',
   sections: [
     {
       id: 'overview',
@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The module is under **Configuration › Documents › Checklist categories**. A category groups document checklists; in **ArchivioSmart** it is used to filter checklists and requests. Every save is sent to ArchivioSmart automatically, always before the checklists that use it.',
+          text: 'The module is under **Configuration › Documents › Checklist categories**. A category groups document checklists; in **DocumentiOk** it is used to filter checklists and requests. Every save is sent to DocumentiOk automatically, always before the checklists that use it.',
         },
       ],
     },
@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Synced**: ArchivioSmart is up to date.',
+            '**Synced**: DocumentiOk is up to date.',
             '**Error**: hover or focus the badge to read the error.',
             '**Pending**: sending in progress; the status updates when you reload the page.',
           ],
@@ -59,8 +59,8 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**New category**: creates a category.',
-            '**Sync again** (row): resends the category to ArchivioSmart.',
-            '**Delete** (row): only possible when the category no longer contains checklists; the category is also removed from ArchivioSmart.',
+            '**Sync again** (row): resends the category to DocumentiOk.',
+            '**Delete** (row): only possible when the category no longer contains checklists; the category is also removed from DocumentiOk.',
           ],
         },
         {
@@ -75,7 +75,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'In a category detail, the **Synchronizations** section shows the current status, the last error and the latest 20 calls to ArchivioSmart with date, operation, outcome, HTTP code and message.',
+          text: 'In a category detail, the **Synchronizations** section shows the current status, the last error and the latest 20 calls to DocumentiOk with date, operation, outcome, HTTP code and message.',
         },
       ],
     },
@@ -86,7 +86,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Name already used in ArchivioSmart**: a category created directly in ArchivioSmart has the same name; choose another name.',
+            '**Name already used in DocumentiOk**: a category created directly in DocumentiOk has the same name; choose another name.',
             '**Category not synchronized** on a checklist: the checklist is not sent until its category is aligned; fix the category and use **Sync again**.',
             '**Connection not configured** or **invalid token**: see the document checklists guide.',
           ],

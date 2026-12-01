@@ -76,7 +76,8 @@ it('offers the parent category preset with the other filters, without an assignm
 
     $filters = collect($this->getJson('/api/tables/work-orders/columns')->assertOk()->json('data.advancedFilters'));
 
-    expect($filters->pluck('name')->all())->toBe(['title', 'registry', 'month', 'parent_category', 'product_category', 'team_members'])
+    // REQUIREMENT CHANGED (user request 2026-12-01): "Responsabili" and "Partecipanti" replace "Utenti" (team_members).
+    expect($filters->pluck('name')->all())->toBe(['title', 'registry', 'month', 'parent_category', 'product_category', 'supervisors', 'participants'])
         ->and($filters->firstWhere('name', 'product_category'))->toMatchArray([
             'label' => 'workOrders.advancedFilters.subCategory',
             'source' => ['resource' => 'product-categories', 'params' => ['include_inactive' => 1, 'actor_roots' => ParentCategoryListModule::WorkOrders->value]],
@@ -223,9 +224,9 @@ it('drops a saved "Tutte" from the parent category, empty now meaning every root
 it('refuses an empty list on a filter whose default is not empty', function () {
     Sanctum::actingAs(categoryTabGridActor('work-orders'));
 
-    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['team_members' => []]])
+    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['supervisors' => []]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['advancedFilters.team_members']);
+        ->assertJsonValidationErrors(['advancedFilters.supervisors']);
 });
 
 it('filters by parent category through the whole branch', function () {

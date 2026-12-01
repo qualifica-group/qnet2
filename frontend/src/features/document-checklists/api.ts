@@ -2,14 +2,14 @@ import { apiClient } from '@/api/client'
 import type { ApiResponse, ApiResponseWithPermissions } from '@/api/types'
 import type { ResourcePermissions } from '@/features/authorization/types'
 import type {
-  ArchivioSmartConnectionTest,
-  ArchivioSmartSettings,
+  DocumentiOkConnectionTest,
+  DocumentiOkSettings,
   DocumentChecklist,
   DocumentChecklistPayload,
   DocumentChecklistSyncLog,
   DocumentChecklistWithPermissions,
   SyncAllResult,
-  UpdateArchivioSmartSettingsPayload,
+  UpdateDocumentiOkSettingsPayload,
 } from '@/features/document-checklists/types'
 
 type ChecklistEnvelope = ApiResponseWithPermissions<DocumentChecklist, ResourcePermissions>
@@ -24,7 +24,7 @@ export async function fetchDocumentChecklist(id: number): Promise<DocumentCheckl
   return withPermissions(data)
 }
 
-/** Creates a checklist; the sync to ArchivioSmart is queued by the backend. */
+/** Creates a checklist; the sync to DocumentiOk is queued by the backend. */
 export async function createDocumentChecklist(
   payload: DocumentChecklistPayload,
 ): Promise<DocumentChecklistWithPermissions> {
@@ -77,28 +77,28 @@ export async function fetchDocumentChecklistSyncLogs(id: number): Promise<Docume
   return data.data
 }
 
-export async function getArchivioSmartSettings(): Promise<ArchivioSmartSettings> {
-  const { data } = await apiClient.get<ApiResponse<ArchivioSmartSettings>>('/archivio-smart/settings')
+export async function getDocumentiOkSettings(): Promise<DocumentiOkSettings> {
+  const { data } = await apiClient.get<ApiResponse<DocumentiOkSettings>>('/documenti-ok/settings')
   return data.data
 }
 
 /** Saves the connection. An empty token or webhook secret is omitted so the saved one stays unchanged. */
-export async function updateArchivioSmartSettings(
-  payload: UpdateArchivioSmartSettingsPayload,
-): Promise<ArchivioSmartSettings> {
-  const body: UpdateArchivioSmartSettingsPayload = { base_url: payload.base_url }
+export async function updateDocumentiOkSettings(
+  payload: UpdateDocumentiOkSettingsPayload,
+): Promise<DocumentiOkSettings> {
+  const body: UpdateDocumentiOkSettingsPayload = { base_url: payload.base_url }
   if (payload.token) {
     body.token = payload.token
   }
   if (payload.webhook_secret) {
     body.webhook_secret = payload.webhook_secret
   }
-  const { data } = await apiClient.put<ApiResponse<ArchivioSmartSettings>>('/archivio-smart/settings', body)
+  const { data } = await apiClient.put<ApiResponse<DocumentiOkSettings>>('/documenti-ok/settings', body)
   return data.data
 }
 
-/** Tests the saved connection (GET /me on ArchivioSmart). */
-export async function testArchivioSmartConnection(): Promise<ArchivioSmartConnectionTest> {
-  const { data } = await apiClient.post<ApiResponse<ArchivioSmartConnectionTest>>('/archivio-smart/settings/test')
+/** Tests the saved connection (GET /me on DocumentiOk). */
+export async function testDocumentiOkConnection(): Promise<DocumentiOkConnectionTest> {
+  const { data } = await apiClient.post<ApiResponse<DocumentiOkConnectionTest>>('/documenti-ok/settings/test')
   return data.data
 }

@@ -2,10 +2,10 @@
 
 use App\Enums\DocumentChecklistSyncStatus;
 use App\Jobs\SyncDocumentChecklistJob;
-use App\Models\ArchivioSmartSetting;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistItem;
 use App\Models\DocumentChecklistSyncLog;
+use App\Models\DocumentiOkSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -20,9 +20,9 @@ uses(RefreshDatabase::class);
 const AS_BASE_URL = 'https://archivio.test/api/v1';
 const AS_TOKEN = 'as_secret_token_987654321';
 
-function archivioSetting(): ArchivioSmartSetting
+function archivioSetting(): DocumentiOkSetting
 {
-    return ArchivioSmartSetting::factory()->create(['base_url' => AS_BASE_URL.'/', 'token' => AS_TOKEN]);
+    return DocumentiOkSetting::factory()->create(['base_url' => AS_BASE_URL.'/', 'token' => AS_TOKEN]);
 }
 
 function runSyncJob(DocumentChecklist $checklist, int $attempt = 1): SyncDocumentChecklistJob
@@ -112,7 +112,7 @@ it('truncates a long 422 message to the configured length', function () {
 
     runSyncJob($checklist);
 
-    expect(mb_strlen($checklist->fresh()->sync_error))->toBe(config('archivio-smart.error_message_max_length'));
+    expect(mb_strlen($checklist->fresh()->sync_error))->toBe(config('documenti-ok.error_message_max_length'));
 });
 
 it('fails without retry on 401, 409 and other 4xx with their i18n message (AC-010)', function (int $status, string $messageKey, array $replace) {
@@ -127,9 +127,9 @@ it('fails without retry on 401, 409 and other 4xx with their i18n message (AC-01
         ->and($checklist->fresh()->sync_error)->toBe(__($messageKey, $replace))
         ->and($checklist->syncLogs()->sole()->http_status)->toBe($status);
 })->with([
-    [401, 'archivio_smart.unauthorized', []],
-    [409, 'archivio_smart.conflict', []],
-    [404, 'archivio_smart.unexpected_status', ['status' => 404]],
+    [401, 'documenti_ok.unauthorized', []],
+    [409, 'documenti_ok.conflict', []],
+    [404, 'documenti_ok.unexpected_status', ['status' => 404]],
 ]);
 
 it('releases with the Retry-After seconds on 429 (AC-011)', function () {
@@ -184,7 +184,7 @@ it('fails at the last attempt instead of releasing (AC-011)', function (string $
         : Http::fake(fn () => throw new ConnectionException('down'));
     $checklist = DocumentChecklist::factory()->create();
 
-    $job = runSyncJob($checklist, config('archivio-smart.tries'));
+    $job = runSyncJob($checklist, config('documenti-ok.tries'));
 
     $job->assertNotReleased();
     expect($checklist->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
@@ -211,7 +211,7 @@ it('prevents overlapping runs with a key equal to the checklist id (AC-012)', fu
     expect($middleware)->toHaveCount(1)
         ->and($middleware[0])->toBeInstanceOf(WithoutOverlapping::class)
         ->and($middleware[0]->getLockKey($job))->toEndWith(':42')
-        ->and($job->tries)->toBe(config('archivio-smart.tries'));
+        ->and($job->tries)->toBe(config('documenti-ok.tries'));
 });
 
 it('sends DELETE for a soft deleted checklist and marks it synced (AC-013)', function () {
@@ -233,7 +233,7 @@ it('sends DELETE for a soft deleted checklist and marks it synced (AC-013)', fun
 it('makes no HTTP call when the connection is not configured (AC-016)', function (?array $setting) {
     Http::fake();
     if ($setting !== null) {
-        ArchivioSmartSetting::factory()->create($setting);
+        DocumentiOkSetting::factory()->create($setting);
     }
     $checklist = DocumentChecklist::factory()->create();
 
@@ -243,7 +243,7 @@ it('makes no HTTP call when the connection is not configured (AC-016)', function
     $job->assertNotReleased();
     $log = $checklist->syncLogs()->sole();
     expect($checklist->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
-        ->and($checklist->fresh()->sync_error)->toBe(__('archivio_smart.not_configured'))
+        ->and($checklist->fresh()->sync_error)->toBe(__('documenti_ok.not_configured'))
         ->and($log->http_status)->toBeNull()
         ->and($log->outcome->value)->toBe('failed');
 })->with([
@@ -288,5 +288,5 @@ it('marks the checklist failed with a generic message when the job is killed', f
     (new SyncDocumentChecklistJob($checklist->id))->failed(new RuntimeException('boom'));
 
     expect($checklist->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Failed)
-        ->and($checklist->fresh()->sync_error)->toBe(__('archivio_smart.job_generic_failure'));
+        ->and($checklist->fresh()->sync_error)->toBe(__('documenti_ok.job_generic_failure'));
 });

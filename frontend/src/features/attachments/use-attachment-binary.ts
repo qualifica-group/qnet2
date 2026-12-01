@@ -8,16 +8,11 @@ import {
   attachmentBinaryQueryKey,
   downloadAttachmentArchive,
   fetchAttachmentBinary,
+  fetchAttachmentPreview,
 } from '@/features/attachments/api'
 import type { Attachment } from '@/features/attachments/types'
+import type { FilePreviewSource } from '@/features/file-preview/types'
 import { saveBlob } from '@/lib/download'
-
-/**
- * How long an opened preview keeps its `blob:` URL alive. Revoking it right
- * after `window.open()` would abort the new tab's own load, so the URL is
- * released on a timer once the tab has had time to read it.
- */
-const PREVIEW_URL_LIFETIME_MS = 60_000
 
 /**
  * Object URL of an attachment's inline binary, for an `<img>` thumbnail.
@@ -49,33 +44,23 @@ export function useAttachmentThumbnail(id: number, enabled: boolean): string | n
 }
 
 /**
- * Preview / download actions for one attachment. Both stream the binary
- * through the authenticated client (see `fetchAttachmentBinary`), so neither
- * can be a plain anchor.
+ * Where the preview dialog reads one attachment (spec 0437): the preview endpoint and the inline binary.
  */
-export function useAttachmentBinaryActions(attachment: Attachment) {
-  const { t, i18n } = useTranslation()
-
-  // The tab is opened synchronously on the click: opening it after the await
-  // would have lost the user gesture and be swallowed by the popup blocker.
-  const openPreview = () => {
-    const tab = window.open('', '_blank')
-    if (!tab) {
-      toast.error(t('attachments.errors.previewBlocked'))
-      return
-    }
-
-    fetchAttachmentBinary(attachment.id, 'view')
-      .then((blob) => {
-        const url = URL.createObjectURL(blob)
-        tab.location.href = url
-        window.setTimeout(() => URL.revokeObjectURL(url), PREVIEW_URL_LIFETIME_MS)
-      })
-      .catch((error: unknown) => {
-        tab.close()
-        toast.error(apiErrorMessage(error, t('attachments.errors.preview'), i18n))
-      })
+export function attachmentFileSource(attachment: Attachment): FilePreviewSource {
+  return {
+    queryKey: ['attachments', 'file', attachment.id],
+    fileName: attachment.original_name,
+    fetchPreview: () => fetchAttachmentPreview(attachment.id),
+    fetchBlob: () => fetchAttachmentBinary(attachment.id, 'view'),
   }
+}
+
+/**
+ * Download of one attachment, streamed through the authenticated client (see `fetchAttachmentBinary`), so it
+ * cannot be a plain anchor.
+ */
+export function useAttachmentDownload(attachment: Attachment) {
+  const { t, i18n } = useTranslation()
 
   const download = () => {
     fetchAttachmentBinary(attachment.id, 'download')
@@ -83,7 +68,7 @@ export function useAttachmentBinaryActions(attachment: Attachment) {
       .catch((error: unknown) => toast.error(apiErrorMessage(error, t('attachments.errors.download'), i18n)))
   }
 
-  return { openPreview, download }
+  return download
 }
 
 /**

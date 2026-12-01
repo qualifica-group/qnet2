@@ -36,7 +36,7 @@ export function QuotesTable() {
   const { t } = useTranslation()
 
   const tableRef = useRef<TableViewHandle>(null)
-  const page = useParentCategoryPage('/quotes', 'navigation.quotes', ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+  const page = useParentCategoryPage('/quotes', 'navigation.quotes', QUOTES_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
   const statusTabs = useQuoteSystemStatusTabs(tableRef)
   const refreshGrid = useCallback(() => {
     tableRef.current?.refresh()
@@ -91,7 +91,7 @@ export function QuotesTable() {
         ref={tableRef}
         domain={QUOTES_DOMAIN}
         scope={page.scope}
-        hiddenAdvancedFilters={page.hiddenAdvancedFilters}
+        pageAdvancedFilter={page.pageAdvancedFilter}
         renderers={quoteColumnRenderers}
         onAction={handleAction}
         resolveActionHref={quoteActionHref}

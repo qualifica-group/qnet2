@@ -3,6 +3,189 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Merge di `main` in `staging` (richiesta utente 2026-12-01) — VERDE MIRATO, COMMITTATO
+
+- 4 file in conflitto, tenuti entrambi i lati.
+- `work-orders-table.tsx`: `rowScope` processing + `createAction` (0431) di staging con `pageAdvancedFilter` di main (spec 0439 rev. D-4, sostituisce `hiddenAdvancedFilters` su `WorkOrdersGrid`).
+- `ApiModuleDescriptions`: voci `project-work-orders` e `work-order-chat` di staging; `webhooks` col nome DocumentiOk (rinomina di main).
+- `WorkOrderTeamColumnsTest`: requisito di main (picker "Responsabili" e "Partecipanti" anche su Commesse, 2026-12-01) con il permesso `project-work-orders.viewAny` richiesto su staging dalla griglia Progetti.
+
+## Gestione Richieste: la nuova richiesta va sull'opportunita' gia' aperta del cliente (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione (Antonio Alvoni, `/request-management`): "Nuova richiesta" GDPR per Carmine Siciliani rifiutata con "aggiungi a OPP_33099", che lui non vede (non e' nel team, niente `opportunities.viewAll`/`viewCompetence`). Causa: `RegistryOpenOpportunityGuard` guarda tutte le opportunita' dell'anagrafica, la lista applica `OpportunityVisibilityScope`. Decisione utente: niente rifiuto, l'offerta va sull'opportunita' aperta in background.
+- BE: nuovo `App\Services\RequestManagement\RequestOpportunityAttacher::attach()` chiamato da `RequestCreationService` (Step 2) solo con `registry_id` esistente: prende `blockingOpportunityFor()`, aggiunge le categorie della richiesta mancanti (append, mai full sync: le righe legacy restano), riempie solo i campi vuoti (commercial, commercial_partner, reporter, previsione, general_notes). Resta il 422 del guard se l'opportunita' non puo' ricevere offerte (`single_quote_per_opportunity` gia' con un'offerta, anche via categoria aggiunta; righe che violano la modalita' `single`). L'operatore entra tra i Gestori dell'opportunita' con la promozione GA2 gia' esistente, quindi la vede. Vale anche per l'import richieste (`RequestRowPersister` usa lo stesso servizio). Form Opportunita'/conversione lead/Offerte+opportunita' invariati (blocco come prima).
+- Contratto: la 201 di `POST /api/request-management` ha `attached_opportunity: {id, name} | null` (solo creazione, come `created_quote_ids`).
+- FE: `request-create-success.ts` (toast "Richiesta aggiunta all'opportunita' gia' aperta {{name}}" + variante per piu' categorie madri), tipo in `types.ts`; avviso `multipleOpenOpportunitiesOffWarning` delle Categorie prodotto riscritto (non piu' "viene rifiutata").
+- Manuale: guida in-app `request-management` (IT/EN, nota in sezione creazione) e `product-categories` (IT/EN); Manuale Utente QNet su Claude Docs aggiornato negli stessi due punti. PDF derivato da rigenerare.
+- Test: nuovo `RequestOpenOpportunityAttachTest` (8); `RequestManagementCreateAttributionTest` AC-010 e `product-category-multiple-open-opportunities-field.test.tsx` aggiornati (REQUIREMENT CHANGED). Pest RequestManagement 994/995 (rosso preesistente `managers is not sortable`), Imports 327/327, Opportunities 305/305, Quotes 568/572 (ambientali: LibreOffice, SQLite drop FK); Vitest request-management+help+product-categories 1061/1061; Pint, ESLint, `tsc -b --force` puliti. Verificato su qnet2 in transazione annullata: anagrafica 31514 + "GDPR - GDPR" si aggancia a OPP_33099.
+
+## Commesse: filtri "Responsabili" e "Partecipanti" al posto di "Utenti" (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (pagina `/work-orders`): il filtro "Utenti" (Responsabile OR Partecipante, 2026-11-27) non va bene; servono due filtri separati, "Responsabili" (solo dove la persona e' responsabile) e "Partecipanti".
+- BE: `WorkOrderAdvancedFilterCatalog::commessePageFilters()` chiude con `teamFilter('supervisors', 6)` e `teamFilter('participants', 7)` + placeholder `workOrders.advancedFilters.{supervisors,participants}Placeholder`, applicati dal motore generico (relazione per id, come in Progetti; entrambi compilati = AND). Rimossi `TEAM_MEMBERS`, la voce in `DERIVED_FILTERS` e `WorkOrderAdvancedFilterApplier::applyTeamMembers()`: `team_members` ora da' 422.
+- Migrazione dati `2027_01_01_100000_rename_work_orders_team_members_advanced_filter`: in `user_table_filters` e `table_filter_views` (dominio `work-orders`) sposta `team_members` -> `supervisors` (down inverso). Nel DB locale 1 vista salvata ("a mio nome", `team_members: [30]`) e 1 stato applicato: senza migrazione la vista darebbe 422. **Migrazione NON lanciata sul DB locale** (serve ok utente); in produzione gira col deploy.
+- FE: i18n `teamMembers`/`teamMembersPlaceholder` rimossi, `supervisorsPlaceholder`/`participantsPlaceholder` aggiunti (IT/EN).
+- Test: `WorkOrderTeamColumnsTest` + `WorkOrderListFiltersTest` (REQUIREMENT CHANGED), nuovo `WorkOrderTeamMembersFilterMigrationTest` (3); `tests/Feature/WorkOrders` 653/658 (5 rossi preesistenti `WorkOrderAttributeLocksTest`, `QuoteLineWorkOrderMigrationTest`), `CategoryTabs` 118/118, `Projects` 100/100; Vitest help+work-orders 582/582; Pint, ESLint, `tsc -b --force` puliti.
+- Manuale: guida in-app `work-orders` IT/EN (people-filters + parts/work-orders-list-filters); Claude Docs sezione Commesse (rev 1113).
+
+## Documenti: avatar di chi ha caricato il file su ogni elenco documenti (2026-12-01) — COMMITTATO
+
+- Segnalazione utente (commessa 2952, tab Documenti): il vecchio QNet mostrava chi aveva caricato il file. Esteso a tutti i moduli: l'unico elenco documenti e' `DocumentsSection` -> `AttachmentTile`. Su richiesta dell'utente niente testo: avatar dell'autore (`UserAvatar` size `sm`) dentro `UserProfileHoverCard` (hover = nome completo, click = profilo; senza `users.view` tooltip col nome), tra il nome file e i pulsanti.
+- Contratto: ogni documento ha `uploader: {id, name} | null` (`AttachmentResource`, `whenLoaded`); `GET /api/attachments` aggiunge `meta.uploaders: [{id, name, avatar_url}]`, un elemento per autore distinto. Motivo: gli avatar sono data URI fino a ~2 MB (media 570 KB nel DB locale), ripeterli su ogni documento moltiplicherebbe il payload. `listAttachments` (`features/attachments/api.ts`) ricollega l'avatar ai documenti per id. show/store restituiscono `uploader` senza avatar; gli allegati embedded (`TaskTemplateItemResource`) non lo hanno.
+- Fuori scope (non usano `AttachmentTile`): file DocumentiOK (caricati dal destinatario esterno), allegati email, allegati AI.
+- Dati locali: 30.349 documenti su 33.619 hanno l'autore; 3.270 migrati senza autore (utente legacy non migrato) -> nessun avatar.
+- Da segnalare (fuori scope): note, tabelle (`managers.avatar` ecc.) ripetono gli avatar data URI per riga, stesso problema di peso.
+- Test: Pest `tests/Feature/Attachments` + `TaskTemplates` 197 verdi; Vitest `features/attachments` (nuovo `api.test.ts`) + `features/help` 194 verdi; ESLint, Pint, `tsc -b --force` puliti.
+- Manuale: guida in-app `general` IT+EN (`notes-and-documents`) e manuale Claude Docs (Note e documenti) aggiornati.
+
+## Le voci del segnatempo seguono commessa/opportunita'/cliente del task (spec 0443, 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (Valentina Sorrentino, /time-entries): commessa collegata alle task dopo aver registrato il tempo, ma le voci restavano senza commessa. Causa: `TimeEntryLinkResolver::fromTask()` copia i collegamenti solo alla scrittura della voce; spec 0167 riallineava soltanto la fase.
+- `app/Services/Tasks/TaskTimeEntryLinkRealigner.php` (nuovo): dopo il save in `TaskService::update()`, se cambiano `registry_id`/`opportunity_id`/`work_order_id` del task, un solo UPDATE sulle voci di QUEL task (non sottoalbero, niente activity log per voce). Titolo della voce invariato (D-4).
+- Migrazione dati `2026_12_31_100000_realign_time_entry_links_with_tasks` (down vuoto): sul DB locale seleziona 9 task / 164 voci (144 disallineate, tutte della stessa utente). NON eseguita in locale (c'e' anche `2026_12_29_100000_rename_archivio_smart_to_documenti_ok` pending, non mia): parte con il normale `migrate` del deploy.
+- Test: `tests/Feature/TimeEntries/TimeEntryLinksFollowTaskTest.php` (4); suite TimeEntries + Tasks 889 verdi; Pint pulito. Guide in-app `time-entries` IT+EN (avviso Attivita'), parity verde, ESLint e `tsc -b --force` puliti; manuale Claude Docs aggiornato.
+- `TaskService.php` ora a 495 righe: lo split e' debito aperto (vicino al limite 500).
+
+## Dimensione pagina degli elenchi ricordata tra le sessioni (2026-12-01) — COMMITTATO
+
+- Richiesta utente: la dimensione pagina scelta su un elenco resta anche alle sessioni successive. Ordinamento e pagina restano solo in memoria (invariati).
+- `frontend/src/features/table/table-page-size-storage.ts` (nuovo): localStorage, chiave `table-page-size:<userId>:<domain>` (per utente e modulo, come `table-advanced-filters-open`; lo stesso elenco incorporato in piu' schede condivide la scelta). Lettura difensiva: solo interi positivi.
+- `table-position-store.ts`: `write` salva anche la dimensione pagina; `read` = posizione in memoria, oppure (nuova sessione o dimensione cambiata su un'altra istanza dello stesso modulo) prima pagina alla dimensione salvata, ordinamento in memoria mantenuto. Dimensione non piu' offerta dal pager (config cambiata) -> scartata da `restorablePosition` (invariato).
+- Test: `table-position-store.test.tsx` (6) + caso "stores the page size the user picks" in `grid-position.test.tsx`; suite `features/table` + `components/data-table` 683 verdi; ESLint e `tsc -b --force` puliti.
+- Manuale: guide in-app `general` IT+EN (riga Dimensione Pagina + paragrafo sul ricaricare) e manuale Claude Docs aggiornati.
+
+## Allineamento Sedi operative al file "Confronto_sedi_qnet" (seeder una tantum, 2026-12-01) — COMMITTATO
+
+- `database/seeders/QualificaOperationalSitesAlignmentSeeder.php` + test `tests/Feature/Seeding/QualificaOperationalSitesAlignmentSeederTest.php` (6 verdi). DA ESEGUIRE IN PRODUZIONE: `php artisan db:seed --class=QualificaOperationalSitesAlignmentSeeder --force`.
+- Sedi per id con controllo dell'alias (id che indica un'altra sede = stop, nessuna modifica); idempotente. 25 indirizzi riscritti (San Nicandro anche CAP 71015); doppioni del file uniti come in `SourcesDeduplicationSeeder` (63 Roma - 3 -> 62, 57 Riesi -> 56; pivot deduplicati); 30 sedi da togliere: eliminate se `InUseGuard::usageCounts` = 0, altrimenti disattivate (Melfi 2 #37 compresa: il file tiene una sola Melfi, la #36 con Via Aldo Moro 48); 4 nuove: Gaeta, Pomezia, Roma - 5, Roma - 6 (alias numerato dopo il numero piu' alto della citta').
+- Prova sul DB locale in transazione annullata: 11 eliminate, 19 disattivate, 2 unite, 4 create.
+- Attenzione: le sedi eliminate non vanno ricreate da un nuovo import `operational-sites` dal legacy (lookup per `old_id`).
+- Rev. 2026-12-01 (committata, seeder rilanciato in locale): CAP delle nuove sedi (Pomezia 00071, Via di Affogalasino 00148, Via Ludovico di Monreale 00152; su una sede gia' creata da un run precedente il seeder allinea solo il CAP) e step RENAMES: Messina #38 -> "Messina 1", #39 -> "Messina 2" (alias attivi ripetuti). Test 8 verdi. Va rilanciato dove il seeder e' gia' stato eseguito.
+- Verifica post-run (locale, 2026-12-01): file Excel 81/81 righe coerenti, nessun orfano. APERTO: 9 dipendenti attivi hanno la sede PRINCIPALE disattivata (Popa, Jaruga, Marcacci, Bernardi su #60 Roma; Guarino, Spataro su #24 Comiso 1; Muscia su #45 Niscemi; Do Bomfim Christovao, Saracino su #37 Melfi 2) + utente "Qualifica Backoffice" solo su #77 ZZZ: l'import Gestione Richieste (`RequestImportLookups::primarySiteIdOf`) mette le richieste nella sede principale dell'operatore -> finirebbero su sedi disattivate. I cataloghi dei seeder richieste (`QualificaCatalog/*RequestCatalogue.php`, righe `'primary' =>`) citano ancora 12, 37, 50 e 57 (eliminata): su un DB dove l'operatore non ha ancora la sede principale lanciano eccezione.
+
+## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
+
+- Origine: /quotes/31152 (QUO-107496) vinta senza righe offerta con contratto 11969. Decisioni utente 2026-12-01 in `docs/specs/0442-contract-requires-product.xml` (D-1..D-5).
+- BE: `ContractEligibility::allowsContract()` = almeno una riga REVENUE + gate categoria (vale anche per l'import legacy); `awaitsProduct()` -> `QuoteResource.contract_awaits_product`. `QuoteLineCoverageWriter::writeSubmitted()` ora restituisce `bool` (offerta passata da 0 a >=1 riga REVENUE), passato da `QuoteService::update()` a `ContractLifecycleManager::syncOnStatusChange($quote, $prev, $gainedFirstProduct)`: won->won + primo prodotto = nasce il contratto (le 31 offerte vinte storiche con prodotti e senza contratto restano senza). `QuoteLineWriter::assertContractKeepsProduct()`: offerta con contratto e righe -> `offer_lines: []` = 422 `quotes.contract_requires_product` (tutti i canali, anche Gestione Richieste). `deleteContract()` accetta l'evento: nuovo `contract.removed_without_product`.
+- Comando una tantum `php artisan contracts:remove-without-product [--dry-run]`: cancella i contratti mai lavorati delle offerte vinte senza prodotti (in locale 6, tra cui 11969; i 3 validati dal legacy restano: 406, 5697, 6569). DA ESEGUIRE IN PRODUZIONE dopo il deploy (prima `--dry-run`).
+- FE: `ContractAwaitsProductNotice` sul dettaglio offerta; voce storico `contract.removed_without_product`; guide in-app quotes/contracts IT+EN; manuale Claude Docs aggiornato (sezione workflow offerte + paragrafo Offerte).
+- Verifica: `tests/Feature/Contracts/ContractRequiresProductTest.php` 6/6; suite Contracts 249, Migration 943, ActivityLog 103 verdi; Quotes/RequestManagement/WorkOrders: fallimenti solo d'ambiente o preesistenti (LibreOffice, SQLite drop FK, `WorkOrderAttributeLocksTest` senza tabelle anche da solo, `managers is not sortable`). Vitest quote-detail/activity-log/help verdi; `tsc -b --force` 0 errori.
+- `QuoteService.php` resta a 507 righe (gia' oltre il limite prima di questa modifica, nessuna riga aggiunta): da splittare.
+
+## Menzioni fuori perimetro in Gestione Richieste + popup di conferma (spec 0441, 2026-12-01) — COMMITTATO
+
+- Origine: segnalazione "non posso taggare Roberto Sepe" su /request-management/32144 (Sepe, ruolo `reparto-soa`, ha solo `request-management.view`, non e' nel team di QUO-108485). Decisioni utente 2026-12-01: ruolo di aggiunta = Gestore Account dell'Offerta; popup di conferma in TUTTI i moduli con aggiunta (supera "nessun dialog" di spec 0353 D-9).
+- BE: `RequestManagementNotable` implementa `EnlistsMentionedUsers` (ruolo `account_manager`, `canEnlist` = `authorizeRead`, vale anche per `EnrolleeManagementNotable`); scrittura in `App\RequestManagement\RequestMentionEnlister` (posti liberi del team dell'Offerta saltando `ManagerPositions::OPERATOR`, pieno = 422 `mentions`, nota generale = 422; aggiunge prima all'Opportunita' su posto non-Operatore, poi `RequestOperatorWriter::applySlots()`; nessuna notifica di assegnazione; storico `manager_slots`). Firma interfaccia cambiata: `enlist(Model, array $userIds, User $actor, ?int $quoteId)`; `MentionEnlistment::enlist` e `NoteService` passano autore e `quote_id`. Storico operativo estratto in `RequestOperationalHistory::record()` (usato anche da `RequestManagementService`). Notifica: ruolo tradotto con `Str::headline` ("Account Manager" -> "Gestore Account" in `lang/it.json`).
+- FE: `MentionOutsideRole` + `'account_manager'`, `QUOTE_SCOPED_MENTION_ROLES` (interruttore nascosto con destinazione "Generale"); nuovo `mention-outside-confirm-dialog.tsx` (AlertDialog all'invio se `outside.allowed` e ci sono fuori perimetro); schema del composer estratto in `note-composer-schema.ts`; reply riceve `parentQuote`. Pannello di lavoro: `useRequestWorkForm().onMembersAdded` rifa' il fetch e con `setValue` riallinea `manager_slots` se l'utente non l'aveva toccato (`resetField` non basta: campo non registrato senza permesso). Dettaglio offerta/opportunita' invalidano il proprio dettaglio.
+- Test: Pest `tests/Feature/Notes/RequestMentionOutsideTest.php` (6); Vitest `note-composer-mention-outside.test.tsx` (+3, AC-017 aggiornato: REQUIREMENT CHANGED D-5), `use-request-work-form-members-added.test.ts` (2). Guide in-app IT/EN `general.ts` (notes-and-documents) e `request-management.ts`; manuale Claude Docs aggiornato (sezioni Note e Gestione Richieste).
+- Pre-esistenti segnalati, non toccati: `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable") fallisce gia' su main; Pint segnala `app/Jobs/Concerns/PushesToDocumentiOk.php`; `QuoteManagerWriter::promoteToOpportunity()` puo' occupare la posizione Operatore dell'Opportunita' negli altri canali del modulo; questo file supera di molto i 50 KB (va archiviato).
+
+## Anteprima dei file: allegati e richieste di documenti (spec 0437, 2026-11-30) — COMMITTATO
+
+- Decisioni utente 2026-11-30: stessa tecnologia del backoffice DocumentiOk portata in QNet (nessuna richiesta a DocumentiOk); nuova dipendenza `react-pdf` ^11.1.0 (pdfjs-dist 6.5) autorizzata; anteprima di PDF, immagini, Excel, Word e testo; la finestra sostituisce in TUTTI i moduli l'apertura in nuova scheda dell'Anteprima allegati.
+- BE comune `App\Services\FilePreview\FilePreviewBuilder::build(mime, Closure(int $maxBytes): ?string)` -> `{kind: pdf|image (data_url null = byte serviti dal chiamante) | text {text, truncated} | sheet {sheets[{name, rows, truncated}], truncated} | none {reason: unsupported|unreadable|too_large}}`; tipo da `App\Enums\DocumentPreviewKind::forMime`. Lettori: `DocumentTextExtractor` (porting ZipArchive/XMLReader di DocumentiOk: docx, odt, txt), `SpreadsheetPreviewReader` + `PreviewReadFilter` (PhpSpreadsheet: xlsx, xls, ods, csv; valori formattati, formula = risultato salvato), `HeicConverter` (Imagick con HEIC, ripiego GD; in locale niente Imagick -> unreadable). Limiti `config('documents.preview.*')`.
+- Endpoint: `GET /api/document-requests/{documentRequest}/documents/{document}/preview` (policy view; byte via `DocumentRequestFileDownloader::contents()`, `findDocument()` pubblico) e `GET /api/attachments/{attachment}/preview` (policy view; `AttachmentPreview`: disco o legacy QNet, `ValidationException` del legacy oltre limite = too_large).
+- FE comune `features/file-preview/` (`FilePreviewDialog` source/description/footer, `FilePreviewBody`, `file-preview-pdf-viewer` lazy con worker `pdfjs-dist/build/pdf.worker.min.mjs?url`, `file-preview-sheet`, `use-file-preview`, `FilePreviewSource`); testi `filePreview.*` (`it|en-file-preview.ts`). Allegati: `attachment-tile.tsx` apre il dialog (`attachmentFileSource`, `useAttachmentDownload`; tolti `openPreview`, `attachments.errors.preview/previewBlocked`). Richieste: `document-request-file-preview-dialog.tsx` (frecce, stato, azioni voce), `documentRequestFileSource`. `statusBadgeVariant` in `document-request-status.ts`. Guide `general` (Documenti) e `work-orders` IT/EN.
+- Test: `DocumentRequestPreviewTest`, `AttachmentPreviewTest`, `document-request-file-preview.test.tsx`; REQUIREMENT CHANGED in `documents-section.test.tsx` (anteprima = dialog, non nuova scheda).
+- Verifica: Pest Attachments + DocumentRequests 345 + ApiDocsParity 6/6; Vitest moduli toccati 1236/1236; suite FE completa: 14 rossi non legati (13 passano da soli = carico; `request-management-table-create` rosso anche senza le modifiche); tsc, ESLint, Pint puliti; `vite build` ok. NON verificato nel browser reale (react-pdf): Chrome dell'agente non raggiunge localhost.
+- Attenzione: durante il lavoro un'altra sessione stava modificando il webhook (`DocumentiOkWebhookController` header `X-Documentiok-*`, payload `id`/`type`, `DocumentiOkWebhookTest`, helper): non fa parte di questa feature.
+
+## Rinomina ArchivioSmart -> DocumentiOk (2026-11-30) — COMMITTATO (5d8e801e1)
+
+- Decisione utente 2026-11-30: rinomina completa, vecchio URL del webhook rimosso subito (nessun alias). Nomi nuovi: classi `DocumentiOk*` (namespace `App\Services\DocumentiOk`, `Http\Controllers\DocumentiOk`, `Http\Requests\DocumentiOk`, `PushesToDocumentiOk`, `ProcessDocumentiOkWebhookJob`, `VerifyDocumentiOkSignature`), config `config/documenti-ok.php`, lang `documenti_ok.*`, rotte `GET|PUT api/documenti-ok/settings`, `POST api/documenti-ok/settings/test`, webhook `POST api/webhooks/documenti-ok` (nome `webhooks.documenti-ok`); FE file `documenti-ok-*.tsx`, `useDocumentiOkConnection`, chiavi i18n `documentiOk`. Testi IT: "a DocumentiOk" (non "ad").
+- Migrazione `2026_12_29_100000_rename_archivio_smart_to_documenti_ok`: tabelle `documenti_ok_settings` / `documenti_ok_webhook_events`, `activity_log.log_name` e alias morph `documenti_ok_setting`; reversibile. Le due migrazioni di creazione restano coi nomi vecchi (committate).
+- Webhook (2026-11-30, verificato su `documentiok` `WebhookSender`/`OutboxRecorder`): header in ingresso `X-Documentiok-Event`, `-Event-Id`, `-Timestamp`; corpo `{id, type, occurred_at, tenant, data}` (id e tipo letti da `id`/`type` se manca l'header). Non rinominato solo `docs/handoff-archive/`.
+- Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
+- Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
+
+## Trasferisci ad altra anagrafica: 422 "attribute is not part of the applicable attribute set" (2026-12-01) — VERDE MIRATO, COMMITTATO (3e618ffea)
+
+- Caso: `POST /api/request-management/31152/transfer-registry`, 13 errori sugli stessi codici del caso 28667 qui sotto.
+- Causa: il dialog (condiviso Offerte / Gestione Richieste / Iscritti) inizializza il form con l'intero `attribute_values`
+  salvato, che conserva anche i campi non piu' in Offerta, e `toQuoteRegistryTransferPayload` inviava la mappa intera.
+- Fix: `schema.ts` `toQuoteRegistryTransferPayload(values, currentTitle, attributeCodes)` restringe con `pickAttributeValues`
+  ai codici di `applicable_attributes`; il dialog passa i codici al hook `useQuoteRegistryTransfer` (nuovo parametro).
+- Test: `quote-registry-transfer.test.tsx` +1 (fallisce senza fix). Vitest registry-transfer + request-management 79 file/598 verdi,
+  ESLint, `tsc -b --force` puliti (in locale mancava `react-pdf` in node_modules: eseguito `npm install`, lockfile invariato).
+- Manuale: nessun impatto.
+
+## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, COMMITTATO (c4261668c)
+
+- Caso: QUO 28667 (Orientamento specialistico #26), 13 errori sui codici che fino al one-shot spec 0425 (2026-11-23 14:46) erano
+  campi Offerta della #26 e ora sono solo in Commessa (in Offerta restano nella #368 Accompagnamento al lavoro).
+- Causa: il form RHF del pannello prende i valori solo al mount (`useForm({ defaultValues })`); il refetch in background aggiorna
+  `panel.applicable_attributes` ma le chiavi vecchie restano nel form, e `buildRequestWorkPayload` inviava l'intera mappa.
+- Fix: `request-work-payload.ts` invia `pickAttributeValues(values.attribute_values, attributeCodes)` (helper ora esportato da
+  `request-create-payload.ts`, lo stesso del form di creazione). Il server fa il merge sparso: nessun dato perso.
+- Test: `request-work-payload.test.ts` +2 (il primo fallisce senza fix). Vitest request-management 78 file/588 verdi, ESLint, `tsc -b --force` puliti.
+- Manuale: nessun impatto.
+
+## Tirocinio e Apprendistato: "Informazioni aggiuntive" = checklist "Prima della lavorazione" (2026-11-30) — VERDE MIRATO, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: togliere i campi Offerta di Tirocinio (#27) e Apprendistato (#28) e metterci la sola colonna
+  "Prima della lavorazione" del Word APL; seeder one-shot.
+- Catalogo (fonte di verita'): `AplInternshipAttributeCatalogue` -> `internship_host_documents` ("Azienda / Soggetto
+  ospitante", 6 voci) + `internship_trainee_documents` ("Tirocinante", 4 voci); `ApprenticeshipAttributeCatalogue` ->
+  `apprenticeship_company_documents` (5), `apprenticeship_apprentice_documents` (5), `apprenticeship_training_mode`
+  ("Dati formazione", radio, 3 voci). Checklist = enum `config.display: 'checklist'` (spec 0424). La "REGOLA CHIAVE"
+  (prima il CPI, poi l'UNILAV) e' la descrizione della sezione "Prima della lavorazione" di Apprendistato.
+- Vecchi codici in `RETIRED_ATTRIBUTES` di ciascun catalogo (ritiro SOLO da quella categoria: Orientamento,
+  Accompagnamento al lavoro e Somministrazione #376, configurata a mano con i campi apprendistato, restano intatti).
+  Righe `attributes` e valori nelle offerte NON cancellati (tutti `null`/flag di default sul DB locale).
+- Tolto codice morto: `PREVIOUS_SECTIONS` del tirocinio, `AplPracticeCatalogue::PREVIOUS_FORMS`,
+  `PREVIOUSLY_HIGHLIGHTED`/`highlightedAsBefore` di `QualificaQuoteLayoutSeeder` (riguardavano solo i vecchi form APL).
+- One-shot `QualificaAplPracticeChecklistSeeder` (`php artisan db:seed --class=QualificaAplPracticeChecklistSeeder --force`):
+  ritira, crea/assegna, riscrive il form Offerta (una modifica a mano del form di queste due categorie si perde).
+  Una transazione, idempotente. Provato sul MySQL locale in transazione annullata.
+- Test: nuovo `tests/Feature/Seeding/QualificaAplPracticeChecklistSeederTest.php` (3); aggiornati (REQUIREMENT CHANGED)
+  `QualificaAplInternshipCatalogueTest`, `QualificaApprenticeshipCatalogueTest`, `QualificaAplOrientationCatalogueTest`.
+- Manuale: nessun impatto (guide in-app e manuale Claude Docs non descrivono questi campi).
+
+## Lead: l'Operatore collegato a un referente diventa il Commerciale dell'anagrafica (2026-11-30) — VERDE, COMMITTATO SU MAIN
+
+- Richiesta utente: aggiungendo un operatore a un lead, se l'operatore e' collegato a un referente (`referents.user_id`,
+  spec 0090), quel referente diventa il Commerciale (`registries.commercial_id`) dell'anagrafica del lead.
+- `Services/Leads/LeadRegistryCommercialFollower::follow(lead id => operatore precedente)`, stessa firma di
+  `LeadRequestOperatorFollower`. Chiamato da `Lead::booted()` (`created` con operatore; `updated` se cambia
+  `operator_id`: form, cella griglia, import) e da `LeadAssignmentService` Step 4 (assegnazione di massa per query).
+- Regola (decisione mia, approvata dall'utente): scrive solo se il Commerciale e' vuoto o e' ancora il referente
+  dell'operatore precedente; un Commerciale scelto a mano non si tocca; operatore tolto o senza referente -> nulla.
+  `Registry::update` (activity log sull'anagrafica). Nessun recupero dei dati gia' presenti, opportunita'/offerte invariate.
+- Test `tests/Feature/Leads/LeadRegistryCommercialFollowTest.php` (6); Leads (170) e Imports (327) verdi.
+- Manuale: guida in-app lead IT+EN (riga Operatore) + manuale Claude Docs (tabella campi lead, rev 1099).
+
+## Utenti collegati ai loro referenti interni (2026-11-30) — VERDE, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: collegare i 14 utenti del foglio (solo nomi) ai rispettivi referenti (`referents.user_id`, spec 0090).
+- Seeder one-shot `QualificaReferentUserLinkSeeder` (`php artisan db:seed --class=QualificaReferentUserLinkSeeder --force`):
+  costante `LINKS` email account => nome referente; referente cercato per nome esatto tra i soli `internal` (Anna
+  Garofalo ha 4 omonimi `external`, mai toccati). Non riassegna mai un collegamento esistente (D-10): referente gia'
+  collegato ad altri, account gia' collegato a un altro referente, 0 o >1 referenti interni con quel nome -> warning e
+  salto. Eloquent `update` (activity log come dal form), una transazione, idempotente.
+- Prova sul MySQL locale in transazione annullata: 14 collegati, rilancio 14 "gia' collegati".
+- Test `tests/Feature/Seeding/QualificaReferentUserLinkSeederTest.php` (3). Manuale: nessun impatto (solo dati).
+
+## Pagine per categoria madre: filtro "Categoria madre" visibile (spec 0439 rev. D-4, 2026-11-30) — VERDE MIRATO, COMMITTATO SU MAIN
+
+- Richiesta utente: sulla pagina di categoria (es. Commesse · ISO) il filtro **Categoria madre** deve esserci, impostato
+  sulla categoria; se si cambia si va alla pagina della categoria scelta (se e' nel menu) oppure a "Tutte".
+- Solo frontend. Nuovo `PageAdvancedFilter` (`advanced-filters/types.ts`) e prop `pageAdvancedFilter` di `TableView`
+  (passata come `hiddenAdvancedFilters` fino a `useTableAdvancedFilters`): il descrittore resta nel pannello con il
+  valore della pagina, ma e' tolto dallo stato di `useAdvancedFilters` (mai inviato ne' salvato: lo scope di ramo
+  restringe gia'); `withPageFilter` gira i suoi cambi alla pagina. `useParentCategoryPage(listRoute, labelKey, domain,
+  fallbackScope)` ora restituisce `pageAdvancedFilter` (non piu' `hiddenAdvancedFilters`); destinazione in
+  `parent-category-page/parent-category-change.ts` (`resolveParentCategoryChange`): un'altra categoria con voce di
+  menu -> sua pagina (niente salvataggio); senza voce -> salva `parent_category` = [id] nei filtri del dominio
+  (mantenendo gli altri) e apre "Tutte"; svuotato / "Tutte" (id 0) -> toglie la categoria salvata e apre "Tutte";
+  piu' categorie insieme -> "Tutte" su tutte. Vale per Commesse, Opportunita', Offerte.
+- Invariato (gia' noto): un filtro cambiato sulla pagina di categoria salva i filtri del dominio senza la "Categoria
+  madre" (quella di "Tutte" torna vuota).
+- Test: Vitest `parent-category-change` (5, nuovo), `use-parent-category-page` (6, REQUIREMENT CHANGED: filtro
+  mostrato), `use-table-advanced-filters` +1, `project-work-orders` (REQUIREMENT CHANGED: stub con
+  `pageAdvancedFilter`); `src/features/table`, `navigation`, `help`, `work-orders`, `opportunities`, `quotes` verdi;
+  `tsc -b --force` ed ESLint puliti. Non provato nel browser.
+- Manuale: guide in-app IT/EN `parts/parent-category-menu.ts`; Manuale Claude Docs, paragrafi "Pagine per categoria
+  madre" di Opportunita', Offerte, Commesse.
 ## Merge di `main` in `staging` (richiesta utente 2026-11-30) — VERDE MIRATO, COMMITTATO
 
 - 9 file in conflitto. Tenuti entrambi i lati: Commesse di Progetto senza offerta (0431) + MCP AI (0434) di staging con data di assegnazione (0438), pagine per categoria madre (0439) e storico per esteso delle eliminazioni di main.
@@ -437,7 +620,7 @@
 
 ## Regole corrette sulle richieste aperte (spec 0432, 2026-11-27) — VERDE, COMMITTATO
 
-- Nuove operazioni del job `refresh_rules` / `revalidate` / `stop_validation` (`DocumentRequestOperation`), client `refreshRequestRules` / `revalidateItem` / `stopItemValidation`; `PushesToArchivioSmart` accetta anche 202 (revalidate). `meta.updated_items` salvato in `document_requests.rules_updated_item_ids` (json); migrazione `2026_12_28_100000` allarga `document_request_sync_logs.operation` a 20.
+- Nuove operazioni del job `refresh_rules` / `revalidate` / `stop_validation` (`DocumentRequestOperation`), client `refreshRequestRules` / `revalidateItem` / `stopItemValidation`; `PushesToDocumentiOk` accetta anche 202 (revalidate). `meta.updated_items` salvato in `document_requests.rules_updated_item_ids` (json); migrazione `2026_12_28_100000` allarga `document_request_sync_logs.operation` a 20.
 - `DocumentRequestRulesService` (refreshRules, revalidate per `item_ids`, stopValidation con `reviewer_name`, openRequestsCount, refreshOpenRequests che vuole la checklist `synced`, altrimenti 422 `checklist`); registro attivita' con eventi `rules_refresh_requested` / `revalidation_requested` / `validation_stop_requested`. Rotte: `POST document-requests/{id}/refresh-rules` (update), `POST .../revalidate` body `item_ids` (review), `POST .../items/{item}/stop-validation` (review), `GET document-checklists/{id}/open-requests` e `POST .../refresh-open-requests` (checklist update + `document-requests.update`). Resource: `rules_updated_item_ids`, `permissions.refresh_rules`. `DocumentRequest::acceptsRulesRefresh()` / `snapshotItem()`, `DocumentRequestStatus::open()`.
 - FE: `ChecklistOpenRequestsDialog` montato dal form checklist dopo ogni salvataggio in modifica (key incrementale; tace senza `document-requests.update` o senza richieste aperte; "Aggiorna" attende `sync_status` synced con polling), `DocumentRequestRefreshRulesButton`, `DocumentRequestRevalidateNotice` (voci cambiate ko/review, una conferma), `DocumentRequestItemActions` (approva/rifiuta estratti dalla riga + Rivalida con AI con avviso sulla decisione manuale + Interrompi validazione). Hook in `use-document-request-rules.ts`. Guide work-orders e document-checklists IT/EN aggiornate.
 - Test: Pest `DocumentRequestRulesTest` (AC-001..007), `DocumentRequests` 213 verdi, `DocumentChecklists` 154 verdi; Vitest `document-request-rules.test.tsx` + richieste/checklist/help 287 verdi; tsc, ESLint, Pint puliti. REQUIREMENT CHANGED: shape `permissions` (Endpoints test) e `requestActions` (schema test); i test del form checklist mockano `useAbilities` (il dialog lo usa).
@@ -684,12 +867,12 @@
 - Fallimento preesistente non toccato: `ExposureAccessTest` AC-001 cerca la sezione menu `management-control-section`, che non esiste piu' (voce spostata in `config/navigation/accounting.php`).
 - In progettazione (nessun codice): import statini paga (file costi del consulente -> costo reale sulle commesse via segnatempo; file netti -> documento "Cedolino" in Fatture Acquisto con rata = netto). Decisioni utente 2026-11-25: campo codice fiscale nella scheda utente (compilato dall'utente; oggi 0/428), societa' riconosciute dal codice azienda del consulente (mappa una tantum), Italian Quality Institute SRL da creare, divisore della tariffa = ore registrate nel segnatempo, fine rapporto riconosciuta dal TIPO CEDOLINO, costo di 13a/14a sul mese in cui sono pagate. File netti: CF nella colonna `RIP.1: CODICE` con `RIP.1: TIPO` = "Codice fiscale", codifica non UTF-8, campi tra virgolette. Report per la direzione: `C:\Users\PC\Documents\Statini_paga_flusso_di_lavoro.pdf`. Prossimo passo: `/plan-feature` fase A (costi sulle commesse).
 
-## Richieste documenti mai arrivate ad ArchivioSmart + email obbligatoria (spec 0428 rev. 2026-11-25, AC-021/022) — NON PROVATO NEL BROWSER
+## Richieste documenti mai arrivate a DocumentiOk + email obbligatoria (spec 0428 rev. 2026-11-25, AC-021/022) — NON PROVATO NEL BROWSER
 
-- Bug: richiesta creata senza email → upsert 422 → mai creata su ArchivioSmart; cancel/refresh davano sempre 404, richiesta bloccata.
-- `DocumentRequest::neverReachedArchivioSmart()` = `status` null e `delivery_status` diverso da pending.
-  - `cancel` su quella richiesta: annullata solo in QNet (`status` cancelled, `cancelled_at`, delivered, niente job). Con upsert ancora in coda passa da ArchivioSmart come prima.
-  - `refresh`: 422 `status` (`archivio_smart.request_never_delivered`); il FE nasconde "Aggiorna stato" (`neverReachedArchivioSmart` in `document-request-status.ts`).
+- Bug: richiesta creata senza email → upsert 422 → mai creata su DocumentiOk; cancel/refresh davano sempre 404, richiesta bloccata.
+- `DocumentRequest::neverReachedDocumentiOk()` = `status` null e `delivery_status` diverso da pending.
+  - `cancel` su quella richiesta: annullata solo in QNet (`status` cancelled, `cancelled_at`, delivered, niente job). Con upsert ancora in coda passa da DocumentiOk come prima.
+  - `refresh`: 422 `status` (`documenti_ok.request_never_delivered`); il FE nasconde "Aggiorna stato" (`neverReachedDocumentiOk` in `document-request-status.ts`).
 - `recipient_email` obbligatoria in POST e PUT (FormRequest + schema Zod, `FormLabel required`, chiave i18n `validation.emailRequired`).
 - Authz di store/update spostata in `StoreDocumentRequestRequest::authorize()` / `UpdateDocumentRequestRequest::authorize()` (prima del validate: senza permesso resta 403, non 422); tolte le `authorize()` duplicate dal controller.
 - Test: Pest `tests/Feature/DocumentRequests` + `DocumentChecklists` 329 verdi; Vitest `document-requests` + `help` 211 verdi; tsc -b e ESLint puliti. Guide IT/EN `work-orders` aggiornate.
@@ -955,8 +1138,8 @@
 - Download: `GET /api/document-requests/{id}/documents/{document}/download`.
   - `DocumentRequestFileController` → `DocumentRequestFileDownloader`.
   - Sincrono, il file passa in streaming e non viene salvato su disco.
-  - Il documento deve stare nello snapshot, altrimenti 404 senza chiamare ArchivioSmart.
-  - Accetta solo URL http/https; un errore di ArchivioSmart dà 502.
+  - Il documento deve stare nello snapshot, altrimenti 404 senza chiamare DocumentiOk.
+  - Accetta solo URL http/https; un errore di DocumentiOk dà 502.
   - Nei log e nella risposta non compaiono mai l'URL temporaneo né il token.
 - `POST .../items/{item}/approve` (`note` facoltativa) e `.../reject` (`note` obbligatoria), max 1000 caratteri.
   - Nuovo permesso `document-requests.review`: abilità in `DocumentRequestPolicy::abilities()`, etichetta "Revisionare".
@@ -964,7 +1147,7 @@
 - `POST .../complete`: richiede update; ammesso da sent e in_progress; su completed risponde 200 senza job.
 - `SyncDocumentRequestJob(id, operation, send, array $arguments)`: nuove operazioni approve/reject/complete.
   - Il job invia `note` e `reviewer_name` (nome dell'utente QNet), che non finiscono mai nei log.
-  - Un 404 di ArchivioSmart dà failed "azione non rilasciata".
+  - Un 404 di DocumentiOk dà failed "azione non rilasciata".
 - Risorsa:
   - `items[].documents` (senza sha256) e `current_document_id`;
   - `permissions.review` e `permissions.complete`.
@@ -974,7 +1157,7 @@
   - "Chiudi richiesta" con conferma;
   - etichette degli 8 stati voce;
   - guide IT/EN `work-orders`.
-- DIPENDENZA: ArchivioSmart deve ancora esporre nell'API pubblica `POST /requests/{external_id}/items/{item_id}/approve|reject` `{note, reviewer_name}` e `POST /requests/{external_id}/complete`. All'utente è stato consegnato il prompt per implementarli; serve anche una gestione del revisore senza utente ArchivioSmart. Il download funziona già.
+- DIPENDENZA: DocumentiOk deve ancora esporre nell'API pubblica `POST /requests/{external_id}/items/{item_id}/approve|reject` `{note, reviewer_name}` e `POST /requests/{external_id}/complete`. All'utente è stato consegnato il prompt per implementarli; serve anche una gestione del revisore senza utente DocumentiOk. Il download funziona già.
 - Migliorabile, non bloccante: in caso di errore del download il toast è generico, perché il messaggio del server dentro il blob non viene letto.
 - Manuale Claude Docs da aggiornare a mano: scarica file, approva/rifiuta, chiudi richiesta, permesso Revisionare.
 - Verifica: AC 14/14 PASS.
@@ -983,13 +1166,13 @@
   - Frontend: 10949 test verdi, tsc pulito.
   - Restano 11 "Unhandled Rejection" (`toast.error is not a function`) nei test dei form absence-type, vat-rate, skill e altri, estranei alla feature.
 
-## Richieste di documenti dalla commessa verso ArchivioSmart (spec 0428, 2026-11-24) — NON PROVATO NEL BROWSER
+## Richieste di documenti dalla commessa verso DocumentiOk (spec 0428, 2026-11-24) — NON PROVATO NEL BROWSER
 
 - Tabelle:
   - `document_requests`: figlia di `work_orders`; `external_id` = id QNet; snapshot JSON di gruppi e voci; `status` remoto null fino alla prima risposta; `delivery_status` pending|delivered|failed; `pending_operation`; `delivery_error`.
   - `document_request_sync_logs`.
-  - `archivio_smart_webhook_events`, con `event_id` unico.
-  - `archivio_smart_settings.webhook_secret` (encrypted, hidden).
+  - `documenti_ok_webhook_events`, con `event_id` unico.
+  - `documenti_ok_settings.webhook_secret` (encrypted, hidden).
 - Permessi `document-requests.viewAny|view|create|update`, in `permission_only_resources`.
   - view e update richiedono anche view sulla commessa (`DocumentRequestPolicy`).
   - Dopo il deploy: `php artisan migrate` + `php artisan permissions:sync`.
@@ -1001,33 +1184,33 @@
 - Invio:
   - `SyncDocumentRequestJob(id, operation, send)`, accodato `afterCommit`, con WithoutOverlapping;
   - 5xx/429 → retry; 422/409 → failed con messaggio;
-  - il trait `PushesToArchivioSmart` ora accetta un `BackedEnum` come operazione;
+  - il trait `PushesToDocumentiOk` ora accetta un `BackedEnum` come operazione;
   - `customer_external_id` non viene mai inviato.
-- Webhook `POST /api/webhooks/archivio-smart` (`routes/api/webhooks.php`, senza auth né throttle):
-  - `VerifyArchivioSmartSignature`: HMAC-SHA256 sul raw body; 404 senza segreto, 401 con firma errata, altrimenti 202.
-  - Registrazione evento e dispatch stanno in un'unica transazione: se la coda fallisce l'evento non resta "received" e il retry di ArchivioSmart viene elaborato.
-  - `ProcessArchivioSmartWebhookJob` → `ArchivioSmartWebhookApplier`: l'ordine si decide confrontando `occurred_at` con `remote_updated_at`; ogni `document.*` aggiorna subito lo stato della voce e accoda un refresh, perché il payload reale non porta contatori né elenco file; le richieste sconosciute vengono marcate ignored.
+- Webhook `POST /api/webhooks/documenti-ok` (`routes/api/webhooks.php`, senza auth né throttle):
+  - `VerifyDocumentiOkSignature`: HMAC-SHA256 sul raw body; 404 senza segreto, 401 con firma errata, altrimenti 202.
+  - Registrazione evento e dispatch stanno in un'unica transazione: se la coda fallisce l'evento non resta "received" e il retry di DocumentiOk viene elaborato.
+  - `ProcessDocumentiOkWebhookJob` → `DocumentiOkWebhookApplier`: l'ordine si decide confrontando `occurred_at` con `remote_updated_at`; ogni `document.*` aggiorna subito lo stato della voce e accoda un refresh, perché il payload reale non porta contatori né elenco file; le richieste sconosciute vengono marcate ignored.
 - Frontend:
   - `features/document-requests/`: scheda "Richieste documenti" nel gruppo documenti della commessa, dialog crea/modifica, sollecita, annulla con conferma, aggiorna stato, log; polling ogni 5 s mentre l'invio è pending.
-  - Connessione ArchivioSmart: segreto webhook (vuoto = invariato; la UI non permette di rimuoverlo) e `webhook_url` copiabile.
+  - Connessione DocumentiOk: segreto webhook (vuoto = invariato; la UI non permette di rimuoverlo) e `webhook_url` copiabile.
   - Guide IT/EN `work-orders` e `document-checklists`; etichette dei permessi IT/EN.
-- DA CONFERMARE con ArchivioSmart:
+- DA CONFERMARE con DocumentiOk:
   - nomi dei campi della risposta (`data.*`, con `updated_at` → `remote_updated_at`);
   - nomi del webhook: header `X-Archiviosmart-Event`, `-Event-Id`, `-Timestamp`; campi `data.request.external_id`, `data.item.id`, `data.validation.*`;
-  - se cambiano, si correggono in `DocumentRequestRemoteWriter` e `ArchivioSmartWebhookApplier`;
+  - se cambiano, si correggono in `DocumentRequestRemoteWriter` e `DocumentiOkWebhookApplier`;
   - etichette degli stati voce: oggi solo pending/uploaded/ok/ko;
-  - nelle note ArchivioSmart deve usare il campo `body`, non `content`;
+  - nelle note DocumentiOk deve usare il campo `body`, non `content`;
   - serve un URL HTTPS pubblico per il webhook.
-- Manuale Claude Docs da aggiornare a mano: commessa > Richieste documenti; connessione ArchivioSmart (segreto webhook).
+- Manuale Claude Docs da aggiornare a mano: commessa > Richieste documenti; connessione DocumentiOk (segreto webhook).
 - Verifica: AC 20/20 PASS.
   - Gate completo backend: 53 rossi, tutti pre-esistenti o estranei alla feature: ZipArchive, dropForeign SQLite, permessi request-management duplicati nel catalogo, seeder demo, `TaskBoardEndpointsTest:69`, `PendingChangeRequestsColumnTest:89` (in contraddizione con la spec 0086), `RequestManagementAllColumnsSortFilterTest:113`.
   - Frontend: 10928 test verdi, tsc pulito.
 
-## Gruppi di documenti nelle checklist, allineati ad ArchivioSmart (spec 0427, 2026-11-23) — NON PROVATO NEL BROWSER
+## Gruppi di documenti nelle checklist, allineati a DocumentiOk (spec 0427, 2026-11-23) — NON PROVATO NEL BROWSER
 
-- Tabella `document_checklist_sections` (name, description, position; massimo 20 per checklist, `config('archivio-smart.max_sections')`; nomi unici senza distinzione di maiuscole). Sulla voce: `section_id` (FK nullOnDelete) e `date_field` varchar(64). La colonna testo `section` è stata rimossa: la migrazione dati ha convertito i valori distinti in gruppi, nell'ordine della prima voce che li usava.
+- Tabella `document_checklist_sections` (name, description, position; massimo 20 per checklist, `config('documenti-ok.max_sections')`; nomi unici senza distinzione di maiuscole). Sulla voce: `section_id` (FK nullOnDelete) e `date_field` varchar(64). La colonna testo `section` è stata rimossa: la migrazione dati ha convertito i valori distinti in gruppi, nell'ordine della prima voce che li usava.
 - Il PUT/POST della checklist richiede sempre `sections: [{id|null, name, description}]` (sostituzione completa). Le voci indicano il gruppo con `section_index`, cioè l'indice in `sections`, e accettano `date_field` (snake_case, solo insieme a `max_age_days`). La risposta restituisce `sections[]` e `items[].section_index`.
-- Verso ArchivioSmart (D-1, nomi dei campi da confermare con chi sviluppa ArchivioSmart): `sections: [{external_id, name, description, sort_order}]`; sulle voci `section_external_id` più `section` (nome del gruppo, per transizione: oggi ArchivioSmart ricava il gruppo da questo nome); `validation_rules.date_field` vale `date_field` oppure `issue_date`.
+- Verso DocumentiOk (D-1, nomi dei campi da confermare con chi sviluppa DocumentiOk): `sections: [{external_id, name, description, sort_order}]`; sulle voci `section_external_id` più `section` (nome del gruppo, per transizione: oggi DocumentiOk ricava il gruppo da questo nome); `validation_rules.date_field` vale `date_field` oppure `issue_date`.
 - Frontend:
   - card "Gruppi di documenti" (`checklist-sections-editor.tsx`, hook `use-checklist-sections.ts`);
   - select "Gruppo" nella voce (`checklist-item-section-select.tsx`);
@@ -1038,7 +1221,7 @@
 - Numerazione: 0422 e 0426 sono già usati dal remoto (formalab), da qui il numero 0427.
 - Prossimi passi:
   - prova nel browser;
-  - conferma di ArchivioSmart sui nomi dei campi D-1;
+  - conferma di DocumentiOk sui nomi dei campi D-1;
   - manuale Claude Docs (gruppi, select "Gruppo", "Più documenti", "Campo data estratto");
   - spec delle richieste documentali (gruppi e categoria sulle richieste).
 
@@ -1060,11 +1243,11 @@
 - Fix (2026-11-23, COMMITTATO 823617dc1): il "Nome Corso / Ed." in sola lettura mostrava l'edition_id. Causa: `features/attributes/attribute-value-display.tsx` (dettaglio Commessa/Offerta/Prodotto) stampava l'id nudo di ogni attributo `relation` (difetto generico, colpiva anche gli altri campi relazione). Ora risolve l'etichetta con `useForSelectLabels` su `relation_target.for_select_resource` ('…' in attesa); `DisplayableAttribute.relation_target` opzionale. Test nuovo `attribute-value-display.test.tsx`; Vitest attributes/work-orders/quotes/products 150 file/1231, tsc, ESLint puliti. Se l'attributo e' ancora `text` (ClassSelectSeeder non lanciato) il numero resta: serve la conversione.
 - Sync ogni ORA (richiesta utente 2026-11-23, VERDE MIRATO, COMMITTATO): default `FORMALAB_SYNC_INTERVAL_MINUTES` 60 (config + .env.example); `FormalabServiceProvider::schedule` con intervallo >= 60 usa `0 * * * *` (prima tetto a 59 = */59). Health "sync_stale" scala con l'intervallo (STALE_AFTER_INTERVALS x 60 min). Se l'.env di produzione imposta 10 esplicitamente va cambiato/tolto + config:cache. Test: Activation (+dataset default/60/120), Admin (REQUIREMENT CHANGED 10->60); Pest Formalab 81 verdi. Guida formalab IT/EN "ogni ora".
 
-## Categorie delle checklist + sincronizzazione ArchivioSmart (spec 0410, 2026-11-23) — COMMITTATO (6d5beb16a), NON PROVATO NEL BROWSER
+## Categorie delle checklist + sincronizzazione DocumentiOk (spec 0410, 2026-11-23) — COMMITTATO (6d5beb16a), NON PROVATO NEL BROWSER
 
 - Menu Configurazione > Documenti > Categorie checklist (`/document-checklist-categories`). Stessi permessi delle checklist (`document-checklists.*`), nessun permesso nuovo. Resource key authz/tabella `document-checklist-categories`, policy `DocumentChecklistCategoryPolicy` con prefisso `document-checklists`.
 - Tabelle `document_checklist_categories` (name unico, description, sort_order, `external_id` stabile, stato di sync, soft delete) e `document_checklist_category_sync_logs` (indice `dc_category_sync_logs_category_created_at_index`, nome corto per MySQL). Su `document_checklists` c'è `category_id` (FK, facoltativa).
-- Sync con `SyncDocumentChecklistCategoryJob`: PUT o DELETE su `/categories/{external_id}`. Logica comune ai due job nel trait `app/Jobs/Concerns/PushesToArchivioSmart.php` (enum `ArchivioSmartCallResult`): 429 rispetta Retry-After; 5xx e rete con backoff; 401/409/422 falliscono senza retry. Il job della checklist (D-7) aspetta che la categoria sia sincronizzata prima di inviarsi; il PUT della checklist contiene sempre `category_external_id`, anche null.
+- Sync con `SyncDocumentChecklistCategoryJob`: PUT o DELETE su `/categories/{external_id}`. Logica comune ai due job nel trait `app/Jobs/Concerns/PushesToDocumentiOk.php` (enum `DocumentiOkCallResult`): 429 rispetta Retry-After; 5xx e rete con backoff; 401/409/422 falliscono senza retry. Il job della checklist (D-7) aspetta che la categoria sia sincronizzata prima di inviarsi; il PUT della checklist contiene sempre `category_external_id`, anche null.
 - Eliminare una categoria con checklist è bloccato: 422 con `errors.category`. "Sincronizza tutte" (`POST /document-checklists/sync-all`) accoda prima le categorie e risponde `{queued, queued_categories}`.
 - Endpoint: CRUD, `/for-select` (ADR 0011), `/{id}/sync`, `/{id}/sync-logs` (ultime 20 chiamate), griglia SSRM. La checklist espone `category {id,name}|null` e accetta `category_id`; la griglia ha `category_name`.
 - Frontend: `features/document-checklist-categories/*`. Il componente `checklist-sync-logs-section.tsx` è diventato generico (props `record`, `logsQueryKey`, `fetchLogs`). Nel form della checklist la categoria si sceglie con un `AsyncPaginatedSelect`. Guide in-app IT/EN `document-checklist-categories`, `HELP_GUIDE_KEYS` = 111.
@@ -1081,13 +1264,13 @@
   - aggiornare il manuale Claude Docs ("Categorie checklist" e campo "Categoria" nelle checklist);
   - spec delle richieste documentali, che includerà la categoria sulle richieste (punto 8 del brief).
 
-## Checklist documentali + sincronizzazione ArchivioSmart (spec 0403, 2026-11-23) — COMMITTATO (06770e785), NON PROVATO NEL BROWSER
+## Checklist documentali + sincronizzazione DocumentiOk (spec 0403, 2026-11-23) — COMMITTATO (06770e785), NON PROVATO NEL BROWSER
 
 - Menu Configurazione > Documenti > Checklist documentali (`/document-checklists`, permessi `document-checklists.*` + `document-checklists.manageConnection`). Checklist con voci ordinate; ogni salvataggio, attivazione (`PATCH /{id}/activation`) ed eliminazione (soft delete, la riga resta come traccia: id mai riusato) mette `sync_status=pending` e dispatcha `SyncDocumentChecklistJob(id)->afterCommit()`.
-- Job (`app/Jobs/SyncDocumentChecklistJob.php`): legge lo stato attuale; PUT `/checklists/{id}` o DELETE se eliminata; `WithoutOverlapping(id)`; 2xx -> synced (+ `first_synced_at`, che blocca il codice); 401/409/422 -> failed senza retry; 429 -> release(Retry-After); 5xx/rete -> backoff `config('archivio-smart.backoff')`; connessione assente -> failed senza HTTP. Log per tentativo in `document_checklist_sync_logs` (mai token/body). Aggiornamenti di stato fuori dall'activity log.
-- Connessione: tabella `archivio_smart_settings` a riga singola, token cast `encrypted` + hidden; endpoint `GET/PUT /api/archivio-smart/settings`, `POST .../test` (GET /me), solo `manageConnection`; la risposta espone solo `has_token`. Client: `App\Services\ArchivioSmart\ArchivioSmartClient`.
+- Job (`app/Jobs/SyncDocumentChecklistJob.php`): legge lo stato attuale; PUT `/checklists/{id}` o DELETE se eliminata; `WithoutOverlapping(id)`; 2xx -> synced (+ `first_synced_at`, che blocca il codice); 401/409/422 -> failed senza retry; 429 -> release(Retry-After); 5xx/rete -> backoff `config('documenti-ok.backoff')`; connessione assente -> failed senza HTTP. Log per tentativo in `document_checklist_sync_logs` (mai token/body). Aggiornamenti di stato fuori dall'activity log.
+- Connessione: tabella `documenti_ok_settings` a riga singola, token cast `encrypted` + hidden; endpoint `GET/PUT /api/documenti-ok/settings`, `POST .../test` (GET /me), solo `manageConnection`; la risposta espone solo `has_token`. Client: `App\Services\DocumentiOk\DocumentiOkClient`.
 - MySQL: l'indice di `document_checklist_sync_logs` ha il nome esplicito `dc_sync_logs_checklist_created_at_index` (quello generato superava i 64 caratteri; SQLite dei test non lo rileva). Migrazioni applicate sul DB locale `qnet2`, `permissions:sync` + `roles:create-super-admin` eseguiti.
-- Griglia `document-checklists` (TableDefinition): azioni riga `view|delete|activity|sync|activate`; toolbar "Sincronizza tutte" (`POST /document-checklists/sync-all`) + "Connessione ArchivioSmart". Frontend `features/document-checklists/` (form con editor voci dnd-kit + su/giu', sezione Sincronizzazioni ultime 20). Guide in-app IT/EN `document-checklists`, `HELP_GUIDE_KEYS` = 109.
+- Griglia `document-checklists` (TableDefinition): azioni riga `view|delete|activity|sync|activate`; toolbar "Sincronizza tutte" (`POST /document-checklists/sync-all`) + "Connessione DocumentiOk". Frontend `features/document-checklists/` (form con editor voci dnd-kit + su/giu', sezione Sincronizzazioni ultime 20). Guide in-app IT/EN `document-checklists`, `HELP_GUIDE_KEYS` = 109.
 - Verifica: Pest 15.202 test, i 134 problemi sono identici su HEAD (ZipArchive mancante nel PHP locale, ApiDocs attachments/archive + merge, duplicati `request-management.*` nel catalogo permessi, ecc.); Vitest completo verde dopo il fix di `workspaces-help.test.ts` (108 -> 109); `tsc -b` e Pint/ESLint puliti. Ambiente: in bash `php` non e' nel PATH (`/c/laragon-6.0.0/bin/php/php-8.4.19/php`, `pdo_sqlite` non abilitato nel suo ini); vitest va lanciato da `C:/` maiuscolo; tsc serve `NODE_OPTIONS=--max-old-space-size=8192`.
 - Aperto: manuale Claude Docs non raggiungibile da questa sessione (sezione nuova "Configurazione > Documenti > Checklist documentali" da aggiungere a mano); prova nel browser; drag dnd-kit senza test automatico; la creazione delle richieste di documenti (`PUT /requests/{id}` con `checklist_code`, solo checklist attive e sincronizzate) e' la prossima spec.
 

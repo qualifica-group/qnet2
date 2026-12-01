@@ -1,11 +1,11 @@
 /**
- * Dominio Richieste documenti (spec 0428): richieste inviate ad ArchivioSmart dalla
+ * Dominio Richieste documenti (spec 0428): richieste inviate a DocumentiOk dalla
  * commessa. Mirror di `en-document-requests.ts`.
  */
 
 export const documentRequests = {
   tab: 'Richieste documenti',
-  subtitle: "Richieste di documenti inviate al cliente tramite ArchivioSmart e loro avanzamento.",
+  subtitle: "Richieste di documenti inviate al cliente tramite DocumentiOk e loro avanzamento.",
   empty: 'Nessuna richiesta di documenti per questa commessa.',
   loadError: 'Impossibile caricare le richieste di documenti.',
   status: {
@@ -66,7 +66,7 @@ export const documentRequests = {
   },
   cancel: {
     title: 'Annullare la richiesta?',
-    description: 'La richiesta «{{name}}» verrà annullata su ArchivioSmart e il cliente non potrà più caricare documenti.',
+    description: 'La richiesta «{{name}}» verrà annullata su DocumentiOk e il cliente non potrà più caricare documenti.',
     confirm: 'Annulla richiesta',
     keep: 'Mantieni',
   },
@@ -134,8 +134,8 @@ export const documentRequests = {
       "C'è {{count}} richiesta aperta creata con questa checklist. Le modifiche valgono per le nuove richieste; puoi portarle anche in quella aperta.",
     description_other:
       'Ci sono {{count}} richieste aperte create con questa checklist. Le modifiche valgono per le nuove richieste; puoi portarle anche in quelle aperte.',
-    waiting: 'Invio della checklist ad ArchivioSmart in corso…',
-    syncFailed: "L'invio della checklist ad ArchivioSmart non è riuscito: le richieste aperte non si possono aggiornare.",
+    waiting: 'Invio della checklist a DocumentiOk in corso…',
+    syncFailed: "L'invio della checklist a DocumentiOk non è riuscito: le richieste aperte non si possono aggiornare.",
     onlyNew: 'Solo per le nuove richieste',
     refresh: 'Aggiorna le regole delle richieste aperte',
     queued_one: 'Aggiornamento messo in coda per {{count}} richiesta.',
@@ -188,7 +188,7 @@ export const documentRequests = {
   },
   syncLogs: {
     title: 'Sincronizzazioni',
-    description: 'Ultime chiamate verso ArchivioSmart.',
+    description: 'Ultime chiamate verso DocumentiOk.',
     empty: 'Nessuna sincronizzazione effettuata.',
     loadError: 'Impossibile caricare le sincronizzazioni.',
     columns: {

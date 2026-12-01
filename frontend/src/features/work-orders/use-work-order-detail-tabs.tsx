@@ -148,7 +148,7 @@ export function useWorkOrderDetailTabs({
   if (registryDocumentsTab) {
     documentTabs.push({ ...registryDocumentsTab, padded: true })
   }
-  // Document requests to the customer through ArchivioSmart (spec 0428): own gate, own padding.
+  // Document requests to the customer through DocumentiOk (spec 0428): own gate, own padding.
   if (can('document-requests.viewAny')) {
     documentTabs.push({
       value: 'document-requests',

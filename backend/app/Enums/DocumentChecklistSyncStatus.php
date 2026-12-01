@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Sync state of a document checklist towards ArchivioSmart (spec 0403).
+ * Sync state of a document checklist towards DocumentiOk (spec 0403).
  */
 enum DocumentChecklistSyncStatus: string
 {

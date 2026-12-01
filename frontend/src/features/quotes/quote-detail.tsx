@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { MessagesSquare, Paperclip } from 'lucide-react'
 import { Form } from '@/components/ui/form'
 import { RecordCanvas, RecordMeta } from '@/components/detail/record-panel'
@@ -9,12 +10,13 @@ import { DocumentsSection } from '@/features/attachments/documents-section'
 import { DocumentsTabCount } from '@/features/attachments/documents-tab-count'
 import { NotesTabCount } from '@/features/notes/notes-tab-count'
 import { OPPORTUNITY_ATTACHABLE_ALIAS } from '@/features/opportunities/api'
-import { QUOTE_ATTACHABLE_ALIAS } from '@/features/quotes/api'
+import { QUOTE_ATTACHABLE_ALIAS, quoteDetailQueryKey } from '@/features/quotes/api'
 import { ResourcePermissionsProvider } from '@/features/authorization/permissions'
 import { NotesSection } from '@/features/notes/notes-section'
 import { QuoteDetailHeader, QuoteDetailStats } from '@/features/quotes/quote-detail-header'
 import { QuoteRegistryTransferNotice } from '@/features/quotes/registry-transfer/quote-registry-transfer-notice'
 import { ContractedQuoteNotice } from '@/features/quotes/contracted-quote-notice'
+import { ContractAwaitsProductNotice } from '@/features/quotes/contract-awaits-product-notice'
 import { freezeContractedPermissions, isContractedFrozen } from '@/features/quotes/contracted-quote'
 import { QuoteDetailLines } from '@/features/quotes/quote-detail-lines'
 import { QuoteDetailAttributes, QuoteDetailSections } from '@/features/quotes/quote-detail-sections'
@@ -51,6 +53,7 @@ interface QuoteDetailViewProps {
 function useCollaborationTabs(quote: QuoteDetailWithPermissions): RecordCollaborationTab[] {
   const { t } = useTranslation()
   const registryDocumentsTab = useRegistryDocumentsTab(quote.registry?.id)
+  const queryClient = useQueryClient()
   const tabs: RecordCollaborationTab[] = [
     {
       value: 'notes',
@@ -63,6 +66,8 @@ function useCollaborationTabs(quote: QuoteDetailWithPermissions): RecordCollabor
           entityId={quote.opportunity_id}
           showHeader={false}
           lockedQuoteId={quote.id}
+          // Spec 0441 D-6: a mention may have added Gestori Account to this Offerta.
+          onMembersAdded={() => void queryClient.invalidateQueries({ queryKey: quoteDetailQueryKey(quote.id) })}
         />
       ),
     },
@@ -141,6 +146,7 @@ function QuoteDetailContent({ quote, onChanged }: QuoteDetailViewProps) {
           <>
             <QuoteDetailHeader quote={quote} onChanged={onChanged} />
             <ContractedQuoteNotice flags={quote} />
+            {quote.contract_awaits_product ? <ContractAwaitsProductNotice /> : null}
             {quote.registry_transfer ? <QuoteRegistryTransferNotice transfer={quote.registry_transfer} /> : null}
             <QuoteDetailStats quote={quote} />
           </>

@@ -3,7 +3,7 @@
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistItem;
 use App\Models\DocumentChecklistSection;
-use App\Services\ArchivioSmart\DocumentChecklistPayloadBuilder;
+use App\Services\DocumentiOk\DocumentChecklistPayloadBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);

@@ -12,16 +12,25 @@ const MANUAL_ITEM_STATUSES: readonly string[] = ['approved_manually', 'rejected_
 /** Outcomes worth a new AI validation after the rules changed. */
 const REVALIDATION_ITEM_STATUSES: readonly string[] = ['ko', 'review']
 
-/** Poll period while a call to ArchivioSmart is still queued. */
+/** Poll period while a call to DocumentiOk is still queued. */
 export const PENDING_DELIVERY_REFETCH_MS = 5000
 
-/** False once the request reached a final state (completed, expired, cancelled), or before ArchivioSmart answered. */
+/** False once the request reached a final state (completed, expired, cancelled), or before DocumentiOk answered. */
+/** Badge colour of an item or file status: approved, rejected, anything else (waiting or to review). */
+export function statusBadgeVariant(status: string): 'default' | 'destructive' | 'secondary' {
+  if (APPROVED_ITEM_STATUSES.includes(status)) {
+    return 'default'
+  }
+
+  return REJECTED_ITEM_STATUSES.includes(status) ? 'destructive' : 'secondary'
+}
+
 export function isOpen(request: DocumentRequest): boolean {
   return request.status === null || !TERMINAL_STATUSES.includes(request.status)
 }
 
-/** ArchivioSmart never answered and nothing is queued: it does not know the request (spec 0428, D-5). */
-export function neverReachedArchivioSmart(request: DocumentRequest): boolean {
+/** DocumentiOk never answered and nothing is queued: it does not know the request (spec 0428, D-5). */
+export function neverReachedDocumentiOk(request: DocumentRequest): boolean {
   return request.status === null && request.delivery_status !== 'pending'
 }
 
@@ -31,7 +40,7 @@ export function requestActions(request: DocumentRequest) {
     edit: request.permissions.update && isOpen(request),
     remind: request.permissions.remind && request.status !== null && REMINDABLE_STATUSES.includes(request.status),
     cancel: request.permissions.cancel && isOpen(request),
-    refresh: request.permissions.update && !neverReachedArchivioSmart(request),
+    refresh: request.permissions.update && !neverReachedDocumentiOk(request),
     complete: request.permissions.complete,
     refreshRules: request.permissions.refresh_rules,
   }

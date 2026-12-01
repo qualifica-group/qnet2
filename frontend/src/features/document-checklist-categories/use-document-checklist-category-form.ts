@@ -56,7 +56,7 @@ export function useDocumentChecklistCategoryForm({ category, onSuccess }: UseDoc
   const onSubmit = async (values: DocumentChecklistCategoryFormValues) => {
     setServerError(null)
     try {
-      // Step 1: persist (the backend queues the ArchivioSmart sync)
+      // Step 1: persist (the backend queues the DocumentiOk sync)
       const payload = buildCategoryPayload(values)
       const saved = category
         ? await updateDocumentChecklistCategory(category.id, payload)

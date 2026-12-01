@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Business logic of the `document-checklists` resource (spec 0403). Every write
  * leaves the checklist `pending` and queues SyncDocumentChecklistJob after the
- * commit; the job (not this service) talks to ArchivioSmart and reads the
+ * commit; the job (not this service) talks to DocumentiOk and reads the
  * checklist state when it runs.
  */
 class DocumentChecklistService
@@ -130,7 +130,7 @@ class DocumentChecklistService
         return $checklist->syncLogs()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit((int) config('archivio-smart.sync_log_display_limit'))
+            ->limit((int) config('documenti-ok.sync_log_display_limit'))
             ->get();
     }
 

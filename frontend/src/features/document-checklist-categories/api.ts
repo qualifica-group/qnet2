@@ -25,7 +25,7 @@ export async function fetchDocumentChecklistCategory(id: number): Promise<Docume
   return withPermissions(data)
 }
 
-/** Creates a category; the sync to ArchivioSmart is queued by the backend. */
+/** Creates a category; the sync to DocumentiOk is queued by the backend. */
 export async function createDocumentChecklistCategory(
   payload: DocumentChecklistCategoryPayload,
 ): Promise<DocumentChecklistCategoryWithPermissions> {

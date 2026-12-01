@@ -14,7 +14,7 @@ interface DocumentRequestSyncLogsDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-/** Last outbound calls to ArchivioSmart for one request (loaded only while open). */
+/** Last outbound calls to DocumentiOk for one request (loaded only while open). */
 export function DocumentRequestSyncLogsDialog({ requestId, open, onOpenChange }: DocumentRequestSyncLogsDialogProps) {
   const { t } = useTranslation()
   const logs = useDocumentRequestSyncLogs(requestId, open)

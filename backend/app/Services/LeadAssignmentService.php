@@ -9,6 +9,7 @@ use App\Services\Assignment\AssignmentCandidates;
 use App\Services\Assignment\AssignmentSiteResolver;
 use App\Services\Assignment\LeadCompetence;
 use App\Services\Assignment\OperatorsBySitePoolRestriction;
+use App\Services\Leads\LeadRegistryCommercialFollower;
 use App\Services\Leads\LeadRequestOperatorFollower;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,7 @@ class LeadAssignmentService
         private readonly AssignmentCandidates $candidates,
         private readonly OperatorsBySitePoolRestriction $poolRestriction,
         private readonly LeadRequestOperatorFollower $requestFollower,
+        private readonly LeadRegistryCommercialFollower $commercialFollower,
     ) {}
 
     /**
@@ -65,6 +67,9 @@ class LeadAssignmentService
             // Step 3 (task 427463): the requests born from these leads follow
             // the new operator; the mass UPDATE fires no model event.
             $this->requestFollower->follow($previousOperators);
+
+            // Step 4: the anagrafiche take the new operator's linked Referent as Commerciale.
+            $this->commercialFollower->follow($previousOperators);
 
             return $outcome;
         });

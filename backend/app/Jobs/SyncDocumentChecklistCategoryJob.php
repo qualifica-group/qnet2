@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Enums\ArchivioSmartCallResult;
 use App\Enums\DocumentChecklistSyncOperation;
 use App\Enums\DocumentChecklistSyncStatus;
-use App\Jobs\Concerns\PushesToArchivioSmart;
-use App\Models\ArchivioSmartSetting;
+use App\Enums\DocumentiOkCallResult;
+use App\Jobs\Concerns\PushesToDocumentiOk;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistCategory;
-use App\Services\ArchivioSmart\ArchivioSmartClient;
-use App\Services\ArchivioSmart\DocumentChecklistCategoryPayloadBuilder;
+use App\Models\DocumentiOkSetting;
+use App\Services\DocumentiOk\DocumentChecklistCategoryPayloadBuilder;
+use App\Services\DocumentiOk\DocumentiOkClient;
 use BackedEnum;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -25,13 +25,13 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Pushes ONE checklist category to ArchivioSmart (spec 0410): PUT with the state
+ * Pushes ONE checklist category to DocumentiOk (spec 0410): PUT with the state
  * read when the job runs, or DELETE when the category is soft deleted. Outcome,
- * retry and logging rules are shared with the checklist job (PushesToArchivioSmart).
+ * retry and logging rules are shared with the checklist job (PushesToDocumentiOk).
  */
 class SyncDocumentChecklistCategoryJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, PushesToArchivioSmart, Queueable;
+    use Dispatchable, InteractsWithQueue, PushesToDocumentiOk, Queueable;
 
     /** Seconds before an overlapped run is released back to the queue. */
     private const OVERLAP_RELEASE_SECONDS = 10;
@@ -43,7 +43,7 @@ class SyncDocumentChecklistCategoryJob implements ShouldQueue
 
     public function __construct(public readonly int $documentChecklistCategoryId)
     {
-        $this->tries = (int) config('archivio-smart.tries');
+        $this->tries = (int) config('documenti-ok.tries');
     }
 
     /**
@@ -61,7 +61,7 @@ class SyncDocumentChecklistCategoryJob implements ShouldQueue
         ];
     }
 
-    public function handle(ArchivioSmartClient $client, DocumentChecklistCategoryPayloadBuilder $payloads): void
+    public function handle(DocumentiOkClient $client, DocumentChecklistCategoryPayloadBuilder $payloads): void
     {
         // Step 1: read the current state (soft-deleted rows included: they mean DELETE)
         $category = DocumentChecklistCategory::withTrashed()->find($this->documentChecklistCategoryId);
@@ -78,8 +78,8 @@ class SyncDocumentChecklistCategoryJob implements ShouldQueue
             return;
         }
 
-        // Step 3: call ArchivioSmart and interpret the outcome
-        $this->push($category, $operation, $setting, fn (ArchivioSmartSetting $setting): Response => $operation === DocumentChecklistSyncOperation::Delete
+        // Step 3: call DocumentiOk and interpret the outcome
+        $this->push($category, $operation, $setting, fn (DocumentiOkSetting $setting): Response => $operation === DocumentChecklistSyncOperation::Delete
             ? $client->deleteCategory($setting, (string) $category->id)
             : $client->upsertCategory($setting, (string) $category->id, $payloads->build($category)));
     }
@@ -94,9 +94,9 @@ class SyncDocumentChecklistCategoryJob implements ShouldQueue
             return;
         }
 
-        $this->markFailed($category, __('archivio_smart.job_generic_failure'));
+        $this->markFailed($category, __('documenti_ok.job_generic_failure'));
 
-        Log::error('ArchivioSmart category sync job killed before completion.', [
+        Log::error('DocumentiOk category sync job killed before completion.', [
             'document_checklist_category_id' => $this->documentChecklistCategoryId,
             'exception' => $exception ? $exception::class : null,
         ]);
@@ -104,10 +104,10 @@ class SyncDocumentChecklistCategoryJob implements ShouldQueue
 
     /**
      * D-10: a 422 on the remote DELETE means the checklists of the category have
-     * not been moved or removed in ArchivioSmart yet, so it is retried while
+     * not been moved or removed in DocumentiOk yet, so it is retried while
      * checklists are still waiting to be synced; otherwise it is final.
      */
-    protected function onUnprocessable(Model $record, BackedEnum $operation, Response $response): ArchivioSmartCallResult
+    protected function onUnprocessable(Model $record, BackedEnum $operation, Response $response): DocumentiOkCallResult
     {
         $waitingForChecklists = $operation === DocumentChecklistSyncOperation::Delete
             && DocumentChecklist::withTrashed()

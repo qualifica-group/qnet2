@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 
 /**
- * Category of the document checklists, synced to ArchivioSmart (spec 0410).
+ * Category of the document checklists, synced to DocumentiOk (spec 0410).
  * Soft deleted so the id (the remote external_id) is never reused (D-5).
  */
 #[Fillable(['name', 'description', 'sort_order', 'sync_status', 'sync_error', 'synced_at'])]

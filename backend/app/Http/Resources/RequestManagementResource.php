@@ -169,6 +169,8 @@ class RequestManagementResource extends JsonResource
                 ->map(fn (Model $root): array => $this->summarizeByName($root))->values()->all(),
             // Spec 0411, D-2: every offer a creation produced (POST only).
             ...(array_key_exists('created_quote_ids', $this->resource) ? ['created_quote_ids' => $this->resource['created_quote_ids']] : []),
+            // User request 2026-12-01: the open opportunity the offers were added to, null when a new one was created (POST only).
+            ...(array_key_exists('attached_opportunity', $this->resource) ? ['attached_opportunity' => $this->resource['attached_opportunity']] : []),
             // Spec 0086, D-7/AC-021: replaces `products_of_interest` — the
             // Offerta's own REVENUE lines. EDITABLE from this module since the
             // user directive 2026-08-07, so the projection is the Offerte

@@ -1,7 +1,7 @@
 /**
  * Document requests types (spec 0428 frozen `data_contract`): a request is a
- * child of a work order, sent to ArchivioSmart through a queued job. `status`
- * is the remote state (null until ArchivioSmart first answers); `delivery_*`
+ * child of a work order, sent to DocumentiOk through a queued job. `status`
+ * is the remote state (null until DocumentiOk first answers); `delivery_*`
  * track the outbound call.
  */
 
@@ -47,7 +47,7 @@ export interface DocumentRequestDocument {
   created_at: string | null
 }
 
-/** Item of the request, copied from ArchivioSmart: `status` is its free remote vocabulary. */
+/** Item of the request, copied from DocumentiOk: `status` is its free remote vocabulary. */
 export interface DocumentRequestItem {
   id: number | string
   section_index: number | null

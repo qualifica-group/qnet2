@@ -268,7 +268,7 @@ describe('job', function () {
             ->and($request->delivery_status)->toBe(DocumentRequestDeliveryStatus::Delivered);
     });
 
-    it('AC-008: a 422 is final and shows the ArchivioSmart message, a 404 says the action is not released', function (int $status, array $body, string $message) {
+    it('AC-008: a 422 is final and shows the DocumentiOk message, a 404 says the action is not released', function (int $status, array $body, string $message) {
         Http::fake(['*' => Http::response($body, $status)]);
         $request = documentRequestWithFiles(documentRequestWorkOrder(), ['delivery_status' => 'pending', 'pending_operation' => 'approve']);
 
@@ -282,7 +282,7 @@ describe('job', function () {
         expect($log->outcome)->toBe('failed')->and($log->http_status)->toBe($status)->and($log->operation)->toBe('approve');
     })->with([
         '422' => [422, ['errors' => ['status' => ['La richiesta e chiusa']]], 'La richiesta e chiusa'],
-        '404' => [404, ['message' => 'Not found'], fn () => __('archivio_smart.request_action_unavailable')],
+        '404' => [404, ['message' => 'Not found'], fn () => __('documenti_ok.request_action_unavailable')],
     ]);
 
     it('AC-008: 5xx and 429 are retried like the other operations', function (int $status) {

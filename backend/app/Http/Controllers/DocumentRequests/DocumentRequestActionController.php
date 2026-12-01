@@ -20,7 +20,7 @@ use Throwable;
 /**
  * Reminder, cancel, refresh and early completion of a document request (spec 0428,
  * 0429): writes on the request (`document-requests.update`) that only queue the
- * ArchivioSmart call, refresh of the checklist rules included (spec 0432). Approving,
+ * DocumentiOk call, refresh of the checklist rules included (spec 0432). Approving,
  * rejecting, revalidating an item or stopping its validation needs `document-requests.review`.
  */
 class DocumentRequestActionController extends BaseApiController

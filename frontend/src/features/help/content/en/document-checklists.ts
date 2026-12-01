@@ -3,7 +3,7 @@ import type { HelpGuide } from '../../types'
 const guide: HelpGuide = {
   key: 'document-checklists',
   title: 'Document checklists',
-  summary: 'Lists of documents to collect, synced with ArchivioSmart.',
+  summary: 'Lists of documents to collect, synced with DocumentiOk.',
   sections: [
     {
       id: 'overview',
@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The module is found in **Configuration › Documents › Document checklists**. A checklist defines the documents to collect. Every save is sent automatically to **ArchivioSmart**, which handles collecting and AI-validating the documents. The checklist **code** will be used to create document requests.',
+          text: 'The module is found in **Configuration › Documents › Document checklists**. A checklist defines the documents to collect. Every save is sent automatically to **DocumentiOk**, which handles collecting and AI-validating the documents. The checklist **code** will be used to create document requests.',
         },
       ],
     },
@@ -24,7 +24,7 @@ const guide: HelpGuide = {
           items: [
             '**Name**: the name shown in lists.',
             '**Code**: letters, digits, _ and - only; saved in uppercase and unique. It can no longer be changed after the first successful sync.',
-            '**Category**: optional, only one per checklist; pick it from the categories created in **Configuration › Documents › Checklist categories**, and you can clear it. It is used to filter checklists and requests in ArchivioSmart.',
+            '**Category**: optional, only one per checklist; pick it from the categories created in **Configuration › Documents › Checklist categories**, and you can clear it. It is used to filter checklists and requests in DocumentiOk.',
             '**Description**: free note.',
             '**Active**: to stop using a checklist, deactivating it is better than deleting it.',
           ],
@@ -66,7 +66,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'When you correct a checklist that has open document requests (draft, sent or in progress), after saving QNet asks whether to **Refresh rules of open requests** or keep the change **Only for new requests**. Requests already sent keep their initial rules until you choose to refresh them; the refresh starts once the checklist has been sent to ArchivioSmart. Correct the existing item instead of deleting it and creating a new one: a new item does not reach the open requests. The question is shown only to users who can edit document requests.',
+          text: 'When you correct a checklist that has open document requests (draft, sent or in progress), after saving QNet asks whether to **Refresh rules of open requests** or keep the change **Only for new requests**. Requests already sent keep their initial rules until you choose to refresh them; the refresh starts once the checklist has been sent to DocumentiOk. Correct the existing item instead of deleting it and creating a new one: a new item does not reach the open requests. The question is shown only to users who can edit document requests.',
         },
       ],
     },
@@ -81,7 +81,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Synced**: ArchivioSmart is up to date.',
+            '**Synced**: DocumentiOk is up to date.',
             '**Error**: hover or focus the badge to read the error.',
             '**Pending**: sending in progress; the status updates when you reload the page.',
           ],
@@ -96,9 +96,9 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**New checklist**: creates a checklist.',
-            '**Sync again** (row): resends the checklist to ArchivioSmart.',
+            '**Sync again** (row): resends the checklist to DocumentiOk.',
             '**Activate** / **Deactivate** (row).',
-            '**Delete** (row): the checklist is also removed from ArchivioSmart.',
+            '**Delete** (row): the checklist is also removed from DocumentiOk.',
             '**Sync all**: initial alignment; it sends all the categories first and then all the checklists, and a message tells how many were queued.',
           ],
         },
@@ -110,17 +110,17 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "In a checklist's detail, the **Syncs** section shows the last 20 calls to ArchivioSmart with date, operation, outcome, HTTP code and message.",
+          text: "In a checklist's detail, the **Syncs** section shows the last 20 calls to DocumentiOk with date, operation, outcome, HTTP code and message.",
         },
       ],
     },
     {
       id: 'connection',
-      title: 'ArchivioSmart connection',
+      title: 'DocumentiOk connection',
       blocks: [
         {
           type: 'paragraph',
-          text: "Visible only to users with the dedicated permission. You set the API **base address** and the **token**. The token is never shown: leave the field empty to keep it unchanged. The **webhook secret** (starting with whsec_) is never shown either: it verifies the updates ArchivioSmart sends to QNet. Copy the **webhook URL** with **Copy** and paste it in ArchivioSmart; without a secret the updates are not accepted. **Test connection** checks that the details are correct.",
+          text: "Visible only to users with the dedicated permission. You set the API **base address** and the **token**. The token is never shown: leave the field empty to keep it unchanged. The **webhook secret** (starting with whsec_) is never shown either: it verifies the updates DocumentiOk sends to QNet. Copy the **webhook URL** with **Copy** and paste it in DocumentiOk; without a secret the updates are not accepted. **Test connection** checks that the details are correct.",
         },
       ],
     },
@@ -132,7 +132,7 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Invalid token**: update the token in the connection.',
-            '**Code already used in ArchivioSmart**: choose another code.',
+            '**Code already used in DocumentiOk**: choose another code.',
             '**Connection not configured**: set the address and token.',
             '**Too many requests**: the system retries by itself; just wait.',
           ],

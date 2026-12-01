@@ -22,6 +22,9 @@ interface EnlistsMentionedUsers
 
     public const string ROLE_WATCHER = 'watcher';
 
+    /** Gestore Account of the note's Offerta (spec 0441). */
+    public const string ROLE_ACCOUNT_MANAGER = 'account_manager';
+
     /**
      * Machine name of the role a mentioned outsider is given (one of the
      * ROLE_* constants).
@@ -41,12 +44,14 @@ interface EnlistsMentionedUsers
 
     /**
      * Adds $userIds to $record under the role; people already holding it are
-     * skipped. Must run inside the caller's transaction.
+     * skipped. Must run inside the caller's transaction. $actor is the note's
+     * author and $quoteId the note's Offerta (spec 0441): a module that does
+     * not need them ignores them.
      *
      * @param  array<int, int>  $userIds
      * @return array<int, int> the ids genuinely added
      *
-     * @throws ValidationException on `mentions` when the role has no room left
+     * @throws ValidationException on `mentions` when the role has no room left or the note cannot carry it
      */
-    public function enlist(Model $record, array $userIds): array;
+    public function enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array;
 }

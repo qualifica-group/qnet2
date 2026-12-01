@@ -49,7 +49,7 @@ export function useDocumentChecklistForm({ checklist, onSuccess }: UseDocumentCh
   const onSubmit = async (values: DocumentChecklistFormValues) => {
     setServerError(null)
     try {
-      // Step 1: persist (the backend queues the ArchivioSmart sync)
+      // Step 1: persist (the backend queues the DocumentiOk sync)
       const payload = buildChecklistPayload(values)
       const saved = checklist
         ? await updateDocumentChecklist(checklist.id, payload)

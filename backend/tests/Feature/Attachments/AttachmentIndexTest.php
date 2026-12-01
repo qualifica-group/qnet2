@@ -60,6 +60,37 @@ it('index: 200 lists only the given owner\'s attachments in the given collection
     expect($ids)->toBe([$newer->id, $older->id]);
 });
 
+it('index: 200 names who uploaded each file and lists each uploader once with the avatar', function () {
+    $actor = userWithAttachmentAbilities(['viewAny']);
+    Sanctum::actingAs($actor);
+
+    $owner = User::factory()->create();
+    $uploader = User::factory()->create(['name' => 'Mario Rossi']);
+    Storage::disk('local')->put('avatars/mario.png', 'png-bytes');
+    Attachment::factory()->for($uploader, 'attachable')->create([
+        'collection' => User::AVATAR_COLLECTION, 'disk' => 'local', 'path' => 'avatars/mario.png', 'mime_type' => 'image/png',
+    ]);
+    $first = Attachment::factory()->for($owner, 'attachable')->create(['collection' => 'documents', 'uploaded_by' => $uploader->id, 'created_at' => now()]);
+    $second = Attachment::factory()->for($owner, 'attachable')->create(['collection' => 'documents', 'uploaded_by' => $uploader->id, 'created_at' => now()->subMinute()]);
+    $orphan = Attachment::factory()->for($owner, 'attachable')->create(['collection' => 'documents', 'uploaded_by' => null, 'created_at' => now()->subMinutes(2)]);
+
+    $response = $this->getJson('/api/attachments?'.http_build_query([
+        'attachable_type' => 'user',
+        'attachable_id' => $owner->id,
+        'collection' => 'documents',
+    ]))->assertOk();
+
+    $uploaders = collect($response->json('data'))->pluck('uploader', 'id');
+    expect($uploaders[$first->id])->toBe(['id' => $uploader->id, 'name' => 'Mario Rossi'])
+        ->and($uploaders[$second->id])->toBe(['id' => $uploader->id, 'name' => 'Mario Rossi'])
+        ->and($uploaders[$orphan->id])->toBeNull()
+        ->and($response->json('meta.uploaders'))->toBe([[
+            'id' => $uploader->id,
+            'name' => 'Mario Rossi',
+            'avatar_url' => 'data:image/png;base64,'.base64_encode('png-bytes'),
+        ]]);
+});
+
 it('index: 200 with an empty list when the owner has no attachments', function () {
     $actor = userWithAttachmentAbilities(['viewAny']);
     Sanctum::actingAs($actor);

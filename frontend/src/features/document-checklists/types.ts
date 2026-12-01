@@ -1,6 +1,6 @@
 /**
  * Document checklists types (spec 0403 frozen `data_contract`). The list is
- * synchronized asynchronously to ArchivioSmart: `sync_status` tracks it.
+ * synchronized asynchronously to DocumentiOk: `sync_status` tracks it.
  */
 
 import type { ResourcePermissions } from '@/features/authorization/types'
@@ -100,7 +100,7 @@ export interface DocumentChecklistPayload {
   items: DocumentChecklistItemPayload[]
 }
 
-/** One outbound ArchivioSmart call (GET /document-checklists/{id}/sync-logs). */
+/** One outbound DocumentiOk call (GET /document-checklists/{id}/sync-logs). */
 export interface DocumentChecklistSyncLog {
   id: number
   operation: DocumentChecklistSyncOperation
@@ -119,24 +119,24 @@ export interface SyncAllResult {
 }
 
 /** Saved connection: token and webhook secret are never returned, only whether they are set (spec 0428). */
-export interface ArchivioSmartSettings {
+export interface DocumentiOkSettings {
   base_url: string | null
   has_token: boolean
   has_webhook_secret: boolean
-  /** Absolute URL of the inbound webhook endpoint, to paste in ArchivioSmart. */
+  /** Absolute URL of the inbound webhook endpoint, to paste in DocumentiOk. */
   webhook_url: string
   updated_at: string | null
 }
 
-/** Body of PUT /archivio-smart/settings; an omitted token or webhook secret leaves the saved one unchanged. */
-export interface UpdateArchivioSmartSettingsPayload {
+/** Body of PUT /documenti-ok/settings; an omitted token or webhook secret leaves the saved one unchanged. */
+export interface UpdateDocumentiOkSettingsPayload {
   base_url: string
   token?: string
   webhook_secret?: string
 }
 
-/** Outcome of POST /archivio-smart/settings/test. */
-export interface ArchivioSmartConnectionTest {
+/** Outcome of POST /documenti-ok/settings/test. */
+export interface DocumentiOkConnectionTest {
   ok: boolean
   http_status: number | null
   message: string

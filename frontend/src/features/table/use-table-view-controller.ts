@@ -2,7 +2,7 @@ import type { Ref } from 'react'
 import type { TFunction } from 'i18next'
 import type { GridApi, GridReadyEvent } from 'ag-grid-community'
 import type { UseAdvancedFiltersResult } from '@/features/table/advanced-filters/use-advanced-filters'
-import type { AdvancedFilterDescriptor, AdvancedFilterValues } from '@/features/table/advanced-filters/types'
+import type { AdvancedFilterDescriptor, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import type { BulkAction, TableSelection, useBulkActionsSlot } from '@/features/table/use-bulk-actions-slot'
 import { createRowActionsRenderer, type RowActionHandler, type RowActionsOptions } from '@/features/table/row-actions'
 import type { TableConfigScope } from '@/features/table/use-table-config'
@@ -39,6 +39,7 @@ export interface TableViewControllerArgs extends RowActionsOptions {
   advancedFiltersOverride?: AdvancedFilterValues | null
   onAdvancedFiltersOverrideCleared?: () => void
   hiddenAdvancedFilters?: readonly string[]
+  pageAdvancedFilter?: PageAdvancedFilter
   /** See `TableViewProps.pinnedFilters`. */
   pinnedFilters?: boolean
   treeData?: boolean
@@ -125,6 +126,7 @@ export function useTableViewController(
     advancedFiltersOverride,
     onAdvancedFiltersOverrideCleared,
     hiddenAdvancedFilters,
+    pageAdvancedFilter,
     pinnedFilters,
     treeData,
     config,
@@ -152,6 +154,7 @@ export function useTableViewController(
       advancedFiltersOverride,
       onAdvancedFiltersOverrideCleared,
       hiddenAdvancedFilters,
+      pageAdvancedFilter,
       pinnedFilters,
       treeData,
       config,

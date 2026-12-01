@@ -1,12 +1,12 @@
 /**
  * Dominio Checklist documentali (spec 0403): checklist sincronizzate con
- * ArchivioSmart. File affiancato per mantenere `it.ts` entro i limiti
+ * DocumentiOk. File affiancato per mantenere `it.ts` entro i limiti
  * dimensionali, mirror di `en-document-checklists.ts`.
  */
 
 export const documentChecklists = {
   title: 'Checklist documentali',
-  subtitle: 'Gestisci le checklist dei documenti da raccogliere e il loro stato di sincronizzazione con ArchivioSmart.',
+  subtitle: 'Gestisci le checklist dei documenti da raccogliere e il loro stato di sincronizzazione con DocumentiOk.',
   forbidden: 'Non hai i permessi per visualizzare le checklist documentali.',
   columns: {
     name: 'Nome',
@@ -40,7 +40,7 @@ export const documentChecklists = {
     syncAll: 'Sincronizza tutte',
     activate: 'Attiva',
     deactivate: 'Disattiva',
-    connection: 'Connessione ArchivioSmart',
+    connection: 'Connessione DocumentiOk',
     testConnection: 'Prova connessione',
     addItem: 'Aggiungi voce',
     removeItem: 'Rimuovi voce',
@@ -60,7 +60,7 @@ export const documentChecklists = {
   },
   detail: {
     title: 'Dettaglio checklist documentale',
-    subtitle: 'Voci della checklist e stato di sincronizzazione con ArchivioSmart.',
+    subtitle: 'Voci della checklist e stato di sincronizzazione con DocumentiOk.',
     loadError: 'Impossibile caricare la checklist documentale. Riprova.',
     items: 'Voci',
     noItems: 'Nessuna voce in questa checklist.',
@@ -169,8 +169,8 @@ export const documentChecklists = {
     maxAgeRange: 'La validità massima deve essere un intero tra 1 e 3650 giorni.',
   },
   connection: {
-    title: 'Connessione ArchivioSmart',
-    description: "Indirizzo, token e segreto del webhook della piattaforma ArchivioSmart, validi per tutta l'installazione.",
+    title: 'Connessione DocumentiOk',
+    description: "Indirizzo, token e segreto del webhook della piattaforma DocumentiOk, validi per tutta l'installazione.",
     baseUrl: 'URL base',
     token: 'Token',
     tokenSet: 'Token impostato',
@@ -183,7 +183,7 @@ export const documentChecklists = {
     webhookSecret: 'Segreto del webhook',
     webhookSecretSet: 'Segreto impostato',
     webhookSecretNotSet: 'Segreto non impostato',
-    webhookSecretHint: 'Il segreto (whsec_…) firma gli eventi inviati da ArchivioSmart. Non viene mai mostrato: lascia il campo vuoto per non modificarlo.',
+    webhookSecretHint: 'Il segreto (whsec_…) firma gli eventi inviati da DocumentiOk. Non viene mai mostrato: lascia il campo vuoto per non modificarlo.',
     save: 'Salva connessione',
     saving: 'Salvataggio…',
     close: 'Chiudi',
@@ -207,7 +207,7 @@ export const documentChecklists = {
   },
   syncLogs: {
     title: 'Sincronizzazioni',
-    description: 'Ultime chiamate verso ArchivioSmart.',
+    description: 'Ultime chiamate verso DocumentiOk.',
     empty: 'Nessuna sincronizzazione effettuata.',
     loadError: 'Impossibile caricare le sincronizzazioni. Riprova.',
     columns: {
