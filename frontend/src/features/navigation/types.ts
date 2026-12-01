@@ -6,6 +6,8 @@ export interface NavigationItem {
   key: string
   /** i18n key resolved by the frontend, e.g. "navigation.dashboard". */
   label: string
+  /** A label that is data (a parent category name, spec 0439): shown as is, wins over `label`. */
+  text?: string
   /** Icon name mapped to a component, or null. */
   icon: string | null
   /** Target route, or null for pure grouping nodes. */

@@ -7,7 +7,8 @@ export interface TableConfigScope {
   productCategoryId?: number
   /**
    * A ROOT Product Category tab (spec 0337): rows and distinct values of its whole branch, and the config with
-   * that root's own `attr.*` columns. Saved layout, saved filters and export are not per-tab.
+   * that root's own `attr.*` columns; also the parent category menu pages (spec 0439), export included. Saved
+   * layout and saved filters are not per-tab.
    */
   productCategoryBranchId?: number
   /**

@@ -104,7 +104,7 @@ class TableLargeValueColumnsService
     private function exceedsLimit(TableDefinition $definition, User $actor, string $columnId, int $limit): bool
     {
         try {
-            return $this->tables->distinctValues($definition, $actor, $columnId, null, [], $limit)->hasMore;
+            return $this->tables->distinctValues($definition, $actor, $columnId, null, [], $limit, withBlank: false)->hasMore;
         } catch (Throwable $exception) {
             report($exception);
 

@@ -110,8 +110,9 @@ it('requires authentication on the for-select (AC-009)', function () {
 });
 
 it('links the mapped pairs once and skips the ones it cannot link (AC-010)', function () {
-    $assignment = Attribute::factory()->ofType('date')->create(['code' => 'iso_assignment_date']);
-    $legacyAssignment = Attribute::factory()->ofType('date')->create(['code' => 'data_inizio_lavorazione']);
+    // REQUIREMENT CHANGED (spec 0438, D-7): the assignment date left the map, the work end date stands in.
+    $workEnd = Attribute::factory()->ofType('date')->create(['code' => 'iso_work_end_date']);
+    $legacyWorkEnd = Attribute::factory()->ofType('date')->create(['code' => 'data_fine_lavorazione']);
     $quotation = Attribute::factory()->ofType('decimal')->create(['code' => 'iso_quotation']);
     $legacyQuotation = Attribute::factory()->ofType('integer')->create(['code' => 'quotazione']);
     Attribute::factory()->ofType('decimal')->create(['code' => 'iso_work_hours']);
@@ -123,7 +124,7 @@ it('links the mapped pairs once and skips the ones it cannot link (AC-010)', fun
     $this->seed(QualificaLinkedAttributesSeeder::class);
     $this->seed(QualificaLinkedAttributesSeeder::class);
 
-    expect($legacyAssignment->fresh()->current_attribute_id)->toBe($assignment->id)
+    expect($legacyWorkEnd->fresh()->current_attribute_id)->toBe($workEnd->id)
         ->and($legacyQuotation->fresh()->current_attribute_id)->toBe($quotation->id)
         ->and($wrongType->fresh()->current_attribute_id)->toBeNull()
         ->and($alreadyElsewhere->fresh()->current_attribute_id)->toBe($other->id)

@@ -104,6 +104,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Level 0 — backend-driven navigation.
     Route::get('navigation', [NavigationController::class, 'index']);
     require __DIR__.'/api/workspaces.php'; // Workspaces / "App" (spec 0317)
+    require __DIR__.'/api/system-settings.php'; // System settings (spec 0440)
 
     // Generic, domain-driven DataTable framework (AG Grid SSRM). One pair of
     // endpoints serves every domain; {domain} selects the TableDefinition from

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Abstracts\BaseModel;
 use App\Models\Concerns\LogsModelActivity;
+use App\Models\Concerns\RecordsActivityOwner;
 use App\Models\Concerns\TracksReads;
 use Database\Factories\AttachmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,7 +34,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Attachment extends BaseModel
 {
     /** @use HasFactory<AttachmentFactory> */
-    use HasFactory, LogsModelActivity, TracksReads;
+    use HasFactory, LogsModelActivity, RecordsActivityOwner, TracksReads;
 
     /**
      * Pseudo-disk of a link-only legacy document (spec 0295 D-10): no
@@ -69,6 +70,16 @@ class Attachment extends BaseModel
         'old_source' => 'string',
         'old_id' => 'int',
     ];
+
+    /**
+     * Only a user-uploaded document is linked back to its record's history
+     * once deleted: the timelines show the "Documenti" files, never an
+     * avatar, a logo or a rich text image.
+     */
+    protected function activityOwnerMorph(): ?string
+    {
+        return $this->collection === self::DOCUMENTS_COLLECTION ? 'attachable' : null;
+    }
 
     protected function readAuthorColumn(): string
     {

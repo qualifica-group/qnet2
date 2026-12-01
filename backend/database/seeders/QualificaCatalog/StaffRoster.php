@@ -41,7 +41,6 @@ final class StaffRoster
         ['Patricia', 'Christovao', 'patricia.christovao@qualificagroup.com'],
         ['Luigi', 'Ciotola', 'luigi.ciotola@qualificagroup.com'],
         ['Luigi', 'Cirillo', 'luigi.cirillo@qualificagroup.com'],
-        ['Lilly', 'Claderon', 'lilly.claderon@qualificagroup.com'],
         ['Diego', 'Cocchi', 'diego.cocchi@qualificagroup.com'],
         ['Fabrizio', 'Colletti', 'fabrizio.colletti@qualificagroup.com'],
         ['Consiglia', 'Cosentino', 'consiglia.cosentino@qualificagroup.com'],

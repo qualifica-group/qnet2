@@ -233,7 +233,9 @@ export function useQuoteForm({ mode, onSuccess, initialCode, withNewOpportunity 
         return
       }
       const created = await createQuote({ ...buildCreatePayload(values, initialCode), ...promotion })
-      toast.success(t('quotes.form.created'))
+      // Spec 0437 D-5: rows of several parent categories became one quote each.
+      const createdCount = created.created_quote_ids?.length ?? 1
+      toast.success(createdCount > 1 ? t('quotes.form.createdPerRoot', { count: createdCount }) : t('quotes.form.created'))
       onSuccess(created)
     },
     [mode, queryClient, form, t, onSuccess, initialCode],
@@ -288,6 +290,8 @@ export function useQuoteForm({ mode, onSuccess, initialCode, withNewOpportunity 
     // consumano per rendere i campi, senza risolverli una seconda volta.
     attributeContext,
     attributesLoading,
+    /** Spec 0396/0437: the unsaved opportunity's categories, which scope the offer catalogue; undefined otherwise. */
+    pendingOpportunityCategoryIds: withNewOpportunity?.categoryIds,
   }
 }
 

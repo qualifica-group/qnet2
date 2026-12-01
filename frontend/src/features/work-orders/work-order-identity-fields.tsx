@@ -115,10 +115,17 @@ export function WorkOrderStartDateField({ control }: FieldProps) {
   )
 }
 
-export function WorkOrderCallbackDateField({ control }: FieldProps) {
-  const { t } = useTranslation()
+/** The commessa's optional dates (spec 0438 adds the assignment date): empty means `null`. */
+type OptionalDateName = 'callback_date' | 'assignment_date'
+
+interface OptionalDateFieldProps extends FieldProps {
+  name: OptionalDateName
+  label: string
+}
+
+export function WorkOrderOptionalDateField({ control, name, label }: OptionalDateFieldProps) {
   return (
-    <MetaField control={control} name="callback_date" metaKey="callback_date" label={t('workOrders.form.callbackDate')}>
+    <MetaField control={control} name={name} metaKey={name} label={label}>
       {({ field, disabled, readOnly }) => (
         <FormControl>
           <Input

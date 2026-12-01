@@ -61,6 +61,7 @@ function stubGridApi(
   return {
     getColumnState: () => columnState,
     getFilterModel: () => filterModel,
+    getGridOption: () => undefined,
   } as unknown as GridApi<TableRow>
 }
 
@@ -200,6 +201,7 @@ describe('ExportDialog', () => {
     const gridApi = {
       getColumnState: () => columnState,
       getFilterModel: () => ({}),
+      getGridOption: () => undefined,
     } as unknown as GridApi<TableRow>
     const props = { domain: 'companies', onOpenChange: vi.fn(), gridApi, columns: COLUMNS, search: '' }
     const { rerender } = render(<ExportDialog {...props} open={false} />, { wrapper: wrapper() })

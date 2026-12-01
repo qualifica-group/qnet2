@@ -39,6 +39,7 @@ const SERVER_ERROR_FIELDS = [
   'supervisor_ids',
   'participant_slots',
   'callback_date',
+  'assignment_date',
   'description',
   'quote_line_ids',
   'task_template_id',
@@ -59,6 +60,7 @@ function editDefaults(workOrder: WorkOrderDetail): WorkOrderFormValues {
     // than compacting the persisted participants into a dense list.
     participant_slots: padManagerSlots(managerSlotsFromRefs(workOrder.participants), DEFAULT_PARTICIPANT_SLOTS),
     callback_date: workOrder.callback_date,
+    assignment_date: workOrder.assignment_date,
     description: workOrder.description,
     quote_line_ids: workOrder.quote_lines.map((line) => line.id),
     // Spec 0124 D-9: never resubmitted (`buildUpdatePayload` never reads it,
@@ -86,6 +88,7 @@ function createDefaults(initialCode: string | undefined): WorkOrderFormValues {
     supervisor_ids: [],
     participant_slots: Array.from({ length: DEFAULT_PARTICIPANT_SLOTS }, () => null),
     callback_date: null,
+    assignment_date: null,
     description: null,
     quote_line_ids: [],
     task_template_id: null,

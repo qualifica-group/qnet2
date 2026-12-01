@@ -2,10 +2,8 @@
 
 namespace Database\Seeders\Support;
 
-use App\DataObjects\PersonalData\CreateContact;
 use App\DataObjects\PersonalData\CreatePersonalData;
 use App\DataObjects\Referents\CreateReferentData;
-use App\DataObjects\Users\ContactInput;
 use App\DataObjects\Users\ProfileData;
 use App\Enums\ContactTypeEnum;
 use App\Enums\PersonalDataTypeEnum;
@@ -42,6 +40,9 @@ final class RequestSheetLookups
     /** @var array<string, ProductCategory> */
     private array $categories = [];
 
+    /** @var array<string, City> */
+    private array $cities = [];
+
     public function __construct(
         private readonly RequestWorkflowStatuses $statuses,
         private readonly ReferentService $referents,
@@ -62,9 +63,15 @@ final class RequestSheetLookups
         return $this->remember("source:{$name}", fn (): ?int => Source::query()->where('name', $name)->value('id'));
     }
 
-    public function referentId(string $name): int
+    /**
+     * A referent by its exact name, or by id where the referents hold the name
+     * twice (e.g. two "Simone D'angelo"): a name alone would pick either.
+     */
+    public function referentId(int|string $reference): int
     {
-        return $this->remember("referent:{$name}", fn (): ?int => Referent::query()->where('name', $name)->value('id'));
+        return is_int($reference)
+            ? $this->remember("referent-id:{$reference}", fn (): ?int => Referent::query()->whereKey($reference)->value('id'))
+            : $this->remember("referent:{$reference}", fn (): ?int => Referent::query()->where('name', $reference)->value('id'));
     }
 
     public function category(string $name): ProductCategory
@@ -85,6 +92,17 @@ final class RequestSheetLookups
     }
 
     /**
+     * The Sede a transferred request came from: its id where the Comune holds more
+     * than one Sede (Frattamaggiore 1 and 2), otherwise the Comune itself.
+     */
+    public function transferOriginId(int|string $origin): int
+    {
+        return is_int($origin)
+            ? $this->remember("site-id:{$origin}", fn (): ?int => OperationalSite::query()->whereKey($origin)->value('id'))
+            : $this->siteIdInCity($origin);
+    }
+
+    /**
      * The Sede a transferred request came from, identified by the Comune of its address.
      */
     public function siteIdInCity(string $city): int
@@ -100,12 +118,18 @@ final class RequestSheetLookups
 
     public function cityId(?string $name): ?int
     {
-        if ($name === null) {
-            return null;
-        }
+        return $name === null ? null : $this->city($name)->id;
+    }
 
-        return $this->remember("city:{$name}", fn (): ?int => City::query()
-            ->where('country_code', self::ITALY)->where('name', $name)->value('id'));
+    /**
+     * The collation ignores accents ("Paternò" also matches "Paterno", in another
+     * province): the exact spelling is picked in PHP.
+     */
+    public function city(string $name): City
+    {
+        return $this->cities[$name] ??= City::query()->where('country_code', self::ITALY)->where('name', $name)->get()
+            ->first(static fn (City $city): bool => $city->name === $name)
+            ?? throw new RuntimeException("Request sheet: no record matches \"city:{$name}\".");
     }
 
     /**
@@ -119,20 +143,19 @@ final class RequestSheetLookups
     {
         $taxCode = isset($row['tax_code']) ? ContactValueNormalizer::taxCode($row['tax_code']) : null;
         $phones = array_map(static fn (string $phone): string => ContactValueNormalizer::contact(ContactTypeEnum::Phone, $phone), $row['phones']);
-        $email = isset($row['email']) ? ContactValueNormalizer::contact(ContactTypeEnum::Email, $row['email']) : null;
+        $emails = array_map(static fn (string $email): string => ContactValueNormalizer::contact(ContactTypeEnum::Email, $email), self::emailsOf($row));
         $rowWords = $this->nameWords($row['company'] ?? ($row['first'] ?? '').' '.($row['last'] ?? ''));
 
-        if ($phones === [] && $email === null && $taxCode === null) {
+        if ($phones === [] && $emails === [] && $taxCode === null) {
             return $this->registryIdByName($row);
         }
 
         $match = PersonalData::query()
             ->where('personable_type', (new Registry)->getMorphClass())
-            ->where(static function ($query) use ($phones, $email, $taxCode): void {
+            ->where(static function ($query) use ($phones, $emails, $taxCode): void {
                 $query->whereHas('contacts', static fn ($contacts) => $contacts
                     ->where(static fn ($phone) => $phone->where('type', ContactTypeEnum::Phone->value)->whereIn('normalized_value', $phones))
-                    ->when($email !== null, static fn ($either) => $either->orWhere(static fn ($mail) => $mail
-                        ->where('type', ContactTypeEnum::Email->value)->where('normalized_value', $email))));
+                    ->orWhere(static fn ($mail) => $mail->where('type', ContactTypeEnum::Email->value)->whereIn('normalized_value', $emails)));
 
                 if ($taxCode !== null) {
                     $query->orWhere('tax_code', $taxCode);
@@ -144,6 +167,17 @@ final class RequestSheetLookups
                 || array_diff($rowWords, $this->nameWords($card->first_name.' '.$card->last_name.' '.$card->company_name)) === []);
 
         return $match === null ? null : (int) $match->personable_id;
+    }
+
+    /**
+     * The row's emails: `email` holds one, or a list where the sheet cell had several.
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<string>
+     */
+    public static function emailsOf(array $row): array
+    {
+        return array_values((array) ($row['email'] ?? []));
     }
 
     /**
@@ -204,38 +238,6 @@ final class RequestSheetLookups
                 new ProfileData($card),
             );
         }
-    }
-
-    /**
-     * A company's contact person ("Referente Azienda"), created as a new referent
-     * and listed among the company's referents (user decision 2026-11-07). Internal
-     * and with no type, like the referents already linked to client anagrafiche.
-     *
-     * @param  array{first: ?string, last: ?string, title?: string, phones?: list<string>}  $person
-     */
-    public function addContactPerson(User $actor, int $registryId, array $person): void
-    {
-        $registry = Registry::query()->findOrFail($registryId);
-        $name = trim(($person['first'] ?? '').' '.($person['last'] ?? ''));
-
-        // A company already listing a referent of that name keeps it, never a twin.
-        if ($registry->referents()->where('referents.name', $name)->exists()) {
-            return;
-        }
-
-        $contacts = array_map(
-            static fn (string $phone, int $index): ContactInput => new ContactInput(null, new CreateContact(ContactTypeEnum::Phone, $phone, null, $index === 0)),
-            $person['phones'] ?? [],
-            array_keys($person['phones'] ?? []),
-        );
-
-        $referent = $this->referents->create(
-            $actor,
-            new CreateReferentData(null, ReferentContactScopeEnum::Internal->value, $person['title'] ?? null),
-            new ProfileData(new CreatePersonalData(PersonalDataTypeEnum::Individual, $person['first'], $person['last']), $contacts === [] ? null : $contacts),
-        );
-
-        $registry->referents()->syncWithoutDetaching([$referent->id]);
     }
 
     /**

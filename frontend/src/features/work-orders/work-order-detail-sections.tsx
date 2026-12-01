@@ -141,6 +141,7 @@ export function WorkOrderDetailSections({ workOrder, editor, onChanged }: Detail
             code: workOrder.code,
             type: workOrder.type,
             callback_date: workOrder.callback_date,
+            assignment_date: workOrder.assignment_date,
           }}
           form={editor}
           inline={inline}

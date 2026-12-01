@@ -95,10 +95,11 @@ it('gives ISO the sections, fields and order of [OLD] ISO, without "Standard ISO
     $sections = $this->isoForm->fresh()->layout['sections'];
     $assigned = isoDetailsAssigned($this->iso);
 
+    // REQUIREMENT CHANGED (spec 0438, D-7): the assignment date is a field of the commessa, no longer in the ISO layout.
     expect(array_column($sections, 'title'))->toBe(['Dettagli lavorazioni', 'Focus lavorazione ISO', 'Verifiche ispettive', 'Dettagli lavorazioni ISO'])
         ->and(isoDetailsCodes($this->isoForm))->toBe([
             [['iso_certificates'], ['iso_last_audit_date', 'iso_certificate_year'], ['iso_issue_urgency', 'iso_urgent_issue_date'], ['iso_visit_scope']],
-            [['iso_interview_location', 'iso_audit_support_location'], ['iso_work_hours', 'iso_assignment_date'], ['iso_work_end_date', 'iso_reference_body'], ['iso_interview_hours', 'iso_audit_support_hours'], ['iso_quotation']],
+            [['iso_interview_location', 'iso_audit_support_location'], ['iso_work_hours'], ['iso_work_end_date', 'iso_reference_body'], ['iso_interview_hours', 'iso_audit_support_hours'], ['iso_quotation']],
             [['iso_inspections']],
             [['iso_scope'], ['iso_scope_confirmed'], ['iso_outgoing_scope'], ['iso_consultant_notes'], ['iso_official_audit_date']],
         ])

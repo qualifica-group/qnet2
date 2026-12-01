@@ -7,7 +7,9 @@ namespace App\Tables\Registries;
 use App\Models\Registry;
 use App\Models\User;
 use App\Tables\CustomFields\DelegatesUnaugmentedTableMethods;
+use App\Tables\ProductCategoryScopable;
 use App\Tables\RegistryScopable;
+use App\Tables\Shared\Concerns\ScopesToParentCategoryBranch;
 use App\Tables\TableDefinition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -26,9 +28,9 @@ use Illuminate\Database\Eloquent\Model;
  * byte-identical to today. Composed OUTSIDE `CustomFieldAwareTableDefinition`
  * in `TableRegistry::resolve()`, so `custom.*` columns work unchanged.
  */
-class RegistryScopedTableDefinition implements RegistryScopable, TableDefinition
+class RegistryScopedTableDefinition implements ProductCategoryScopable, RegistryScopable, TableDefinition
 {
-    use DelegatesUnaugmentedTableMethods;
+    use DelegatesUnaugmentedTableMethods, ScopesToParentCategoryBranch;
 
     private ?int $registryScope = null;
 
@@ -49,6 +51,7 @@ class RegistryScopedTableDefinition implements RegistryScopable, TableDefinition
     public function baseQuery(): Builder
     {
         $query = $this->inner->baseQuery();
+        $this->narrowToParentCategoryBranch($query);
 
         if ($this->registryScope === null) {
             return $query;

@@ -19,6 +19,7 @@ return [
             'type' => 'Tipo',
             'start_date' => 'Data avvio',
             'callback_date' => 'Data richiamo',
+            'assignment_date' => 'Data di assegnazione',
             'description' => 'Descrizione',
         ],
 

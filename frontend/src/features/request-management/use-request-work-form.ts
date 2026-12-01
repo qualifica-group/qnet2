@@ -84,6 +84,7 @@ function buildDefaultValues(panel: RequestWorkPanelWithPermissions): RequestWork
     // 0-or-1 array: the shape `AddressCreateField` reads, empty when the
     // client has no address yet.
     client_address: panel.client_address ? [addressToDraft(panel.client_address)] : [],
+    client_referent_ids: panel.client_referents.map((referent) => referent.id),
     product_lines: toProductLineRows(panel.product_lines),
     // "Linee dell'offerta" (user directive 2026-08-07): hydrated by the SAME
     // mapper the Offerte form uses, minus the provvigioni block — this
@@ -205,6 +206,7 @@ export function useRequestWorkForm(panel: RequestWorkPanelWithPermissions, onSav
     'client_identity' as Path<RequestWorkFormValues>,
     'client_contacts' as Path<RequestWorkFormValues>,
     'client_address' as Path<RequestWorkFormValues>,
+    'client_referent_ids' as Path<RequestWorkFormValues>,
     // The collection is submitted as a whole: a per-row 422
     // (`product_lines.0.product_category_id`) has no control of its own here,
     // so the block root carries the message.

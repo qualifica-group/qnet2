@@ -72,6 +72,8 @@ export interface ExportDialogProps {
   referentId?: number | null
   /** Row-set scope to one work order type (spec 0359 D-2); a no-op for every domain but `work-orders`. */
   workOrderType?: WorkOrderTypeScope | null
+  /** Row-set scope to one parent category's branch (spec 0439: a parent category menu page). */
+  productCategoryBranchId?: number | null
 }
 
 /**
@@ -94,6 +96,7 @@ export function ExportDialog({
   registryId,
   referentId,
   workOrderType,
+  productCategoryBranchId,
 }: ExportDialogProps) {
   const { t } = useTranslation()
   const exportState = useExport({ domain })
@@ -129,6 +132,7 @@ export function ExportDialog({
       ...(registryId != null ? { registryId } : {}),
       ...(referentId != null ? { referentId } : {}),
       ...(workOrderType != null ? { work_order_type: workOrderType } : {}),
+      ...(productCategoryBranchId != null ? { productCategoryBranchId } : {}),
     })
   }
 

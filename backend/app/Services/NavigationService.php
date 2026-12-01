@@ -3,11 +3,15 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Services\Navigation\ParentCategoryMenuItems;
 use App\Services\TimeEntries\TimeEntrySubordinateResolver;
 
 class NavigationService
 {
-    public function __construct(private readonly TimeEntrySubordinateResolver $subordinates) {}
+    public function __construct(
+        private readonly TimeEntrySubordinateResolver $subordinates,
+        private readonly ParentCategoryMenuItems $parentCategoryMenu,
+    ) {}
 
     /**
      * Build the navigation tree visible to the given user.
@@ -33,7 +37,10 @@ class NavigationService
         $kept = [];
 
         foreach ($tree as $item) {
-            $children = $this->prune($item['children'] ?? [], $keys);
+            // Spec 0439: the generated parent category entries go with their assigned item.
+            $children = isset($item[ParentCategoryMenuItems::CONFIG_KEY]) && in_array($item['key'], $keys, true)
+                ? $item['children']
+                : $this->prune($item['children'] ?? [], $keys);
 
             if ($children === [] && ! (in_array($item['key'], $keys, true) && ! empty($item['route']))) {
                 continue;
@@ -98,6 +105,10 @@ class NavigationService
             }
 
             $children = $this->filter($item['children'] ?? [], $user);
+
+            if (isset($item[ParentCategoryMenuItems::CONFIG_KEY])) {
+                $children = [...$children, ...$this->parentCategoryMenu->for($item, $user)];
+            }
 
             // A group (no own route) whose children are all hidden is dropped.
             if (empty($item['route'] ?? null) && ! empty($item['children'] ?? null) && empty($children)) {

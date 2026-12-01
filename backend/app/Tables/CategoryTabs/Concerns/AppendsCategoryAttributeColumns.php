@@ -58,12 +58,46 @@ trait AppendsCategoryAttributeColumns
 
     public function scopeAttributeColumnsForRows(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($advancedFilters, PresetListFilters::moduleOf($this->inner->advancedFilters())), union: true);
+        $this->useAttributeCategories($this->filteredAttributeCategories($advancedFilters), union: true);
     }
 
     public function scopeAttributeColumnsForConfig(array $advancedFilters): void
     {
-        $this->useAttributeCategories($this->columnCategories->fromFilters($advancedFilters, PresetListFilters::moduleOf($this->inner->advancedFilters())), union: false);
+        $this->useAttributeCategories($this->filteredAttributeCategories($advancedFilters), union: false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $advancedFilters
+     * @return array<int, int>
+     */
+    private function filteredAttributeCategories(array $advancedFilters): array
+    {
+        return $this->columnCategories->fromFilters(
+            $this->attributeColumnFilters($advancedFilters),
+            PresetListFilters::moduleOf($this->inner->advancedFilters()),
+            $this->attributeColumnsCoverBranch(),
+        );
+    }
+
+    /**
+     * Hook: whether a parent category shows the fields of its whole branch
+     * (AttributeColumnCategories::fromFilters()); only the Commesse grid does.
+     */
+    protected function attributeColumnsCoverBranch(): bool
+    {
+        return false;
+    }
+
+    /**
+     * The advanced filters the `attr.*` columns follow; a class scoped to a
+     * parent category page puts that category in (spec 0439).
+     *
+     * @param  array<string, mixed>  $advancedFilters
+     * @return array<string, mixed>
+     */
+    protected function attributeColumnFilters(array $advancedFilters): array
+    {
+        return $advancedFilters;
     }
 
     public function scopeAttributeColumnsForValues(): void

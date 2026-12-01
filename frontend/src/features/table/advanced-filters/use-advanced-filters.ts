@@ -46,6 +46,27 @@ function buildDefaults(descriptors: AdvancedFilterDescriptor[]): AdvancedFilterV
 }
 
 /**
+ * Whether `descriptor` depends on a filter of `descriptors` that has no value:
+ * such a field is disabled (or hidden), so its leftover value never applies.
+ */
+function hasEmptyParent(
+  descriptors: AdvancedFilterDescriptor[],
+  values: AdvancedFilterValues,
+  descriptor: AdvancedFilterDescriptor,
+): boolean {
+  const parent = descriptor.dependency?.on
+  return parent !== undefined && descriptors.some(({ name }) => name === parent) && isEmptyValue(values[parent])
+}
+
+/** A parent value as a for-select query param: a scalar as is, a list of ids comma separated. */
+function toDependencyParam(value: AdvancedFilterValue | undefined): string | number | undefined {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return value
+  }
+  return Array.isArray(value) && value.length > 0 ? value.join(',') : undefined
+}
+
+/**
  * Filters `values` down to the entries that actually deviate from their
  * descriptor's default (or, absent one, from empty) — the "active" subset
  * sent to the server and to the SSRM datasource. Keeps both the persisted
@@ -58,6 +79,9 @@ function computeActiveValues(
 ): AdvancedFilterValues {
   const active: AdvancedFilterValues = {}
   for (const descriptor of descriptors) {
+    if (hasEmptyParent(descriptors, values, descriptor)) {
+      continue
+    }
     const value = values[descriptor.name]
     // An empty default (e.g. the parent category's `[]`) is the same as no default: a cleared field is not active.
     const hasDefault = !isEmptyValue(descriptor.defaultValue)
@@ -293,11 +317,8 @@ export function useAdvancedFilters({
       if (!param) {
         return undefined
       }
-      const parentValue = draft[descriptor.dependency!.on]
-      if (typeof parentValue !== 'string' && typeof parentValue !== 'number') {
-        return undefined
-      }
-      return { [param]: parentValue }
+      const parentValue = toDependencyParam(draft[descriptor.dependency!.on])
+      return parentValue === undefined ? undefined : { [param]: parentValue }
     },
     [draft],
   )

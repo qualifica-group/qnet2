@@ -1,6 +1,6 @@
 import { createElement } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Collapsible,
@@ -20,6 +20,12 @@ import {
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar'
 import { resolveIcon } from '@/features/navigation/icon-map'
+import {
+  hasActiveNavDescendant,
+  isNavItemHighlighted,
+  isNavItemHighlightedAmong,
+  navLabel,
+} from '@/features/navigation/nav-route-match'
 import { buildNavBlocks, isSingleChildGroup } from '@/features/navigation/nav-blocks'
 import type { NavigationItem } from '@/features/navigation/types'
 import { useWorkspaceNav } from '@/features/workspaces/use-workspace-nav'
@@ -96,7 +102,8 @@ function NavSection({ section, badges }: { section: NavigationItem; badges?: Nav
 
 function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges }) {
   const { t } = useTranslation()
-  const { link, pathname } = useWorkspaceNav()
+  const { link, pathname, search } = useWorkspaceNav()
+  const location = { pathname, search }
 
   // Inside a section a lone child takes the group's place: sections do not nest.
   if (isSingleChildGroup(item)) {
@@ -104,12 +111,12 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
   }
 
   const icon = createElement(resolveIcon(item.icon))
-  const label = t(item.label)
+  const label = navLabel(item, t)
   const badge = badges?.[item.key]
 
   // Route-less parent: a heading that only toggles its children.
   if (item.children.length > 0 && !item.route) {
-    const keepOpen = hasActiveDescendant(item, pathname)
+    const keepOpen = hasActiveNavDescendant(item, location)
 
     return (
       <Collapsible asChild defaultOpen={keepOpen} className="group/collapsible">
@@ -124,7 +131,7 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
           <CollapsibleContent>
             <SidebarMenuSub>
               {item.children.map((child) => (
-                <NavSubNode key={child.key} item={child} />
+                <NavSubNode key={child.key} item={child} siblings={item.children} />
               ))}
             </SidebarMenuSub>
           </CollapsibleContent>
@@ -146,18 +153,20 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
     )
   }
 
+  const highlighted = isNavItemHighlighted(item, location)
   const linkButton = (
     <SidebarMenuButton
       asChild
       tooltip={badge ? `${label} (${badge.count})` : label}
       size="sm"
-      isActive={isActive(item, pathname)}
+      isActive={highlighted}
       className={cn(NAV_ITEM_CLASS, NAV_LEAF_CLASS)}
     >
-      <NavLink to={link(item.route)}>
+      {/* Our own match, not NavLink's: it ignores the query that tells the parent category pages apart (spec 0439). */}
+      <Link to={link(item.route)} aria-current={highlighted ? 'page' : undefined}>
         {icon}
         <span>{label}</span>
-      </NavLink>
+      </Link>
     </SidebarMenuButton>
   )
 
@@ -166,7 +175,7 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
   // a nested sub-item in NavSubNode. Its chevron takes the badge's slot.
   if (item.children.length > 0) {
     return (
-      <Collapsible asChild defaultOpen={hasActiveDescendant(item, pathname)} className="group/collapsible">
+      <Collapsible asChild defaultOpen={hasActiveNavDescendant(item, location)} className="group/collapsible">
         <SidebarMenuItem>
           {linkButton}
           <CollapsibleTrigger asChild>
@@ -178,7 +187,7 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
           <CollapsibleContent>
             <SidebarMenuSub>
               {item.children.map((child) => (
-                <NavSubNode key={child.key} item={child} />
+                <NavSubNode key={child.key} item={child} siblings={item.children} />
               ))}
             </SidebarMenuSub>
           </CollapsibleContent>
@@ -203,16 +212,18 @@ function NavNode({ item, badges }: { item: NavigationItem; badges?: NavBadges })
 // sub-item that itself has children stays navigable AND collapses its nested
 // children behind a dedicated chevron (e.g. Leads → Import): the label keeps
 // navigating, the chevron toggles the list, default collapsed.
-function NavSubNode({ item }: { item: NavigationItem }) {
+function NavSubNode({ item, siblings }: { item: NavigationItem; siblings: NavigationItem[] }) {
   const { t } = useTranslation()
-  const { link, pathname } = useWorkspaceNav()
-  const label = t(item.label)
+  const { link, pathname, search } = useWorkspaceNav()
+  const location = { pathname, search }
+  const label = navLabel(item, t)
+  const active = isNavItemHighlightedAmong(item, siblings, location)
 
   const linkNode = (
-    <SidebarMenuSubButton asChild size="sm" isActive={isActive(item, pathname)} className={cn(NAV_ITEM_CLASS, NAV_LEAF_CLASS)}>
-      <NavLink to={item.route ? link(item.route) : '#'}>
+    <SidebarMenuSubButton asChild size="sm" isActive={active} className={cn(NAV_ITEM_CLASS, NAV_LEAF_CLASS)}>
+      <Link to={item.route ? link(item.route) : '#'} aria-current={active ? 'page' : undefined}>
         <span>{label}</span>
-      </NavLink>
+      </Link>
     </SidebarMenuSubButton>
   )
 
@@ -220,7 +231,7 @@ function NavSubNode({ item }: { item: NavigationItem }) {
     return <SidebarMenuSubItem>{linkNode}</SidebarMenuSubItem>
   }
 
-  const keepOpen = hasActiveDescendant(item, pathname)
+  const keepOpen = hasActiveNavDescendant(item, location)
 
   return (
     <Collapsible asChild defaultOpen={keepOpen} className="group/subcollapsible">
@@ -235,26 +246,11 @@ function NavSubNode({ item }: { item: NavigationItem }) {
         <CollapsibleContent>
           <SidebarMenuSub>
             {item.children.map((child) => (
-              <NavSubNode key={child.key} item={child} />
+              <NavSubNode key={child.key} item={child} siblings={item.children} />
             ))}
           </SidebarMenuSub>
         </CollapsibleContent>
       </SidebarMenuSubItem>
     </Collapsible>
-  )
-}
-
-function isActive(item: NavigationItem, pathname: string): boolean {
-  if (!item.route) {
-    return false
-  }
-  return pathname === item.route || pathname.startsWith(`${item.route}/`)
-}
-
-// Keeps a group expanded when any descendant (not just a direct child) matches
-// the current route — needed now that sub-items can nest their own children.
-function hasActiveDescendant(item: NavigationItem, pathname: string): boolean {
-  return item.children.some(
-    (child) => isActive(child, pathname) || hasActiveDescendant(child, pathname),
   )
 }

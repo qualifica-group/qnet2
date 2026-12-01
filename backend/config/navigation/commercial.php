@@ -55,6 +55,8 @@ return [
             'icon' => 'handshake',
             'route' => '/opportunities',
             'permission' => 'opportunities.view',
+            // Spec 0439: one sub-entry per parent category (ParentCategoryMenuItems).
+            'parent_category_menu' => ['module' => 'opportunities', 'usage_area' => 'opportunities'],
         ],
         [
             'key' => 'quotes',
@@ -62,6 +64,8 @@ return [
             'icon' => 'file-text',
             'route' => '/quotes',
             'permission' => 'quotes.view',
+            // Spec 0439: one sub-entry per parent category (ParentCategoryMenuItems).
+            'parent_category_menu' => ['module' => 'quotes', 'usage_area' => 'opportunities'],
         ],
         [
             'key' => 'request-management',

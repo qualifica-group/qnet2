@@ -21,6 +21,463 @@
 - Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
 - Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
 
+## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, NON COMMITTATO
+
+- Caso: QUO 28667 (Orientamento specialistico #26), 13 errori sui codici che fino al one-shot spec 0425 (2026-11-23 14:46) erano
+  campi Offerta della #26 e ora sono solo in Commessa (in Offerta restano nella #368 Accompagnamento al lavoro).
+- Causa: il form RHF del pannello prende i valori solo al mount (`useForm({ defaultValues })`); il refetch in background aggiorna
+  `panel.applicable_attributes` ma le chiavi vecchie restano nel form, e `buildRequestWorkPayload` inviava l'intera mappa.
+- Fix: `request-work-payload.ts` invia `pickAttributeValues(values.attribute_values, attributeCodes)` (helper ora esportato da
+  `request-create-payload.ts`, lo stesso del form di creazione). Il server fa il merge sparso: nessun dato perso.
+- Test: `request-work-payload.test.ts` +2 (il primo fallisce senza fix). Vitest request-management 78 file/588 verdi, ESLint, `tsc -b --force` puliti.
+- Manuale: nessun impatto.
+
+## Tirocinio e Apprendistato: "Informazioni aggiuntive" = checklist "Prima della lavorazione" (2026-11-30) — VERDE MIRATO, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: togliere i campi Offerta di Tirocinio (#27) e Apprendistato (#28) e metterci la sola colonna
+  "Prima della lavorazione" del Word APL; seeder one-shot.
+- Catalogo (fonte di verita'): `AplInternshipAttributeCatalogue` -> `internship_host_documents` ("Azienda / Soggetto
+  ospitante", 6 voci) + `internship_trainee_documents` ("Tirocinante", 4 voci); `ApprenticeshipAttributeCatalogue` ->
+  `apprenticeship_company_documents` (5), `apprenticeship_apprentice_documents` (5), `apprenticeship_training_mode`
+  ("Dati formazione", radio, 3 voci). Checklist = enum `config.display: 'checklist'` (spec 0424). La "REGOLA CHIAVE"
+  (prima il CPI, poi l'UNILAV) e' la descrizione della sezione "Prima della lavorazione" di Apprendistato.
+- Vecchi codici in `RETIRED_ATTRIBUTES` di ciascun catalogo (ritiro SOLO da quella categoria: Orientamento,
+  Accompagnamento al lavoro e Somministrazione #376, configurata a mano con i campi apprendistato, restano intatti).
+  Righe `attributes` e valori nelle offerte NON cancellati (tutti `null`/flag di default sul DB locale).
+- Tolto codice morto: `PREVIOUS_SECTIONS` del tirocinio, `AplPracticeCatalogue::PREVIOUS_FORMS`,
+  `PREVIOUSLY_HIGHLIGHTED`/`highlightedAsBefore` di `QualificaQuoteLayoutSeeder` (riguardavano solo i vecchi form APL).
+- One-shot `QualificaAplPracticeChecklistSeeder` (`php artisan db:seed --class=QualificaAplPracticeChecklistSeeder --force`):
+  ritira, crea/assegna, riscrive il form Offerta (una modifica a mano del form di queste due categorie si perde).
+  Una transazione, idempotente. Provato sul MySQL locale in transazione annullata.
+- Test: nuovo `tests/Feature/Seeding/QualificaAplPracticeChecklistSeederTest.php` (3); aggiornati (REQUIREMENT CHANGED)
+  `QualificaAplInternshipCatalogueTest`, `QualificaApprenticeshipCatalogueTest`, `QualificaAplOrientationCatalogueTest`.
+- Manuale: nessun impatto (guide in-app e manuale Claude Docs non descrivono questi campi).
+
+## Lead: l'Operatore collegato a un referente diventa il Commerciale dell'anagrafica (2026-11-30) — VERDE, COMMITTATO SU MAIN
+
+- Richiesta utente: aggiungendo un operatore a un lead, se l'operatore e' collegato a un referente (`referents.user_id`,
+  spec 0090), quel referente diventa il Commerciale (`registries.commercial_id`) dell'anagrafica del lead.
+- `Services/Leads/LeadRegistryCommercialFollower::follow(lead id => operatore precedente)`, stessa firma di
+  `LeadRequestOperatorFollower`. Chiamato da `Lead::booted()` (`created` con operatore; `updated` se cambia
+  `operator_id`: form, cella griglia, import) e da `LeadAssignmentService` Step 4 (assegnazione di massa per query).
+- Regola (decisione mia, approvata dall'utente): scrive solo se il Commerciale e' vuoto o e' ancora il referente
+  dell'operatore precedente; un Commerciale scelto a mano non si tocca; operatore tolto o senza referente -> nulla.
+  `Registry::update` (activity log sull'anagrafica). Nessun recupero dei dati gia' presenti, opportunita'/offerte invariate.
+- Test `tests/Feature/Leads/LeadRegistryCommercialFollowTest.php` (6); Leads (170) e Imports (327) verdi.
+- Manuale: guida in-app lead IT+EN (riga Operatore) + manuale Claude Docs (tabella campi lead, rev 1099).
+
+## Utenti collegati ai loro referenti interni (2026-11-30) — VERDE, COMMITTATO, SEEDER NON ESEGUITO
+
+- Richiesta utente: collegare i 14 utenti del foglio (solo nomi) ai rispettivi referenti (`referents.user_id`, spec 0090).
+- Seeder one-shot `QualificaReferentUserLinkSeeder` (`php artisan db:seed --class=QualificaReferentUserLinkSeeder --force`):
+  costante `LINKS` email account => nome referente; referente cercato per nome esatto tra i soli `internal` (Anna
+  Garofalo ha 4 omonimi `external`, mai toccati). Non riassegna mai un collegamento esistente (D-10): referente gia'
+  collegato ad altri, account gia' collegato a un altro referente, 0 o >1 referenti interni con quel nome -> warning e
+  salto. Eloquent `update` (activity log come dal form), una transazione, idempotente.
+- Prova sul MySQL locale in transazione annullata: 14 collegati, rilancio 14 "gia' collegati".
+- Test `tests/Feature/Seeding/QualificaReferentUserLinkSeederTest.php` (3). Manuale: nessun impatto (solo dati).
+
+## Pagine per categoria madre: filtro "Categoria madre" visibile (spec 0439 rev. D-4, 2026-11-30) — VERDE MIRATO, COMMITTATO SU MAIN
+
+- Richiesta utente: sulla pagina di categoria (es. Commesse · ISO) il filtro **Categoria madre** deve esserci, impostato
+  sulla categoria; se si cambia si va alla pagina della categoria scelta (se e' nel menu) oppure a "Tutte".
+- Solo frontend. Nuovo `PageAdvancedFilter` (`advanced-filters/types.ts`) e prop `pageAdvancedFilter` di `TableView`
+  (passata come `hiddenAdvancedFilters` fino a `useTableAdvancedFilters`): il descrittore resta nel pannello con il
+  valore della pagina, ma e' tolto dallo stato di `useAdvancedFilters` (mai inviato ne' salvato: lo scope di ramo
+  restringe gia'); `withPageFilter` gira i suoi cambi alla pagina. `useParentCategoryPage(listRoute, labelKey, domain,
+  fallbackScope)` ora restituisce `pageAdvancedFilter` (non piu' `hiddenAdvancedFilters`); destinazione in
+  `parent-category-page/parent-category-change.ts` (`resolveParentCategoryChange`): un'altra categoria con voce di
+  menu -> sua pagina (niente salvataggio); senza voce -> salva `parent_category` = [id] nei filtri del dominio
+  (mantenendo gli altri) e apre "Tutte"; svuotato / "Tutte" (id 0) -> toglie la categoria salvata e apre "Tutte";
+  piu' categorie insieme -> "Tutte" su tutte. Vale per Commesse, Opportunita', Offerte.
+- Invariato (gia' noto): un filtro cambiato sulla pagina di categoria salva i filtri del dominio senza la "Categoria
+  madre" (quella di "Tutte" torna vuota).
+- Test: Vitest `parent-category-change` (5, nuovo), `use-parent-category-page` (6, REQUIREMENT CHANGED: filtro
+  mostrato), `use-table-advanced-filters` +1, `project-work-orders` (REQUIREMENT CHANGED: stub con
+  `pageAdvancedFilter`); `src/features/table`, `navigation`, `help`, `work-orders`, `opportunities`, `quotes` verdi;
+  `tsc -b --force` ed ESLint puliti. Non provato nel browser.
+- Manuale: guide in-app IT/EN `parts/parent-category-menu.ts`; Manuale Claude Docs, paragrafi "Pagine per categoria
+  madre" di Opportunita', Offerte, Commesse.
+
+## Commesse: campi delle sottocategorie e filtro Sottocategoria (richiesta utente 2026-11-30) — VERDE MIRATO, COMMITTATO
+
+- Segnalazione: su /work-orders (e su "Commesse · Formazione") mancavano le colonne/filtri "€ Totale Ricevuto
+  Regione" (`gol_totale_ricevuto_regione`) e "€ Saldo Incassato" (`gol_importo_saldo`). Causa: sono collegati solo a
+  sottocategorie ([OLD] FOR_Classi_GOL/DIL, FOR_AUTOIMPIEGO sotto [OLD] FORMAZIONE; figlie di [OLD] FOR_ALUNNI-;
+  [OLD] PROGETTI-), e dal 27/11 la pagina Commesse guidava le colonne solo con la Categoria madre (campi della radice).
+- BE: `AttributeColumnCategories::fromFilters(..., wholeBranch)`: con la sola madre radici del gruppo + tutti i
+  discendenti (`ProductCategoryBranches::branchIds`); con piu' sottocategorie l'unione. Attivo solo sulla griglia
+  `work-orders` (`QuoteScopedTableDefinition::attributeColumnsCoverBranch()` = true, hook nel trait
+  `AppendsCategoryAttributeColumns`, default false: Opportunita'/Offerte/Contratti invariati). Formazione reale: 32
+  categorie, 61 campi (41 prima), ~110 ms.
+- BE: `PresetListFilters::subCategoryFilter()` (`product_category`, label `workOrders.advancedFilters.subCategory`,
+  `dependency: {on: parent_category, param: parent_category_roots, hidden: true}`, params `actor_roots`) nella pagina
+  Commesse dopo la madre (team_members ora order 6). For-select `product-categories`: `parent_category_roots` (ids con
+  virgola) + `actor_roots` (obbligatorio con il primo) -> `PresetListFilters::branchIds()` (clamp alle radici
+  dell'attore come le righe), mai una radice. Pagina per categoria madre: `ScopesToParentCategoryBranch::withPageParentCategory()`
+  toglie la dipendenza e fissa `parent_category_roots` = categoria della pagina (QuoteScoped `resolveConfig`).
+- FE: `AdvancedFilterDependency.hidden` (il pannello nasconde il campo invece di disabilitarlo); `dependencyParamsFor`
+  inoltra una lista come stringa con virgole; `computeActiveValues` scarta un dipendente con il padre vuoto (non
+  inviato ne' contato ne' salvato). i18n `workOrders.advancedFilters.subCategory`.
+- Test: nuovo `CategoryTabs/WorkOrderSubCategoryColumnsTest` (6); `WorkOrderListFiltersTest` 2 REQUIREMENT CHANGED
+  (lista filtri con `product_category`; il 422 su product_category diventa il restringimento madre+sottocategoria).
+  CategoryTabs 118/118, Projects 100/100; WorkOrders 646/651 e Table 320/322 con i soli rossi preesistenti gia' noti;
+  ProductCategories 427/428 (`AttributeLayoutConditionalSectionTest` AC-004, `formContext()` riceve un array: preesistente,
+  non toccato). Vitest table+work-orders 836/836, help 167/167; `tsc -b --force` pulito; ESLint e Pint puliti.
+- Manuale: guida in-app `work-orders` IT/EN (parts/work-orders-list-filters); Claude Docs sezione Commesse.
+- Nota: `AppendsCategoryAttributeColumns.php` e' a 333 righe (soglia 300): valutare lo split.
+- Da verificare a mano: /work-orders con Formazione -> compare Sottocategoria e le 61 colonne; "Commesse · Formazione".
+
+## Referenti del cliente nel pannello della richiesta (2026-11-30) — VERDE, COMMITTATO
+
+- Segnalazione utente (richiesta 31176): non salvava il telefono del cliente perche' era di un referente gia'
+  collegato a un'altra azienda. La deroga del 2026-11-11 vale solo tra un'anagrafica e i suoi referenti collegati, e dal
+  pannello non si potevano collegare.
+- Backend: PATCH `/api/request-management/{quote}` accetta `client_referent_ids` (lista autoritativa, `[]` scollega
+  tutto; vietata insieme al cambio cliente). `RequestClientReferentWriter` sincronizza `referent_registry` + 
+  `PrimaryReferentElector`, gira PRIMA di `RequestClientProfileWriter` (Step 4-bis): il referente collegato nello stesso
+  salvataggio libera il suo telefono. Log attivita' sull'opportunita' (`client_referent_ids` old/new ordinati). La
+  risposta espone `client_referents` `{id,name}`. Test: `RequestManagementClientReferentsTest` (10).
+- Frontend: gruppo **Referenti** nella sezione Anagrafica del pannello (`request-client-section.tsx`,
+  `RelationMultiSelectField` su `referents`), campo form `client_referent_ids`, payload solo se la lista cambia.
+- Manuale: guida in-app IT/EN `request-management` + Manuale Claude Docs (voce Referenti nel pannello, regola telefono in
+  Anagrafiche). Fuori scope: il form di creazione richiesta; il numero presente sulla scheda di un'ALTRA azienda resta
+  bloccato (serve decisione utente per allargare la deroga tra aziende).
+- Nota: `UpdateRequestRequest.php` era gia' a 540 righe (oltre il limite 500), ora 544: da dividere in un task a parte.
+  `RequestManagementAllColumnsSortFilterTest` (colonna `managers` non ordinabile) fallisce indipendentemente da questa modifica.
+
+## Fix: Storico per esteso e dati delle eliminazioni (2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente (Storico anagrafica azienda/persona): vedere per esteso i dati salvati per recuperarli dopo una
+  cancellazione per errore.
+- Causa 1 (backend): Spatie 4 salva lo stato finale di un `deleted` in `properties.old`, ma
+  `ActivityLogEntryResource::changes` leggeva solo `attributes` -> ogni "Eliminazione" senza campi (1522 righe in prod).
+  Ora `deleted` legge `old`; anche `ForeignKeyLabelResolver::foreignKeyFieldsOf` unisce le chiavi di `old`.
+  Test: `tests/Feature/ActivityLog/ActivityLogDeletedEntryTest.php` (da una delete reale).
+- Causa 2 (frontend): valori troncati a `max-w-40` in `activity-log-section.tsx` -> ora `whitespace-pre-wrap break-words`;
+  il valore di un'eliminazione non e' piu' barrato (REQUIREMENT CHANGED, test aggiornato).
+- Manuale: guide `general` IT/EN sezione `activity-history` + manuale Claude Docs aggiornati.
+- Fase 2 (via utente 2026-11-30, "b togli sta scelta di privacy, a ok"):
+  - B: `LogsModelActivity::activityLogExcludedAttributes()` (default `getHidden()`); Contact logga `value` (esclude
+    solo `normalized_value`), Address logga `line1/line2` (esclude lat/long), PersonalData logga `tax_code`,
+    `vat_number`, `birth_date`. I `$hidden` restano per la serializzazione JSON. Test AC-011 riscritto (REQUIREMENT CHANGED).
+  - A: trait `RecordsActivityOwner` (Contact `contactable`, Address `addressable`, Attachment `attachable` solo
+    collezione `documents`) scrive `properties.owner {type,id}` sull'evento `deleted` (`tapActivity`).
+    `DeletedChildActivitySubjects::find` ritrova i figli cancellati per relazione dichiarata (solo MorphOneOrMany il cui
+    model usa il trait); `AggregatedActivityService` li aggiunge ai subject -> tutta la loro storia torna nello Storico
+    del padre. Solo cancellazioni da ora: quelle passate non hanno owner. Verificato su MySQL in transazione annullata.
+  - Test: `ActivityLogDeletedChildrenTest.php`. Etichette `tax_code`, `birth_date`, `line1`, `line2` in `*-activity-log.ts`.
+
+## Fix: ordinamento per ID nella vista Sintetica dei task (2026-11-30) — VERDE, COMMITTATO
+
+- Bug prod: in vista albero (`tasks`, Sintetica) l'ordinamento sulla colonna ID inviava `sortModel.colId = ag-Grid-AutoColumn`
+  (la colonna di gruppo di AG Grid che rende la prima colonna, `id`) -> 422 "sortModel.0.colId non valido".
+- Fix frontend: `row-grouping.ts` `resolveTreeGroupColumnId` (prima colonna, condivisa con `data-table.tsx`) e
+  `resolveTreeSortModel`; `ssrm-datasource.ts` nuova opzione `treeGroupColumnId`, passata da `use-table-view-grid-state.ts`.
+  Backend invariato. Test Vitest in `ssrm-datasource.test.ts`. Manuale: nessun impatto.
+- Seguito (COMMITTATO): l'export dalla Sintetica scartava l'ordinamento sulla colonna di gruppo; ora
+  `build-export-grid-state.ts` lo invia come `id` (`getGridOption('treeData')` + le stesse due funzioni). I finti
+  `GridApi` di `export-dialog.test.tsx` e `agent-sales-report/export-menu.test.tsx` hanno `getGridOption` (solo stub).
+
+## Impostazioni di sistema: voci di menu per categoria madre (spec 0440, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: pagina per i devop "Impostazioni di sistema" con, per ora, solo il configuratore delle voci di menu
+  per categoria madre di Commesse/Opportunita'/Offerte (visibili si'/no, ordinabili, preimpostate). Le altre pagine
+  di Develop restano come sono ("poi sistemiamo").
+- Backend: tabella `parent_category_menu_entries` (migrazione `2026_12_30_100000`, NON eseguita sul DB locale: serve
+  `php artisan migrate`), model `ParentCategoryMenuEntry`; `ParentCategoryMenus` (le voci config con
+  `parent_category_menu`), `ParentCategoryMenuSettings` (candidati = madri attuali attive dell'area; salvate prima
+  nel loro ordine, poi le mai salvate visibili per nome; `save` sostituisce le righe); `ParentCategoryMenuItems` usa
+  le voci visibili nell'ordine salvato. API super-admin `GET/PUT /api/system-settings/parent-category-menus[/{module}]`
+  (`routes/api/system-settings.php`), voce Develop `system-settings` (`/dev/system-settings`).
+- Frontend: `features/system-settings/` (pagina con una scheda per menu, `ParentCategoryMenuEditor` con
+  `SortableList` + `Switch`, Salva invalida il menu), namespace i18n `systemSettings`, rotta in `dev-routes.tsx`
+  dentro il guard super-admin, guida `system-settings` IT/EN.
+- Rev. utente: candidati = TUTTE le madri attive, [OLD] comprese (mai salvate = nascoste; per il limitato una [OLD]
+  conta come la sua attuale). Default = ordine dei menu legacy: migrazione `2026_12_30_100100_seed_parent_category_menu_legacy_order`
+  (abbinamento per nome, solo menu senza righe; anteprima sui dati locali: Commesse ISO, SOA, Sicurezza, GDPR,
+  [OLD] R&S, APL, Finanza Agevolata, Gare, Istruzione, Formazione, poi le altre). Entrambe le migrazioni NON eseguite.
+- Test: Pest `SystemSettings/ParentCategoryMenuSettingsTest` (8), `ParentCategoryMenuLegacyOrderMigrationTest` (2), REQUIREMENT CHANGED `DevelopSectionTest` (7 voci);
+  Vitest `parent-category-menu-editor` (4), parita' i18n, REQUIREMENT CHANGED `help-guide-keys` e
+  `workspaces-help` (113 -> 114), `dev-routes` +1.
+
+## Menu: pagine per categoria madre di Commesse, Opportunita', Offerte (spec 0439, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: come le pagine legacy `commesse_iso`, `opportunities_soa`, `preventivi-iso`... ma agnostico e A
+  LIVELLO DI MENU (i tab nella pagina, provati prima, sono stati rifiutati e rimossi). Scelta utente: solo categorie
+  madri attuali (niente [OLD]).
+- Backend: `ParentCategoryMenuItems` genera sotto Commesse/Opportunita'/Offerte (`parent_category_menu` nei config
+  `config/navigation/{operations,commercial}.php`) una voce per categoria madre attuale, attiva, nell'area del
+  modulo e nei limiti dell'utente (`ActorParentCategories`), precedute da "Tutte" (`navigation.allParentCategories`,
+  route della lista; nessuna sotto-voce se l'utente non ha categorie), route `{lista}?parent_category={id}`, campo `text`
+  (etichetta letterale) in `NavigationItemResource`; `NavigationService::prune` tiene le voci generate se la voce
+  madre e' nell'App. Le tre griglie ora sono `ProductCategoryScopable` (trait `ScopesToParentCategoryBranch` su
+  `QuoteScopedTableDefinition`, `OpportunityScopedTableDefinition`, `RegistryScopedTableDefinition`): il ramo
+  restringe con il filtro "Categoria madre" del dominio stesso; `AppendsCategoryAttributeColumns::attributeColumnFilters`
+  porta le colonne `attr.*` della categoria. Export: `productCategoryBranchId` in `CreateExportRequest`,
+  `ExportController`, `ExportService` (vale anche per i tab radice di Gestione Richieste, prima l'export li ignorava).
+- Frontend: `useParentCategoryPage` (scope `productCategoryBranchId`, filtro `parent_category` nascosto, `key` per
+  rimontare, titolo "{lista} · {categoria}" dalla voce di menu in cache, `useLoadedNavigation`);
+  `nav-route-match.ts` (voce attiva con query, `navLabel` per `text`); sidebar con `Link` + `aria-current` calcolato;
+  `ExportDialog`/`table-view-slots` passano `productCategoryBranchId`.
+- Noto: i filtri salvati sono per dominio: salvare filtri da una pagina di categoria svuota la "Categoria madre"
+  salvata della pagina senza categoria (scritto nella guida).
+- Guide in-app IT/EN: sezione `parent-category-menu` (Commesse via `parts/work-orders-list-filters.ts`, che ora
+  contiene anche `list-filters` per tenere la guida sotto 500 righe; Opportunita', Offerte).
+- Test: Pest `Navigation/ParentCategoryMenuTest` (5), `CategoryTabs/ParentCategoryPageScopeTest` (6); Navigation,
+  Workspaces, CategoryTabs, CommercialListFilters, WorkOrderListFilters, Registries verdi; RequestManagement solo
+  `managers is not sortable` (preesistente). Suite completa: 63 rossi, preesistenti o del parallelo
+  (`ImportValueMappingTest` da solo 21/21). Vitest
+  `nav-route-match` (4), `use-parent-category-page` (3), `project-work-orders` +1 (wrapper QueryClient per il nuovo
+  hook); list pages/table/navigation/help verdi; `tsc -b --force` e ESLint puliti; Pint pulito.
+- Prossimo (proposto, in attesa del via): pagina "Impostazioni di sistema" in Develop (super-admin) con una scheda per
+  Commesse/Opportunita'/Offerte: categorie madri attuali accendibili e ordinabili, tabella nuova riempita con lo stato
+  attuale (tutte accese, alfabetico); `ParentCategoryMenuItems::roots()` la legge, nuove categorie in fondo accese.
+
+## Utenti: unione dei due account Calderon/Claderon (2026-11-30) — COMMITTATO, SEEDER NON ESEGUITO
+
+- Decisione utente: `yailin.calderon@` (#31, legacy `old_id` 300, ore/task/accessi) e `lilly.claderon@` (#98, mai
+  entrata, operatore di 19 trattative dell'import del 28/11) sono la stessa persona. Si tiene #31 con l'email yailin,
+  nome "Lilli Claderon" (come scritto dall'utente; i fogli dicono "Lilly": se era un refuso basta la costante).
+- Seeder one-shot `QualificaDuplicateUserMergeSeeder` (`php artisan db:seed --class=QualificaDuplicateUserMergeSeeder`):
+  sposta ogni FK verso `users` trovata dallo schema + `activity_log.causer` e `notifications.notifiable`, scarta le
+  righe che violerebbero un unique (stesso task, secondo profilo di impiego), elimina #98 (card, token, ruoli) e
+  rinomina #31 (users.name + card). Idempotente. Provato sul MySQL locale in transazione annullata: 19+19+19 righe.
+- Allineati i seeder: `OperatorRoster` (nome di yailin), `StaffRoster` (riga lilly tolta: non ricrea l'account),
+  `Funded/SelfFundedTemplateRequestCatalogue` (operatore risolto per `users.name` esatto). Test
+  `tests/Feature/Seeding/QualificaDuplicateUserMergeSeederTest.php`.
+- Rosso preesistente non correlato: `TestUsersSeederTest` (admin senza i permessi `contracts.*`).
+
+## Commesse: "Data di assegnazione" campo proprio della commessa (spec 0438, 2026-11-30) — VERDE, COMMITTATO
+
+- Richiesta utente: la data non e' piu' un campo flessibile ISO (`iso_assignment_date`, `data_inizio_lavorazione`) ma
+  la colonna `work_orders.assignment_date` di ogni commessa; si recuperano dal legacy le date mancanti (3.728 commesse
+  migrate, quasi tutte non ISO: il legacy le esportava solo per la card ISO). Date diverse legacy/qnet-2: non toccate.
+- BE: migrazione `2026_12_29_100000_add_assignment_date_to_work_orders_table`; campo in modello, DTO, Store/Update
+  request, `WorkOrdersAuthorization` (tetto come `callback_date`), risorsa, colonna SSRM modificabile in cella;
+  `WorkOrderAssignmentDateStamper` scrive la colonna su ogni commessa (stesse regole del task 428419, firma
+  `stamp($workOrder, $addedSupervisorIds, ?string $dateBefore)`); tolta `work-orders.assignment_date_attribute_codes`;
+  variabile email `{work_order.assignment_date}`; import e riallineamento leggono `assignment_date` del legacy.
+- Rev. richiesta utente: la migrazione `2026_12_29_100100_move_assignment_date_attribute_to_work_orders`
+  (`WorkOrderAssignmentDateAttributeMover`) sposta i valori flessibili nella colonna ed elimina i due campi flessibili;
+  il seeder una tantum `QualificaWorkOrderAssignmentDateSeeder` (eseguito in locale dall'utente) recupera dal legacy solo dove la
+  colonna e' vuota, poi corregge le 4 date con anno impossibile (COM-0500, COM-10987, COM-4474, COM-7216: erano le
+  "doppie voci vuote" del filtro, JS non legge l'anno 0024/0025); il legacy invia le stesse correzioni. Le date prima
+  del 1900 sono rifiutate in salvataggio (`work-orders.assignment_date_min`). In locale l'utente ha gia' eseguito
+  migrazioni e seeder (6.566 commesse con la data): basta rilanciare il seeder. Rev. bis: il seeder ricostruisce per
+  primo la data dallo storico di qnet-2 (ultimo Responsabile aggiunto nel registro persone, o creazione in qnet-2 con
+  Responsabili; 235 commesse, nessuna ISO: prima del 14/11 la regola non c'era, dopo scriveva solo sul campo ISO).
+  Restano senza data ~6.214 commesse migrate che ne' il legacy ne' qnet-2 sanno datare.
+  Cancellato `QualificaIsoAssignmentDateSeeder` (ripiego inaffidabile); campi tolti da `IsoWorkOrderCatalogue` e dalla
+  mappa di `QualificaLinkedAttributesSeeder`.
+- Legacy (`../qnet`, commit 5a8407c1 + correzione date): `WorkOrderMigrationController` `assignment_date` senza ripiego "ultimo tecnico";
+  `data_inizio_lavorazione` in `RETIRED_CODES`, tolto da card ISO e layout. Verificato con tinker su 733/1121/10787/18224.
+- ORDINE DI RILASCIO: prima il legacy, poi qnet-2 (migrate), poi il seeder: col legacy vecchio il seeder
+  scriverebbe le date di ripiego.
+- FE: campo nel form di creazione e nel dettaglio (sezione "Date", ex "Data richiamo"), colonna nell'elenco; campo data
+  facoltativo condiviso `WorkOrderOptionalDateField`. Guide IT/EN e manuale Claude Docs aggiornati.
+- Pre-esistente, fuori scope: `AttributeCurrentAttributeTest` "rolls the link column back and forth" fallisce su
+  SQLite anche senza questa modifica (dropConstrainedForeignId della migrazione spec 0429).
+- Verifiche: test mirati verdi (WorkOrders assignment/meta/grid/table, EmailTemplates, Migration 943, Seeding, FE
+  work-orders 414 + help 166), Pint, ESLint, `tsc -b --force` puliti. Suite completa 2026-11-30: 16.237/16.304,
+  rossi di altri moduli (catalogo permessi 756 vs 736, UsageMapSchema FK spec 0429/Formalab, WriteOff,
+  AgentSalesReport, Formalab, AiAssistant, request-management, rollback SQLite) con working tree condiviso con altre
+  sessioni; nessuno tocca la spec 0438.
+
+## Offerte: un'offerta per categoria madre anche dal modulo Offerte (spec 0437, 2026-11-30) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: allineare Offerte a Gestione Richieste (spec 0411). Creazione con prodotti di piu' madri = N offerte
+  legate (`root_product_category_id`), con avviso prima del salvataggio; in modifica solo prodotti della madre gia' scelta.
+- BE: `Services/Quotes/QuoteRootGroups` (raggruppamento unico: salvataggio + `split_roots`), `QuoteCreationPerRoot`
+  (una `QuoteService::create` per madre; costi collegati rimappati, codice/titolo manuali e buoni sulla prima, campi
+  aggiuntivi divisi, stato solo dove il workflow lo prevede, errori riportati sugli indici inviati). Usato da
+  `QuoteController::store` e `CreateQuoteWithOpportunity` (madri delle linee dell'opportunita' + dei prodotti).
+  Risposte `data.created_quote_ids`; `form-context` `split_roots` e filtra le linee opportunita' sulle madri della
+  divisione (`QuoteAttributeResolver::formContext(..., array $rootIds)`); `QuoteResource.offer_root_categories`.
+  `QuoteRootScope`: `offerRootIdsOf`/`offerRootsOf`, `assertProductsWithinOfferRoots` (sostituisce
+  `assertProductsUnderRoot`: anche le offerte non legate restano nelle madri delle righe salvate),
+  `assertOpportunityKeepsBoundRoots` rilassato (0411 D-5 -> 0437 D-8: niente madre nuova, niente rimozione di madre
+  legata; madri senza offerta libere). `ProductCategoryBranches::rootIdOf` rilegge l'albero una volta su id sconosciuto.
+- FE: avviso `components/info-notice.tsx` (riusato da `RequestCreateRootSplitNotice`), avviso in `QuoteCreateLines`,
+  toast `createdPerRoot` (Offerte e with-opportunity), `QuoteOfferTab.lockedRoots` + `offer-root-scope.ts` +
+  `QuoteCatalogScope.fullCatalogCategoryIds`.
+- Test: nuovo `QuotePerRootCategoryTest` (14). REQUIREMENT CHANGED: helper `quoteTestCategory()` in
+  `tests/Helpers/QuoteHelpers.php` (una madre condivisa) usato dagli helper prodotto generici e da 6 file Quotes;
+  `QuoteLineWorkOrderLockTest` AC-017 prodotto della stessa categoria. Pest Quotes 568/572 (rossi: 3 PDF LibreOffice,
+  FK by name SQLite), RequestManagement 976/977 (`managers` sort, noto), Opportunities/Contracts/CategoryTabs/
+  Assignment/Leads/Imports/EnrolleeManagement verdi; WorkOrders 6 rossi estranei (colonne tabella, LocksTest senza DB,
+  migrazione `renewal_number`). Vitest quotes+request-management+product-lines+components 1890/1890, help 166/166,
+  `tsc -b --force` pulito, ESLint e Pint puliti.
+- Manuale: guide IT/EN `quotes` (create-a-quote, create-quote-with-opportunity, editing-a-quote); Claude Docs rev 1067
+  (paragrafo "Un'offerta per categoria madre" dopo il catalogo, passo Salva di "Nuova opportunita' + offerta", regola
+  delle Righe di classificazione in Opportunita'). PDF da rigenerare.
+- Dopo prova utente (stesso giorno): in "Nuova opportunita' + offerta" il catalogo della scheda Offerta diceva
+  "Seleziona prima un'opportunita'" (leggeva solo `opportunity_id`). Ora `useQuoteForm` espone
+  `pendingOpportunityCategoryIds` (le linee del passo 1) e `QuoteOfferTab` le usa come scope. Test in
+  `quote-offer-tab.test.tsx` (+2), guida `quotes` IT/EN (passo 2).
+- Fuori scope (D-9): offerte da lead/trasferimento, offerte esistenti, limite "una sola offerta per opportunita'".
+  `QuoteRootScope` a ~350 righe (soft limit superato).
+
+## Prestazioni: Attivita', commesse visibili risolte una volta per richiesta (2026-11-30) — VERDE, NON COMMITTATO
+
+- Richiesta utente: dopo 6f3c56e5f passare alle Attivita'. Causa misurata (copia prod, operatrice #79 che vede 51k task
+  quasi tutte dal livello commessa, spec 0379): `TaskWorkOrderTier::visibleTaskIds()` metteva in ogni query la visibilita'
+  Commesse come sottoquery (~40 dei ~75 ms di conteggio, totali, righe e ogni lista valori).
+- Fatto: `TaskWorkOrderTier::visibleWorkOrderIds()` risolve gli id delle commesse visibili UNA volta per istanza di attore
+  (WeakMap, come `$verdictsByActor` e `TaskVisibilityScope::actorTeamIds()`) e li passa come lista; oltre
+  `config('tasks.work_order_tier_inline_ids_limit')` (nuovo `config/tasks.php`, 5000) resta la sottoquery di prima.
+  Regola invariata; un cambio di commesse a meta' richiesta sulla stessa istanza di utente non si vede fino alla
+  richiesta dopo (stesso limite della memo dei sottoposti).
+- Misura #79: righe 382 -> 129 ms, ordinate per titolo 338 -> 124, scroll 132 -> 44, colonne a freddo 1150 -> 828;
+  #15 colonne 875 -> 713. Risposte JSON identiche al byte prima/dopo (8 confronti). Le colonne a freddo restano ~0,8 s:
+  5 DISTINCT sui 51k task visibili (costo del volume, non della regola).
+- Test: `TaskWorkOrderVisibilityTest` +2 (una sola query sulle commesse per piu' query task, fallita prima del fix; oltre il
+  limite resta la sottoquery con gli stessi task). Tasks 743/743; TaskStages 65/66 (`TaskBoardEndpointsTest` AC-011 rosso
+  anche nella baseline di inizio sessione: aspetta nascosto un task che la spec 0379 rende visibile); WorkOrders 641/647:
+  i 5 noti + `WorkOrderTableTest` elenco colonne = lavoro in corso di un'altra sessione su `WorkOrderColumnCatalog`.
+  Pint pulito. Manuale: nessun impatto.
+
+## Prestazioni: la sonda "colonne con troppi valori" salta il controllo celle vuote (2026-11-30) — VERDE, NON COMMITTATO
+
+- Richiesta utente: andare avanti sui colli di bottiglia dopo fdf26421c. Prima apertura (cache vuota) delle colonne:
+  la sonda `TableLargeValueColumnsService` legge solo `hasMore`, che `TableService::capValues()` calcola SENZA la voce
+  "(Vuoti)": i lookup delle celle vuote (un EXISTS per colonna) non potevano cambiare il risultato.
+- `App\Tables\Support\BlankEntryLookup` (nuovo): `skipping(callable)` / `isSkipped()`, flag statico ripristinato in
+  `finally` (niente Octane nel progetto). `TableService::distinctValues(..., bool $withBlank = true)`: con `false` gira dentro
+  `skipping()`. Lo rispettano i tre punti che cercano i vuoti: `TableService::hasBlankValues()`,
+  `HandlesBlankSetFilter::withBlankEntry()` (44 file), `SetExpressionQuery::distinct()`. La sonda passa `withBlank: false`.
+  NON coperti (lookup scritti a mano con `->exists()` in alcune definizioni, es. Campaigns, BusinessFunctions,
+  ProductCategories): restano come prima, solo piu' lenti nella sonda.
+- Misura su copia prod, colonne a cache vuota: Gestione Richieste 911 -> 469 ms (operatrice #79), 887 -> 496 ms (admin);
+  Commesse 335 -> 262, Offerte 244 -> 216, Attivita' 2100 -> 1348 (op.) / 691 -> 650 (admin). Risposte JSON identiche al
+  byte prima/dopo (6 griglie x 2 utenti, comprese le colonne marcate oltre soglia).
+- Test: `TableBlankSetFilterTest` +1 (con `withBlank: false` nessun `select exists`, stessi valori e `hasMore`; di default la
+  voce vuota resta), `TableLargeValueColumnsTest` +1 (la sonda non lancia lookup dei vuoti; falliva prima del fix).
+- Suite completa (`composer test`, 16285 test): 63 rossi in 42 file, gli stessi del codice di inizio sessione (6a29dd54d)
+  rilanciati file per file; unica differenza `SupplierCommissionDirectionTest` (8/12 invece di 11/12): i 3 in piu' falliscono
+  con "This offer belongs to the product category..." = lavoro in corso della sessione parallela sulle Offerte (spec 0437,
+  QuoteRootScope), non questa modifica. ATTENZIONE: un'altra sessione lavora nello stesso working tree (Services/Quotes,
+  Controllers/Quotes, QuoteResource, frontend/features/quotes): mai mettere da parte il working tree (diff/apply -R,
+  stash) senza avvisarla; committare solo i propri file.
+- Prossimo collo di bottiglia: Attivita' per operatore. Sonda a freddo ~1,35 s ancora (5 DISTINCT da 167-598 ms: ognuna
+  ricalcola l'unione di visibilita' su 435k task) e righe ~290 ms (totali 175 + conteggio 107 sulla stessa unione).
+
+## Prestazioni: verdetto di competenza calcolato sulla pagina, non per riga (2026-11-30) — VERDE, NON COMMITTATO
+
+- Origine: indagine sulla lentezza in produzione (misure locali su copia prod, transazione annullata, script solo nello
+  scratchpad). Provata e ANNULLATA (decisione utente) la soglia dei filtri a 500: non cambiava nulla, resta 2000.
+- Fatto (ok utente): la colonna `competence_scoped` (spec 0340, AC-016) non e' piu' una sottoquery correlata nella query
+  delle righe: nuovo `App\Services\Assignment\CompetenceVerdictProjector::attach()` registra un `afterQuery` che, dopo il
+  caricamento, fa UNA query sugli id caricati (stessa sottoquery di `scopeToActor()`) e imposta l'attributo come dato
+  originale (`syncOriginalAttribute`, mai sporco). Usato da `WorkOrderVisibilityScope::withCompetenceVerdict()` e
+  `QuoteVisibilityScope::withCompetenceVerdict()` (Offerte e Contratti). Filtro di visibilita' invariato; un caricamento
+  senza `get()` (es. `cursor()`) ricade sul controllo per riga di `isVisibleTo()` (piu' lento, mai piu' permissivo).
+- Misura su copia prod, operatrice #79 (competenza): righe Commesse 660 -> 300 ms (+1 query per pagina); Offerte e
+  Contratti invariati (li' la colonna costava ~10 ms). Super-admin invariato. Risposte JSON identiche al byte prima/dopo
+  (12 confronti: 3 griglie x 2 pagine x 2 utenti).
+- Test: i 3 test AC-016 che controllavano il testo SQL ora controllano il verdetto sulle righe caricate (stesso requisito)
+  + l'assenza della sottoquery per riga (falliva prima del fix); helper condiviso `competenceVerdictsById()` in
+  `tests/Helpers/CompetenceVisibilityHelpers.php`. Competence* 31/31; cartelle WorkOrders 640/645, Quotes 554/558,
+  Contracts 243/243, Table 318/320: i 9 rossi (QuoteDocumentPdf, SupplierCommissionDirection, TableBulkDelete,
+  TableDefinitionContract, QuoteLineWorkOrderMigration, WorkOrderAttributeLocks) falliscono identici senza la modifica.
+  Pint pulito. Manuale: nessun impatto.
+- Altri colli di bottiglia misurati, NON toccati (da decidere con l'utente):
+  1. Colonne Gestione Richieste a freddo ~820 ms: 9 query valori distinti ~370 ms + 18 `TableService::hasBlankValues()`
+     ~330-380 ms (la sonda `TableLargeValueColumnsService` non ha bisogno del controllo celle vuote).
+  2. Righe Attivita' per operatore ~290 ms: totali (175 ms) + conteggio (107 ms) sull'unione di visibilita'.
+
+## Gestione Richieste: Data richiamo editabile nel popup Note (2026-11-28) — VERDE, NON COMMITTATO
+
+- Richiesta utente: cliccando le Note di una riga, la "Data richiamo" in alto deve essere modificabile da chi la puo'
+  modificare in Gestione Richieste.
+- Solo frontend: `use-request-notes-callback.ts` (nuovo) legge il pannello di lavoro fresco all'apertura
+  (`requestManagementKeys.panel`, `fetchRequestWorkPanel`) e salva con lo stesso PATCH sparso del pannello
+  (`updateRequestWork` con solo `next_callback_at`, `null` per svuotare). Editabile SOLO se
+  `permissions.fields.next_callback_at.editable` (stesso permesso di campo di "Prossimo richiamo" nel pannello);
+  altrimenti testo in sola lettura come prima. Finche' il pannello non arriva si vede il valore della riga.
+  `request-notes-callback.tsx` ora prende `quoteId` + `fallbackValue`. Vale anche per Gestione Iscritti (stesso
+  componente, `module.apiBasePath`). Backend invariato (autorizzazione server-side gia' nel PATCH).
+- i18n `requestManagement.notesDialog.{callbackLabel,callbackSave,callbackSaved,callbackError}` IT+EN; guida in-app
+  IT/EN (sezione azioni riga) e manuale Claude Docs (paragrafo "Dal menu della riga") aggiornati.
+- Verifica: `request-management-table-notes.test.tsx` (+3 test), vitest request-management+help+i18n 131 file / 1001
+  test verdi, eslint pulito, `tsc -b --force` pulito.
+
+## Seeder richieste da Excel strutturati (lotto 2026-11-28): APL + Autofinanziato (b5e2e4399) + Consulenza (8fc539f08) + Finanziato — VERDE, COMMITTATO, SEEDER ESEGUITI SU QNET2 (10:12-10:14)
+
+- Richiesta utente: come i 6 seeder del 2026-11-07 (motore `database/seeders/Support/RequestSheet*`), per i 4 "Modello import
+  trattative - <famiglia>.xlsx" in `~/Downloads/smartsheet da importare` (APL, Autofinanziato, Consulenza, Finanziato).
+  Fatto APL: 273 righe, 3 categorie nello stesso file (Orientamento specialistico, Ricerca & Selezione, Accompagamento al
+  lavoro). Eseguire: `php artisan db:seed --class=QualificaAplTemplateRequestSeeder`. Prova su qnet2 in transazione
+  annullata: 272 create + 1 doppione interno (r206 = r161), seconda passata 273 gia' presenti, 0 discrepanze file->DB.
+- File: catalogo GENERATO `QualificaCatalog/AplTemplateRequestCatalogue.php` (dati, 327 righe) + seeder
+  `QualificaAplTemplateRequestSeeder`. Il modello ha la colonna "Codice" = id utente (controllato contro l'Operatore).
+- Motore esteso (vale per i prossimi file): chiave riga `partner` -> Partner commerciale (`commercial_partner_id`, anche
+  in RequestSheetOfferAppender); `address` (`line1`, `postal_code`, `city`) -> indirizzo di residenza del nuovo cliente
+  (provincia/regione/paese dal Comune, `RequestSheetLookups::city()`); `referentId(int|string)`: id dove il nome e' doppio.
+- Decisioni utente 2026-11-28: stato fuori flusso -> "Da Richiamare" + "Stato nel file: X" in nota; Misura,
+  Convocazione, Orientamento, CPI assegnati a Orientamento specialistico anche in contesto Offerta (prima solo Commessa;
+  il seeder li assegna, nessun layout offerta per la categoria); creato commerciale "Gabriele Schirmo"; Jessica Virgolini
+  sede principale Riesi 56 + remote 57/58/59, Maria Dallara Palermo 49 + remota 50 (solo se senza sede principale; il
+  seeder verifica che gli id siano ancora sedi di quel Comune). Mie scelte: PATRONATO EPAS -> "PATRONATO EPAS COMISO";
+  Cecinati #3748, Simone D'angelo #4622 (referenti doppi); "Decreto" con valore di Misura -> Misura; CF non validi in nota.
+- Report per l'utente: `~/Downloads/Report_import_trattative_APL_2026-11-28.xlsx` (71 avvertenze, scelte, tutte le righe).
+  Script di pulizia/prova/report solo nello scratchpad della sessione (non nel repo).
+- Verifiche APL: RequestSheetWriterTest 13 (+2 partner/indirizzo). Manuale: nessun impatto (carico dati).
+- Secondo file FATTO: Autofinanziato (253 righe, Sicilia/Lazio/Campania/Lombardia) -> `QualificaCatalog/SelfFundedTemplateRequestCatalogue.php`
+  (GENERATO, 241 righe scritte: 12 doppioni del Lazio uniti alla prima riga) + `QualificaSelfFundedTemplateRequestSeeder`
+  (`php artisan db:seed --class=QualificaSelfFundedTemplateRequestSeeder`). Prova annullata su qnet2: 240 create + 1 gia'
+  presente (r59 Sancamillo, richiesta Campania dell'11/11), rerun 241 gia' presenti, 0 discrepanze file->DB.
+  Decisioni utente 2026-11-28: prodotto non della categoria (anche stesso corso con il nome di un'altra regione) -> offerta
+  senza riga prodotto + "Prodotto: X" in nota; "oepac" solo nota; doppione nel file -> resta la prima riga, i dati diversi
+  della seconda in nota ("Riga doppia N del file: ..."); r55-56 (Codice 437 senza Operatore) -> Imma Pascale; r163 = 2/12/2026;
+  date insolite tenute e segnalate; sedi: Roberto De Simone Frattamaggiore 1 (HQ) + remota Frattamaggiore 2, Lilly Claderon
+  Grumello del Monte (+ Dallara/Virgolini come APL). Segnalatori creati: MFC (azienda), Carmelo Giordano.
+- Motore (2026-11-28, secondo giro): `RequestSheetSeeder::operatorSites()` + `assignSites()` nella base (tolto dal seeder
+  APL); `RequestSheetLookups::transferOriginId(int|string)` (id sede dove il Comune ha piu' sedi, es. Frattamaggiore);
+  BUG CORRETTO `RequestSheetLookups::city()`: la collation ignora gli accenti ("Paternò" trovava anche "Paterno" PZ), ora
+  sceglie il nome esatto. Test nuovi `tests/Feature/Seeding/RequestSheetSeederSitesTest.php` (5).
+- Report (regola utente 2026-11-28: OGNI scelta nel report per i supervisori, foglio "Scelte e regole applicate" con
+  "Deciso da"): `~/Downloads/Report_import_trattative_APL_2026-11-28.xlsx` (rigenerato) e
+  `~/Downloads/Report_import_trattative_Autofinanziato_2026-11-28.xlsx` (147 avvertenze, 24 scelte). Ordine di esecuzione
+  consigliato: APL poi Autofinanziato (entrambi creano "Gabriele Schirmo" e le sedi se mancano: indipendenti).
+- Verifiche: Pest Seeding 342/342, Pint ok. Manuale: nessun impatto.
+- Terzo file FATTO: Consulenza (229 righe, aziende; colonne posizionali: due "Categoria Figlio") ->
+  `QualificaCatalog/ConsultingTemplateRequestCatalogue.php` (GENERATO) + `QualificaConsultingTemplateRequestSeeder`
+  (`php artisan db:seed --class=QualificaConsultingTemplateRequestSeeder`). Prova annullata su qnet2: 200 create + 28 offerte
+  aggiunte all'opportunita' della stessa azienda + 1 gia' presente (r14 Licciardi), rerun 229 gia' presenti, 0 discrepanze.
+  Regole utente 2026-11-28: Ragione Sociale -> anagrafica azienda, Nome/Cognome -> suo referente (anche solo nome); senza
+  Ragione Sociale -> persona; P.IVA e CF sull'azienda (10 cifre -> 0 iniziale); seconda "Categoria Figlio" della stessa
+  categoria madre -> stessa opportunita', una offerta (madri diverse -> due offerte, RequestCreationService lo fa gia');
+  un'offerta = una sola categoria madre (offerta aggiunta legata alla madre della riga); stessa Ragione Sociale -> una
+  anagrafica con tutti i contatti delle righe; contatti nuovi aggiunti alle anagrafiche esistenti (`add_contacts`); tutte
+  le email di una cella; "Referente:" nelle note resta nota; "Trattativa" -> "In trattativa"; Apprendistato senza "Da
+  Richiamare" -> "Nuovo Contatto"; segnalatori dubbi e comuni non riconosciuti solo nelle note; 5 operatori con sede nuova.
+- Motore (terzo giro): chiavi riga `extra_categories`, `vat_number`, `email` come lista, `add_contacts`;
+  `RequestSheetOfferAppender` lega l'offerta alla categoria madre (`rootProductCategoryId`); nuova
+  `Support/RequestSheetContacts` (referente dell'azienda + contatti mancanti, tolti da RequestSheetLookups oltre 300 righe);
+  tolto un docblock orfano dal writer. Test: RequestSheetWriterTest 15 (+2). Rifatte le prove APL/Autofinanziato: invariate.
+- Report: `~/Downloads/Report_import_trattative_Consulenza_2026-11-28.xlsx` (208 avvertenze, 24 scelte); rigenerati APL e
+  Autofinanziato ("Cliente gia' in anagrafica" solo per anagrafiche esistenti PRIMA dell'import).
+- Verifiche: Pest Seeding 344/344, Pint ok. Manuale: nessun impatto.
+- Quarto e ultimo file FATTO: Finanziato (81 righe, tutte DIL - Lombardia) -> `QualificaCatalog/FundedTemplateRequestCatalogue.php`
+  (GENERATO, 80 righe: r77 doppione di r30 unito nelle note) + `QualificaFundedTemplateRequestSeeder`
+  (`php artisan db:seed --class=QualificaFundedTemplateRequestSeeder`). Prova annullata: 79 create + 1 gia' presente (r56
+  Lumina, richiesta DIL del 16/11), rerun 80 gia' presenti, 0 discrepanze. Decisioni utente 2026-11-28: stati "Attesa_App. APL"
+  e "OK_ App CPI Fissato" -> quelli del flusso; prodotti fuori categoria e corsi solo in nota ("Massaggio decontratturante",
+  "Nail art 1") -> offerta senza prodotto, nota; "Ore complessive" in nota; partner "Andrea Pitruzzella" (2 referenti) solo in
+  nota; comune mancante "Val Brembilla" CREATO dal seeder (`MISSING_CITIES`, provincia/regione/paese di Brembilla), regola
+  utente "se non c'e' e dovrebbe esistere inseriscilo nel DB"; "~NeNe~" -> "Nene". Test RequestSheetSeederSitesTest 6 (+1).
+- Report: `~/Downloads/Report_import_trattative_Finanziato_2026-11-28.xlsx` (107 avvertenze, 19 scelte); gli altri tre rigenerati.
+- Verifiche: Pest Seeding 345/345, Pint ok. Manuale: nessun impatto.
+- I 4 seeder risultano ESEGUITI su qnet2 il 2026-11-28 tra 10:12 e 10:14 (819 offerte = 272+240+200+28+79, Val Brembilla
+  creato alle 10:13:49), prima delle ultime modifiche: prova del seeder unico dopo = tutto "gia' presente", 0 scritture.
+- Dopo il lancio (decisione utente 2026-11-28): "Montesilvano" esiste davvero -> `ConsultingTemplateRequestCatalogue::MISSING_CITIES`
+  (provincia di Pescara) e r131 col Comune. La creazione dei comuni mancanti e' passata nella base
+  (`RequestSheetSeeder::missingCities()`/`addMissingCities()`, usata anche da Finanziato). ATTENZIONE: su qnet2 r131 (Istituto
+  Mario dei Fiori Penne) e' gia' importata con il Comune nelle note; un rilancio crea il comune ma non aggiorna l'anagrafica
+  (riga gia' presente): il Comune va impostato a mano su quella anagrafica.
+- Seeder unico del lotto: `QualificaRequestTemplatesSeeder` (APL, Autofinanziato, Consulenza, Finanziato, idempotente).
+
 ## Cambio di stato massivo degli ODA (spec 0433, 2026-11-27) — COMMITTATO (43dd11f2d)
 
 - `POST /api/purchase-orders/bulk-status` `{ids, to_status, dry_run}` -> `{applied, to_status, total, changed[{id,code}], skipped[{id,code,reason}]}`; `PurchaseOrderBulkStatusService` riusa `PurchaseOrderStatusService::change()` per ODA (transazione propria); nuovo `PurchaseOrderStatusService::check()` (permesso, matrice, guard ricevimenti, senza scrivere) usato da change() e dall'anteprima. Esito parziale; id duplicati contati una volta; 5 stati manuali; max `config('purchase-orders.bulk_status_max')` = 200. Permesso: `view` piu' changeStatus o approve (come il cambio singolo, decisione utente 2026-11-27). ApiDocsDescriptionsTest rosso preesistente: 12 operazioni senza descrizione da main (attachments, notes, merge referenti/anagrafiche, pagina commessa).
@@ -5879,7 +6336,7 @@
 - Verifica: Vitest quotes+contracts+help 71 file/724 test verdi, `tsc -b --force` pulito, ESLint pulito. Guide in-app
   IT/EN (`quotes.ts`, sezione righe) e manuale Claude Docs aggiornati. Verifica visiva su /quotes/28020 da fare a mano.
   Committato in `f27f63f8` (solo questi file; la spec 0306 resta nel working tree).
-- Seguito (NON COMMITTATO): la matita delle righe Offerta/Costi sta nell'intestazione del riquadro, accanto a
+- Seguito (COMMITTATO): la matita delle righe Offerta/Costi sta nell'intestazione del riquadro, accanto a
   "Righe dell'offerta (n)", non piu' fuori. `RecordInlineField` accetta `children` come funzione
   `(editAction) => ReactNode` (il chiamante colloca la matita; `null` se non modificabile, altri usi invariati);
   `QuoteLineEditorFrame` e `QuoteLinesReadOnlyList` hanno lo slot `headerAction`.
@@ -9535,7 +9992,7 @@
   legacy ora applicate al margine riga, non al prezzo.
 - Al commit: due repo (qnet-2 e qnet legacy); in qnet-2 ESCLUDERE i file di altre sessioni (registries,
   commission-configurations FE, `RegistryScopedTableDefinition`, `TableRegistry`).
-- Seguito (NON COMMITTATO): `DemoCommissionShowcaseSeeder` (+ `DemoCatalog/DemoCommissionShowcaseCatalogue`) in
+- Seguito (COMMITTATO): `DemoCommissionShowcaseSeeder` (+ `DemoCatalog/DemoCommissionShowcaseCatalogue`) in
   `DemoDataSeeder` dopo `DemoContractSeeder`: 6 commesse "Demo commissioni - ..." (dev DB: id 11-16) con un caso
   ciascuna (PAID, RECEIVED %, RECEIVED fissa, fornitore mancante, tipologia `demo_training` senza calcolo, mista con
   costi e stati pagamento). Regole scope PRODUCT solo sui prodotti showcase. Test Seeding 142/142, Pint ok.

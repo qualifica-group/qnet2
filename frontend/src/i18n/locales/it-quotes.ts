@@ -287,6 +287,8 @@ export const quotes = {
       cancel: 'Continua a compilare',
     },
     created: 'Offerta creata con successo.',
+    /** Spec 0437 D-5: the save split the rows into one quote per parent category. */
+    createdPerRoot: 'Create {{count}} offerte, una per categoria madre.',
     updated: 'Offerta aggiornata con successo.',
     deleted: 'Offerta eliminata con successo.',
     genericError: 'Si è verificato un errore. Riprova.',
@@ -323,6 +325,11 @@ export const quotes = {
       fieldLabel: 'Righe offerta',
       hintNoOpportunity: "Seleziona prima un'opportunità.",
       hintNoCategories: "L'opportunità non ha ancora categorie: aggiungine una riga oppure sblocca il catalogo.",
+      /** Spec 0437 D-6: shown before saving when the rows span several parent categories. */
+      rootSplitNotice:
+        'Attenzione: i prodotti appartengono a {{count}} categorie madri ({{roots}}). Al salvataggio verranno create {{count}} offerte, una per categoria madre, sulla stessa opportunità.',
+      /** Spec 0437 D-7: an existing quote keeps the parent categories of its rows. */
+      rootLocked: 'Questa offerta è della categoria madre {{roots}}: puoi scegliere solo i suoi prodotti. Per un\'altra categoria madre crea una nuova offerta.',
       unlockDialog: {
         title: 'Mostrare tutti i prodotti?',
         description:

@@ -83,6 +83,7 @@ function workOrder(overrides: Partial<WorkOrderDetailWithPermissions> = {}): Wor
     force_close_reason: null,
     open_tasks_count: 2,
     callback_date: null,
+    assignment_date: null,
     start_date: '2026-03-01',
     supervisors: [{ id: 21, name: 'Ada Alberti' }],
     participants: [{ id: 31, name: 'Bruno Bianchi', position: 3 }],
@@ -200,8 +201,9 @@ describe('WorkOrderDetailView — in-place editing', () => {
       ...record,
       permissions: {
         ...record.permissions,
+        // Spec 0438: the server sends `assignment_date` read-only to this actor too.
         fields: Object.fromEntries(
-          ['code', 'task_template_id', 'title', 'type', 'start_date', 'callback_date', 'description', 'supervisor_ids',
+          ['code', 'task_template_id', 'title', 'type', 'start_date', 'callback_date', 'assignment_date', 'description', 'supervisor_ids',
             'participant_slots', 'quote_line_ids', 'attribute_values', 'work_order_workflow_status_id'].map((key) => [key, READ_ONLY_FIELD]),
         ),
       },

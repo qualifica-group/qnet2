@@ -25,6 +25,8 @@ if (! function_exists('legacyWorkOrderRecord')) {
             'type' => 'project',
             'start_date' => '2024-05-01',
             'callback_date' => '2024-06-01',
+            // Spec 0438, D-5: the real `orderisos.data_inizio_lavorazione`, now a field of the commessa.
+            'assignment_date' => '2024-05-15',
             'description' => 'Legacy description',
             'force_close_reason' => null,
             'status_label' => 'Aperta',

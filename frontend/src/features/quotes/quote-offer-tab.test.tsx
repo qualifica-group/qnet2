@@ -10,7 +10,7 @@ import { ResourcePermissionsProvider } from '@/features/authorization/permission
 import { fetchQuoteCommissionDefaults } from '@/features/quotes/api'
 import { QuoteOfferTab } from '@/features/quotes/quote-offer-tab'
 import type { QuoteFormValues, QuoteLineFormValues } from '@/features/quotes/quote-schema'
-import type { QuoteLine } from '@/features/quotes/types'
+import type { QuoteLine, QuoteRootCategoryRef } from '@/features/quotes/types'
 import type { ResourcePermissions } from '@/features/authorization/types'
 import type { OpportunityDetailWithPermissions } from '@/features/opportunities/types'
 import type { ForSelectParams } from '@/features/for-select/types'
@@ -138,9 +138,17 @@ interface HarnessProps {
   permissions?: ResourcePermissions
   values?: QuoteFormValues
   knownLines?: QuoteLine[]
+  lockedRoots?: QuoteRootCategoryRef[]
+  pendingOpportunityCategoryIds?: number[]
 }
 
-function Harness({ permissions = FULL_ACCESS_PERMISSIONS, values = EMPTY_VALUES, knownLines = NO_KNOWN_LINES }: HarnessProps) {
+function Harness({
+  permissions = FULL_ACCESS_PERMISSIONS,
+  values = EMPTY_VALUES,
+  knownLines = NO_KNOWN_LINES,
+  lockedRoots,
+  pendingOpportunityCategoryIds,
+}: HarnessProps) {
   const form = useForm<QuoteFormValues>({ defaultValues: values })
   return (
     <Form {...form}>
@@ -153,6 +161,8 @@ function Harness({ permissions = FULL_ACCESS_PERMISSIONS, values = EMPTY_VALUES,
           rememberProductTypology={rememberProductTypology}
           rememberProductName={rememberProductName}
           quoteId={9}
+          lockedRoots={lockedRoots}
+          pendingOpportunityCategoryIds={pendingOpportunityCategoryIds}
         />
         <RowsSpy control={form.control} />
       </ResourcePermissionsProvider>
@@ -200,6 +210,23 @@ describe('QuoteOfferTab — catalogo (spec 0269)', () => {
     await screen.findByText('Widget Pro')
     expect(lastCatalogParams()).toEqual({ usage: 'SALE', category_ids: [7, 9] })
     expect(chips().getAllByRole('button').map((chip) => chip.textContent)).toEqual(['All', 'Widgets', 'Gadgets', 'Whole catalogue'])
+  })
+
+  it('spec 0396: a new opportunity scopes the catalogue to its product lines, with no opportunity picked', async () => {
+    const noOpportunity = { ...EMPTY_VALUES, opportunity_id: null } as unknown as QuoteFormValues
+    render(<Harness values={noOpportunity} pendingOpportunityCategoryIds={[9]} />, { wrapper: wrapper() })
+
+    await screen.findByText('Widget Pro')
+    expect(lastCatalogParams()).toEqual({ usage: 'SALE', category_ids: [9] })
+    expect(fetchOpportunityMock).not.toHaveBeenCalled()
+  })
+
+  it('spec 0396: a new opportunity without product lines asks for one, not for an opportunity', () => {
+    const noOpportunity = { ...EMPTY_VALUES, opportunity_id: null } as unknown as QuoteFormValues
+    render(<Harness values={noOpportunity} pendingOpportunityCategoryIds={[]} />, { wrapper: wrapper() })
+
+    expect(screen.queryByText('Select an opportunity first.')).not.toBeInTheDocument()
+    expect(screen.getByText(/The opportunity has no categories yet/)).toBeInTheDocument()
   })
 
   it('AC-002: locks the catalogue until an opportunity is chosen', () => {
@@ -321,5 +348,51 @@ describe('QuoteOfferTab — righe e provvigioni (spec 0269)', () => {
     await screen.findByText('Widget Lite')
 
     expect(screen.queryByRole('button', { name: 'Commissions for line 1' })).not.toBeInTheDocument()
+  })
+})
+
+describe('QuoteOfferTab — categoria madre bloccata (spec 0437 D-7)', () => {
+  /** Two roots: the multiple-mode "Root" (7, 9) and "Other root" (11); the opportunity covers all three. */
+  function twoRootSetup() {
+    const [root] = treeWithMode('multiple')
+    const otherRoot = { ...root, id: 10, name: 'Other root', children: [{ ...root, id: 11, name: 'Others', parent_id: 10, children: [] }] }
+    categoryTree.nodes = [root, otherRoot]
+    const opportunity = opportunityFixture()
+    fetchOpportunityMock.mockResolvedValue({
+      ...opportunity,
+      product_lines: [
+        ...opportunity.product_lines,
+        { id: 3, business_function: { id: 1, name: 'Sales' }, product_category: { id: 11, name: 'Others' } },
+      ],
+    })
+  }
+
+  it("lists only the opportunity's categories under the quote's parent category, and says why", async () => {
+    twoRootSetup()
+    render(<Harness lockedRoots={[{ id: 6, name: 'Root' }]} />, { wrapper: wrapper() })
+
+    await screen.findByText('Widget Pro')
+    expect(lastCatalogParams()).toEqual({ usage: 'SALE', category_ids: [7, 9] })
+    expect(screen.getByText(/This quote belongs to the parent category Root/)).toBeInTheDocument()
+  })
+
+  it('the whole-catalogue chip stays inside the parent category', async () => {
+    twoRootSetup()
+    render(<Harness lockedRoots={[{ id: 6, name: 'Root' }]} />, { wrapper: wrapper() })
+    await screen.findByText('Widget Pro')
+
+    fireEvent.click(chips().getByRole('button', { name: 'Whole catalogue' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Show all products' }))
+
+    await waitFor(() => expect(lastCatalogParams()).toEqual({ usage: 'SALE', category_ids: [6, 7, 9] }))
+  })
+
+  it('without a lock the catalogue keeps every opportunity category', async () => {
+    twoRootSetup()
+    render(<Harness />, { wrapper: wrapper() })
+
+    await screen.findByText('Widget Pro')
+    expect(lastCatalogParams()).toEqual({ usage: 'SALE', category_ids: [7, 9, 11] })
+    expect(screen.queryByText(/This quote belongs to the parent category/)).not.toBeInTheDocument()
   })
 })

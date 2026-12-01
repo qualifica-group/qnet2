@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0437-offer-per-root-category-from-quotes" status="approved" owner="utente" date="2026-11-30">
+
+  <goal>
+    Richiesta utente 2026-11-30: le offerte create dal modulo Offerte seguono la regola di Gestione Richieste (spec
+    0411): un'offerta = una sola categoria madre. "1 allinea a gestione richieste, 2 il sistema non deve dare la
+    possibilita' di aggiungere due prodotti di due categorie madri diverse, in quel caso (se e' in creazione
+    l'offerta) il sistema dira' che splittera' le offerte, in edit dell'offerta invece fara' scegliere solo i prodotti
+    della categoria madre dei prodotti gia' scelti per evitare problemi".
+  </goal>
+
+  <context>
+    - Spec 0411 D-7 lasciava fuori le offerte create da Offerte: nascono non legate (`root_product_category_id` null)
+      e possono avere righe di piu' categorie madri.
+    - Due canali di creazione in Offerte: `POST /api/quotes` (offerta su un'opportunita' esistente) e
+      `POST /api/quotes/with-opportunity` (spec 0396, opportunita' nuova + offerta).
+    - La creazione resta su `QuoteService::create` (una offerta per chiamata); il nuovo `QuoteCreationPerRoot`
+      la chiama una volta per categoria madre.
+  </context>
+
+  <decisions>
+    D-1 Offerta su opportunita' esistente (`POST /api/quotes`): le righe offerta si raggruppano per categoria madre del
+        prodotto, in ordine di prima comparsa; un'offerta per gruppo, legata alla sua madre (anche con una sola madre).
+        Una riga il cui prodotto non ha categoria va nel primo gruppo; nessuna madre risolvibile = una sola offerta non
+        legata (come oggi).
+    D-2 Offerta con nuova opportunita' (`POST /api/quotes/with-opportunity`), allineata a Gestione Richieste: le madri
+        sono quelle delle linee di prodotto dell'opportunita' (ognuna ha la sua offerta, anche senza righe) piu' quelle
+        dei prodotti delle righe offerta non ancora presenti (la copertura allarga l'opportunita' come oggi).
+    D-3 Cosa riceve ogni offerta divisa: le sue righe offerta; le righe costo collegate (`offer_line_index`) alle sue
+        righe, con l'indice rimappato; le righe costo generiche vanno sulla prima. Codice e titolo manuali solo sulla
+        prima (le altre: codice sequenziale e titolo automatico). Premi solo sulla prima. Campi aggiuntivi: ognuna i
+        codici applicabili alla sua madre; un codice di nessuna resta un 422 (sulla prima). Stato di lavorazione
+        scelto: su ogni offerta il cui workflow lo contiene, altrimenti il default del suo workflow; con una sola
+        offerta resta come oggi. Stato di sistema, attribuzione, team, sede, layout, pagamento, fonte, date: uguali.
+    D-4 Gli errori di validazione di un'offerta divisa tornano sugli indici delle righe inviate
+        (`offer_lines.N.*`, `cost_lines.N.*`), non su quelli del gruppo. Nel canale con nuova opportunita' restano
+        prefissati `quote.`.
+    D-5 Risposta dei due endpoint: la prima offerta (come oggi) con in piu' `data.created_quote_ids` (tutte le offerte
+        create, in ordine). Il frontend mostra "Create N offerte, una per categoria madre" quando sono piu' di una.
+    D-6 Avviso prima del salvataggio: `POST /api/quotes/form-context` restituisce anche `split_roots` ({id,name}[]),
+        le madri in cui il salvataggio dividerebbe (D-1 senza `product_category_ids`, D-2 con; `[]` con `quote_id`).
+        Il form di creazione (entrambi i canali) mostra sotto le righe "verranno create N offerte, una per categoria
+        madre (nomi)" quando sono 2+.
+    D-7 Modifica (blocco): le righe offerta di un'offerta esistente stanno sotto le categorie madri consentite:
+        quella legata, altrimenti quelle dei prodotti delle righe gia' salvate (nessuna riga = libera). Un prodotto
+        fuori = 422 su `offer_lines` (`QuoteLineCoverageWriter`, vale per ogni canale che scrive righe). Il dettaglio
+        espone `offer_root_categories` ({id,name}[]); il catalogo della scheda Righe offerta mostra solo le categorie
+        dell'opportunita' sotto quelle madri (se nessuna, tutte le categorie di quelle madri), e "Tutto il catalogo"
+        si allarga solo dentro quelle madri.
+    D-8 Rilassamento della 0411 D-5 (necessario: un'opportunita' puo' ora avere madri senza offerta legata): con
+        offerte legate, le linee dell'opportunita' devono coprire ancora tutte le madri legate e non possono aggiungere
+        una madre che l'opportunita' non ha gia'. Opportunita' di sole richieste: comportamento identico.
+    D-9 Fuori scope: offerte da lead e trasferimento anagrafica (restano non legate), dati esistenti (nessuna
+        offerta viene divisa o legata a posteriori), limite "una sola offerta per opportunita'" (la divisione non lo
+        controlla, come in Gestione Richieste).
+  </decisions>
+
+  <data_contract>
+    <endpoint method="POST" path="/api/quotes">
+      Body invariato. 201: `data` = QuoteResource della prima offerta + `created_quote_ids: int[]`.
+    </endpoint>
+    <endpoint method="POST" path="/api/quotes/with-opportunity">
+      Body invariato. 201: come sopra.
+    </endpoint>
+    <endpoint method="POST" path="/api/quotes/form-context">
+      Body invariato. `data.split_roots: {id:int,name:string}[]`.
+    </endpoint>
+    <endpoint method="GET" path="/api/quotes/{quote}">
+      `data.offer_root_categories: {id:int,name:string}[]` (vuoto = righe libere).
+    </endpoint>
+  </data_contract>
+
+  <acceptance>
+    AC-001 POST /api/quotes con righe ISO e Gare crea 2 offerte legate, ognuna con le sue righe; `created_quote_ids`.
+    AC-002 Una sola madre: una offerta legata a quella madre.
+    AC-003 Righe costo collegate seguono la loro riga offerta (indice rimappato); generiche sulla prima.
+    AC-004 Codice manuale e premi solo sulla prima.
+    AC-005 Campi aggiuntivi divisi per madre; un codice di nessuna = 422.
+    AC-006 Errore su una riga del secondo gruppo torna sull'indice inviato.
+    AC-007 with-opportunity: linee ISO+Gare = 2 offerte, anche con righe solo ISO.
+    AC-008 form-context `split_roots` per i due canali, vuoto in modifica.
+    AC-009 PATCH di un'offerta non legata con righe ISO: un prodotto Gare = 422; un prodotto ISO passa.
+    AC-010 PATCH di un'offerta legata: invariato (0411 D-6).
+    AC-011 Dettaglio: `offer_root_categories`.
+    AC-012 Opportunita' con madre senza offerta legata accanto a una legata: modifica delle linee consentita;
+        aggiungere una madre nuova = 422; togliere la madre legata = 422.
+    AC-013 FE: avviso di divisione nel form di creazione; catalogo limitato alla madre in modifica; toast N offerte.
+  </acceptance>
+</spec>

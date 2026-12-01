@@ -33,6 +33,7 @@ function buildFieldLabels(t: TFunction): Record<string, string> {
     client_identity: t('requestManagement.workPanel.client.identityGroup'),
     client_contacts: t('requestManagement.workPanel.client.contactsGroup'),
     client_address: t('requestManagement.workPanel.client.addressGroup'),
+    client_referent_ids: t('requestManagement.workPanel.client.referentsGroup'),
     product_lines: t('requestManagement.workPanel.productLines.fieldLabel'),
     offer_lines: t('quotes.form.offerTab.fieldLabel'),
     rewards: t('requestManagement.workPanel.attribution.rewards.fieldLabel'),

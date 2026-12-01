@@ -95,6 +95,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       advancedFiltersOverride,
       onAdvancedFiltersOverrideCleared,
       hiddenAdvancedFilters,
+      pageAdvancedFilter,
       pinnedFilters,
       renderFooter,
       onAggregatesChange,
@@ -145,6 +146,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
         advancedFiltersOverride,
         onAdvancedFiltersOverrideCleared,
         hiddenAdvancedFilters,
+        pageAdvancedFilter,
         pinnedFilters,
         treeData,
         config,
@@ -253,6 +255,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       registryId,
       referentId,
       workOrderType,
+      productCategoryBranchId,
       exportMenu,
     })
 

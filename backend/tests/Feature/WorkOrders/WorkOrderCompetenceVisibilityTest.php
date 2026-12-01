@@ -153,16 +153,28 @@ it('AC-020: a null actor matches no commessa', function () {
     expect(WorkOrderVisibilityScope::scopeToActor(WorkOrder::query(), null)->count())->toBe(0);
 });
 
-it('AC-016: projects the competence verdict only for an actor it can decide', function () {
+it('AC-016: projects the competence verdict on the loaded rows only for an actor it can decide', function () {
     [$function, $covered] = competenceVisibilityCategory();
+    $inside = categoryTabWorkOrder([$covered]);
+    $outside = categoryTabWorkOrder([competenceVisibilityCategory()[1]]);
     $bounded = competenceVisibilityActor('work-orders');
     grantCompetence($bounded, $function, $covered);
     $seesAll = competenceVisibilityActor('work-orders', ['viewAny', 'view', 'viewCompetence', 'viewAll']);
     grantCompetence($seesAll, $function, $covered);
+    $attribute = WorkOrderVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE;
+
+    expect(competenceVerdictsById(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), $bounded), $attribute))
+        ->toBe([$inside->id => true, $outside->id => false])
+        ->and(competenceVerdictsById(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), $seesAll), $attribute))
+        ->toBe([$inside->id => null, $outside->id => null]);
+});
+
+it('AC-016: the row query carries no per-row competence subquery (it cost ~380 ms a page, 2026-11-30)', function () {
+    [$function, $covered] = competenceVisibilityCategory();
+    $bounded = competenceVisibilityActor('work-orders');
+    grantCompetence($bounded, $function, $covered);
 
     expect(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), $bounded)->toSql())
-        ->toContain(WorkOrderVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE)
-        ->and(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), $seesAll)->toSql())
         ->not->toContain(WorkOrderVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE);
 });
 

@@ -271,6 +271,8 @@ export interface RequestWorkPanel extends RequestForecast, ContractedQuoteFlags 
    * address yet — the section then starts blank and a save creates the first.
    */
   client_address: Address | null
+  /** The referents linked to the client (user request 2026-11-30), in link order. */
+  client_referents: RequestRelationRef[]
   referent_contacts: RequestContactsBlock
   /** Next follow-up call the operator scheduled, `"Y-m-d\TH:i"` local format or null (spec 0052 D-1/D-5). */
   next_callback_at: string | null

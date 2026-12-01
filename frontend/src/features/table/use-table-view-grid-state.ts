@@ -3,7 +3,7 @@ import type { GridApi, GridReadyEvent } from 'ag-grid-community'
 import { registerPresetSetFilterValues } from '@/components/data-table/preset-set-filter-values'
 import { toTypedOnlyFilterModels } from '@/components/data-table/typed-only-filter-models'
 import { useAbilities } from '@/features/auth/use-abilities'
-import { resolveRowGrouping } from '@/features/table/row-grouping'
+import { resolveRowGrouping, resolveTreeGroupColumnId } from '@/features/table/row-grouping'
 import { createSsrmDatasource, type SsrmDatasource } from '@/features/table/ssrm-datasource'
 import { useTableToolbarState, type TableToolbarState } from '@/features/table/use-table-toolbar-state'
 import { useTableLocalFilters } from '@/features/table/use-table-local-filters'
@@ -13,7 +13,7 @@ import type { GridPositionStore } from '@/components/data-table/grid-position'
 import type { TableConfigScope } from '@/features/table/use-table-config'
 import { useTableAdvancedFilters } from '@/features/table/advanced-filters/use-table-advanced-filters'
 import type { UseAdvancedFiltersResult } from '@/features/table/advanced-filters/use-advanced-filters'
-import type { AdvancedFilterDescriptor, AdvancedFilterValues } from '@/features/table/advanced-filters/types'
+import type { AdvancedFilterDescriptor, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import { useBulkActionsSlot, type BulkAction, type TableSelection } from '@/features/table/use-bulk-actions-slot'
 import { EMPTY_FILTER_MODEL } from '@/features/table/use-table-layout-persistence'
 import { useCustomFilterState, type UseCustomFilterStateResult } from '@/features/table/custom-filters/use-custom-filter-state'
@@ -54,6 +54,7 @@ export interface UseTableViewGridStateArgs {
   advancedFiltersOverride?: AdvancedFilterValues | null
   onAdvancedFiltersOverrideCleared?: () => void
   hiddenAdvancedFilters?: readonly string[]
+  pageAdvancedFilter?: PageAdvancedFilter
   /** See `TableViewProps.pinnedFilters`: no quick-search at all. */
   pinnedFilters?: boolean
   treeData?: boolean
@@ -118,6 +119,7 @@ export function useTableViewGridState(
     advancedFiltersOverride,
     onAdvancedFiltersOverrideCleared,
     hiddenAdvancedFilters,
+    pageAdvancedFilter,
     pinnedFilters = false,
     treeData,
     config,
@@ -268,6 +270,7 @@ export function useTableViewGridState(
       onOverrideCleared: onAdvancedFiltersOverrideCleared,
       liveApply: pinnedFilters,
       hidden: hiddenAdvancedFilters,
+      pageFilter: pageAdvancedFilter,
     })
 
   // The domain's own aggregate figures over the WHOLE filtered set (spec
@@ -284,6 +287,7 @@ export function useTableViewGridState(
     () => resolveRowGrouping(config?.row_grouping, config?.columns ?? []),
     [config?.row_grouping, config?.columns],
   )
+  const treeGroupColumnId = resolveTreeGroupColumnId(treeData, config?.columns ?? [])
   const datasource = useMemo(
     () =>
       createSsrmDatasource(domain, {
@@ -299,6 +303,7 @@ export function useTableViewGridState(
         workOrderType,
         onAggregates: setAggregates,
         treeData,
+        treeGroupColumnId,
         rowGrouping,
       }),
     [
@@ -314,6 +319,7 @@ export function useTableViewGridState(
       referentId,
       workOrderType,
       treeData,
+      treeGroupColumnId,
       rowGrouping,
     ],
   )

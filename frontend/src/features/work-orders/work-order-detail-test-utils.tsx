@@ -41,6 +41,7 @@ export function detailWorkOrder(overrides: Partial<WorkOrderDetailWithPermission
     force_close_reason: null,
     open_tasks_count: 0,
     callback_date: '2026-09-30',
+    assignment_date: '2026-09-12',
     start_date: '2026-03-01',
     supervisors: [{ id: 21, name: 'Ada Alberti' }],
     participants: [{ id: 31, name: 'Bruno Bianchi', position: 1 }],
