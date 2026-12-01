@@ -71,6 +71,11 @@ final class TimeEntryExportFormatter
         return 'Periodo dal '.$from->format('d/m/Y').' al '.$to->format('d/m/Y');
     }
 
+    public function weekdayName(string $date): string
+    {
+        return self::WEEKDAY_NAMES[CarbonImmutable::createFromFormat('Y-m-d', $date)->dayOfWeekIso];
+    }
+
     public function monthYearLabel(int $month, int $year): string
     {
         return self::MONTH_NAMES[$month].' '.$year;

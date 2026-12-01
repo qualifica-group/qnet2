@@ -112,6 +112,8 @@ export const permissions = {
     updateLockedLines: 'Modificare righe assegnate a commessa',
     // Spec 0412: costi e margini dell'offerta (righe costo, riepilogo, colonne, statistiche).
     viewCosts: 'Vedere costi e margini',
+    // Spec 0444: report filtrato di tutti gli utenti attivi.
+    exportActiveUsers: 'Esporta report filtrato di tutti gli utenti',
     // Spec 0413: notifiche delle attivita' del team su offerte, contratti e commesse.
     notifyTeam: 'Ricevere le notifiche del team',
     // Spec 0420: avviso quando si viene inseriti come Gestore Account o Supervisore.

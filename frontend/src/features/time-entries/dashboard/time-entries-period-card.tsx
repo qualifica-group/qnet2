@@ -98,6 +98,7 @@ export function TimeEntriesPeriodCard({ filters, meta, isLoading = false, footer
             <TimeEntriesExportMenu
               canExport={meta?.can_export ?? false}
               canExportMonthly={meta?.can_export_monthly ?? false}
+              canExportActiveUsers={meta?.can_export_active_users ?? false}
               filteredParams={filterParams}
               defaultUserId={meta?.selected_user?.id ?? null}
               anchorDate={filters.anchorDate}

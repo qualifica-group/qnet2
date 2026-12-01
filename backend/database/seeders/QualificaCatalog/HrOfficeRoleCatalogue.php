@@ -59,6 +59,7 @@ final class HrOfficeRoleCatalogue
     public const array EXTRA_PERMISSIONS = [
         'time-entries.viewAll',
         'time-entries.exportMonthly',
+        'time-entries.exportActiveUsers',
         'companies.viewAny',
         'companies.view',
     ];

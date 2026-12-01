@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Segnatempo: "Report filtrato di tutti gli utenti" (utenti attivi), spec 0444 (richiesta utente 2026-12-01) — COMMITTATO
+
+- Permesso nuovo `time-entries.exportActiveUsers` (`TimeEntryPolicy::abilities()`); migrazione `2027_01_02_100000_add_time_entries_export_active_users_permission` (ai ruoli con `exportMonthly`), NON applicata al DB dev; cataloghi seeder: ufficio HR + reparto `hr_office` si', operatori negato (`OWN_TIME_ENTRIES_DENIED_ABILITIES`).
+- `GET /api/time-entries/exports/active-users` (`ExportActiveUsersTimeEntriesRequest` = filtri F senza `user_id`) -> `TimeEntryExportController::activeUsers` -> `TimeEntryExportService::activeUsers` -> `TimeEntryActiveUsersReportBuilder` (per utente `TimeEntryDayBuilder::build()` + `filterByActivity()` come la lista; giorni dopo oggi Europe/Rome esclusi; esclusi utenti tecnici `excludingServiceAccounts`). Nuovo scope condiviso `TimeEntry::matchingEntryFilters` (usato anche da `TimeEntryDaySetBuilder`), `DayAbsenceIndex::forUser`. + `ActiveUsersTimeEntrySheetWriter` (fogli "Riepilogo" e "Giorni da verificare", ore decimali, date Excel). DTO `TimeEntryUserControlData`/`TimeEntryControlDayData`/`TimeEntryControlReportData`. Meta lista: `can_export_active_users`.
+- FE: voce "Esporta report filtrato di tutti gli utenti" nel menu export della card Periodo: export immediato con i filtri della dashboard senza `user_id` (`withoutUser` in `use-time-entries-export.ts` -> `fetchActiveUsersTimeEntriesExport`), nessun dialog (richiesta utente). Etichetta permesso IT/EN. File `report_filtrato_tutti_utenti_{dal}_{al}.xlsx`. Identificatori restano `activeUsers`/`exportActiveUsers`.
+- Test: `TimeEntryActiveUsersExportTest` (12, filtri voce e giorno inclusi) + `TimeEntryPermissionsTest` (REQUIREMENT CHANGED: 10 permessi). TimeEntries 158/158; Vitest time-entries/i18n/roles/help verdi; Pint, ESLint puliti. `tsc -b --force` pulito (installato `react-pdf`, gia' nel lockfile; lockfile lasciato com'era). Rossi preesistenti: `ApiDocsDescriptionsTest` (12 operazioni di altri moduli), `TestUsersSeederTest` (`*.notifyTeam`).
+- Dati dev novembre 2026: 200 utenti (esclusi 4 utenti tecnici), 3.576 giorni da verificare, 11 query, 1,8 s.
+- Manuale: guida in-app `time-entries` IT/EN (sezione `active-users-check`, titolo "Report filtrato di tutti gli utenti"), manuale Claude Docs (paragrafo dopo l'export nella sezione Segnatempo); PDF da rigenerare.
+- Non fatto (proposta): escludere dal controllo i giorni prima di `hired_at`; oggi coerente con la vista team.
+
 ## Gestione Richieste: la nuova richiesta va sull'opportunita' gia' aperta del cliente (richiesta utente 2026-12-01) — COMMITTATO
 
 - Segnalazione (Antonio Alvoni, `/request-management`): "Nuova richiesta" GDPR per Carmine Siciliani rifiutata con "aggiungi a OPP_33099", che lui non vede (non e' nel team, niente `opportunities.viewAll`/`viewCompetence`). Causa: `RegistryOpenOpportunityGuard` guarda tutte le opportunita' dell'anagrafica, la lista applica `OpportunityVisibilityScope`. Decisione utente: niente rifiuto, l'offerta va sull'opportunita' aperta in background.

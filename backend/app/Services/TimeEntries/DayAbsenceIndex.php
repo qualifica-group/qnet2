@@ -28,6 +28,14 @@ final class DayAbsenceIndex
     }
 
     /**
+     * @return array<string, list<DayAbsenceData>> date => absences
+     */
+    public function forUser(int $userId): array
+    {
+        return $this->byUserAndDate[$userId] ?? [];
+    }
+
+    /**
      * @param  list<DayAbsenceData>  $absences
      */
     public static function reduceTarget(int $baseTargetMinutes, array $absences): int

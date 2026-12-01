@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\DataObjects\TimeEntries\TimeEntryFilterData;
 use App\Models\Abstracts\BaseModel;
 use App\Models\Concerns\LogsModelActivity;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -44,6 +47,22 @@ class TimeEntry extends BaseModel
             'date' => 'date:Y-m-d',
             'minutes' => 'int',
         ];
+    }
+
+    /**
+     * The entry-level filters of the segnatempo (spec 0122, data_contract F:
+     * task types, registries, opportunities, work orders, tasks), shared by
+     * the day list and the report of all users (spec 0444).
+     */
+    #[Scope]
+    protected function matchingEntryFilters(Builder $query, TimeEntryFilterData $filter): void
+    {
+        $query
+            ->when($filter->taskTypeIds !== [], fn (Builder $query) => $query->whereIn('task_type_id', $filter->taskTypeIds))
+            ->when($filter->registryIds !== [], fn (Builder $query) => $query->whereIn('registry_id', $filter->registryIds))
+            ->when($filter->opportunityIds !== [], fn (Builder $query) => $query->whereIn('opportunity_id', $filter->opportunityIds))
+            ->when($filter->workOrderIds !== [], fn (Builder $query) => $query->whereIn('work_order_id', $filter->workOrderIds))
+            ->when($filter->taskIds !== [], fn (Builder $query) => $query->whereIn('task_id', $filter->taskIds));
     }
 
     /**

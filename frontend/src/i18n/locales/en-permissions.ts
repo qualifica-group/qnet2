@@ -109,6 +109,8 @@ export const permissions = {
     updateLockedLines: 'Edit rows assigned to a work order',
     // Spec 0412: the offer's costs and margins (cost rows, summary, columns, statistics).
     viewCosts: 'View costs and margins',
+    // Spec 0444: filtered report of all active users.
+    exportActiveUsers: 'Export filtered report of all users',
     // Spec 0413: notifications of the team's activity on offers, contracts and work orders.
     notifyTeam: 'Receive team notifications',
     // Spec 0420: notice when put in charge as Account Manager or Supervisor.

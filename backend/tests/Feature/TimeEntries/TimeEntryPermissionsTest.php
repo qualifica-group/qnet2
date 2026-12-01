@@ -13,17 +13,18 @@ uses(RefreshDatabase::class);
 |--------------------------------------------------------------------------
 */
 
-it('AC-027: permissions:sync creates exactly the 9 time-entries.* permissions of D-8', function () {
+// REQUIREMENT CHANGED (spec 0444, D-1): `exportActiveUsers` is the tenth.
+it('AC-027: permissions:sync creates exactly the 10 time-entries.* permissions of D-8 and spec 0444', function () {
     $this->artisan('permissions:sync')->assertSuccessful();
 
-    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'manageAll', 'viewAll'] as $ability) {
+    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'manageAll', 'viewAll'] as $ability) {
         expect(Permission::query()->where('name', "time-entries.{$ability}")->exists())
             ->toBeTrue("missing permission time-entries.{$ability}");
     }
 
     // No `import`/`viewActivity`: the module never uses either (BasePolicy's
     // abilities() override in TimeEntryPolicy).
-    expect(Permission::query()->where('name', 'like', 'time-entries.%')->count())->toBe(9);
+    expect(Permission::query()->where('name', 'like', 'time-entries.%')->count())->toBe(10);
 });
 
 it('AC-027: the time-entries navigation entry requires time-entries.viewAny', function () {

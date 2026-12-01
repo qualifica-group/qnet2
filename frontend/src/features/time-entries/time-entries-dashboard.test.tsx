@@ -116,6 +116,7 @@ function selfMeta(overrides: Partial<TimeEntriesListMeta> = {}): TimeEntriesList
     can_filter_users: false,
     can_export: false,
     can_export_monthly: false,
+    can_export_active_users: false,
     team: { can_view: true, is_full_list: false, members_count: 2 },
     ...overrides,
   }
