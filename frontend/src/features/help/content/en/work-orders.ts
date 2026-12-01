@@ -114,7 +114,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "In the filters above the list the **Users** field lets you pick one or more people (type to search them): the list shows the work orders where at least one of them is **Supervisor** or **Participant**. On **Project work orders** the **Advanced filters** panel keeps the two separate **Supervisors** and **Participants** fields instead: filling in both, a work order must satisfy both. The **Supervisors** and **Participants** columns of the list also have their own filter by name, with a **(Blanks)** entry for the work orders with nobody in that role.",
+          text: "In the filters above the list the **Supervisors** and **Participants** fields let you pick one or more people (type to search them): **Supervisors** keeps only the work orders where at least one of them is **Supervisor**, **Participants** those where at least one of them is **Participant**. Filling in both, a work order must satisfy both. The same two fields are on **Project work orders**, in the **Advanced filters** panel. The **Supervisors** and **Participants** columns of the list also have their own filter by name, with a **(Blanks)** entry for the work orders with nobody in that role.",
         },
       ],
     },

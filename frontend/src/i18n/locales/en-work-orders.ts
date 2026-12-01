@@ -107,8 +107,8 @@ export const workOrders = {
     titlePlaceholder: 'Search by title',
     month: 'Month',
     monthPlaceholder: 'All months',
-    teamMembers: 'Users',
-    teamMembersPlaceholder: 'Supervisors or participants…',
+    supervisorsPlaceholder: 'Pick the supervisors…',
+    participantsPlaceholder: 'Pick the participants…',
   },
   detail: {
     actionsMenu: 'Work order actions',

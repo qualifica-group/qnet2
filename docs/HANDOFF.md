@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commesse: filtri "Responsabili" e "Partecipanti" al posto di "Utenti" (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (pagina `/work-orders`): il filtro "Utenti" (Responsabile OR Partecipante, 2026-11-27) non va bene; servono due filtri separati, "Responsabili" (solo dove la persona e' responsabile) e "Partecipanti".
+- BE: `WorkOrderAdvancedFilterCatalog::commessePageFilters()` chiude con `teamFilter('supervisors', 6)` e `teamFilter('participants', 7)` + placeholder `workOrders.advancedFilters.{supervisors,participants}Placeholder`, applicati dal motore generico (relazione per id, come in Progetti; entrambi compilati = AND). Rimossi `TEAM_MEMBERS`, la voce in `DERIVED_FILTERS` e `WorkOrderAdvancedFilterApplier::applyTeamMembers()`: `team_members` ora da' 422.
+- Migrazione dati `2027_01_01_100000_rename_work_orders_team_members_advanced_filter`: in `user_table_filters` e `table_filter_views` (dominio `work-orders`) sposta `team_members` -> `supervisors` (down inverso). Nel DB locale 1 vista salvata ("a mio nome", `team_members: [30]`) e 1 stato applicato: senza migrazione la vista darebbe 422. **Migrazione NON lanciata sul DB locale** (serve ok utente); in produzione gira col deploy.
+- FE: i18n `teamMembers`/`teamMembersPlaceholder` rimossi, `supervisorsPlaceholder`/`participantsPlaceholder` aggiunti (IT/EN).
+- Test: `WorkOrderTeamColumnsTest` + `WorkOrderListFiltersTest` (REQUIREMENT CHANGED), nuovo `WorkOrderTeamMembersFilterMigrationTest` (3); `tests/Feature/WorkOrders` 653/658 (5 rossi preesistenti `WorkOrderAttributeLocksTest`, `QuoteLineWorkOrderMigrationTest`), `CategoryTabs` 118/118, `Projects` 100/100; Vitest help+work-orders 582/582; Pint, ESLint, `tsc -b --force` puliti.
+- Manuale: guida in-app `work-orders` IT/EN (people-filters + parts/work-orders-list-filters); Claude Docs sezione Commesse (rev 1113).
+
 ## Documenti: avatar di chi ha caricato il file su ogni elenco documenti (2026-12-01) — COMMITTATO
 
 - Segnalazione utente (commessa 2952, tab Documenti): il vecchio QNet mostrava chi aveva caricato il file. Esteso a tutti i moduli: l'unico elenco documenti e' `DocumentsSection` -> `AttachmentTile`. Su richiesta dell'utente niente testo: avatar dell'autore (`UserAvatar` size `sm`) dentro `UserProfileHoverCard` (hover = nome completo, click = profilo; senza `users.view` tooltip col nome), tra il nome file e i pulsanti.

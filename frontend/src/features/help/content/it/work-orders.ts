@@ -114,7 +114,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Nei filtri sopra l'elenco il campo **Utenti** permette di scegliere una o più persone (scrivi per cercarle): compaiono le commesse in cui almeno una di loro è **Responsabile** oppure **Partecipante**. In **Commesse di Progetto** restano invece, nel pannello **Filtri avanzati**, i due campi separati **Responsabili** e **Partecipanti**: compilandoli entrambi la commessa deve soddisfarli tutti e due. Le colonne **Responsabili** e **Partecipanti** dell'elenco hanno anche il proprio filtro per nome, con la voce **(Vuoti)** per le commesse senza nessuno in quel ruolo.",
+          text: "Nei filtri sopra l'elenco i campi **Responsabili** e **Partecipanti** permettono di scegliere una o più persone (scrivi per cercarle): **Responsabili** tiene solo le commesse in cui almeno una di loro è **Responsabile**, **Partecipanti** quelle in cui almeno una di loro è **Partecipante**. Compilandoli entrambi la commessa deve soddisfarli tutti e due. Gli stessi due campi ci sono in **Commesse di Progetto**, nel pannello **Filtri avanzati**. Le colonne **Responsabili** e **Partecipanti** dell'elenco hanno anche il proprio filtro per nome, con la voce **(Vuoti)** per le commesse senza nessuno in quel ruolo.",
         },
       ],
     },

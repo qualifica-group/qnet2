@@ -107,8 +107,8 @@ export const workOrders = {
     titlePlaceholder: 'Cerca per titolo',
     month: 'Mese',
     monthPlaceholder: 'Tutti i mesi',
-    teamMembers: 'Utenti',
-    teamMembersPlaceholder: 'Responsabili o partecipanti…',
+    supervisorsPlaceholder: 'Scegli i responsabili…',
+    participantsPlaceholder: 'Scegli i partecipanti…',
   },
   detail: {
     actionsMenu: 'Azioni commessa',
