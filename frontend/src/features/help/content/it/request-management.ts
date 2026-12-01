@@ -101,6 +101,10 @@ const guide: HelpGuide = {
           text: "Scegliendo un'anagrafica esistente, i campi di identità, contatti e indirizzo si nascondono e la richiesta viene collegata a quel cliente.",
         },
         {
+          type: 'note',
+          text: "Se il cliente scelto ha già un'opportunità aperta, **Crea richiesta** non ne crea un'altra: aggiunge la richiesta a quell'opportunità, anche se non la vedevi, e un messaggio ti dice quale (ad esempio **Richiesta aggiunta all'opportunità già aperta OPP_33099**). Le categorie delle **Linee di prodotto** che l'opportunità non aveva vengono aggiunte; i dati già compilati sull'opportunità (commerciale, segnalatore, previsione commerciale, note generali) restano com'erano, quelli vuoti prendono i valori della richiesta. Entri tra i **Gestori account** dell'opportunità, quindi da quel momento la trovi anche in **Opportunità**. La creazione resta bloccata solo se l'opportunità aperta non può ricevere la richiesta (ad esempio una categoria che ammette una sola offerta e ne ha già una): in quel caso il messaggio indica l'opportunità da completare o chiudere. Le categorie che ammettono più opportunità aperte per cliente ne creano sempre una nuova.",
+        },
+        {
           type: 'tip',
           text: "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**).",
         },

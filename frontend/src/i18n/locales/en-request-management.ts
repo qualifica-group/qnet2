@@ -184,6 +184,9 @@ export const requestManagement = {
       success: 'Request created.',
       /** Spec 0411: one offer per parent category of the product lines. */
       successPerRoot: '{{count}} requests created, one per parent category.',
+      /** User request 2026-12-01: the anagrafica's open opportunity took the offers. */
+      successAttached: 'Request added to the already open opportunity {{name}}.',
+      successAttachedPerRoot: '{{count}} requests created, one per parent category, on the already open opportunity {{name}}.',
       /** Spec 0411: shown before saving when the lines span several parent categories. */
       /** Spec 0415: files queued in New request, uploaded onto the offers after the save. */
       documents: {

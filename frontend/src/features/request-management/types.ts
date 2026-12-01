@@ -253,6 +253,8 @@ export interface RequestWorkPanel extends RequestForecast, ContractedQuoteFlags 
   legacy_root_categories?: { id: number; name: string }[]
   /** Spec 0411: every offer the POST created, one per parent category (create response only). */
   created_quote_ids?: number[]
+  /** The already open opportunity the offers were added to, `null` when a new one was created (create response only). */
+  attached_opportunity?: { id: number; name: string } | null
   /**
    * The offer's own REVENUE lines (spec 0086 D-7); `[]` when the offer has
    * none yet. Replaces `products_of_interest`, which this module no longer

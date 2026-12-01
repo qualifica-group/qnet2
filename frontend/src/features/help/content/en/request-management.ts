@@ -101,6 +101,10 @@ const guide: HelpGuide = {
           text: 'Picking an existing registry hides the identity, contacts and address fields and links the request to that client.',
         },
         {
+          type: 'note',
+          text: "If the chosen client already has an open opportunity, **Create request** does not create another one: it adds the request to that opportunity, even when you could not see it, and a message tells you which one (for example **Request added to the already open opportunity OPP_33099**). The **Product lines** categories the opportunity lacked are added; the data already filled in on the opportunity (commercial, reporter, commercial forecast, general notes) stay as they were, the empty ones take the request's values. You become one of the opportunity's **Account managers**, so from then on you also find it in **Opportunities**. Creation is still blocked only when the open opportunity cannot take the request (for example a category that allows a single offer and already has one): the message then names the opportunity to complete or close. Categories that allow several open opportunities per client always create a new one.",
+        },
+        {
           type: 'tip',
           text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide).',
         },

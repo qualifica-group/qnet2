@@ -201,7 +201,7 @@ export const productCategories = {
     multipleOpenOpportunitiesInfo:
       "Di norma un'anagrafica può avere una sola opportunità aperta: la seconda viene rifiutata e si rimanda a quella esistente. Se attivo, le opportunità di questo ramo non bloccano e non vengono bloccate, senza cambiare la modalità di gestione: con la modalità Multipla le offerte restano su più righe. Vale solo se tutte le categorie attuali dell'opportunità hanno la regola attiva. Le categorie a gestione Singola non bloccano mai. La regola è decisa dalla categoria RADICE e tutto il sottoalbero la segue.",
     multipleOpenOpportunitiesInfoLabel: 'Maggiori informazioni su Più opportunità aperte per anagrafica',
-    multipleOpenOpportunitiesOffWarning: "Spenta: in Gestione Richieste una nuova richiesta per un cliente con un'opportunità aperta viene rifiutata.",
+    multipleOpenOpportunitiesOffWarning: "Spenta: in Gestione Richieste una nuova richiesta per un cliente con un'opportunità aperta viene aggiunta a quell'opportunità.",
     generatesContract: 'Prevede un contratto',
     generatesContractHint:
       "Se attivo, un'offerta di questa categoria che si chiude con esito positivo apre un contratto.",

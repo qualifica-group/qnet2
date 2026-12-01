@@ -200,7 +200,7 @@ export const productCategories = {
     multipleOpenOpportunitiesInfo:
       'By default a registry may keep only one open opportunity: a second one is refused and points to the existing one. When on, the opportunities of this branch neither block nor are blocked, without changing the management mode: with Multiple mode their offers keep several rows. It applies only when every current category of the opportunity has the rule on. Single-mode categories never block. The ROOT category sets the rule and the whole subtree follows it.',
     multipleOpenOpportunitiesInfoLabel: 'More info about Several open opportunities per registry',
-    multipleOpenOpportunitiesOffWarning: 'Off: in Gestione Richieste a new request for a client with an open opportunity is refused.',
+    multipleOpenOpportunitiesOffWarning: 'Off: in Gestione Richieste a new request for a client with an open opportunity is added to that opportunity.',
     generatesContract: 'Includes a contract',
     generatesContractHint:
       'When on, an offer of this category that closes with a positive outcome opens a contract.',

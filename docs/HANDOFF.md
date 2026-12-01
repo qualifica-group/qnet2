@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Gestione Richieste: la nuova richiesta va sull'opportunita' gia' aperta del cliente (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione (Antonio Alvoni, `/request-management`): "Nuova richiesta" GDPR per Carmine Siciliani rifiutata con "aggiungi a OPP_33099", che lui non vede (non e' nel team, niente `opportunities.viewAll`/`viewCompetence`). Causa: `RegistryOpenOpportunityGuard` guarda tutte le opportunita' dell'anagrafica, la lista applica `OpportunityVisibilityScope`. Decisione utente: niente rifiuto, l'offerta va sull'opportunita' aperta in background.
+- BE: nuovo `App\Services\RequestManagement\RequestOpportunityAttacher::attach()` chiamato da `RequestCreationService` (Step 2) solo con `registry_id` esistente: prende `blockingOpportunityFor()`, aggiunge le categorie della richiesta mancanti (append, mai full sync: le righe legacy restano), riempie solo i campi vuoti (commercial, commercial_partner, reporter, previsione, general_notes). Resta il 422 del guard se l'opportunita' non puo' ricevere offerte (`single_quote_per_opportunity` gia' con un'offerta, anche via categoria aggiunta; righe che violano la modalita' `single`). L'operatore entra tra i Gestori dell'opportunita' con la promozione GA2 gia' esistente, quindi la vede. Vale anche per l'import richieste (`RequestRowPersister` usa lo stesso servizio). Form Opportunita'/conversione lead/Offerte+opportunita' invariati (blocco come prima).
+- Contratto: la 201 di `POST /api/request-management` ha `attached_opportunity: {id, name} | null` (solo creazione, come `created_quote_ids`).
+- FE: `request-create-success.ts` (toast "Richiesta aggiunta all'opportunita' gia' aperta {{name}}" + variante per piu' categorie madri), tipo in `types.ts`; avviso `multipleOpenOpportunitiesOffWarning` delle Categorie prodotto riscritto (non piu' "viene rifiutata").
+- Manuale: guida in-app `request-management` (IT/EN, nota in sezione creazione) e `product-categories` (IT/EN); Manuale Utente QNet su Claude Docs aggiornato negli stessi due punti. PDF derivato da rigenerare.
+- Test: nuovo `RequestOpenOpportunityAttachTest` (8); `RequestManagementCreateAttributionTest` AC-010 e `product-category-multiple-open-opportunities-field.test.tsx` aggiornati (REQUIREMENT CHANGED). Pest RequestManagement 994/995 (rosso preesistente `managers is not sortable`), Imports 327/327, Opportunities 305/305, Quotes 568/572 (ambientali: LibreOffice, SQLite drop FK); Vitest request-management+help+product-categories 1061/1061; Pint, ESLint, `tsc -b --force` puliti. Verificato su qnet2 in transazione annullata: anagrafica 31514 + "GDPR - GDPR" si aggancia a OPP_33099.
+
 ## Commesse: filtri "Responsabili" e "Partecipanti" al posto di "Utenti" (richiesta utente 2026-12-01) — COMMITTATO
 
 - Segnalazione utente (pagina `/work-orders`): il filtro "Utenti" (Responsabile OR Partecipante, 2026-11-27) non va bene; servono due filtri separati, "Responsabili" (solo dove la persona e' responsabile) e "Partecipanti".
