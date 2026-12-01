@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Filtro numerico sulla colonna Codice della griglia ODA (2026-12-01) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente (segnalazione numerazione ODA doppie/triple): filtro sul numero. Diagnosi: in qnet-2 doppioni impossibili (allocatore con lockForUpdate + unique(company_id, year, number)); lo stesso "n/anno" esiste per societa' diverse (numerazione per societa', spec 0210 D-11). Il legacy QNet genera invece `max(numero)+1` senza lock ne' societa'/anno (`app/Traits/AnalisiPreventivaOdaTrait.php:185/339`, `app/Livewire/Orders/AnalisiPreventivaOdaTrait.php:259`): li' nascono i doppioni veri. In attesa che l'utente indichi su quale sistema sono stati visti.
+- BE: `PurchaseOrderColumnCatalog` colonna `code` con `filterType: number` + `hasFilterValues: false`; `PurchaseOrdersTableDefinition::applyDerivedFilter` applica il filtro su `purchase_orders.number` via `FilterApplier` (tutti gli anni e societa'). Test nuovo in `PurchaseOrdersTableTest`.
+- Verifica: Pest `tests/Feature/PurchaseOrders` + FieldCatalogue 277/278 (fallisce solo `PurchaseOrderMigrationTest` rollback: SQLite non droppa FK per nome, non legato); `tests/Feature/Table` 2 fallimenti non legati (`TableBulkDeleteTest` super-admin, `TableDefinitionContractTest` chiave `latestNote`); Pint ok; Vitest help 166 ok; `tsc -b --force` EXIT=0. Il PHP di Laragon richiede `-d extension=pdo_sqlite -d extension=sqlite3 -d extension=zip` per i test.
+- Guide IT/EN `purchase-orders` sezione numbering aggiornate. Manuale Claude Docs NON aggiornato (non accessibile): sezione "ODA > Numerazione".
+
 ## Anteprima dei file: allegati e richieste di documenti (spec 0437, 2026-11-30) — COMMITTATO
 
 - Decisioni utente 2026-11-30: stessa tecnologia del backoffice DocumentiOk portata in QNet (nessuna richiesta a DocumentiOk); nuova dipendenza `react-pdf` ^11.1.0 (pdfjs-dist 6.5) autorizzata; anteprima di PDF, immagini, Excel, Word e testo; la finestra sostituisce in TUTTI i moduli l'apertura in nuova scheda dell'Anteprima allegati.

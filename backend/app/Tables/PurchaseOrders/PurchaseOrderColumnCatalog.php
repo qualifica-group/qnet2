@@ -96,7 +96,8 @@ final class PurchaseOrderColumnCatalog
         }
 
         $columns = [
-            self::column(self::CODE_COLUMN, 'text', sortable: true, searchable: true),
+            // Filtered as a number on `number` (all years, all companies): no value list.
+            [...self::column(self::CODE_COLUMN, 'text', sortable: true, filter: 'number', searchable: true), 'hasFilterValues' => false],
             self::column('number', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('year', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('order_date', 'date', sortable: true, filter: 'date'),

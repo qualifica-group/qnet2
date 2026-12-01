@@ -107,7 +107,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Alla creazione ogni ODA riceve un numero progressivo per **società** e **anno della data ordine**, nel formato **n/anno** (per esempio 4/2026). Il numero viene assegnato una volta sola: non cambia se poi modifichi la data. La **società** si sceglie alla creazione e **non si può cambiare** dopo.',
+          text: 'Alla creazione ogni ODA riceve un numero progressivo per **società** e **anno della data ordine**, nel formato **n/anno** (per esempio 4/2026). Il numero viene assegnato una volta sola: non cambia se poi modifichi la data. La **società** si sceglie alla creazione e **non si può cambiare** dopo. Il filtro della colonna **Codice** nell’elenco lavora sul **numero** (uguale a, maggiore, compreso tra…) su tutti gli anni e tutte le società: per esempio *uguale a 12* mostra tutte le ODA numero 12, utile a trovare i numeri presenti in più società o in più anni. Per restringere aggiungi il filtro su **Società** o sulla data.',
         },
       ],
     },

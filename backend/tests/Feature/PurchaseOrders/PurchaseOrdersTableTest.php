@@ -108,6 +108,18 @@ it('AC-015: it filters by sector name', function () {
     expect(collect($rows)->pluck('id')->all())->toBe([$tagged->id]);
 });
 
+it('filters the code column as a number on the order number, across years and companies', function () {
+    Sanctum::actingAs(purchaseOrderUserWith(['view']));
+    $first = orderWithTotals(['year' => 2025, 'number' => 12]);
+    $second = orderWithTotals(['year' => 2026, 'number' => 12]);
+    $other = orderWithTotals(['year' => 2026, 'number' => 15]);
+
+    $filtered = fn (array $filter): array => collect(orderRows($this, ['filterModel' => ['code' => ['filterType' => 'number'] + $filter]]))->pluck('id')->sort()->values()->all();
+
+    expect($filtered(['type' => 'equals', 'filter' => 12]))->toBe([$first->id, $second->id])
+        ->and($filtered(['type' => 'inRange', 'filter' => 13, 'filterTo' => 20]))->toBe([$other->id]);
+});
+
 it('AC-015: the quick search matches code, description, supplier name and supplier VAT number', function () {
     Sanctum::actingAs(purchaseOrderUserWith(['view']));
     $supplier = Registry::factory()->supplier()->create(['name' => 'Forniture Spa']);
