@@ -9,6 +9,7 @@
 - Sedi per id con controllo dell'alias (id che indica un'altra sede = stop, nessuna modifica); idempotente. 25 indirizzi riscritti (San Nicandro anche CAP 71015); doppioni del file uniti come in `SourcesDeduplicationSeeder` (63 Roma - 3 -> 62, 57 Riesi -> 56; pivot deduplicati); 30 sedi da togliere: eliminate se `InUseGuard::usageCounts` = 0, altrimenti disattivate (Melfi 2 #37 compresa: il file tiene una sola Melfi, la #36 con Via Aldo Moro 48); 4 nuove: Gaeta, Pomezia, Roma - 5, Roma - 6 (alias numerato dopo il numero piu' alto della citta').
 - Prova sul DB locale in transazione annullata: 11 eliminate, 19 disattivate, 2 unite, 4 create.
 - Attenzione: le sedi eliminate non vanno ricreate da un nuovo import `operational-sites` dal legacy (lookup per `old_id`).
+- Rev. 2026-12-01 (committata, seeder rilanciato in locale): CAP delle nuove sedi (Pomezia 00071, Via di Affogalasino 00148, Via Ludovico di Monreale 00152; su una sede gia' creata da un run precedente il seeder allinea solo il CAP) e step RENAMES: Messina #38 -> "Messina 1", #39 -> "Messina 2" (alias attivi ripetuti). Test 8 verdi. Va rilanciato dove il seeder e' gia' stato eseguito.
 
 ## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
 

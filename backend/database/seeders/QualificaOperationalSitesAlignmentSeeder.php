@@ -23,8 +23,10 @@ use RuntimeException;
  *    site) hand every record over to the kept site and are deleted.
  *  - REMOVALS: deleted when nothing uses them, otherwise deactivated (an
  *    inactive site stays on its records and leaves the pickers).
+ *  - RENAMES: active sites sharing an alias get a number (Messina 1, 2).
  *  - CREATIONS: the new sites; the alias takes the next number when the city
- *    already has a site (Roma -> "Roma - 5").
+ *    already has a site (Roma -> "Roma - 5"). A site already created by an
+ *    earlier run only gets its postal code aligned.
  *
  * Sites are identified by id, as read on the production copy, with the alias
  * checked: on a database where an id names another site the seeder stops and
@@ -80,12 +82,18 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
         [76, 'XXX - REMOTO'], [77, 'ZZZ - NON RILEVANTE'],
     ];
 
+    /** [id, current alias, new alias]. */
+    public const array RENAMES = [
+        [38, 'Messina', 'Messina 1'],
+        [39, 'Messina', 'Messina 2'],
+    ];
+
     /** [alias base, city name in the geo table, line1, postal code]. */
     public const array CREATIONS = [
         ['Gaeta', 'Gaeta', 'Via San Nilo, 12', '04024'],
-        ['Pomezia', 'Pomezia', 'Via Orvieto, 4', null],
-        ['Roma', 'Rome', 'Via di Affogalasino, 40', null],
-        ['Roma', 'Rome', 'Via Ludovico di Monreale, 36', null],
+        ['Pomezia', 'Pomezia', 'Via Orvieto, 4', '00071'],
+        ['Roma', 'Rome', 'Via di Affogalasino, 40', '00148'],
+        ['Roma', 'Rome', 'Via Ludovico di Monreale, 36', '00152'],
     ];
 
     private const string COUNTRY_ISO2 = 'IT';
@@ -101,7 +109,7 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
     ];
 
     /** @var array<string, int> */
-    private array $totals = ['addresses' => 0, 'merged' => 0, 'moved' => 0, 'deleted' => 0, 'deactivated' => 0, 'created' => 0];
+    private array $totals = ['addresses' => 0, 'merged' => 0, 'moved' => 0, 'deleted' => 0, 'deactivated' => 0, 'renamed' => 0, 'created' => 0];
 
     public function __construct(
         private readonly InUseGuard $inUseGuard,
@@ -117,12 +125,14 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
             $this->mergeDuplicates();
             // Step 3: the sites to remove, deleted only when unused
             $this->removeSites();
-            // Step 4: the new sites, numbered after the existing ones of their city
+            // Step 4: one number per active site sharing an alias
+            $this->renameSites();
+            // Step 5: the new sites, numbered after the existing ones of their city
             $this->createSites();
         });
 
         $this->command?->info(sprintf(
-            'Indirizzi corretti: %d. Doppioni uniti: %d (record spostati: %d). Eliminate: %d. Disattivate: %d. Create: %d.',
+            'Indirizzi corretti: %d. Doppioni uniti: %d (record spostati: %d). Eliminate: %d. Disattivate: %d. Rinominate: %d. Create: %d.',
             ...array_values($this->totals),
         ));
     }
@@ -195,6 +205,20 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
         }
     }
 
+    private function renameSites(): void
+    {
+        foreach (self::RENAMES as [$id, $alias, $newAlias]) {
+            $site = OperationalSite::query()->find($id);
+
+            if ($site?->alias === $newAlias) {
+                continue;
+            }
+
+            $this->site($id, $alias, required: true)->update(['alias' => $newAlias]);
+            $this->totals['renamed']++;
+        }
+    }
+
     private function createSites(): void
     {
         $countryId = Country::query()->where('iso2', self::COUNTRY_ISO2)->valueOrFail('id');
@@ -203,7 +227,11 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
             $city = City::query()->where('country_id', $countryId)->where('name', $cityName)->first()
                 ?? throw new RuntimeException(sprintf('Comune "%s" non trovato: seeder interrotto.', $cityName));
 
-            if ($this->siteExistsAt($city->id, $line1)) {
+            $existing = $this->siteAddressAt($city->id, $line1);
+
+            if ($existing !== null) {
+                $this->alignPostalCode($existing, $postalCode);
+
                 continue;
             }
 
@@ -221,13 +249,21 @@ class QualificaOperationalSitesAlignmentSeeder extends Seeder
         }
     }
 
-    private function siteExistsAt(int $cityId, string $line1): bool
+    private function siteAddressAt(int $cityId, string $line1): ?Address
     {
         return Address::query()
             ->where('addressable_type', (new OperationalSite)->getMorphClass())
             ->where('city_id', $cityId)
             ->where('line1', $line1)
-            ->exists();
+            ->first();
+    }
+
+    private function alignPostalCode(Address $address, string $postalCode): void
+    {
+        if ($address->postal_code !== $postalCode) {
+            $address->update(['postal_code' => $postalCode]);
+            $this->totals['addresses']++;
+        }
     }
 
     /**

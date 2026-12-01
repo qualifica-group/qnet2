@@ -27,6 +27,7 @@ beforeEach(function (): void {
         array_map(fn (array $row): array => [$row[0], $row[1]], AlignmentSeeder::ADDRESSES),
         array_merge(...AlignmentSeeder::MERGES),
         AlignmentSeeder::REMOVALS,
+        array_map(fn (array $row): array => [$row[0], $row[1]], AlignmentSeeder::RENAMES),
     );
     foreach ($sites as [$id, $alias]) {
         if (! OperationalSite::query()->whereKey($id)->exists()) {
@@ -82,8 +83,28 @@ it('creates the new sites numbering the alias after the existing ones of the cit
     $rome = Address::query()->where('line1', 'Via di Affogalasino, 40')->first();
 
     expect($aliases)->toBe(['Gaeta', 'Pomezia', 'Roma - 5', 'Roma - 6'])
+        ->and($rome->postal_code)->toBe('00148')
         ->and($rome->city->name)->toBe('Rome')
         ->and($rome->country_id)->toBe(Country::query()->where('iso2', 'IT')->value('id'));
+});
+
+it('numbers the active sites sharing an alias', function (): void {
+    $this->seed(AlignmentSeeder::class);
+
+    expect(OperationalSite::query()->whereKey([38, 39])->orderBy('id')->pluck('alias')->all())
+        ->toBe(['Messina 1', 'Messina 2']);
+});
+
+it('aligns the postal code of a site an earlier run created without it', function (): void {
+    $this->seed(AlignmentSeeder::class);
+    $pomezia = Address::query()->where('line1', 'Via Orvieto, 4')->first();
+    $pomezia->update(['postal_code' => null]);
+    $sites = OperationalSite::query()->count();
+
+    $this->seed(AlignmentSeeder::class);
+
+    expect($pomezia->fresh()->postal_code)->toBe('00071')
+        ->and(OperationalSite::query()->count())->toBe($sites);
 });
 
 it('changes nothing on a second run', function (): void {
