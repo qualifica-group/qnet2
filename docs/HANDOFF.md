@@ -10,6 +10,7 @@
 - Prova sul DB locale in transazione annullata: 11 eliminate, 19 disattivate, 2 unite, 4 create.
 - Attenzione: le sedi eliminate non vanno ricreate da un nuovo import `operational-sites` dal legacy (lookup per `old_id`).
 - Rev. 2026-12-01 (committata, seeder rilanciato in locale): CAP delle nuove sedi (Pomezia 00071, Via di Affogalasino 00148, Via Ludovico di Monreale 00152; su una sede gia' creata da un run precedente il seeder allinea solo il CAP) e step RENAMES: Messina #38 -> "Messina 1", #39 -> "Messina 2" (alias attivi ripetuti). Test 8 verdi. Va rilanciato dove il seeder e' gia' stato eseguito.
+- Verifica post-run (locale, 2026-12-01): file Excel 81/81 righe coerenti, nessun orfano. APERTO: 9 dipendenti attivi hanno la sede PRINCIPALE disattivata (Popa, Jaruga, Marcacci, Bernardi su #60 Roma; Guarino, Spataro su #24 Comiso 1; Muscia su #45 Niscemi; Do Bomfim Christovao, Saracino su #37 Melfi 2) + utente "Qualifica Backoffice" solo su #77 ZZZ: l'import Gestione Richieste (`RequestImportLookups::primarySiteIdOf`) mette le richieste nella sede principale dell'operatore -> finirebbero su sedi disattivate. I cataloghi dei seeder richieste (`QualificaCatalog/*RequestCatalogue.php`, righe `'primary' =>`) citano ancora 12, 37, 50 e 57 (eliminata): su un DB dove l'operatore non ha ancora la sede principale lanciano eccezione.
 
 ## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
 
