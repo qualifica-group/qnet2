@@ -130,6 +130,9 @@ it('200 with the catalogue for users and roles, keys matching each resolver\'s f
         // spec 0278 (REQUIREMENT CHANGED): absence types and absence requests join the generic registry
         // (the latter has no field, registered so its permissions are role-assignable).
         'absence-types', 'absence-requests',
+        // spec 0122 D-8 (REQUIREMENT CHANGED): the Segnatempo has no field, registered so its
+        // permissions are role-assignable.
+        'time-entries',
         // spec 0304 (REQUIREMENT CHANGED): the company closures catalogue joins the generic registry.
         'company-closures',
         // spec 0284 (REQUIREMENT CHANGED): staff courses join the generic registry; staff trainings has no

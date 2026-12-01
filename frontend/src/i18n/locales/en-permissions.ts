@@ -109,6 +109,8 @@ export const permissions = {
     updateLockedLines: 'Edit rows assigned to a work order',
     // Spec 0412: the offer's costs and margins (cost rows, summary, columns, statistics).
     viewCosts: 'View costs and margins',
+    // Spec 0122 D-8: the segnatempo monthly report (`time-entries.exportMonthly`).
+    exportMonthly: 'Export monthly report',
     // Spec 0444: filtered report of all active users.
     exportActiveUsers: 'Export filtered report of all users',
     // Spec 0413: notifications of the team's activity on offers, contracts and work orders.
@@ -218,6 +220,8 @@ export const permissions = {
     'table-filter-views': 'Saved filters',
     // Permission-only: see the legacy old id on grids and record details (`legacy-ids.view`).
     'legacy-ids': 'Legacy IDs',
+    // Spec 0122: the Segnatempo module.
+    'time-entries': 'Time tracking',
     // Spec 0347: AI assistant (single permission `ai-assistant.use`).
     'ai-assistant': 'AI assistant',
   },

@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Segnatempo assegnabile dal form Ruolo (spec 0122 D-8, richiesta utente 2026-12-01) — COMMITTATO
+
+- Causa: `time-entries` mai registrato in `config/authorization.php` `definitions` -> `PermissionCatalogueBuilder` saltava l'area; i permessi si davano solo da seeder/migrazione.
+- Fix: `App\Authorization\TimeEntriesAuthorization` (niente campi/azioni, come `AbsenceRequestsAuthorization`) registrata; area `time-entries` dopo `tasks`, 10 permessi. FE: etichette `permissions.resources.time-entries` e `permissions.abilities.exportMonthly` IT/EN.
+- Test: `TimeEntryPermissionsTest` (+ area nel catalogo), `FieldCatalogueEndpointTest` REQUIREMENT CHANGED (+`time-entries` nel registro). Preesistenti rossi, non toccati: `PermissionCatalogueEndpointTest` AC-004 (`request-management` in due aree, Commerciale e Sviluppo -> 20 duplicati), `DemoRolesSeederTest` viewer (`quotes.viewCosts` non e' view/viewAny). Vitest help+roles 250/250, ESLint, `tsc -b --force`, Pint puliti.
+- DB dev: applicata `2027_01_02_100000_add_time_entries_export_active_users_permission`. Nota: le migrazioni WIP `add_closed_on_to_work_orders_table` e `add_row_groups_to_table_filter_views_table` (non nel checkout di `main`) risultano gia' eseguite sul DB dev.
+- Manuale: guida `roles.ts` IT/EN, Claude Docs rev 1127.
+
 ## Segnatempo: "Report filtrato di tutti gli utenti" (utenti attivi), spec 0444 (richiesta utente 2026-12-01) — COMMITTATO
 
 - Permesso nuovo `time-entries.exportActiveUsers` (`TimeEntryPolicy::abilities()`); migrazione `2027_01_02_100000_add_time_entries_export_active_users_permission` (ai ruoli con `exportMonthly`), NON applicata al DB dev; cataloghi seeder: ufficio HR + reparto `hr_office` si', operatori negato (`OWN_TIME_ENTRIES_DENIED_ABILITIES`).

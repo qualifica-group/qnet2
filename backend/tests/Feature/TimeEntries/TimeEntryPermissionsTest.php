@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\User;
 use App\Services\NavigationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
@@ -35,4 +37,21 @@ it('AC-027: the time-entries navigation entry requires time-entries.viewAny', fu
         ->and($item['route'])->toBe('/time-entries');
 
     expect(app(NavigationService::class)->permissions())->toContain('time-entries.viewAny');
+});
+
+it('offers the Segnatempo as its own area of the role form, with all 10 permissions', function () {
+    $this->artisan('permissions:sync')->assertSuccessful();
+    $actor = User::factory()->create();
+    $actor->givePermissionTo('roles.viewAny');
+    Sanctum::actingAs($actor);
+
+    $area = collect($this->getJson('/api/authorization/permission-catalogue')->assertOk()->json('data.areas'))
+        ->firstWhere('key', 'time-entries');
+
+    expect($area)->not->toBeNull()
+        ->and($area['label_key'])->toBe('navigation.timeEntries')
+        ->and($area['resources'])->toHaveCount(1)
+        ->and($area['resources'][0]['resource'])->toBe('time-entries')
+        ->and(collect($area['resources'][0]['permissions'])->pluck('name'))->toHaveCount(10)
+        ->toContain('time-entries.manageAll', 'time-entries.viewAll', 'time-entries.exportMonthly', 'time-entries.exportActiveUsers');
 });

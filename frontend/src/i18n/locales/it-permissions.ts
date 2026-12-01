@@ -112,6 +112,8 @@ export const permissions = {
     updateLockedLines: 'Modificare righe assegnate a commessa',
     // Spec 0412: costi e margini dell'offerta (righe costo, riepilogo, colonne, statistiche).
     viewCosts: 'Vedere costi e margini',
+    // Spec 0122 D-8: report mensile del segnatempo (`time-entries.exportMonthly`).
+    exportMonthly: 'Esporta report mensile',
     // Spec 0444: report filtrato di tutti gli utenti attivi.
     exportActiveUsers: 'Esporta report filtrato di tutti gli utenti',
     // Spec 0413: notifiche delle attivita' del team su offerte, contratti e commesse.
@@ -221,6 +223,8 @@ export const permissions = {
     'table-filter-views': 'Filtri salvati',
     // Permission-only: vedere l'old id (ID legacy) in griglie e schede (`legacy-ids.view`).
     'legacy-ids': 'ID legacy',
+    // Spec 0122: modulo Segnatempo.
+    'time-entries': 'Segnatempo',
     // Spec 0347: assistente AI (permesso unico `ai-assistant.use`).
     'ai-assistant': 'Assistente AI',
   },
