@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 final class PeopleChangeLog
 {
-    private const string DESCRIPTION = 'People and request fields change';
+    /** Also read by QualificaWorkOrderAssignmentDateSeeder to date the Responsabili added (spec 0438). */
+    public const string DESCRIPTION = 'People and request fields change';
 
     /**
      * @return list<array{0: Model, 1: array<string, mixed>}> the subjects with their state before the write

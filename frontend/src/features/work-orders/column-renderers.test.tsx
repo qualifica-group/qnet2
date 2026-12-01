@@ -61,8 +61,8 @@ describe('workOrderColumnRenderers.is_force_closed', () => {
 })
 
 describe('workOrderColumnRenderers date columns', () => {
-  it('renders callback_date without a time part', () => {
-    renderCell('callback_date', '2026-09-30')
+  it.each(['callback_date', 'assignment_date'])('renders %s without a time part', (columnId) => {
+    renderCell(columnId, '2026-09-30')
     expect(screen.getByText(formatDate('2026-09-30'))).toBeInTheDocument()
   })
 

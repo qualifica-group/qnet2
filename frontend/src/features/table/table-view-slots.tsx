@@ -32,6 +32,8 @@ interface TableViewSlotsArgs {
   registryId?: number
   referentId?: number
   workOrderType?: WorkOrderTypeScope
+  /** The parent category of a menu page (spec 0439), carried into the export. */
+  productCategoryBranchId?: number
   exportMenu?: (context: TableExportMenuContext) => ReactNode
 }
 
@@ -67,6 +69,7 @@ export function buildTableViewSlots({
   registryId,
   referentId,
   workOrderType,
+  productCategoryBranchId,
   exportMenu,
 }: TableViewSlotsArgs): TableViewSlots {
   const savedViewsSlot = (
@@ -125,6 +128,7 @@ export function buildTableViewSlots({
           registryId={registryId}
           referentId={referentId}
           workOrderType={workOrderType}
+          productCategoryBranchId={productCategoryBranchId}
         />
       ) : null}
 

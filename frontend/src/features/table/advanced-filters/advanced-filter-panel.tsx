@@ -52,9 +52,13 @@ export function AdvancedFilterPanel({ descriptors, filters, className, bare = fa
   const { t } = useTranslation()
   const panelId = useId()
 
+  const { isFieldDisabled } = filters
   const visible = useMemo(
-    () => descriptors.filter((descriptor) => descriptor.visible),
-    [descriptors],
+    () =>
+      descriptors.filter(
+        (descriptor) => descriptor.visible && !(descriptor.dependency?.hidden && isFieldDisabled(descriptor)),
+      ),
+    [descriptors, isFieldDisabled],
   )
 
   const fields = visible.map((descriptor) => {

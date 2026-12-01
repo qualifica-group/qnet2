@@ -131,7 +131,7 @@ final class OperatorRoster
         ['Antonio', 'Alvoni', 'antonio.alvoni@qualificagroup.com', 'Commerciale', Roles::COMMERCIAL_ROLE, 'Frattamaggiore', ['Frattamaggiore'], ['Autoimpiego']],
         ['Fernando', 'Annunziata', 'fernando.annunziata@qualificagroup.com', 'Commerciale', Roles::COMMERCIAL_ROLE, 'Frattamaggiore', ['Frattamaggiore'], []],
         ['Jessica', 'Faettini', 'jessica.faettini@qualificagroup.com', 'Supervisor APL', Roles::COMMERCIAL_ROLE, 'Grumello del Monte', ['Grumello del Monte'], self::LOMBARDY_APL_CATEGORIES],
-        ['Yadin', 'De Pina Calderon', 'yailin.calderon@qualificagroup.com', 'Formazione - Commerciale', Roles::COMMERCIAL_ROLE, 'Grumello del Monte', ['Grumello del Monte'], self::LOMBARDY_CATEGORIES],
+        ['Lilli', 'Claderon', 'yailin.calderon@qualificagroup.com', 'Formazione - Commerciale', Roles::COMMERCIAL_ROLE, 'Grumello del Monte', ['Grumello del Monte'], self::LOMBARDY_CATEGORIES],
         ['Samantha Egle', 'Castagna', 'samantha.castagna@qualificagroup.com', 'APL - Commerciale - Formazione', Roles::COMMERCIAL_ROLE, 'Bergamo', ['Bergamo'], self::LOMBARDY_APL_CATEGORIES],
         ['Cristina', 'Leotta', 'cristina.leotta@qualificagroup.com', 'Formazione - Commerciale', Roles::COMMERCIAL_ROLE, 'Bergamo', ['Bergamo'], self::LOMBARDY_CATEGORIES],
         ['Luana', 'Logozzo', 'luana.logozzo@qualificagroup.com', 'Formazione - Commerciale', Roles::COMMERCIAL_ROLE, 'Bergamo', ['Bergamo'], self::LOMBARDY_CATEGORIES],

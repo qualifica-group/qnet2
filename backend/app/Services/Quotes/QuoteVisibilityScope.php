@@ -8,10 +8,10 @@ use App\Models\Quote;
 use App\Models\User;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
+use App\Services\Assignment\CompetenceVerdictProjector;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\RevenueCategoryQuoteIds;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * THE single implementation of the Offerta record-visibility rule (spec 0316):
@@ -99,7 +99,8 @@ final class QuoteVisibilityScope
     /**
      * Projects the competence tier's verdict on each row (spec 0340, AC-016),
      * so isVisibleTo() answers a competence-only row from the attribute instead
-     * of one query per row. Built from the SAME subquery as scopeToActor().
+     * of one query per row. Built from the SAME subquery as scopeToActor(), run
+     * once on the loaded ids (CompetenceVerdictProjector), never per scanned row.
      * No-op when the actor has no competence tier or it covers everything, and
      * for `{resource}.viewAll`: isVisibleTo() answers before reading the verdict.
      *
@@ -120,17 +121,11 @@ final class QuoteVisibilityScope
             return $query;
         }
 
-        if ($query->getQuery()->columns === null) {
-            $query->select($query->getModel()->getTable().'.*');
-        }
-
-        return $query->addSelect([
-            self::COMPETENCE_VERDICT_ATTRIBUTE => DB::table('quotes as competence_probe')
-                ->select('competence_probe.id')
-                ->whereColumn('competence_probe.id', 'quotes.id')
-                ->whereIn('competence_probe.id', RevenueCategoryQuoteIds::subquery($reach->categoryIds))
-                ->limit(1),
-        ]);
+        return CompetenceVerdictProjector::attach(
+            $query,
+            self::COMPETENCE_VERDICT_ATTRIBUTE,
+            RevenueCategoryQuoteIds::subquery($reach->categoryIds),
+        );
     }
 
     /**

@@ -79,7 +79,10 @@ it('does not expose normalized_value in toArray', function () {
         ->and($contact->fresh()->toArray())->not->toHaveKey('value');
 });
 
-it('does not log normalized_value in the activity log', function () {
+// REQUIREMENT CHANGED (user decision 2026-11-30): the contact value is now
+// logged, so a contact deleted by mistake can be read back; only the derived
+// normalized_value stays out.
+it('logs the contact value but not normalized_value in the activity log', function () {
     $contact = $this->service->createFor($this->card, new CreateContact(
         type: ContactTypeEnum::Email,
         value: 'ada@example.com',
@@ -97,7 +100,7 @@ it('does not log normalized_value in the activity log', function () {
     $changed = $activity->changes()['attributes'];
 
     expect($changed)->not->toHaveKey('normalized_value')
-        ->and($changed)->not->toHaveKey('value');
+        ->and($changed['value'])->toBe('ada@example.com');
 });
 
 it('ignores an attempt to mass-assign normalized_value', function () {

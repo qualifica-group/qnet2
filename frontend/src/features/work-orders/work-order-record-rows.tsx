@@ -5,8 +5,8 @@ import { RecordField } from '@/components/detail/record-panel'
 import { RecordInlineField, type InlineEdit } from '@/components/record-form/record-inline-field'
 import { formatDate } from '@/lib/formatting/date-display'
 import {
-  WorkOrderCallbackDateField,
   WorkOrderCodeField,
+  WorkOrderOptionalDateField,
   WorkOrderStartDateField,
   WorkOrderTitleField,
   WorkOrderTypeField,
@@ -114,9 +114,41 @@ export function WorkOrderCallbackDateRow({ form, inline, callbackDate }: RowProp
       field="callback_date"
       label={t('workOrders.form.callbackDate')}
       inline={inline}
-      editor={<WorkOrderCallbackDateField control={form.form.control} />}
+      editor={
+        <WorkOrderOptionalDateField
+          control={form.form.control}
+          name="callback_date"
+          label={t('workOrders.form.callbackDate')}
+        />
+      }
     >
       {formatDate(callbackDate) || <DetailEmpty />}
+    </RecordInlineField>
+  )
+}
+
+/** "Data di assegnazione" (spec 0438): set to today when a Responsabile is added. */
+export function WorkOrderAssignmentDateRow({
+  form,
+  inline,
+  assignmentDate,
+}: RowProps & { assignmentDate: string | null }) {
+  const { t } = useTranslation()
+
+  return (
+    <RecordInlineField
+      field="assignment_date"
+      label={t('workOrders.form.assignmentDate')}
+      inline={inline}
+      editor={
+        <WorkOrderOptionalDateField
+          control={form.form.control}
+          name="assignment_date"
+          label={t('workOrders.form.assignmentDate')}
+        />
+      }
+    >
+      {formatDate(assignmentDate) || <DetailEmpty />}
     </RecordInlineField>
   )
 }

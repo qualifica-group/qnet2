@@ -27,6 +27,7 @@ export function buildCreatePayload(values: WorkOrderFormValues, suggestedCode?: 
     supervisor_ids: values.supervisor_ids,
     participant_slots: values.participant_slots,
     callback_date: values.callback_date,
+    assignment_date: values.assignment_date,
     description: values.description,
     quote_line_ids: values.quote_line_ids,
     // Spec 0098: la mappa viaggia sempre alla create — non c'e' nulla di
@@ -70,6 +71,9 @@ export function buildUpdatePayload(
   }
   if (values.callback_date !== original.callback_date) {
     payload.callback_date = values.callback_date
+  }
+  if (values.assignment_date !== original.assignment_date) {
+    payload.assignment_date = values.assignment_date
   }
   if (!sameIdSet(values.supervisor_ids, original.supervisors.map((supervisor) => supervisor.id))) {
     payload.supervisor_ids = values.supervisor_ids

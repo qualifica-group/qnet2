@@ -10,6 +10,7 @@ use App\Services\Table\CustomFilterRuleApplier;
 use App\Services\Table\FilterApplier;
 use App\Services\Table\RowGroupQuery;
 use App\Services\Table\TableQueryBuilder;
+use App\Tables\Support\BlankEntryLookup;
 use App\Tables\TableDefinition;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
@@ -151,7 +152,9 @@ class TableService
      *
      * Fetches one value beyond `$limit` so `hasMore` reflects real truncation
      * without a second COUNT query. A `null` in the list is the blank entry
-     * ("(Vuoti)"), never a real value: see capValues().
+     * ("(Vuoti)"), never a real value: see capValues(). `$withBlank` false
+     * skips the blank-entry lookups for a caller that reads only `hasMore`
+     * (BlankEntryLookup).
      *
      * @param  array<string, array<string, mixed>>  $filterModel
      */
@@ -162,7 +165,12 @@ class TableService
         ?string $search,
         array $filterModel,
         int $limit,
+        bool $withBlank = true,
     ): DistinctValuesResult {
+        if (! $withBlank) {
+            return BlankEntryLookup::skipping(fn (): DistinctValuesResult => $this->distinctValues($definition, $actor, $columnId, $search, $filterModel, $limit));
+        }
+
         $filterable = $definition->filterableColumnMap();
 
         if (! array_key_exists($columnId, $filterable)) {
@@ -315,7 +323,7 @@ class TableService
      */
     private function hasBlankValues(Builder $query, string $column, bool $isTextual, ?string $search): bool
     {
-        if ($search !== null && $search !== '') {
+        if (($search !== null && $search !== '') || BlankEntryLookup::isSkipped()) {
             return false;
         }
 

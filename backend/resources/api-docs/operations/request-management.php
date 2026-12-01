@@ -87,7 +87,7 @@ return [
     ],
     'PUT /request-management/{quote}' => [
         'summary' => 'Update a request',
-        'description' => 'Saves the submitted fields of the work panel only (sparse, PATCH accepted): client registry and its identity, contacts and address, source, reporter, commercial, supervisor, manager_slots, operational site, rewards, product_lines (replaced, never emptied), offer_lines (replaced), attribute_values, quote_workflow_status_id with the note some statuses require, callback date, general notes and forecast. New team members are notified; changes are logged on the opportunity. 422 on non-editable fields or invalid status moves; 403 out of visibility. Returns the work panel. Requires request-management.update.',
+        'description' => 'Saves the submitted fields of the work panel only (sparse, PATCH accepted): client registry and its identity, contacts and address, client_referent_ids (the referents linked to the client, replaced; the phone of a linked referent is accepted on the client contacts), source, reporter, commercial, supervisor, manager_slots, operational site, rewards, product_lines (replaced, never emptied), offer_lines (replaced), attribute_values, quote_workflow_status_id with the note some statuses require, callback date, general notes and forecast. New team members are notified; changes are logged on the opportunity. 422 on non-editable fields or invalid status moves; 403 out of visibility. Returns the work panel. Requires request-management.update.',
     ],
     'POST /request-management/{quote}/transfer-registry' => [
         'summary' => 'Transfer the offer to another registry',

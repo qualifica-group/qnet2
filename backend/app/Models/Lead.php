@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LeadLifecycleStatus;
 use App\Models\Abstracts\BaseModel;
 use App\Models\Concerns\LogsModelActivity;
+use App\Services\Leads\LeadRegistryCommercialFollower;
 use App\Services\Leads\LeadRequestOperatorFollower;
 use Database\Factories\LeadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -40,15 +41,24 @@ class Lead extends BaseModel
 
     /**
      * Task 427463: every per-record write of the Operatore (form, grid cell,
-     * import) reaches the requests born from this lead. The bulk assignment
-     * writes by query and calls the follower itself.
+     * import) reaches the requests born from this lead, and the Commerciale of
+     * its anagrafica follows the operator's linked Referent (also on create).
+     * The bulk assignment writes by query and calls the followers itself.
      */
     protected static function booted(): void
     {
+        static::created(static function (Lead $lead): void {
+            if ($lead->operator_id !== null) {
+                app(LeadRegistryCommercialFollower::class)->follow([$lead->id => null]);
+            }
+        });
+
         static::updated(static function (Lead $lead): void {
             if ($lead->wasChanged('operator_id')) {
                 $previous = $lead->getOriginal('operator_id');
-                app(LeadRequestOperatorFollower::class)->follow([$lead->id => $previous === null ? null : (int) $previous]);
+                $previousOperatorByLead = [$lead->id => $previous === null ? null : (int) $previous];
+                app(LeadRequestOperatorFollower::class)->follow($previousOperatorByLead);
+                app(LeadRegistryCommercialFollower::class)->follow($previousOperatorByLead);
             }
         });
     }

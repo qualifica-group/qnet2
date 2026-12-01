@@ -22,8 +22,9 @@ use Illuminate\Support\Str;
  *
  * The Commesse page has its own set, the filters of the legacy QNet page
  * (user request 2026-11-27): title, Anagrafica, month, parent category (preset
- * by WorkOrderAdvancedFilterApplier) and the users who are Responsabile or
- * Partecipante. The Progetti grid keeps advancedFilters().
+ * by WorkOrderAdvancedFilterApplier), the sub-category shown once a parent
+ * category is picked (user request 2026-11-30) and the users who are
+ * Responsabile or Partecipante. The Progetti grid keeps advancedFilters().
  */
 final class WorkOrderAdvancedFilterCatalog
 {
@@ -91,7 +92,8 @@ final class WorkOrderAdvancedFilterCatalog
                 'options' => self::monthOptions(),
             ],
             PresetListFilters::parentCategoryFilter('workOrders', 4, ParentCategoryListModule::WorkOrders),
-            [...self::lookupFilter(self::TEAM_MEMBERS, 'teamMembers', 5, ['resource' => 'users']), 'placeholder' => 'workOrders.advancedFilters.teamMembersPlaceholder'],
+            PresetListFilters::subCategoryFilter('workOrders', 5, ParentCategoryListModule::WorkOrders),
+            [...self::lookupFilter(self::TEAM_MEMBERS, 'teamMembers', 6, ['resource' => 'users']), 'placeholder' => 'workOrders.advancedFilters.teamMembersPlaceholder'],
         ];
     }
 

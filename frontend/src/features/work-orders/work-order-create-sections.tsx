@@ -148,6 +148,7 @@ export function WorkOrderCreateSections({ workOrderForm, draft, registryId = nul
           type: values.type ?? 'processing',
           start_date: values.start_date || null,
           callback_date: values.callback_date ?? null,
+          assignment_date: values.assignment_date ?? null,
           task_template:
             templateId !== null
               ? { id: templateId, name: templateLabels.get(templateId)?.label ?? PENDING_LABEL }

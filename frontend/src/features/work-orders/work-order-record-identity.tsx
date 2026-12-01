@@ -10,6 +10,7 @@ import { RecordInlineField, type InlineEdit } from '@/components/record-form/rec
 import type { RelationFieldRef } from '@/components/form/relation-select-field'
 import { WorkOrderTaskTemplateField, WorkOrderTextAreaField } from '@/features/work-orders/work-order-identity-fields'
 import {
+  WorkOrderAssignmentDateRow,
   WorkOrderCallbackDateRow,
   WorkOrderCodeRow,
   WorkOrderForceCloseReasonRow,
@@ -27,6 +28,7 @@ export interface WorkOrderIdentityValues {
   type: WorkOrderType
   start_date: string | null
   callback_date: string | null
+  assignment_date: string | null
   task_template: RelationFieldRef | null
   /** Set only while the closure is forced: written by the header's action, read-only here. */
   force_close_reason: string | null
@@ -55,6 +57,7 @@ export function WorkOrderIdentitySection({ values, form, inline }: WorkOrderIden
         <WorkOrderTypeRow form={form} inline={inline} type={values.type} />
         <WorkOrderStartDateRow form={form} inline={inline} startDate={values.start_date} />
         <WorkOrderCallbackDateRow form={form} inline={inline} callbackDate={values.callback_date} />
+        <WorkOrderAssignmentDateRow form={form} inline={inline} assignmentDate={values.assignment_date} />
         <RecordInlineField
           field="task_template_id"
           label={t('workOrders.detail.taskTemplate')}

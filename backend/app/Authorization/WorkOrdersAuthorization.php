@@ -52,6 +52,8 @@ class WorkOrdersAuthorization extends AbstractResourceAuthorization
             new FieldDefinition('supervisor_ids', 'multiselect'),
             new FieldDefinition('participant_slots', 'multiselect'),
             new FieldDefinition('callback_date', 'date'),
+            // Spec 0438: the "Data di assegnazione", same ceiling as callback_date.
+            new FieldDefinition('assignment_date', 'date'),
             new FieldDefinition('description', 'textarea'),
             new FieldDefinition('is_force_closed', 'select'),
             new FieldDefinition('force_close_reason', 'textarea'),
@@ -99,6 +101,7 @@ class WorkOrdersAuthorization extends AbstractResourceAuthorization
             'supervisor_ids' => $mayWrite ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
             'participant_slots' => $mayWrite ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
             'callback_date' => $mayWrite ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
+            'assignment_date' => $mayWrite ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
             'description' => $mayWrite ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
             'is_force_closed' => $mayClose ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),
             'force_close_reason' => $mayClose ? FieldPermission::visibleEditable() : FieldPermission::visibleReadonly(),

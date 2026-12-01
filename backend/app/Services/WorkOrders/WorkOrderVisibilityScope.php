@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
+use App\Services\Assignment\CompetenceVerdictProjector;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\WorkOrderSourceQuotes;
 use Illuminate\Database\Eloquent\Builder;
@@ -134,10 +135,10 @@ final class WorkOrderVisibilityScope
     /**
      * Projects the competence tier's verdict on each row (spec 0340, AC-016),
      * so isVisibleTo() answers a competence-only row from the attribute instead
-     * of one query per row. Built from the SAME subquery as scopeToActor().
+     * of one query per row. Built from the SAME subquery as scopeToActor(), run
+     * once on the loaded ids (CompetenceVerdictProjector), never per scanned row.
      * No-op when the actor has no competence tier or it covers everything, and
-     * for `work-orders.viewAll`: isVisibleTo() answers before reading the verdict,
-     * and this subquery is the most expensive part of the page.
+     * for `work-orders.viewAll`: isVisibleTo() answers before reading the verdict.
      *
      * @template TModel of WorkOrder
      *
@@ -156,17 +157,11 @@ final class WorkOrderVisibilityScope
             return $query;
         }
 
-        if ($query->getQuery()->columns === null) {
-            $query->select('work_orders.*');
-        }
-
-        return $query->addSelect([
-            self::COMPETENCE_VERDICT_ATTRIBUTE => DB::table('work_orders as competence_probe')
-                ->select('competence_probe.id')
-                ->whereColumn('competence_probe.id', 'work_orders.id')
-                ->whereIn('competence_probe.id', WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds))
-                ->limit(1),
-        ]);
+        return CompetenceVerdictProjector::attach(
+            $query,
+            self::COMPETENCE_VERDICT_ATTRIBUTE,
+            WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds),
+        );
     }
 
     /**

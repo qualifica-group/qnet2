@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0440-system-settings-parent-category-menus" status="approved" owner="utente" date="2026-11-30">
+
+  <goal>
+    Richiesta utente 2026-11-30: una pagina "Impostazioni di sistema" per i devop con, per ora, solo il configuratore
+    delle voci di menu per categoria madre (spec 0439) di Commesse, Offerte e Opportunita': quali categorie si vedono
+    e in che ordine, selezionabili e ordinabili, gia' preimpostate con le voci e l'ordine di oggi.
+  </goal>
+
+  <decisions>
+    D-1 Pagina `/dev/system-settings`, voce "Impostazioni di sistema" nella sezione Develop, solo super-admin (route
+        guard FE + middleware `super-admin` BE), come App e Migrazioni. Le altre pagine di Develop restano come sono
+        ("poi sistemiamo queste pagine").
+    D-2 Una scheda per ogni voce di menu config con `parent_category_menu` (`ParentCategoryMenus`, nessun modulo
+        scritto a mano). Candidati = categorie madri attuali (`is_legacy` false) e attive dell'area del menu.
+    D-3 Tabella `parent_category_menu_entries` (module, product_category_id, sort_order, is_enabled), vuota alla
+        migrazione: nessuna riga = voce visibile. L'elenco mostra prima le righe salvate nel loro ordine, poi i
+        candidati mai salvati, visibili, per nome: la pagina si apre sul menu di oggi (tutte visibili, alfabetico) e una
+        categoria madre creata dopo compare in fondo, visibile (default proposto all'utente, nessuna obiezione).
+    D-4 Salva sostituisce le righe del menu (ordine = posizione); 422 per un id fuori dai candidati.
+    D-6 Rev. 2026-11-30 (richiesta utente "tutte le categorie madri attive, anche le old"): i candidati sono tutte le
+        categorie madri attive dell'area, [OLD] comprese; una [OLD] mai salvata parte nascosta (il menu di oggi non
+        cambia). Per l'utente limitato una [OLD] conta come la categoria attuale collegata.
+    D-7 Rev. 2026-11-30 (richiesta utente "ordinate in base al legacy, come default al push"): migrazione
+        `2026_12_30_100100_seed_parent_category_menu_legacy_order` scrive, per i menu ancora senza righe, le voci dei
+        menu legacy nel loro ordine, visibili, abbinate per nome (commesse_*, opportunities_*, preventivi-* della
+        sidebar; PaL = APL, R&S e Progetti = le [OLD] in uso, Formazione Gol = Formazione); le altre seguono come in D-3.
+    D-5 `ParentCategoryMenuItems` mostra le voci visibili nell'ordine salvato, sempre nei limiti dell'utente; "Tutte"
+        resta prima. Le scelte valgono per tutti gli utenti.
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/system-settings/parent-category-menus">`{ data: { menus: [{ module, label,
+      entries: [{ product_category_id, name, is_enabled }] }] } }`; super-admin, altrimenti 403.</endpoint>
+    <endpoint method="PUT" path="/api/system-settings/parent-category-menus/{module}">body `{ entries:
+      [{ product_category_id, is_enabled }] }` in ordine; `{ data: { menu } }`; 404 modulo senza menu; 422 id non
+      candidato.</endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">GET: una scheda per menu; senza salvataggi tutte le categorie madri attuali e attive
+      dell'area, visibili, per nome; niente [OLD], inattive, figlie.</criterion>
+    <criterion id="AC-002">PUT salva ordine e interruttori; una categoria creata dopo compare in fondo visibile.</criterion>
+    <criterion id="AC-003">Il menu mostra le voci visibili nell'ordine salvato, dopo "Tutte".</criterion>
+    <criterion id="AC-004">Solo super-admin; 404 e 422 come da contratto.</criterion>
+    <criterion id="AC-005">FE: pagina in Develop con schede, trascinamento, interruttori, Mostra/Nascondi tutte, Salva
+      che aggiorna subito il menu; guida in-app IT/EN `system-settings`.</criterion>
+  </acceptance>
+</spec>

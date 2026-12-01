@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
@@ -61,6 +62,22 @@ it('marks the same columns in the config returned by a preferences save', functi
         ->json('data');
 
     expect(largeValueColumn($data, 'email')['tooManyFilterValues'] ?? null)->toBeTrue();
+});
+
+it('probes without looking for blank cells: hasMore ignores the blank entry', function () {
+    config(['table-filter-values.limit' => 3]);
+    $actor = userWithUserAbilities(['viewAny']);
+    User::factory()->count(4)->create();
+    DB::table('users')->update(['created_at' => null]);
+    Sanctum::actingAs($actor);
+
+    DB::enableQueryLog();
+    $data = $this->getJson('/api/tables/users/columns')->assertOk()->json('data');
+    $blankLookups = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_starts_with($sql, 'select exists'));
+    DB::disableQueryLog();
+
+    expect($blankLookups)->toBeEmpty()
+        ->and(largeValueColumn($data, 'email')['tooManyFilterValues'] ?? null)->toBeTrue();
 });
 
 it('lets the values endpoint ask for up to the configured limit', function () {

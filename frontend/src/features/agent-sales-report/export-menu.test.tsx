@@ -42,6 +42,7 @@ function stubGridApi(): GridApi<TableRow> {
   return {
     getColumnState: () => columnState,
     getFilterModel: () => ({ registry: { filterType: 'set', values: ['Acme'] } }),
+    getGridOption: () => undefined,
   } as unknown as GridApi<TableRow>
 }
 

@@ -13,6 +13,7 @@ const VALID_BASE = {
   supervisor_ids: [21],
   participant_slots: [31, null],
   callback_date: null,
+  assignment_date: null,
   description: null,
   quote_line_ids: [1, 2],
   task_template_id: null,

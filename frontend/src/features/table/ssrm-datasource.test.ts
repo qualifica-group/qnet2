@@ -272,6 +272,16 @@ describe('createSsrmDatasource', () => {
     )
   })
 
+  it('sends a sort on the tree group column under the column it renders, never ag-Grid-AutoColumn', async () => {
+    fetchRowsMock.mockResolvedValue(EMPTY_RESPONSE)
+
+    await createSsrmDatasource('tasks', { treeData: true, treeGroupColumnId: 'id' }).getRows(
+      stubParams({ sortModel: [{ colId: 'ag-Grid-AutoColumn', sort: 'asc' }] }),
+    )
+
+    expect(fetchRowsMock.mock.calls[0][1].sortModel).toEqual([{ colId: 'id', sort: 'asc' }])
+  })
+
   it('omits tree/treeParentId entirely when treeData is off (every other domain)', async () => {
     fetchRowsMock.mockResolvedValue(EMPTY_RESPONSE)
 

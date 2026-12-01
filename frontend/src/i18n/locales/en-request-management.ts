@@ -35,10 +35,14 @@ export const requestManagement = {
     transferred: 'Transferred',
     quoteWorkflowStatus: 'Working status',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Callback date: {{date}}',
     callbackNone: 'No callback date set',
+    callbackLabel: 'Callback date',
+    callbackSave: 'Save',
+    callbackSaved: 'Callback date saved.',
+    callbackError: 'Could not save the callback date. Please try again.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} pending change request',
@@ -291,7 +295,7 @@ export const requestManagement = {
     },
     client: {
       title: 'Client details',
-      description: 'Identity, contacts and address of the client.',
+      description: 'Identity, contacts, referents and address of the client.',
       registryLabel: 'Client',
       registryHint: 'If you change the client, every offer on this opportunity moves to the new client.',
       registryChanged: "The new client's details will appear after saving. Any edits to the previous client's details will not be saved.",
@@ -301,6 +305,9 @@ export const requestManagement = {
       },
       identityGroup: 'Identity',
       contactsGroup: 'Contacts',
+      referentsGroup: 'Referents',
+      referentsLabel: 'Linked referents',
+      referentsHint: "A referent can be linked to several companies. A linked referent's phone can also be used in the client's contacts.",
       addressGroup: 'Address',
     },
     header: {

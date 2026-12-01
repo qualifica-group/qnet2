@@ -22,9 +22,9 @@ use Database\Seeders\QualificaCatalogSeeder;
 use Database\Seeders\QualificaQuoteLayoutSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-// The APL internships (user directive 2026-10-02, "Campi Misure APL" sheet,
-// revised 2026-10-07): "Tirocinio" gets its own offer fields, form and working
-// states.
+// The APL internships (user directive 2026-10-02): "Tirocinio" gets its own
+// offer fields, form and working states. The fields are the "Prima della
+// lavorazione" checklists since the user directive 2026-11-30.
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
@@ -46,8 +46,9 @@ it('gives the APL internships their own offer fields and form, cut off the APL r
         ->and(app(CategoryHierarchy::class)->effectiveAttributes($category, AttributeContext::Quote)->pluck('code')->sort()->values()->all())
         ->toBe(collect($ownCodes)->sort()->values()->all());
 
-    expect(Attribute::query()->where('code', 'host_registry')->sole()->relation_target)
-        ->toMatchArray(['entity_type' => 'registries', 'cardinality' => 'one']);
+    expect(Attribute::query()->where('code', 'internship_host_documents')->sole()->config)->toBe(['display' => 'checklist'])
+        ->and(Attribute::query()->where('code', 'internship_trainee_documents')->sole()->options()->orderBy('sort_order')->pluck('label')->all())
+        ->toBe(['C2', 'C.I.', 'C.V.', 'Cellulare ed email, qualora non fossero indicati nel CV.']);
 
     $layouts = app(AttributeLayoutService::class);
     $sections = $layouts->resolveWithFallback($category, AttributeContext::Quote, FormMode::Create)['sections'];
@@ -60,64 +61,46 @@ it('gives the APL internships their own offer fields and form, cut off the APL r
     );
 
     expect($layouts->resolveExact($category, AttributeContext::Quote, LayoutFormScope::All))->not->toBeNull()
-        ->and(array_column($sections, 'title'))->toBe(['Testata', 'Dati tirocinio', 'Soggetto ospitante'])
-        // Every seeded section white (user directive 2026-10-05).
-        ->and(array_column($sections, 'variant'))->toBe(['default', 'default', 'default'])
-        ->and($codesBySection)->toBe([
-            ['reporting_id', 'decree_id'],
-            ['internship_type', 'vacancy_code', 'inail_position_number', 'liability_policy_number', 'insurance_company', 'practice_start_date', 'practice_end_date'],
-            ['host_registry'],
-        ]);
+        ->and(array_column($sections, 'title'))->toBe(['Prima della lavorazione'])
+        ->and(array_column($sections, 'variant'))->toBe(['default'])
+        ->and($codesBySection)->toBe([['internship_host_documents', 'internship_trainee_documents']]);
 });
 
-it('takes the retired fields off an internship form a previous revision seeded, white or grey', function (string $variant): void {
+it('takes the 2026-10-07 fields and form off an internship already seeded', function (): void {
     test()->seed(QualificaCatalogSeeder::class);
 
     $layouts = app(AttributeLayoutService::class);
     $category = ProductCategory::query()->where('name', AplInternshipAttributeCatalogue::CATEGORY)->sole();
     $seeded = $layouts->resolveExact($category, AttributeContext::Quote, LayoutFormScope::All);
 
-    // The 2026-10-02 revision: its three extra fields assigned, its form stored.
-    foreach (['registers_status', 'decree_status', 'practice_number'] as $code) {
+    // The 2026-10-07 revision: its fields assigned, its form stored.
+    $previousCodes = ['reporting_id', 'decree_id', 'internship_type', 'host_registry'];
+
+    foreach ($previousCodes as $code) {
         $attribute = Attribute::query()->firstOrCreate(['code' => $code], ['name' => $code, 'type' => 'text']);
-        $category->attributes()->attach($attribute->id, ['context' => AttributeContext::Quote->value, 'is_required' => false, 'sort_order' => 0]);
+        $category->attributes()->syncWithoutDetaching([$attribute->id => ['context' => AttributeContext::Quote->value, 'is_required' => false, 'sort_order' => 0]]);
     }
-    // Built the way SeedsAttributeLayouts::layoutSection() wrote it.
-    $section = static fn (string $id, string $title, string $description, string $variant, int $sortOrder, array $rows): array => [
-        'id' => $id, 'title' => $title, 'description' => $description, 'variant' => $variant,
-        'collapsible' => false, 'default_collapsed' => false, 'columns' => 2, 'sort_order' => $sortOrder,
-        'rows' => array_map(static fn (array $codes, int $index): array => [
-            'id' => "{$id}-{$index}",
-            'items' => array_map(static fn (string $code): array => [
-                'attribute_code' => $code, 'width' => count($codes) === 1 ? 'full' : 'half',
-            ], $codes),
-        ], $rows, array_keys($rows)),
-    ];
-    $previous = ['sections' => [
-        $section('apl-internship-status', 'Stato pratica', 'Registri, decreto e periodo del tirocinio.', $variant, 0, [
-            ['registers_status', 'decree_status'],
-            ['practice_start_date', 'practice_end_date'],
-        ]),
-        $section('apl-internship-data', 'Dati pratica', 'Numero pratica e riferimenti di rendicontazione.', 'default', 1, [
-            ['practice_number'],
-            ['reporting_id', 'decree_id'],
-        ]),
-    ]];
     AttributeLayout::query()
         ->where(['product_category_id' => $category->id, 'context' => AttributeContext::Quote->value])
-        ->update(['layout' => $previous]);
+        ->update(['layout' => ['sections' => [[
+            'id' => 'apl-internship-header', 'title' => 'Testata', 'description' => null, 'variant' => 'default',
+            'collapsible' => false, 'default_collapsed' => false, 'columns' => 2, 'sort_order' => 0,
+            'rows' => [['id' => 'apl-internship-header-0', 'items' => array_map(
+                static fn (string $code): array => ['attribute_code' => $code, 'width' => 'half'],
+                $previousCodes,
+            )]],
+        ]]]]);
 
     test()->seed(QualificaQuoteLayoutSeeder::class);
 
     $apprenticeship = ProductCategory::query()->where('name', ApprenticeshipAttributeCatalogue::CATEGORY)->sole();
 
-    expect(app(CategoryHierarchy::class)->effectiveAttributes($category, AttributeContext::Quote)->pluck('code')->all())
-        ->not->toContain('registers_status', 'decree_status', 'practice_number')
+    expect(app(CategoryHierarchy::class)->effectiveAttributes($category, AttributeContext::Quote)->pluck('code')->sort()->values()->all())
+        ->toBe(['internship_host_documents', 'internship_trainee_documents'])
         ->and($layouts->resolveExact($category, AttributeContext::Quote, LayoutFormScope::All))->toBe($seeded)
-        // "Decreto" stays on the practices that keep it.
         ->and(app(CategoryHierarchy::class)->effectiveAttributes($apprenticeship, AttributeContext::Quote)->pluck('code')->all())
-        ->toContain('decree_status');
-})->with(['default', 'highlighted']);
+        ->not->toContain('decree_id', 'reporting_id');
+});
 
 it('gives the APL internships their own working states, winning over the APL branch set', function (): void {
     test()->seed(QualificaCatalogSeeder::class);

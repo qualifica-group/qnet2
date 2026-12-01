@@ -72,7 +72,6 @@ final class IsoWorkOrderCatalogue
         ['code' => 'iso_interview_location', 'name' => 'Intervista in sede', 'type' => 'enum', 'config' => self::RADIO, 'options' => self::LOCATION_OPTIONS],
         ['code' => 'iso_audit_support_location', 'name' => 'Supporto verifica operatore', 'type' => 'enum', 'config' => self::RADIO, 'options' => self::LOCATION_OPTIONS],
         ['code' => 'iso_work_hours', 'name' => 'Ore di lavorazione', 'type' => 'decimal'],
-        ['code' => 'iso_assignment_date', 'name' => 'Data di assegnazione', 'type' => 'date'],
         ['code' => 'iso_work_end_date', 'name' => 'Fine lavorazione', 'type' => 'date'],
         ['code' => 'iso_reference_body', 'name' => 'Ente di riferimento', 'type' => 'text'],
         ['code' => 'iso_interview_hours', 'name' => 'Ore intervista', 'type' => 'decimal'],
@@ -100,7 +99,7 @@ final class IsoWorkOrderCatalogue
         ], ['variant' => LayoutSectionVariant::Default, 'columns' => 2, 'description' => 'Certificati, audit, urgenza e scopo della certificazione.']],
         ['iso-work-focus', 'Focus lavorazione ISO', [
             ['iso_interview_location', 'iso_audit_support_location'],
-            ['iso_work_hours', 'iso_assignment_date'],
+            ['iso_work_hours'],
             ['iso_work_end_date', 'iso_reference_body'],
             ['iso_interview_hours', 'iso_audit_support_hours'],
             ['iso_quotation'],

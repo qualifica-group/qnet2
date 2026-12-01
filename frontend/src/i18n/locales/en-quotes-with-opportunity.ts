@@ -34,5 +34,7 @@ export const quotesWithOpportunity = {
   existingOpen: 'The registry already has an open opportunity: {{name}}.',
   offerOnExisting: 'Create the quote on this opportunity',
   created: 'Opportunity and quote created.',
+  /** Spec 0437 D-5: one quote per parent category. */
+  createdPerRoot: 'Opportunity created with {{count}} quotes, one per parent category.',
   genericError: 'Unable to complete the operation. Please try again.',
 }

@@ -90,8 +90,8 @@ final class QuoteLineCoverageWriter
         /** @var Collection<int, Product> $products */
         $products = Product::query()->with('category')->whereIn('id', $productIds)->get();
 
-        // Spec 0411, D-6: a bound offer never widens past its root category.
-        $this->rootScope->assertProductsUnderRoot($quote, $products, self::COVERAGE_ERROR_FIELD);
+        // Spec 0411 D-6 / 0437 D-7: an offer never widens past its root categories.
+        $this->rootScope->assertProductsWithinOfferRoots($quote, $products, self::COVERAGE_ERROR_FIELD);
         $this->coverage->ensure($opportunity, $products, self::COVERAGE_ERROR_FIELD);
     }
 }

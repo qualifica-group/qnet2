@@ -45,6 +45,7 @@ import { buildTreeDataGridOptions } from '@/components/data-table/tree-data-grid
 import { syncCacheBlockToPageSize } from '@/components/data-table/pagination-block-size'
 import { buildRowSelectionOptions } from '@/components/data-table/row-selection'
 import type { TableRow, TableRowId } from '@/features/table/types'
+import { resolveTreeGroupColumnId } from '@/features/table/row-grouping'
 import { MAX_COLUMN_WIDTH } from '@/features/table/use-table-preferences'
 import { useTableCellEdit } from '@/features/table/use-table-cell-edit'
 import { useUiScale } from '@/features/appearance/ui-scale-context'
@@ -131,7 +132,7 @@ export function DataTable({
 
   // The FIRST column is the tree/expand column (spec 0157 D-1): its own flat
   // `ColDef` is hidden so `autoGroupColumnDef` below is the only place it renders.
-  const treeGroupColumnId = treeData ? columns[0]?.id : undefined
+  const treeGroupColumnId = resolveTreeGroupColumnId(treeData, columns)
 
   const colDefs = useMemo<ColDef[]>(
     () =>

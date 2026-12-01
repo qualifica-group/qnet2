@@ -12,9 +12,11 @@ use App\Tables\CategoryTabs\Concerns\AppendsCategoryAttributeColumns;
 use App\Tables\CategoryTabs\Concerns\WritesCategoryAttributeCells;
 use App\Tables\CategoryTabs\FilterScopedAttributeColumns;
 use App\Tables\CustomFields\DelegatesUnaugmentedTableMethods;
+use App\Tables\ProductCategoryScopable;
 use App\Tables\RegistryScopable;
 use App\Tables\RequestManagement\AttributeColumnBuilder;
 use App\Tables\RequestManagement\AttributeGridColumns;
+use App\Tables\Shared\Concerns\ScopesToParentCategoryBranch;
 use App\Tables\TableDefinition;
 use App\WorkOrders\WorkOrderAttributeResolver;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,11 +52,14 @@ use Illuminate\Support\Collection;
  *
  * It also adds the `attr.<code>` columns of the WorkOrder context (spec 0374)
  * for the category the advanced filters select (`FilterScopedAttributeColumns`):
- * no row logic of its own, the filters already narrow the rows.
+ * no row logic of its own, the filters already narrow the rows. A parent
+ * category shows the fields of its whole branch (user request 2026-11-30).
  */
-class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, RegistryScopable, TableDefinition
+class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, ProductCategoryScopable, RegistryScopable, TableDefinition
 {
-    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, WritesCategoryAttributeCells {
+    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, ScopesToParentCategoryBranch, WritesCategoryAttributeCells {
+        ScopesToParentCategoryBranch::attributeColumnFilters insteadof AppendsCategoryAttributeColumns;
+        AppendsCategoryAttributeColumns::resolveConfig as resolveAttributeColumnsConfig;
         // Both declare editableColumnIds()/updateCell(); the attr.* aware pair
         // delegates to $this->inner for every other column.
         WritesCategoryAttributeCells::editableColumnIds insteadof DelegatesUnaugmentedTableMethods;
@@ -109,6 +114,8 @@ class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, Regist
             $query->withQuoteLineOfRegistry($this->registryScope);
         }
 
+        $this->narrowToParentCategoryBranch($query);
+
         return $query;
     }
 
@@ -141,6 +148,17 @@ class QuoteScopedTableDefinition implements FilterScopedAttributeColumns, Regist
     public function scopeToRegistry(?int $registryId): void
     {
         $this->registryScope = $registryId;
+    }
+
+    public function resolveConfig(User $actor): array
+    {
+        return $this->withPageParentCategory($this->resolveAttributeColumnsConfig($actor));
+    }
+
+    /** Many fields of a commessa live only on a sub-category (user request 2026-11-30). */
+    protected function attributeColumnsCoverBranch(): bool
+    {
+        return true;
     }
 
     protected function writeAttributeValue(Model $row, string $code, mixed $value, User $actor): Model

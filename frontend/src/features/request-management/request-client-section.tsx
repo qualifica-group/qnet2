@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, IdCard, MapPin, Phone, UserRound } from 'lucide-react'
+import { ChevronDown, IdCard, MapPin, Phone, UserRound, UsersRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Control } from 'react-hook-form'
 import { useController, useWatch } from 'react-hook-form'
 import { FormSection } from '@/components/form-section'
+import { RelationMultiSelectField } from '@/components/form/relation-multi-select-field'
 import { RelationSelectField, type RelationFieldRef } from '@/components/form/relation-select-field'
 import {
   Collapsible,
@@ -14,6 +15,7 @@ import {
 import { AddressCreateField } from '@/features/personal-data/address-create-field'
 import { ContactsManager } from '@/features/personal-data/contacts-manager'
 import { PersonalDataCardForm } from '@/features/personal-data/personal-data-card-form'
+import { REFERENTS_FOR_SELECT_RESOURCE } from '@/features/referents/for-select-api'
 import { REGISTRIES_FOR_SELECT_RESOURCE } from '@/features/registries/for-select-api'
 import type { RequestWorkFormValues } from '@/features/request-management/request-work-schema'
 import type { RequestRegistryLockReason } from '@/features/request-management/types'
@@ -23,6 +25,8 @@ interface RequestClientSectionProps {
   /** The client the request holds now, for the select's label and to tell a picked client apart from it. */
   registry: RelationFieldRef | null
   registryLockReason: RequestRegistryLockReason | null
+  /** The referents linked to the client now, for the picker's labels. */
+  referents: RelationFieldRef[]
 }
 
 interface ClientGroupProps {
@@ -115,11 +119,11 @@ export function ClientGroup({
  * through the manager's own dialog and are saved by the same submit.
  *
  * The select on top moves the request onto another client (decisione utente
- * 2026-11-09). While a different client is picked the three groups are hidden:
+ * 2026-11-09). While a different client is picked the groups are hidden:
  * they hold the data of the client being left, so editing them would write on
  * the wrong card. The new client's data appears once the change is saved.
  */
-export function RequestClientSection({ control, registry, registryLockReason }: RequestClientSectionProps) {
+export function RequestClientSection({ control, registry, registryLockReason, referents }: RequestClientSectionProps) {
   const { t } = useTranslation()
   const registryId = useWatch({ control, name: 'registry_id' })
   const registryChanged = registryId !== (registry?.id ?? null)
@@ -160,17 +164,17 @@ export function RequestClientSection({ control, registry, registryLockReason }: 
       {registryChanged ? (
         <p className="text-xs text-muted-foreground">{t('requestManagement.workPanel.client.registryChanged')}</p>
       ) : (
-        <RequestClientGroups control={control} />
+        <RequestClientGroups control={control} referents={referents} />
       )}
     </FormSection>
   )
 }
 
 /**
- * The three groups of the client's own data, in a component of their own so
- * they are mounted only while they describe the client the select shows.
+ * The groups of the client's own data, in a component of their own so they
+ * are mounted only while they describe the client the select shows.
  */
-function RequestClientGroups({ control }: Pick<RequestClientSectionProps, 'control'>) {
+function RequestClientGroups({ control, referents }: Pick<RequestClientSectionProps, 'control' | 'referents'>) {
   const { t } = useTranslation()
   const identity = useController({ control, name: 'client_identity' })
   const contacts = useController({ control, name: 'client_contacts' })
@@ -208,8 +212,34 @@ function RequestClientGroups({ control }: Pick<RequestClientSectionProps, 'contr
 
       <div className="border-t" />
 
+      {/* The client's referents (user request 2026-11-30): the same links the
+          Registries form edits. A linked referent's phone is free for the
+          client's own contacts, so the two are saved together. */}
+      <ClientGroup
+        icon={UsersRound}
+        title={t('requestManagement.workPanel.client.referentsGroup')}
+      >
+        <RelationMultiSelectField
+          control={control}
+          name="client_referent_ids"
+          metaKey="client_referent_ids"
+          label={t('requestManagement.workPanel.client.referentsLabel')}
+          description={t('requestManagement.workPanel.client.referentsHint')}
+          resource={REFERENTS_FOR_SELECT_RESOURCE}
+          searchPlaceholder={t('registries.form.referentsSearch')}
+          selected={referents}
+          placeholder={t('registries.form.referentsPlaceholder')}
+          emptyLabel={t('registries.form.referentsEmpty')}
+          errorLabel={t('registries.form.referentsError')}
+          removeLabel={t('registries.form.referentsRemove')}
+          retryLabel={t('common.retry')}
+        />
+      </ClientGroup>
+
+      <div className="border-t" />
+
       {/* Collapsible, closed on arrival (user directive 2026-09-10, extended to
-          this panel): the address block is the longest of the three groups and
+          this panel): the address block is the longest of the groups and
           the only optional one. */}
       <ClientGroup
         icon={MapPin}

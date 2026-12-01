@@ -191,6 +191,48 @@ describe('useAdvancedFilters', () => {
     expect(result.current.dependencyParamsFor(descriptors[1])).toEqual({ project_id: 12 })
   })
 
+  it('forwards a list parent value comma separated (sub-category filter, user request 2026-11-30)', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'relation', multiple: true }),
+      descriptor({
+        name: 'product_category',
+        type: 'relation',
+        dependency: { on: 'parent_category', param: 'parent_category_roots', hidden: true },
+      }),
+    ]
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied: vi.fn() }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', []))
+    expect(result.current.dependencyParamsFor(descriptors[1])).toBeUndefined()
+
+    act(() => result.current.setFieldValue('parent_category', [1, 25]))
+    expect(result.current.dependencyParamsFor(descriptors[1])).toEqual({ parent_category_roots: '1,25' })
+  })
+
+  it('neither sends nor counts a dependent value left without its parent', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'relation', multiple: true }),
+      descriptor({ name: 'product_category', type: 'relation', multiple: true, dependency: { on: 'parent_category' } }),
+    ]
+    const { result } = renderHook(() =>
+      useAdvancedFilters({
+        domain: 'work-orders',
+        descriptors,
+        applied: { product_category: [7] },
+        onApplied: vi.fn(),
+      }),
+    )
+
+    expect(result.current.requestValues).toEqual({})
+    expect(result.current.activeCount).toBe(0)
+
+    act(() => result.current.applyValues({ parent_category: [1], product_category: [7] }))
+
+    expect(result.current.requestValues).toEqual({ parent_category: [1], product_category: [7] })
+  })
+
   it('counts only filters whose applied value differs from their default', () => {
     const descriptors = [
       descriptor({ name: 'status', type: 'text', defaultValue: 'active' }),

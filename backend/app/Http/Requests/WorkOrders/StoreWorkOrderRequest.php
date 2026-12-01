@@ -65,6 +65,7 @@ class StoreWorkOrderRequest extends FormRequest
             'supervisor_ids' => ['sometimes', 'array'],
             'supervisor_ids.*' => ['integer', Rule::exists('users', 'id')],
             'callback_date' => ['sometimes', 'nullable', 'date'],
+            'assignment_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.config('work-orders.assignment_date_min')],
             'description' => ['sometimes', 'nullable', 'string'],
             'is_force_closed' => ['sometimes', 'boolean'],
             // Optional even on a forced closure (user directive 2026-11-27,

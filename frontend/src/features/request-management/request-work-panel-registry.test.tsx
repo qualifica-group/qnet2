@@ -100,6 +100,23 @@ describe('work panel: client select', () => {
     expect(updateRequestWorkMock.mock.calls[0][2]).toEqual({ registry_id: 77 })
   })
 
+  it('shows the referents linked to the client and saves a removal', async () => {
+    const loaded = panel({ client_referents: [{ id: 31, name: 'Giulia Bianchi' }] })
+    fetchRequestWorkPanelMock.mockResolvedValue(loaded)
+    updateRequestWorkMock.mockResolvedValue(loaded)
+
+    renderPanel()
+
+    expect(await screen.findByRole('heading', { name: 'Referenti' })).toBeInTheDocument()
+    expect(screen.getByText('Giulia Bianchi')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Rimuovi referente/ }))
+    fireEvent.submit(document.getElementById('request-work-form') as HTMLFormElement)
+
+    await waitFor(() => expect(updateRequestWorkMock).toHaveBeenCalled())
+    expect(updateRequestWorkMock.mock.calls[0][2]).toEqual({ client_referent_ids: [] })
+  })
+
   it.each([
     ['contract' as const, /esiste già un contratto/],
     ['lead' as const, /arriva dal lead/],

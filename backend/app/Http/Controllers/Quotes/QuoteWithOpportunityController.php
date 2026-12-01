@@ -18,7 +18,8 @@ use Throwable;
 /**
  * POST /api/quotes/with-opportunity (spec 0396): creates an Opportunity and
  * its first Offerta in one transaction. Both creations are authorized BEFORE
- * any write; the response is the one of POST /api/quotes.
+ * any write; the response is the one of POST /api/quotes (first offer +
+ * `created_quote_ids`, spec 0437 D-5).
  *
  * @see CreateQuoteWithOpportunity
  */
@@ -39,11 +40,11 @@ class QuoteWithOpportunityController extends BaseApiController
             $this->authorize('create', Quote::class);
 
             $actor = $request->user();
-            $quote = $this->action->handle($request, $actor, $request->opportunityInput(), $request->quoteInput());
+            $created = $this->action->handle($request, $actor, $request->opportunityInput(), $request->quoteInput());
 
             return $this->okWithPermissions(
-                new QuoteResource($quote),
-                $this->permissionsBuilder->build($this->authorization->resolve('quotes'), $actor, $quote),
+                [...(new QuoteResource($created['quote']))->resolve($request), 'created_quote_ids' => $created['created_quote_ids']],
+                $this->permissionsBuilder->build($this->authorization->resolve('quotes'), $actor, $created['quote']),
                 'Created',
                 HttpStatusEnum::CREATED,
             );

@@ -5,11 +5,9 @@ use App\Enums\CommissionRecipientRole;
 use App\Enums\CommissionType;
 use App\Enums\SupplierCommissionDirection;
 use App\Migrations\Support\QuoteLineDuplicator;
-use App\Models\BusinessFunction;
 use App\Models\CommissionConfiguration;
 use App\Models\Opportunity;
 use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Models\ProductTypology;
 use App\Models\Quote;
 use App\Models\QuoteLine;
@@ -49,9 +47,8 @@ function supplierDirectionQuoteActor(): User
 /** A sellable product with a supplier, of a typology with the Supplier commission switch on/off. */
 function supplierDirectionProduct(bool $enabled = true, ?ProductTypology $typology = null): Product
 {
-    $category = ProductCategory::factory()->create([
-        'business_function_id' => BusinessFunction::factory()->create()->id,
-    ]);
+    // REQUIREMENT CHANGED (spec 0437): one parent category, so the rows stay on one offer.
+    $category = quoteTestCategory();
     $typology ??= $enabled ? ProductTypology::factory()->supplierCommission()->create() : ProductTypology::factory()->create();
 
     return productWithSupplier([

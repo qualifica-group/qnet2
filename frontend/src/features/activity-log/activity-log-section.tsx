@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, Loader2, User as UserIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/formatting/date-display'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,6 +24,9 @@ export interface ActivityLogSectionProps {
 }
 
 const SKELETON_ROWS = 3
+
+/** A before/after value wraps onto as many lines as it needs, keeping its own line breaks. */
+const CHANGE_VALUE_CLASS = 'min-w-0 whitespace-pre-wrap break-words'
 
 /** Badge color per event — theme tokens only, text always carries the meaning too. */
 const EVENT_BADGE_VARIANT: Record<ActivityLogEvent, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -172,7 +176,9 @@ interface ActivityLogChangeRowProps {
  * One field-level diff row: the field label, then the old value (struck
  * through, shown only when it exists) pointing to the new value. `created`
  * shows only the new value, `deleted` only the old one — there is nothing to
- * diff against on either side.
+ * diff against on either side. Values are never truncated: the history is
+ * where operators read back, in full, what was saved before a change or a
+ * deletion made by mistake, so a deleted record's last state is plain text.
  */
 function ActivityLogChangeRow({ change, event }: ActivityLogChangeRowProps) {
   const { t } = useTranslation()
@@ -187,13 +193,13 @@ function ActivityLogChangeRow({ change, event }: ActivityLogChangeRowProps) {
       <span className="font-medium">{fieldLabel}</span>
       <span>{':'}</span>
       {showOld ? (
-        <span className="max-w-40 truncate text-muted-foreground line-through">
+        <span className={cn(CHANGE_VALUE_CLASS, showNew && 'text-muted-foreground line-through')}>
           {renderChangeValue(change.old_value, change.old_display)}
         </span>
       ) : null}
       {showOld && showNew ? <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
       {showNew ? (
-        <span className="max-w-40 truncate">{renderChangeValue(change.new_value, change.new_display)}</span>
+        <span className={CHANGE_VALUE_CLASS}>{renderChangeValue(change.new_value, change.new_display)}</span>
       ) : null}
     </li>
   )

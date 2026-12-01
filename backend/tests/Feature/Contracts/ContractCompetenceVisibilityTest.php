@@ -96,8 +96,12 @@ it('AC-016: the verdict on the contract quote is skipped only by contracts.viewA
     $seesAll = competenceVisibilityActor('contracts', ['viewAny', 'view', 'viewCompetence', 'viewAll']);
     grantCompetence($seesAll, $function, $covered);
 
-    expect(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $bounded, ContractVisibilityScope::RESOURCE)->toSql())
-        ->toContain(QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE)
-        ->and(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $seesAll, ContractVisibilityScope::RESOURCE)->toSql())
-        ->not->toContain(QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE);
+    $inside = categoryTabQuote([$covered]);
+    $outside = categoryTabQuote([competenceVisibilityCategory()[1]]);
+    $attribute = QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE;
+
+    expect(competenceVerdictsById(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $bounded, ContractVisibilityScope::RESOURCE), $attribute))
+        ->toBe([$inside->id => true, $outside->id => false])
+        ->and(competenceVerdictsById(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $seesAll, ContractVisibilityScope::RESOURCE), $attribute))
+        ->toBe([$inside->id => null, $outside->id => null]);
 });
