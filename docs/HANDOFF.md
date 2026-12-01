@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Allineamento Sedi operative al file "Confronto_sedi_qnet" (seeder una tantum, 2026-12-01) — COMMITTATO
+
+- `database/seeders/QualificaOperationalSitesAlignmentSeeder.php` + test `tests/Feature/Seeding/QualificaOperationalSitesAlignmentSeederTest.php` (6 verdi). DA ESEGUIRE IN PRODUZIONE: `php artisan db:seed --class=QualificaOperationalSitesAlignmentSeeder --force`.
+- Sedi per id con controllo dell'alias (id che indica un'altra sede = stop, nessuna modifica); idempotente. 25 indirizzi riscritti (San Nicandro anche CAP 71015); doppioni del file uniti come in `SourcesDeduplicationSeeder` (63 Roma - 3 -> 62, 57 Riesi -> 56; pivot deduplicati); 30 sedi da togliere: eliminate se `InUseGuard::usageCounts` = 0, altrimenti disattivate (Melfi 2 #37 compresa: il file tiene una sola Melfi, la #36 con Via Aldo Moro 48); 4 nuove: Gaeta, Pomezia, Roma - 5, Roma - 6 (alias numerato dopo il numero piu' alto della citta').
+- Prova sul DB locale in transazione annullata: 11 eliminate, 19 disattivate, 2 unite, 4 create.
+- Attenzione: le sedi eliminate non vanno ricreate da un nuovo import `operational-sites` dal legacy (lookup per `old_id`).
+
 ## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
 
 - Origine: /quotes/31152 (QUO-107496) vinta senza righe offerta con contratto 11969. Decisioni utente 2026-12-01 in `docs/specs/0442-contract-requires-product.xml` (D-1..D-5).
