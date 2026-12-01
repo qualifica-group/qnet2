@@ -385,7 +385,8 @@ final class OperatorRoleCatalogue
     /**
      * OWN_TIME_ENTRIES: the abilities over other users' segnatempo (spec
      * 0122, D-8) — `manageAll` (admin), `viewAll` (whole-structure team view)
-     * and the monthly export ("Creatore NO, Admin SI'").
+     * the monthly export ("Creatore NO, Admin SI'") and the control export of
+     * every active user (spec 0444).
      *
      * @var array<int, string>
      */
@@ -393,6 +394,7 @@ final class OperatorRoleCatalogue
         'manageAll',
         'viewAll',
         'exportMonthly',
+        'exportActiveUsers',
     ];
 
     /**

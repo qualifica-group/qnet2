@@ -21,6 +21,10 @@ return [
         'summary' => 'Export the monthly time report to Excel',
         'description' => 'File download (xlsx): the time entries of month (1-12) and year, grouped by person, for every user or only user_ids. Requires time-entries.exportMonthly.',
     ],
+    'GET /time-entries/exports/active-users' => [
+        'summary' => 'Export the filtered report of all active users to Excel',
+        'description' => 'File download (xlsx) for every active user, with the same filters as the filtered export except user_id (period, task types, registries, opportunities, work orders, tasks, daily statuses, is_active), days after today excluded: a summary row per active user (organisation data, working days, days without entries or under target, absence, expected, tracked and non-working-day hours, difference, coverage, last entry, outcome) and a sheet with every working day under the expected hours. Requires time-entries.exportActiveUsers.',
+    ],
     'GET /time-entries/stats/overview' => [
         'summary' => 'Get the time tracking totals of a period',
         'description' => 'For the caller or user_id and the same period and filters as the day list: daily and period target minutes (lowered by approved absences), working days, tracked minutes and tracked days, average daily minutes and the count of over-target and under-target working days. Requires time-entries.viewAny; another person needs manageAll, viewAll or being their manager (403).',
