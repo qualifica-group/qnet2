@@ -21,7 +21,18 @@
 - Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
 - Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
 
-## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, NON COMMITTATO
+## Trasferisci ad altra anagrafica: 422 "attribute is not part of the applicable attribute set" (2026-12-01) — VERDE MIRATO, NON COMMITTATO
+
+- Caso: `POST /api/request-management/31152/transfer-registry`, 13 errori sugli stessi codici del caso 28667 qui sotto.
+- Causa: il dialog (condiviso Offerte / Gestione Richieste / Iscritti) inizializza il form con l'intero `attribute_values`
+  salvato, che conserva anche i campi non piu' in Offerta, e `toQuoteRegistryTransferPayload` inviava la mappa intera.
+- Fix: `schema.ts` `toQuoteRegistryTransferPayload(values, currentTitle, attributeCodes)` restringe con `pickAttributeValues`
+  ai codici di `applicable_attributes`; il dialog passa i codici al hook `useQuoteRegistryTransfer` (nuovo parametro).
+- Test: `quote-registry-transfer.test.tsx` +1 (fallisce senza fix). Vitest registry-transfer + request-management 79 file/598 verdi,
+  ESLint, `tsc -b --force` puliti (in locale mancava `react-pdf` in node_modules: eseguito `npm install`, lockfile invariato).
+- Manuale: nessun impatto.
+
+## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, COMMITTATO (c4261668c)
 
 - Caso: QUO 28667 (Orientamento specialistico #26), 13 errori sui codici che fino al one-shot spec 0425 (2026-11-23 14:46) erano
   campi Offerta della #26 e ora sono solo in Commessa (in Offerta restano nella #368 Accompagnamento al lavoro).
