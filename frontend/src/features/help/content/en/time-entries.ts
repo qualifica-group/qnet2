@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task.",
+          text: "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task. If you later change the task's customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
         },
         {
           type: 'note',

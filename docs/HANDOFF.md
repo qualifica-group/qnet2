@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Le voci del segnatempo seguono commessa/opportunita'/cliente del task (spec 0443, 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (Valentina Sorrentino, /time-entries): commessa collegata alle task dopo aver registrato il tempo, ma le voci restavano senza commessa. Causa: `TimeEntryLinkResolver::fromTask()` copia i collegamenti solo alla scrittura della voce; spec 0167 riallineava soltanto la fase.
+- `app/Services/Tasks/TaskTimeEntryLinkRealigner.php` (nuovo): dopo il save in `TaskService::update()`, se cambiano `registry_id`/`opportunity_id`/`work_order_id` del task, un solo UPDATE sulle voci di QUEL task (non sottoalbero, niente activity log per voce). Titolo della voce invariato (D-4).
+- Migrazione dati `2026_12_31_100000_realign_time_entry_links_with_tasks` (down vuoto): sul DB locale seleziona 9 task / 164 voci (144 disallineate, tutte della stessa utente). NON eseguita in locale (c'e' anche `2026_12_29_100000_rename_archivio_smart_to_documenti_ok` pending, non mia): parte con il normale `migrate` del deploy.
+- Test: `tests/Feature/TimeEntries/TimeEntryLinksFollowTaskTest.php` (4); suite TimeEntries + Tasks 889 verdi; Pint pulito. Guide in-app `time-entries` IT+EN (avviso Attivita'), parity verde, ESLint e `tsc -b --force` puliti; manuale Claude Docs aggiornato.
+- `TaskService.php` ora a 495 righe: lo split e' debito aperto (vicino al limite 500).
+
 ## Dimensione pagina degli elenchi ricordata tra le sessioni (2026-12-01) — COMMITTATO
 
 - Richiesta utente: la dimensione pagina scelta su un elenco resta anche alle sessioni successive. Ordinamento e pagina restano solo in memoria (invariati).

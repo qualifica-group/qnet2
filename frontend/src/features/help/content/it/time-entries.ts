@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task.",
+          text: "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale).",
         },
         {
           type: 'note',
