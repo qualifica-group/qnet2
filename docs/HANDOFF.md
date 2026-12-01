@@ -21,7 +21,7 @@
 - Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
 - Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
 
-## Trasferisci ad altra anagrafica: 422 "attribute is not part of the applicable attribute set" (2026-12-01) — VERDE MIRATO, NON COMMITTATO
+## Trasferisci ad altra anagrafica: 422 "attribute is not part of the applicable attribute set" (2026-12-01) — VERDE MIRATO, COMMITTATO (3e618ffea)
 
 - Caso: `POST /api/request-management/31152/transfer-registry`, 13 errori sugli stessi codici del caso 28667 qui sotto.
 - Causa: il dialog (condiviso Offerte / Gestione Richieste / Iscritti) inizializza il form con l'intero `attribute_values`
