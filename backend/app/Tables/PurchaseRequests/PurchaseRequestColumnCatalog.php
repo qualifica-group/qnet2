@@ -167,6 +167,7 @@ final class PurchaseRequestColumnCatalog
     {
         return [
             ['key' => 'view', 'label' => 'actions.view', 'icon' => 'eye', 'type' => 'link', 'confirm' => false, 'permission' => 'purchase-requests.view'],
+            ['key' => 'pdf', 'label' => 'purchaseRequests.actions.pdf', 'icon' => 'file-down', 'type' => 'action', 'confirm' => false, 'permission' => 'purchase-requests.view'],
             ['key' => 'notes', 'label' => 'actions.notes', 'icon' => 'messages-square', 'type' => 'action', 'confirm' => false, 'permission' => 'purchase-requests.view', 'count_field' => 'notes_count'],
             ['key' => 'notify_manager', 'label' => 'purchaseRequests.actions.notifyManager', 'icon' => 'send', 'type' => 'action', 'confirm' => false, 'permission' => 'purchase-requests.update'],
             // Ticket #426856: the lock and the history stay on the row, never in the "..." menu.

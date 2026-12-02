@@ -119,6 +119,20 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'pdf',
+      title: 'Print PDF',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'You download the RDA as a PDF with the **Download PDF** action on the list row or with the **Print PDF** button on the RDA page. The file is named **RDA-number.pdf** and has a fixed template: header with number, company, date and status; subject, priority, requester, manager, function, customer, work order and sites; **every line** with supplier, quantity, amounts, status and linked ODA; the totals; notes and conditions when filled in. At the bottom it shows who printed it and when.',
+        },
+        {
+          type: 'tip',
+          text: 'Printing is available to whoever can see the RDA. Fields your role cannot see do not appear in the PDF. The template cannot be customized from Configuration › Layouts.',
+        },
+      ],
+    },
+    {
       id: 'close',
       title: 'Closing, sending and deleting',
       blocks: [

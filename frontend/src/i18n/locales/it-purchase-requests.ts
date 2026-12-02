@@ -42,6 +42,8 @@ export const purchaseRequests = {
   },
   actions: {
     notifyManager: 'Invia al responsabile',
+    pdf: 'Scarica PDF',
+    printPdf: 'Stampa PDF',
     close: 'Chiudi RDA',
     activity: 'Attività',
     delete: 'Elimina',
@@ -151,6 +153,8 @@ export const purchaseRequests = {
     deleteBlocked: 'La richiesta ha righe ordinate o ricevute e non può essere eliminata.',
     deleteError: 'Impossibile eliminare la richiesta di acquisto. Riprova.',
     notifyError: 'Impossibile inviare la richiesta al responsabile.',
+    pdfReady: 'PDF generato.',
+    pdfError: 'Impossibile generare il PDF. Riprova.',
   },
   delete: {
     title: 'Eliminare la richiesta di acquisto?',

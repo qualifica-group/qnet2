@@ -43,6 +43,8 @@ export const purchaseRequests = {
   },
   actions: {
     notifyManager: 'Send to manager',
+    pdf: 'Download PDF',
+    printPdf: 'Print PDF',
     close: 'Close RDA',
     activity: 'Activity',
     delete: 'Delete',
@@ -152,6 +154,8 @@ export const purchaseRequests = {
     deleteBlocked: 'The purchase request has ordered or received lines and cannot be deleted.',
     deleteError: 'Unable to delete the purchase request. Please try again.',
     notifyError: 'Unable to send the purchase request to the manager.',
+    pdfReady: 'PDF generated.',
+    pdfError: 'Unable to generate the PDF. Please try again.',
   },
   delete: {
     title: 'Delete the purchase request?',

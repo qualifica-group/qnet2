@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0441-purchase-request-pdf" status="implemented" owner="utente" date="2026-12-01">
+
+  <goal>
+    Stampare una RDA in PDF dalla lista RDA (azione sulla riga) e dalla scheda della RDA,
+    con un modello fisso non configurabile, per chi puo' vedere la RDA.
+  </goal>
+
+  <context>
+    - RDA = `PurchaseRequest` (spec 0208) + `PurchaseRequestLine`; identificativo pubblico = `id` (nessun numero dedicato).
+    - Le ODA stampano via layout Word configurabile (`PurchaseOrderPdfRenderer`, `DocumentGenerator`,
+      `DocxToPdfConverter` su LibreOffice). Per le RDA l'utente ha scelto un MODELLO FISSO: nessun nuovo
+      `DocumentLayoutModule`, nessuna variabile di layout.
+    - Unica libreria disponibile: `phpoffice/phpword` (gia' in composer.json) + `DocxToPdfConverter` esistente.
+      Nessuna nuova dipendenza.
+    - Le RDA hanno permessi per campo (`PurchaseRequestsAuthorization`, `field_permissions` nella Resource):
+      il PDF non deve mostrare campi che l'utente non puo' vedere.
+    - FE: lista `purchase-requests-table.tsx` (azioni riga da `PurchaseRequestColumnCatalog::actions()`),
+      azioni della scheda in `purchase-request-form-actions.tsx`. Pattern da replicare: `use-purchase-order-pdf.ts`.
+  </context>
+
+  <decisions>
+    D-1 Modello fisso (decisione utente 2026-12-01): DOCX costruito nel codice con PhpWord, convertito in PDF
+        con `DocxToPdfConverter`. Testi del modello tradotti nella lingua dell'utente (i18n backend `lang/{it,en}`).
+    D-2 Lista: azione per riga "Scarica PDF" (icona `file-down`, come ODA), permesso `purchase-requests.view`.
+        Nessuna stampa multipla (decisione utente).
+    D-3 Scheda: pulsante "Stampa PDF" accanto alle altre azioni, visibile a chi vede la RDA.
+    D-4 Righe: TUTTE le righe della RDA in ordine di `position`, con lo stato (decisione utente).
+    D-5 Nome file: `RDA-{id}.pdf`.
+    D-6 Campi nascosti all'utente dai permessi per campo: omessi dal PDF (etichetta e valore).
+  </decisions>
+
+  <scope>
+    <in>
+      <item>BE: `PurchaseRequestPdfRenderer` (orchestrazione) + `PurchaseRequestDocxBuilder` (PhpWord, modello fisso).</item>
+      <item>BE: `PurchaseRequestPdfController` + route `GET /api/purchase-requests/{purchaseRequest}/pdf`, authorize `view`.</item>
+      <item>BE: azione `pdf` in `PurchaseRequestColumnCatalog::actions()`.</item>
+      <item>BE: traduzioni `lang/{it,en}/purchase_request_pdf.php`.</item>
+      <item>FE: `downloadPurchaseRequestPdf` in `features/purchase-requests/api.ts`, hook `use-purchase-request-pdf.ts`,
+        gestione azione `pdf` nella lista, pulsante nella scheda, chiavi i18n IT/EN.</item>
+      <item>Guide in-app IT/EN `purchase-requests` (sezione stampa).</item>
+      <item>Test Pest (endpoint) e Vitest (azione lista + pulsante scheda).</item>
+    </in>
+    <out>
+      <item>Layout configurabile per le RDA / nuovo modulo in Configurazione Layout.</item>
+      <item>Stampa multipla di piu' RDA in un unico PDF.</item>
+      <item>Invio della RDA via email con il PDF allegato.</item>
+      <item>Stampa dalla pagina "Gestione righe RDA".</item>
+      <item>Allegati della RDA dentro il PDF.</item>
+    </out>
+  </scope>
+
+  <template>
+    Contenuto del modello fisso (A4 verticale, testo 9-10pt):
+    1. Intestazione: "Richiesta di acquisto n. {id}", societa' (denominazione), data richiesta, stato RDA.
+    2. Dati: oggetto, priorita', richiedente, responsabile di funzione, funzione aziendale, cliente, commessa
+       (codice - titolo), sede societa', sede operativa.
+    3. Righe (tabella): pos., prodotto/descrizione, fornitore, U.M., quantita', prezzo unitario, IVA %,
+       imponibile, totale, stato riga, ODA collegata (codice n/anno).
+    4. Totali: imponibile, IVA, totale.
+    5. Testi (solo se valorizzati): note, condizioni di consegna, piano di approvvigionamento,
+       requisiti tecnici, condizioni particolari.
+    6. Piede: "Stampato il {data ora} da {utente}".
+    Importi con formato italiano/inglese secondo la lingua, 2 decimali; quantita' fino a 3 decimali.
+  </template>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/purchase-requests/{purchaseRequest}/pdf">
+      <request>nessun parametro</request>
+      <response status="200">application/pdf, Content-Disposition attachment filename "RDA-{id}.pdf"; niente persistito</response>
+      <errors>
+        401 non autenticato; 403 senza permesso di vedere la RDA (policy `view`, stessa visibilita' della scheda);
+        404 RDA inesistente; errori di conversione -> envelope `{ success:false, message }` senza dettagli interni.
+      </errors>
+    </endpoint>
+    <table_action domain="purchase-requests">
+      { key: "pdf", label: "purchaseRequests.actions.pdf", icon: "file-down", type: "action", confirm: false,
+        permission: "purchase-requests.view" } — inserita dopo `view`.
+    </table_action>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un utente che vede la RDA, quando chiama GET pdf, allora 200 application/pdf con filename "RDA-{id}.pdf" e il DOCX passato al convertitore contiene oggetto, societa' e la descrizione di ogni riga.</criterion>
+    <criterion id="AC-002">Dato un utente senza permesso di vedere la RDA, quando chiama GET pdf, allora 403; anonimo 401; id inesistente 404.</criterion>
+    <criterion id="AC-003">Data una RDA con righe in stati diversi (anche rifiutata/annullata), il DOCX contiene tutte le righe in ordine di posizione con il loro stato e il codice ODA delle righe ordinate.</criterion>
+    <criterion id="AC-004">Dato un campo nascosto all'utente dai permessi per campo, il DOCX non contiene ne' la sua etichetta ne' il suo valore.</criterion>
+    <criterion id="AC-005">Le azioni riga della tabella `purchase-requests` contengono `pdf` con permesso `purchase-requests.view`.</criterion>
+    <criterion id="AC-006">FE: cliccando "Scarica PDF" su una riga della lista viene chiamato GET /purchase-requests/{id}/pdf e il file viene scaricato; un errore mostra un toast.</criterion>
+    <criterion id="AC-007">FE: nella scheda RDA il pulsante "Stampa PDF" scarica il PDF ed e' disabilitato mentre il download e' in corso.</criterion>
+    <criterion id="AC-008">Guide in-app IT/EN `purchase-requests` descrivono la stampa; parity test verde.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna nuova dipendenza: PhpWord + `DocxToPdfConverter` esistenti.
+    - Authz server-side con la policy `view` della RDA; nessun dato oltre a quelli visibili nella scheda.
+    - Nei test il convertitore e' sostituito da un double (come i test PDF ODA): niente LibreOffice nei test.
+    - File sotto 300 righe; testi del modello in i18n, nessuna stringa hard-coded.
+  </constraints>
+
+  <microtasks>
+    MT-1 (backend) DocxBuilder + Renderer + Controller + route + azione tabella + lang + test Pest AC-001..005.
+    MT-2 (frontend, dipende dal contratto, non dal codice di MT-1) api + hook + lista + scheda + i18n + Vitest AC-006..007.
+    MT-3 (frontend) guide in-app IT/EN AC-008.
+    MT-4 (verifier) Pest mirati, Pint, Vitest, ESLint, tsc -b --force.
+  </microtasks>
+
+</spec>

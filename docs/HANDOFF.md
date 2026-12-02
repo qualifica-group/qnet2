@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Stampa PDF delle RDA con modello fisso (spec 0441, 2026-12-02) — VERDE MIRATO, NON COMMITTATO
+
+- Decisioni utente 2026-12-01: modello FISSO (niente modulo layout), azione per riga nella lista + pulsante nella scheda, tutte le righe. Campi nascosti dai permessi per campo omessi (D-6).
+- BE: `PurchaseRequestDocxBuilder` (PhpWord, testi in `lang/{it,en}/purchase_request_pdf.php`, stati riga dal catalogo `PurchaseRequestLineStatusLabel`), `PurchaseRequestPdfRenderer` (detail + campi visibili + `DocxToPdfConverter`), `PurchaseRequestPdfController`, route `GET /api/purchase-requests/{purchaseRequest}/pdf` (policy view), azione `pdf` (icona `file-down`) in `PurchaseRequestColumnCatalog::actions()`. File `RDA-{id}.pdf`.
+- FE: `downloadPurchaseRequestPdf` (api.ts), `use-purchase-request-pdf.ts`, case `pdf` + icona in `purchase-requests-table.tsx`, pulsante "Stampa PDF" in `purchase-request-form-actions.tsx`, chiavi `purchaseRequests.actions.pdf/printPdf`, `messages.pdfReady/pdfError`. Guide IT/EN `purchase-requests` nuova sezione `pdf`.
+- Verifica: Pest `tests/Feature/PurchaseRequests` 153/153 (nuovo `PurchaseRequestPdfTest` 5 test), Pint ok; Vitest purchase-requests 120/120 e help 167/167; ESLint ok; `tsc -b --force` EXIT=0. Vitest su Windows va lanciato da `C:/` maiuscolo (con `c:/` "failed to find the runner").
+- NON verificato: conversione reale in PDF (LibreOffice non installato in locale); il DOCX generato da una RDA reale si apre per controllo. Da provare in un ambiente con LibreOffice. Manuale Claude Docs non accessibile: aggiungere "RDA > Stampa PDF".
+
 ## Filtro numerico sulla colonna Codice della griglia ODA (2026-12-01) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente (segnalazione numerazione ODA doppie/triple): filtro sul numero. Diagnosi: in qnet-2 doppioni impossibili (allocatore con lockForUpdate + unique(company_id, year, number)); lo stesso "n/anno" esiste per societa' diverse (numerazione per societa', spec 0210 D-11). Il legacy QNet genera invece `max(numero)+1` senza lock ne' societa'/anno (`app/Traits/AnalisiPreventivaOdaTrait.php:185/339`, `app/Livewire/Orders/AnalisiPreventivaOdaTrait.php:259`): li' nascono i doppioni veri. In attesa che l'utente indichi su quale sistema sono stati visti.
