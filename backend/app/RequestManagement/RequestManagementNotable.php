@@ -72,7 +72,8 @@ class RequestManagementNotable implements EnlistsMentionedUsers, NotableEntity
         return $this->authorizeRead($actor, $record);
     }
 
-    public function modulePermission(): string
+    /** The module's own view permission, whatever the request (the contract passes the record for the Commesse). */
+    public function modulePermission(Model $record): string
     {
         return $this->module()->permission('view');
     }
