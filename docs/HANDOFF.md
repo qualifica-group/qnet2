@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Offerte sorelle che si sovrascrivono le Linee di prodotto (bug 2026-12-02, S.m.costruzioni OPP_31718) — COMMITTATO
+
+- Causa: le Linee di prodotto stanno sull'opportunita'. Un'offerta NON legata (`root_product_category_id` null, pre-0411) legge e sostituisce TUTTE le linee; accanto a un'offerta legata (qui creata dall'aggancio alla trattativa aperta, commit 5f46fb073) le due si sovrascrivevano (storico: QUO-106147 salvata 3 volte cancellava le linee Gare di QUO-108621).
+- Fix: `App\Services\Quotes\UnboundSiblingQuoteBinder` — quando l'opportunita' ha offerte legate, le non legate si legano all'UNICA radice delle linee che nessuna offerta legata tiene (0 o 2+ radici libere: invariato); stato di lavorazione ri-risolto (`targetStatus`), log su activity. Chiamato a fine `RequestCreationService::create()` (Step 7) e `QuoteCreationPerRoot::create()` (Step 4). Comando una tantum `quotes:bind-unbound-siblings {--dry-run}` (elenca le righe offerta fuori dalla nuova radice, non le sposta).
+- Dry-run sul DB locale: 4 offerte (QUO-21279, QUO-101334, QUO-104882 -> [OLD] SICUREZZA 81/08; QUO-106147 -> SOA). Gia' lanciato sul DB locale; DA LANCIARE IN PRODUZIONE dopo il deploy (prima `--dry-run`). Su OPP_31718 il prodotto ANAC (Gare) sta ancora su QUO-106147 (SOA): va spostato a mano su QUO-108621.
+- Non coperto (caso 2, decisione utente pendente): due offerte della STESSA radice sulla stessa opportunita' condividono le linee per costruzione (OPP 31754, 32301, 32761, 33022, 34004, quasi tutte dall'aggancio del 2026-12-01). Opzioni proposte: a) bloccare con messaggio che indica l'offerta esistente, b) aggiungere l'operatore al team dell'offerta esistente.
+- Test: `RequestUnboundSiblingBindingTest` 4/4 (2 rossi senza il fix), `QuotePerRootCategoryTest` 15/15; RequestManagement 1004/1005, Quotes 568/572, EnrolleeManagement verde — rossi preesistenti/ambientali (managers sortable, LibreOffice assente, drop FK SQLite).
+- Manuale: guide in-app request-management + quotes IT/EN, parity verde; manuale Claude Docs aggiornato (nota "opportunita' gia' aperta").
+
 ## Colonne Codice fiscale/Telefono/Email dei campi flessibili anagrafica, spec 0445 (richiesta utente 2026-12-02) — COMMITTATO
 
 - Problema: dopo "Trasferisci ad altra anagrafica" (Orientamento specialistico) il cliente e' la Regione e la persona resta solo nel campo flessibile `user_registry`, che salva l'id: in griglia non si vedevano piu' CF/telefono/email.

@@ -322,3 +322,15 @@ it('AC-012: an opportunity with a bound offer on one of its roots keeps editing 
         ->assertUnprocessable()
         ->assertJsonValidationErrors('product_lines');
 });
+
+it('bug 2026-12-02: an unbound offer already on the opportunity is bound to the root the new offers leave it', function () {
+    $unbound = Quote::factory()->create(['opportunity_id' => $this->opportunity->id]);
+    Sanctum::actingAs(perRootActor());
+
+    $this->postJson('/api/quotes', [
+        'opportunity_id' => $this->opportunity->id,
+        'offer_lines' => [perRootRow($this->tenderProduct)],
+    ])->assertCreated();
+
+    expect($unbound->refresh()->root_product_category_id)->toBe($this->isoRoot->id);
+});
