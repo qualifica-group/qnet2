@@ -3,7 +3,6 @@
 use App\Enums\CommissionApplicationScope;
 use App\Enums\CommissionConfigurationStatus;
 use App\Enums\CommissionRecipientRole;
-use App\Models\BusinessFunction;
 use App\Models\CommissionConfiguration;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -66,10 +65,9 @@ it('moves the opportunity lines, dropping the ones that become duplicates', func
     $ente = ($this->subcategory)('ISO - Ente 9001');
     ($this->product)($iso9001, $this->consultancy);
     ($this->product)($ente, $this->institution);
-    $function = BusinessFunction::factory()->create();
     $opportunity = Opportunity::factory()->create();
     foreach ([$iso9001, $iso14001, $ente] as $category) {
-        OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'business_function_id' => $function->id, 'product_category_id' => $category->id]);
+        OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'product_category_id' => $category->id]);
     }
 
     $this->seed(Seeder::class);

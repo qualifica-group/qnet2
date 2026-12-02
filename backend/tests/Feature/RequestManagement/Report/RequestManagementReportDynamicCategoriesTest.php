@@ -2,7 +2,6 @@
 
 use App\Enums\PersonalDataTypeEnum;
 use App\Enums\RequestManagementReportRowMode;
-use App\Models\BusinessFunction;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
 use App\Models\PersonalData;
@@ -56,7 +55,6 @@ if (! function_exists('dynamicReportCompanyQuote')) {
         $opportunity = Opportunity::factory()->create(['registry_id' => $registry->id]);
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 

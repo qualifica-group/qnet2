@@ -40,9 +40,11 @@ it('creates the projects table with the expected columns', function () {
 it('creates the project_product_lines table with the expected columns (AC-001)', function () {
     expect(Schema::hasTable('project_product_lines'))->toBeTrue();
     expect(Schema::hasColumns('project_product_lines', [
-        'id', 'project_id', 'business_function_id', 'product_category_id',
+        'id', 'project_id', 'product_category_id',
         'created_at', 'updated_at',
     ]))->toBeTrue();
+    // REQUIREMENT CHANGED (spec 0446): the business function is computed on the fly from the category, no longer stored.
+    expect(Schema::hasColumn('project_product_lines', 'business_function_id'))->toBeFalse();
 });
 
 it('code is unique at the database level', function () {

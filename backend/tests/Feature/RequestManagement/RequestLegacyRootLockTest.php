@@ -43,7 +43,7 @@ beforeEach(function () {
     $this->request = static function (array $categories): Quote {
         $opportunity = Opportunity::factory()->create();
         foreach ($categories as $category) {
-            OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'product_category_id' => $category->id, 'business_function_id' => $category->business_function_id]);
+            OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'product_category_id' => $category->id]);
         }
 
         return Quote::factory()->for($opportunity)->create(['root_product_category_id' => null]);

@@ -223,6 +223,7 @@ const guide: HelpGuide = {
             'Le regole decise dalla radice (Prevede preventivo, Modalità di gestione, Offerta unica per opportunità, Più opportunità aperte per anagrafica, Anagrafica in Gestione Richieste, Nascondi offerta in Gestione Richieste, Prevede un contratto) e la Funzione aziendale ereditata non hanno la matita sulle sottocategorie: mostrano il valore con il badge Ereditata da …; per cambiarle apri la categoria indicata.',
             'La riga Colonne report compare solo se la categoria è visibile nei report.',
             'Se assegni una funzione aziendale a una categoria con sottocategorie che ne hanno una propria, prima di salvare compare la richiesta di conferma.',
+            'La funzione aziendale delle righe "funzione aziendale + categoria" di opportunità, progetti, campagne e commesse si legge sempre dalla categoria (propria o ereditata): cambiando la funzione di una categoria, o spostandola sotto un\'altra, il cambiamento vale subito su tutti quei record, nel dettaglio, negli elenchi, nei filtri, nei conteggi delle Funzioni aziendali e nell\'Albero delle Commesse.',
             'Senza il permesso di modifica le righe non mostrano la matita.',
           ],
         },

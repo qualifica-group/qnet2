@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ProductLines;
 
+use App\Models\EmploymentProfile;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,21 +22,17 @@ use Illuminate\Database\Eloquent\Model;
  * never re-declared here.
  *
  * Spec 0132, D-3/D-4 split the two remaining callers' row shape in two: a
- * CARD row (opportunity/project/campaign) now carries only
- * `product_category_id` — the business function is DERIVED here, in one
- * batch resolution, so every card write channel (form + inline cell) derives
- * identically and can never diverge. A COMPETENCE row is OUT of spec 0132's
+ * CARD row (opportunity/project/campaign/commessa) carries only
+ * `product_category_id` — its business function is computed on the fly from
+ * the category wherever it is read (spec 0446: never stored, so a category
+ * moved or re-linked shows at once). A COMPETENCE row is OUT of spec 0132's
  * scope (D-4): it still carries its own `business_function_id` (and a
- * nullable `product_category_id`) verbatim, exactly as before. `sync()`
- * dispatches on whether the row's `business_function_id` key is present —
- * the one thing that already tells the two shapes apart, since a card row's
- * FormRequest/cell validator never lets that key onto the payload it hands
- * this writer, and a competence row always carries it.
+ * nullable `product_category_id`) verbatim, exactly as before. Since spec
+ * 0446 the OWNER tells the two shapes apart: an EmploymentProfile
+ * writes its competence rows as given, every other owner its categories only.
  */
 final class ProductLineWriter
 {
-    public function __construct(private readonly BusinessFunctionResolver $businessFunctionResolver) {}
-
     /**
      * Full-replace sync: delete-all + insert, idempotent within the caller's
      * transaction. Every row is expected to be already valid (no duplicate
@@ -49,7 +46,7 @@ final class ProductLineWriter
     {
         $owner->productLines()->delete();
 
-        foreach ($this->resolvedRows($lines) as $row) {
+        foreach ($owner instanceof EmploymentProfile ? $lines : $this->cardRows($lines) as $row) {
             $owner->productLines()->create($row);
         }
 
@@ -60,37 +57,16 @@ final class ProductLineWriter
     }
 
     /**
-     * A CARD row's `business_function_id` is resolved here, batched off
-     * BusinessFunctionResolver — never a query per row. A COMPETENCE row
-     * (its `business_function_id` key already present) passes through
-     * untouched.
+     * A CARD row (opportunity, project, campaign, commessa) stores its category
+     * only: its business function is computed on the fly from it (spec 0446),
+     * so a `business_function_id` a caller still passes is dropped. A
+     * COMPETENCE row (EmploymentProfile owner) is written as given.
      *
      * @param  array<int, array<string, mixed>>  $lines
-     * @return array<int, array{business_function_id: int|null, product_category_id: int|null}>
+     * @return array<int, array{product_category_id: int}>
      */
-    private function resolvedRows(array $lines): array
+    private function cardRows(array $lines): array
     {
-        $cardCategoryIds = array_values(array_unique(array_map(
-            static fn (array $line): int => (int) $line['product_category_id'],
-            array_filter($lines, static fn (array $line): bool => ! array_key_exists('business_function_id', $line)),
-        )));
-
-        $businessFunctionByCategoryId = $this->businessFunctionResolver->resolveMany($cardCategoryIds);
-
-        return array_map(
-            static function (array $line) use ($businessFunctionByCategoryId): array {
-                if (array_key_exists('business_function_id', $line)) {
-                    return $line;
-                }
-
-                $categoryId = (int) $line['product_category_id'];
-
-                return [
-                    'business_function_id' => $businessFunctionByCategoryId[$categoryId] ?? null,
-                    'product_category_id' => $categoryId,
-                ];
-            },
-            $lines,
-        );
+        return array_map(static fn (array $line): array => ['product_category_id' => (int) $line['product_category_id']], $lines);
     }
 }

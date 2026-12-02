@@ -11,7 +11,6 @@ use App\Models\ProductCategory;
 use App\Services\Opportunities\OpportunityQuoteLimit;
 use App\Services\Opportunities\RegistryOpenOpportunityGuard;
 use App\Services\ProductCategories\CategoryHierarchy;
-use App\Services\ProductLines\BusinessFunctionResolver;
 
 /**
  * User request 2026-12-01: a request created for an anagrafica that already
@@ -34,7 +33,6 @@ final class RequestOpportunityAttacher
         private readonly RegistryOpenOpportunityGuard $guard,
         private readonly OpportunityQuoteLimit $quoteLimit,
         private readonly CategoryHierarchy $hierarchy,
-        private readonly BusinessFunctionResolver $businessFunctionResolver,
     ) {}
 
     /**
@@ -117,13 +115,9 @@ final class RequestOpportunityAttacher
             return;
         }
 
-        $businessFunctionByCategoryId = $this->businessFunctionResolver->resolveMany($categoryIds);
-
+        // Spec 0446: the row carries its category only; the function is computed from it.
         foreach ($categoryIds as $categoryId) {
-            $opportunity->productLines()->create([
-                'business_function_id' => $businessFunctionByCategoryId[$categoryId] ?? null,
-                'product_category_id' => $categoryId,
-            ]);
+            $opportunity->productLines()->create(['product_category_id' => $categoryId]);
         }
 
         // The workflow and the applicable attributes resolve from these rows.

@@ -3,6 +3,7 @@ import { recurringEmailSections } from './parts/work-orders-recurring-emails'
 import { costsSections } from './parts/work-orders-costs'
 import { taskSections } from './parts/work-orders-tasks'
 import { listFilterSections } from './parts/work-orders-list-filters'
+import { treeSections } from './parts/work-orders-tree'
 
 const guide: HelpGuide = {
   key: 'work-orders',
@@ -129,6 +130,7 @@ const guide: HelpGuide = {
       ],
     },
     ...listFilterSections,
+    ...treeSections,
     {
       id: 'force-close',
       title: 'Chiusura forzata e riapertura',

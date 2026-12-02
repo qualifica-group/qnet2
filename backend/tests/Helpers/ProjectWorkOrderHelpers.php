@@ -95,7 +95,6 @@ if (! function_exists('standaloneProjectWorkOrder')) {
         $workOrder->forceFill(['is_standalone' => true])->save();
         $function = BusinessFunction::factory()->create();
         $workOrder->productLines()->create([
-            'business_function_id' => $function->id,
             'product_category_id' => ProductCategory::factory()->create(['business_function_id' => $function->id])->id,
         ]);
 

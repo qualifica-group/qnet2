@@ -80,7 +80,6 @@ if (! function_exists('requestWithProductLineOn')) {
         $opportunity = Opportunity::factory()->create();
         $opportunity->managers()->sync([$operator->id => ['position' => 2]]);
         OpportunityProductLine::factory()->for($opportunity)->create([
-            'business_function_id' => $category->business_function_id,
             'product_category_id' => $category->id,
         ]);
 

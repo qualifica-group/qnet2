@@ -11,6 +11,7 @@ use App\Support\Geo\GeoNameLocalizer;
 use App\Tables\Projects\ProjectAdvancedFilterCatalog;
 use App\Tables\Projects\ProjectColumnCatalog;
 use App\Tables\Projects\ProjectRelationColumns;
+use App\Tables\Shared\ProductLineBusinessFunctionFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -66,7 +67,10 @@ class ProjectsTableDefinition extends AbstractTableDefinition
         'partner' => ['relation' => 'partner', 'table' => 'referents', 'fk' => 'partner_id'],
     ];
 
-    public function __construct(private readonly ProjectRelationColumns $relationColumns) {}
+    public function __construct(
+        private readonly ProjectRelationColumns $relationColumns,
+        private readonly ProductLineBusinessFunctionFilter $businessFunctionFilter,
+    ) {}
 
     /**
      * The subset of DERIVED_RELATIONS whose `name` is geo reference data and
@@ -101,13 +105,13 @@ class ProjectsTableDefinition extends AbstractTableDefinition
     public function baseQuery(): Builder
     {
         // Eager-load every classification FK to avoid N+1 when each row
-        // projects all of them, plus `productLines.businessFunction`/
-        // `productLines.productCategory` (spec 0094, AGGREGATED columns) and
+        // projects all of them, plus `productLines.productCategory` (spec 0094,
+        // AGGREGATED columns; the business function is computed from it, spec 0446) and
         // the display-only `operational_site` column's composed-label source
         // (mirrors LeadOperationalSiteColumn).
         return Project::query()
             ->with(array_column(self::DERIVED_RELATIONS, 'relation'))
-            ->with(['productLines.businessFunction', 'productLines.productCategory'])
+            ->with('productLines.productCategory')
             ->with('operationalSite.addresses.city');
     }
 
@@ -296,6 +300,25 @@ class ProjectsTableDefinition extends AbstractTableDefinition
         }
 
         return $allowed;
+    }
+
+    /**
+     * Spec 0446: the "Funzione aziendale" advanced filter goes through the rows'
+     * categories (the business function is computed, no relation to filter on);
+     * every other one through the generic engine.
+     *
+     * @param  Builder<Project>  $query
+     * @param  array<string, mixed>  $descriptor
+     */
+    public function applyAdvancedFilter(Builder $query, string $name, array $descriptor, mixed $value): bool
+    {
+        if ($name === ProductLineBusinessFunctionFilter::ADVANCED_FILTER) {
+            $this->businessFunctionFilter->applyAdvancedFilter($query, 'productLines', $value);
+
+            return true;
+        }
+
+        return parent::applyAdvancedFilter($query, $name, $descriptor, $value);
     }
 
     /**

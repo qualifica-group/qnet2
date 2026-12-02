@@ -40,7 +40,13 @@ class IsoSubcategoriesConsolidationSeeder extends Seeder
 
     private const string CONSULTANCY_TYPOLOGY = 'consultancy';
 
-    /** Line table => owner column; each is unique on (owner, business_function_id, product_category_id). */
+    /**
+     * Line table => owner column. The competence rows are unique on (owner,
+     * business_function_id, product_category_id), the others on (owner,
+     * product_category_id): their function is computed from the category (spec 0446).
+     */
+    private const string COMPETENCE_TABLE = 'employment_product_lines';
+
     private const array LINE_TABLES = [
         'opportunity_product_lines' => 'opportunity_id',
         'project_product_lines' => 'project_id',
@@ -158,7 +164,7 @@ class IsoSubcategoriesConsolidationSeeder extends Seeder
                 $destinationId = $destinationOf->get($line->product_category_id);
                 $duplicate = DB::table($table)
                     ->where($owner, $line->{$owner})
-                    ->where('business_function_id', $line->business_function_id)
+                    ->when($table === self::COMPETENCE_TABLE, fn ($query) => $query->where('business_function_id', $line->business_function_id))
                     ->where('product_category_id', $destinationId)
                     ->exists();
 

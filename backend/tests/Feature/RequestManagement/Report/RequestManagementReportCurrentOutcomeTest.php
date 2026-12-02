@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\WorkflowStatusGroup;
-use App\Models\BusinessFunction;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
 use App\Models\ProductCategory;
@@ -44,7 +43,6 @@ if (! function_exists('currentOutcomeQuote')) {
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 

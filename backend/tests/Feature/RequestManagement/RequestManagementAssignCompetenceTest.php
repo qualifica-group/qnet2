@@ -84,7 +84,6 @@ if (! function_exists('requestClassifiedAs')) {
 
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $function->id,
             'product_category_id' => $category->id,
         ]);
 

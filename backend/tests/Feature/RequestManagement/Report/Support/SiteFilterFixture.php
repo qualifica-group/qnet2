@@ -7,7 +7,6 @@ namespace Tests\Feature\RequestManagement\Report\Support;
 use App\Enums\ExportFormat;
 use App\Enums\RequestManagementReportRowMode;
 use App\Enums\WorkflowStatusGroup;
-use App\Models\BusinessFunction;
 use App\Models\City;
 use App\Models\EmploymentProfile;
 use App\Models\Note;
@@ -115,7 +114,6 @@ final class SiteFilterFixture
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 

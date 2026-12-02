@@ -223,6 +223,7 @@ const guide: HelpGuide = {
             'The rules decided by the root (Generates quote, Management mode, Single offer per opportunity, Several open opportunities per registry, Registry in Gestione Richieste, Hide the offer in Gestione Richieste, Generates a contract) and an inherited Business function have no pencil on subcategories: they show the value with the Inherited from … badge; to change them open the indicated category.',
             'The Report columns row appears only if the category is reportable.',
             'If you assign a business function to a category whose subcategories have their own, a confirmation is asked before saving.',
+            'The business function of the "business function + category" rows of opportunities, projects, campaigns and work orders is always read from the category (own or inherited): changing a category\'s function, or moving it under another one, applies at once to all those records, in the detail, lists, filters, the Business functions counts and the Work orders tree.',
             'Without the edit permission the rows show no pencil.',
           ],
         },

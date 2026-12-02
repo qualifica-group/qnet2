@@ -33,7 +33,12 @@ vi.mock('@/features/modules/use-module-open-mode', () => ({
 }))
 
 vi.mock('@/components/page-header', () => ({
-  PageHeader: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div>,
+  PageHeader: ({ actions, leading }: { actions?: ReactNode; leading?: ReactNode }) => (
+    <div>
+      {leading}
+      {actions}
+    </div>
+  ),
 }))
 
 // The "Responsabili e Partecipanti" dialog (spec 0405) reads the record.
@@ -77,6 +82,15 @@ vi.mock('@/features/table/table-view', () => ({
   }),
 }))
 
+// The Albero (spec 0445) has its own suite: here only which view the page mounts.
+vi.mock('@/features/work-orders/tree/work-order-tree-view', () => ({
+  WorkOrderTreeView: ({ parentCategoryId }: { parentCategoryId: number | null }) => (
+    <div role="region" aria-label="work-orders-tree">
+      {`parent:${parentCategoryId ?? 'none'}`}
+    </div>
+  ),
+}))
+
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -88,11 +102,11 @@ function renderPage() {
   )
 }
 
-function renderTable() {
+function renderTable(initialEntry = '/work-orders') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <WorkOrdersTable />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -149,5 +163,30 @@ describe('WorkOrdersTable — legacy row actions (spec 0405)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'team row' }))
 
     expect(await screen.findByRole('heading', { name: 'Supervisors and Participants' })).toBeInTheDocument()
+  })
+})
+
+describe('WorkOrdersTable — Lista / Albero tabs (spec 0445, AC-011)', () => {
+  it('opens on the list and switches to the tree', () => {
+    renderTable()
+
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('region', { name: 'table-work-orders' })).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tree' }))
+
+    expect(screen.getByRole('region', { name: 'work-orders-tree' })).toHaveTextContent('parent:none')
+    expect(screen.queryByRole('region', { name: 'table-work-orders' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Tree' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens the tree from ?view=tree, back to the list from its tab', () => {
+    renderTable('/work-orders?view=tree')
+
+    expect(screen.getByRole('region', { name: 'work-orders-tree' })).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'List' }))
+
+    expect(screen.getByRole('region', { name: 'table-work-orders' })).toBeInTheDocument()
   })
 })

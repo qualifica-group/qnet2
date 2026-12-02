@@ -63,7 +63,6 @@ if (! function_exists('inlineLinesRequest')) {
         $opportunity->managers()->sync([$operator->id => ['position' => 2]]);
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $category->business_function_id,
             'product_category_id' => $category->id,
         ]);
 
@@ -142,7 +141,8 @@ it('AC-002: several pairs are written in one commit', function () {
 // AC-003 / AC-004 / AC-005 / AC-006 — every rule of the set, on this channel
 // ---------------------------------------------------------------------------
 
-it('AC-002 (spec 0132): a submitted business_function_id is ignored, the EFFECTIVE one is derived and persisted', function () {
+// REQUIREMENT CHANGED (spec 0446): the effective function is no longer persisted on the row, it is computed on the fly from the category.
+it('AC-002 (spec 0132): a submitted business_function_id is ignored, the EFFECTIVE one is derived from the category', function () {
     $actor = inlineLinesActor();
     $category = inlineLinesCategory();
     $quote = inlineLinesRequest($actor, $category);
@@ -155,11 +155,9 @@ it('AC-002 (spec 0132): a submitted business_function_id is ignored, the EFFECTI
         'product_category_id' => $replacement->id,
     ]])->assertOk();
 
-    $this->assertDatabaseHas('opportunity_product_lines', [
-        'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $replacement->business_function_id,
-        'product_category_id' => $replacement->id,
-    ]);
+    $line = $quote->opportunity->productLines()->sole();
+    expect($line->product_category_id)->toBe($replacement->id)
+        ->and($line->businessFunction?->id)->toBe($replacement->business_function_id);
 });
 
 it('AC-003 (spec 0132): a category with no EFFECTIVE business function is refused', function () {

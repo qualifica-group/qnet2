@@ -14,6 +14,7 @@ use App\Services\ProductCategories\CategoryManagerLabelResolver;
 use App\Services\ProductCategories\CategoryTreeBuilder;
 use App\Services\ProductCategories\RootOwnedSettingsWriter;
 use App\Services\ProductCategories\RootSettingsCoherence;
+use App\Services\ProductLines\EffectiveBusinessFunctions;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,7 @@ class ProductCategoryService
         private readonly CategoryManagerLabelResolver $managerLabels,
         private readonly AttributeLayoutCopier $layoutCopier,
         private readonly InUseGuard $inUseGuard,
+        private readonly EffectiveBusinessFunctions $effectiveBusinessFunctions,
     ) {}
 
     /**
@@ -314,6 +316,8 @@ class ProductCategoryService
 
         if ($descendantIds !== []) {
             ProductCategory::whereIn('id', $descendantIds)->whereNotNull('business_function_id')->update(['business_function_id' => null]);
+            // A mass update fires no model event: the rows' business function (spec 0446) must be read afresh.
+            $this->effectiveBusinessFunctions->flush();
         }
     }
 

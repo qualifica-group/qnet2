@@ -88,7 +88,6 @@ function lineLessQuoteClassifiedAs(?ProductCategory $category = null): array
     $quote = quoteForNewOpportunity();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
 
@@ -137,7 +136,6 @@ it('unions the categories of several opportunity product lines', function () {
     $second = ProductCategory::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $second->id,
     ]);
 

@@ -69,9 +69,9 @@ final class WorkOrderDetailRelations
         'quote.source',
         // The business functions, off the offer's opportunity or the commessa's own lines (spec 0431).
         'quote.opportunity.productLines.productCategory',
-        'quote.opportunity.productLines.businessFunction',
+        'quote.opportunity.productLines',
         'productLines.productCategory',
-        'productLines.businessFunction',
+        'productLines',
         // Spec 0431 (D-17): the products of a commessa born without an offer.
         'products',
         'quote.commercial',

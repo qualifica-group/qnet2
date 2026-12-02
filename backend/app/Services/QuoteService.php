@@ -78,7 +78,7 @@ class QuoteService
         // Richiesta utente 2026-08-31: funzioni aziendali/categorie prodotto
         // e note generali del record padre, mostrate nel Contesto
         // dell'Offerta. `productLines.productCategory` e' gia' sopra.
-        'opportunity.productLines.businessFunction',
+        'opportunity.productLines',
         'quoteWorkflowStatus.systemStatus',
         'commercial',
         'commercialPartner',

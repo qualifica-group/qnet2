@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0446-business-function-on-the-fly" status="done" owner="utente" date="2026-12-01">
+
+  <goal>
+    La funzione aziendale delle righe "funzione aziendale + categoria" di opportunita', progetti, campagne e
+    commesse si calcola SEMPRE al volo dalla categoria (funzione propria o ereditata dagli antenati), in tutto il
+    sistema. Non si salva piu' sulla riga: spostare una categoria o cambiarne la funzione vale subito ovunque.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-01 (Albero Commesse, spec 0445): "Formazione" contava 66 commesse invece di ~1.530.
+    Causa: spec 0132 (2026-09-16) ha tolto la funzione dall'input ma ha tenuto `business_function_id` NOT NULL sulle
+    tabelle card, valorizzata al salvataggio con la funzione derivata ("ogni lettura esistente continua a funzionare
+    senza modifiche"). Un cambio successivo dell'albero categorie non si propaga: oggi 2.549 righe
+    `opportunity_product_lines` sono disallineate (1.855 ISO invece di Formazione, classi GOL [OLD] FOR_Classi_GOL;
+    694 [OLD] AVVALIMENTI invece di Avvalimenti). Le altre tabelle card sono allineate.
+    Misure (DB locale): funzione effettiva di tutte le 285 categorie 9 ms (`CategoryHierarchy::effectiveBusinessFunctionSummaries`,
+    2 query); filtro "Funzione = Formazione" al volo (44 categorie, whereIn sull'indice `product_category_id`) 15,8 ms
+    contro 14,1 ms sulla colonna. Nessuna duplicazione (owner, categoria) nelle 4 tabelle.
+    Nomi verificati: tabelle `opportunity_product_lines`, `project_product_lines`, `campaign_product_lines`,
+    `work_order_product_lines` (unique `(owner, business_function_id, product_category_id)`); modelli
+    `OpportunityProductLine`, `ProjectProductLine`, `CampaignProductLine`, `WorkOrderProductLine` con relazione
+    `businessFunction()`; `BusinessFunctionResolver`, `ProductLineWriter`.
+  </context>
+
+  <decisions>
+    D-1 Unica fonte: `CategoryHierarchy::effectiveBusinessFunctionSummaries()`, letta una volta per richiesta da un
+        nuovo servizio `EffectiveBusinessFunctions` (binding `scoped`): `forCategory(id)` -> {id,name}|null,
+        `forCategories(ids)`, `categoryIdsOf(functionIds)` (tutte le categorie la cui funzione effettiva e' tra quelle).
+    D-2 Modelli riga card: la relazione `businessFunction()` e' sostituita da un accessor `business_function`
+        ({id,name}|null) calcolato da D-1; gli eager load `productLines.businessFunction` diventano
+        `productLines.productCategory` o spariscono.
+    D-3 Contratto API invariato: le risorse espongono ancora `business_function {id,name}` sulle righe; il frontend non
+        cambia (gia' oggi non invia la funzione, spec 0132 AC-018).
+    D-4 Griglie Opportunita', Progetti, Campagne, Gestione richieste: colonna "Funzione aziendale" dall'accessor;
+        filtro (colonna e filtro avanzato) tradotto in `productLines.product_category_id IN categoryIdsOf(scelte)`;
+        valori distinti del filtro dalle funzioni effettive delle categorie in uso; ordinamento rivisto caso per caso.
+    D-5 Conteggi e vincoli: `BusinessFunctionUsageCounts` (opportunita'/progetti/campagne per funzione) e
+        `UsageMap` (blocco eliminazione) contano tramite le categorie della funzione; la funzione resta non
+        eliminabile finche' categorie la usano.
+    D-6 Altri lettori: classificazione workflow offerte (`QuoteClassificationSource`, le nuove risoluzioni; le offerte
+        esistenti tengono il workflow gia' assegnato), quote funzione del controllo di gestione
+        (`WorkOrderFunctionShares`), dettaglio commessa (`WorkOrderDetailRelations`), conversione lead
+        (`LeadOpportunityDefaultsResolver`, `ConvertLeadToOpportunity`), Albero Commesse (gia' fatto in 0445).
+    D-7 Scrittori: `ProductLineWriter`, `OpportunityProductLineCoverage`, `RequestOpportunityAttacher`,
+        migrazione opportunita' smettono di scrivere la funzione sulle righe card.
+    D-8 Schema (ultima fase): `business_function_id` tolta dalle 4 tabelle card, unique diventa
+        `(owner, product_category_id)`; `down` ricrea la colonna e la ripopola con la funzione derivata.
+    D-9 Fuori: le competenze utente (`employment_product_lines`) dove la funzione e' un dato scelto (spec 0132 D-4);
+        `product_categories.business_function_id`, `purchase_requests.business_function_id`, membri delle funzioni.
+  </decisions>
+
+  <phases>
+    F-1 Servizio D-1 + accessor D-2 + risorse e colonne griglia (D-3, D-4 lettura). Colonna ancora scritta.
+    F-2 Filtri, valori distinti, ordinamenti (D-4), conteggi e vincoli (D-5), lettori D-6.
+    F-3 Scrittori D-7, migrazione schema D-8, fixture/factory dei test (circa 150 file di test toccano le righe card).
+    Ogni fase chiude verde (Pest mirati + Vitest dove serve) prima della successiva.
+    Implementazione (2026-12-01): EffectiveBusinessFunctions (scoped, flush su save/delete di ProductCategory e
+    BusinessFunction e dopo il cascade di ProductCategoryService), trait HasEffectiveBusinessFunction sui 4 modelli,
+    ProductLineBusinessFunctionFilter (filtri/valori distinti griglie), BusinessFunctionUsageCounts via tabella derivata
+    categoria->funzione, ProductLineWriter discrimina per owner (EmploymentProfile = competenza), migrazione
+    2027_01_03_100000_drop_business_function_id_from_card_product_lines (lanciata dall utente sul DB locale il 2026-12-02).
+  </phases>
+
+  <scope>
+    <in>
+      <item>Backend: i lettori e gli scrittori elencati in D-2..D-8 (circa 30 file applicativi).</item>
+      <item>Test: nuovi test su D-1, filtri, conteggi; fixture adattate (REQUIREMENT CHANGED dove asseriscono la colonna).</item>
+      <item>Guide in-app e manuale: dove si spiega da dove viene la funzione aziendale delle righe.</item>
+    </in>
+    <out>
+      <item>Competenze utente, categorie, richieste di acquisto (D-9).</item>
+      <item>Ri-risoluzione del workflow delle offerte gia' esistenti.</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Riga su una categoria figlia di una radice con funzione F: la risorsa espone `business_function` = F senza nulla di salvato sulla riga.</criterion>
+    <criterion id="AC-002">Spostando la categoria sotto una radice con funzione G (o cambiando la funzione della radice), la stessa riga espone subito G in dettaglio, griglia, filtro e conteggi, senza ricalcoli.</criterion>
+    <criterion id="AC-003">Filtro "Funzione aziendale = F" su Opportunita'/Progetti/Campagne/Gestione richieste restituisce i record con almeno una riga la cui categoria ha funzione effettiva F.</criterion>
+    <criterion id="AC-004">Il conteggio opportunita'/progetti/campagne per funzione in Funzioni aziendali segue la funzione effettiva.</criterion>
+    <criterion id="AC-005">Sui dati locali, il filtro Opportunita' "Formazione" include le opportunita' delle classi GOL (oggi sotto ISO); Albero Commesse: Formazione ~1.530.</criterion>
+    <criterion id="AC-006">Dopo F-3 le 4 tabelle non hanno `business_function_id`; salvare un'opportunita' con due righe sulla stessa categoria e' rifiutato come oggi.</criterion>
+    <criterion id="AC-007">Competenze utente invariate: la suite esistente passa senza modifiche.</criterion>
+  </acceptance_criteria>
+
+</spec>

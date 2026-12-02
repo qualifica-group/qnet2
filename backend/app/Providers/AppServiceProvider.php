@@ -138,6 +138,7 @@ use App\Services\Graph\GraphMailClient;
 use App\Services\Notifications\TaskNotifier;
 use App\Services\Opportunities\OpportunityDefaultStatusResolver;
 use App\Services\Opportunities\OpportunityStatusResolver;
+use App\Services\ProductLines\EffectiveBusinessFunctions;
 use App\Support\QuoteWorkflows\CategoryBranchResolver;
 use App\Tables\Opportunities\OpportunitySystemStatusColumn;
 use Illuminate\Auth\Access\Events\GateEvaluated;
@@ -176,6 +177,8 @@ class AppServiceProvider extends ServiceProvider
         // serve a stale name/color, or a stale workflow, forever).
         $this->app->scoped(OpportunityStatusResolver::class);
         $this->app->scoped(OpportunityDefaultStatusResolver::class);
+        // Spec 0446: the effective business function of every category, read once per request.
+        $this->app->scoped(EffectiveBusinessFunctions::class);
         // Spec 0409: the grid definition and its relation columns share one memo of the `open` system status.
         $this->app->scoped(OpportunitySystemStatusColumn::class);
 

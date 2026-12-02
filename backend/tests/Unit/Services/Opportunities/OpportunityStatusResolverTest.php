@@ -206,7 +206,6 @@ function quoteLessOpportunityOn(ProductCategory $category): Opportunity
 
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
 

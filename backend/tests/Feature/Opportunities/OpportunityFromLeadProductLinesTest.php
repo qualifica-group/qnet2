@@ -34,7 +34,7 @@ it('opportunity-defaults: product_lines carries the campaign\'s EFFECTIVE busine
     $line = $lead->campaign->productLines()->firstOrFail();
 
     expect($response->json('data.product_lines'))->toHaveCount(1);
-    expect($response->json('data.product_lines.0.business_function.id'))->toBe($line->business_function_id);
+    expect($response->json('data.product_lines.0.business_function.id'))->toBe($line->businessFunction?->id);
     expect($response->json('data.product_lines.0.product_category.id'))->toBe($line->product_category_id);
 });
 
@@ -49,7 +49,7 @@ it('opportunity-defaults: business_function/product_category come from the linke
 
     $response = $this->getJson("/api/leads/{$lead->id}/opportunity-defaults")->assertOk();
 
-    expect($response->json('data.product_lines.0.business_function.id'))->toBe($projectLine->business_function_id);
+    expect($response->json('data.product_lines.0.business_function.id'))->toBe($projectLine->businessFunction?->id);
     expect($response->json('data.product_lines.0.product_category.id'))->toBe($projectLine->product_category_id);
 });
 

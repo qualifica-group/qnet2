@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\BusinessFunction;
 use App\Models\Campaign;
 use App\Models\EmploymentProfile;
 use App\Models\Lead;
@@ -74,7 +73,7 @@ if (! function_exists('leadAssignOperatorFor')) {
         $line = $campaign->productLines()->firstOrFail();
 
         $factory = EmploymentProfile::factory()->for($operator)->competentIn(
-            BusinessFunction::query()->findOrFail($line->business_function_id),
+            $line->businessFunction,
             ProductCategory::query()->findOrFail($line->product_category_id),
         );
 

@@ -9,6 +9,9 @@ import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-ro
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
 import { WorkPhaseTabs } from '@/features/work-orders/work-phase-tabs'
 import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
+import { WorkOrderTreeView } from '@/features/work-orders/tree/work-order-tree-view'
+import { useWorkOrdersView } from '@/features/work-orders/use-work-orders-view'
+import { WorkOrdersViewTabs } from '@/features/work-orders/work-orders-view-tabs'
 
 /**
  * "Commesse" lists the `processing` work orders only: the project ones are in "Commesse di
@@ -30,6 +33,8 @@ interface WorkOrdersGridProps {
   pinnedFilters?: boolean
   /** The "Categoria madre" filter of a parent category menu page, showing the page's category (spec 0439). */
   pageAdvancedFilter?: PageAdvancedFilter
+  /** The "Lista" / "Albero" tabs after the breadcrumb; only the "Commesse" page has them (spec 0445). */
+  viewTabs?: ReactNode
 }
 
 /**
@@ -45,6 +50,7 @@ export function WorkOrdersGrid({
   pinnedFilters = false,
   createAction,
   pageAdvancedFilter,
+  viewTabs,
 }: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
@@ -64,6 +70,7 @@ export function WorkOrdersGrid({
         invece una commessa senza offerta (spec 0431), via `createAction`.
       */}
       <PageHeader
+        leading={viewTabs}
         actions={
           showWorkPhaseTabs ? (
             <WorkPhaseTabs active={workPhaseTabs.active} counts={workPhaseTabs.counts} onSelect={workPhaseTabs.select} />
@@ -96,13 +103,25 @@ export function WorkOrdersGrid({
 
 /**
  * "Commesse" adapter: the `work-orders` grid narrowed to `processing` work orders, or one parent category's
- * commesse when opened from its menu entry (spec 0439).
+ * commesse when opened from its menu entry (spec 0439); the "Albero" tab groups the same commesse (spec 0445).
  */
 export function WorkOrdersTable() {
   const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', WORK_ORDERS_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+  const { view, setView } = useWorkOrdersView()
+  const viewTabs = <WorkOrdersViewTabs view={view} onViewChange={setView} />
+
+  if (view === 'tree') {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        <PageHeader leading={viewTabs} />
+        <WorkOrderTreeView key={page.tableKey} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
+      </div>
+    )
+  }
 
   return (
     <WorkOrdersGrid
+      viewTabs={viewTabs}
       key={page.tableKey}
       domain={WORK_ORDERS_DOMAIN}
       rowScope={PROCESSING_ROW_SCOPE}

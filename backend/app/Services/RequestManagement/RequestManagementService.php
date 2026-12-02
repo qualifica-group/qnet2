@@ -99,7 +99,7 @@ final class RequestManagementService
         // "Segnalatore"/Sede operativa/GA2 Operatore ride on the Quote itself.
         'source',
         'opportunity.quotes.quoteWorkflowStatus',
-        'opportunity.productLines.businessFunction',
+        'opportunity.productLines',
         'opportunity.productLines.productCategory',
         // Spec 0411: the root a bound offer belongs to, shown in the panel.
         'rootProductCategory',

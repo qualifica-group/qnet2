@@ -18,6 +18,24 @@ use App\Models\QuoteLineCommission;
  */
 final class LineEffectiveRevenue
 {
+    /**
+     * The same rule for one `quote_lines` row in SQL, for the aggregates (the
+     * commesse grid's `total_revenue`, the Albero, spec 0445): amount in euros,
+     * bindings from sqlBindings(). Constant text, no input.
+     */
+    public const string LINE_SQL = 'CASE WHEN quote_lines.supplier_commission_direction = ? THEN COALESCE((
+                SELECT SUM(quote_line_commissions.calculated_amount) FROM quote_line_commissions
+                WHERE quote_line_commissions.quote_line_id = quote_lines.id AND quote_line_commissions.recipient_role = ?
+            ), 0) ELSE quote_lines.net_amount END';
+
+    /**
+     * @return array<int, string>
+     */
+    public static function sqlBindings(): array
+    {
+        return [SupplierCommissionDirection::Received->value, CommissionRecipientRole::Supplier->value];
+    }
+
     public function cents(QuoteLine $line): int
     {
         if ($line->supplier_commission_direction !== SupplierCommissionDirection::Received) {

@@ -99,7 +99,6 @@ if (! function_exists('offerLineRequest')) {
         $opportunity = Opportunity::factory()->create();
         $opportunity->managers()->sync([$operator->id => ['position' => 2]]);
         OpportunityProductLine::factory()->for($opportunity)->create([
-            'business_function_id' => $category->business_function_id,
             'product_category_id' => $category->id,
         ]);
 

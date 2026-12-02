@@ -21,6 +21,7 @@ use App\Tables\Shared\DocumentsCountColumn;
 use App\Tables\Shared\NotesCountColumn;
 use App\Tables\Shared\OperationalSiteColumn;
 use App\Tables\Shared\ParentCategoryListModule;
+use App\Tables\Shared\ProductLineBusinessFunctionFilter;
 use App\Tables\Shared\ProductLinePairsColumn;
 use App\Tables\Shared\ProductsOfInterestColumn;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,6 +74,7 @@ class OpportunitiesTableDefinition extends AbstractTableDefinition
         private readonly OpportunityStatusResolver $statusResolver,
         private readonly CommercialListFilterApplier $listFilters,
         private readonly OpportunitySystemStatusColumn $systemStatusColumn,
+        private readonly ProductLineBusinessFunctionFilter $businessFunctionFilter,
     ) {}
 
     /**
@@ -121,7 +123,7 @@ class OpportunitiesTableDefinition extends AbstractTableDefinition
         return UsageAreaRowFilter::apply(OpportunityVisibilityScope::scopeToActor(Opportunity::query(), Auth::user()), 'opportunities.id', CategoryUsageArea::Opportunities)
             ->with([
                 'registry', 'referent', 'commercial', 'commercialPartner', 'supervisor.avatar',
-                'managers.avatar', 'productLines.businessFunction', 'productLines.productCategory',
+                'managers.avatar', 'productLines', 'productLines.productCategory',
                 // Spec 0082: the computed `status` cell — eager-loaded so the
                 // resolver stays query-free across the page (AC-007).
                 ...OpportunityStatusResolver::EAGER_LOADS, OpportunitySystemStatusColumn::RELATION,
@@ -324,6 +326,13 @@ class OpportunitiesTableDefinition extends AbstractTableDefinition
         };
 
         if ($this->listFilters->apply($query, $name, $value, Auth::user(), ParentCategoryListModule::Opportunities, $applyCategories, OpportunityVisibilityScope::whereMember(...))) {
+            return true;
+        }
+
+        // Spec 0446: the business function is computed from the rows' categories, no relation to filter on.
+        if ($name === ProductLineBusinessFunctionFilter::ADVANCED_FILTER) {
+            $this->businessFunctionFilter->applyAdvancedFilter($query, 'productLines', $value);
+
             return true;
         }
 

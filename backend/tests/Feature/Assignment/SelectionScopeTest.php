@@ -184,7 +184,6 @@ it('0110 AC-032: domain=quotes answers the union of the opportunity product line
     foreach ([$categoryOne, $categoryTwo] as $category) {
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $function->id,
             'product_category_id' => $category->id,
         ]);
     }
@@ -292,7 +291,6 @@ it('0110 AC-033: an offer outside the actor scope contributes nothing to the uni
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
     // Operated by someone else, and the actor holds neither viewAll nor viewSite.
@@ -447,7 +445,6 @@ it('0113 AC-024: domain=quotes answers an empty campaign list and the Sede the o
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
 

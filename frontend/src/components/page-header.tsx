@@ -8,6 +8,8 @@ interface PageHeaderProps {
    * the breadcrumb), not inside the table toolbar.
    */
   actions?: ReactNode
+  /** Controls right after the breadcrumb, on its left: a page's view switch (e.g. Commesse "Lista" / "Albero"). */
+  leading?: ReactNode
 }
 
 /**
@@ -16,10 +18,17 @@ interface PageHeaderProps {
  * the "New entity" button is always aligned with the breadcrumb. No title or
  * subtitle: the page title already lives in the top app bar (`AppPageTitle`).
  */
-export function PageHeader({ actions }: PageHeaderProps) {
+export function PageHeader({ actions, leading }: PageHeaderProps) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <AppBreadcrumbs />
+      {leading ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <AppBreadcrumbs />
+          {leading}
+        </div>
+      ) : (
+        <AppBreadcrumbs />
+      )}
       {actions ? (
         <div className="flex items-center gap-2">{actions}</div>
       ) : null}

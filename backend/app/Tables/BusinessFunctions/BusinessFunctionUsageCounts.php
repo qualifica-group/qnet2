@@ -3,6 +3,7 @@
 namespace App\Tables\BusinessFunctions;
 
 use App\Models\BusinessFunction;
+use App\Services\ProductLines\EffectiveBusinessFunctions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -26,11 +27,21 @@ final class BusinessFunctionUsageCounts
         'users_count' => ['business_function_user', 'business_function_user.business_function_id', '*'],
         'product_categories_count' => ['product_categories', 'product_categories.business_function_id', '*'],
         'competences_count' => ['employment_product_lines', 'employment_product_lines.business_function_id', 'DISTINCT employment_product_lines.employment_profile_id'],
-        'opportunities_count' => ['opportunity_product_lines', 'opportunity_product_lines.business_function_id', 'DISTINCT opportunity_product_lines.opportunity_id'],
-        'projects_count' => ['project_product_lines', 'project_product_lines.business_function_id', 'DISTINCT project_product_lines.project_id'],
-        'campaigns_count' => ['campaign_product_lines', 'campaign_product_lines.business_function_id', 'DISTINCT campaign_product_lines.campaign_id'],
         'purchase_requests_count' => ['purchase_requests', 'purchase_requests.business_function_id', '*'],
         'children_count' => ['business_functions as child_functions', 'child_functions.parent_id', '*'],
+    ];
+
+    /**
+     * alias => [rows table, owner column]: the records whose "funzione aziendale +
+     * categoria" rows reach the function through their category, the business
+     * function being computed on the fly (spec 0446), never read off the row.
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const array PRODUCT_LINE_SOURCES = [
+        'opportunities_count' => ['opportunity_product_lines', 'opportunity_id'],
+        'projects_count' => ['project_product_lines', 'project_id'],
+        'campaigns_count' => ['campaign_product_lines', 'campaign_id'],
     ];
 
     /** The rarer kinds, offered from the column picker only. */
@@ -48,7 +59,7 @@ final class BusinessFunctionUsageCounts
             'visible' => ! in_array($alias, self::HIDDEN, true),
             'sortable' => true,
             'filterable' => false,
-        ], array_keys(self::SOURCES));
+        ], self::aliases());
     }
 
     /**
@@ -66,7 +77,32 @@ final class BusinessFunctionUsageCounts
             );
         }
 
+        $categoryFunctions = app(EffectiveBusinessFunctions::class)->categoryFunctionTable();
+
+        foreach (self::PRODUCT_LINE_SOURCES as $alias => [$table, $owner]) {
+            $query->selectSub(
+                DB::table($table)
+                    ->joinSub($categoryFunctions, 'category_functions', 'category_functions.category_id', '=', "{$table}.product_category_id")
+                    ->selectRaw("COUNT(DISTINCT {$table}.{$owner})")
+                    ->whereColumn('category_functions.business_function_id', 'business_functions.id'),
+                $alias,
+            );
+        }
+
         return $query;
+    }
+
+    /**
+     * Every count column, in the catalogue order.
+     *
+     * @return array<int, string>
+     */
+    private static function aliases(): array
+    {
+        $aliases = array_keys(self::SOURCES);
+        array_splice($aliases, 3, 0, array_keys(self::PRODUCT_LINE_SOURCES));
+
+        return $aliases;
     }
 
     /**
@@ -76,7 +112,7 @@ final class BusinessFunctionUsageCounts
     {
         $counts = [];
 
-        foreach (array_keys(self::SOURCES) as $alias) {
+        foreach (self::aliases() as $alias) {
             $counts[$alias] = (int) $row->getAttribute($alias);
         }
 

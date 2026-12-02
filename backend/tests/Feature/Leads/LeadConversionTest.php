@@ -96,7 +96,8 @@ it('AC-004: the created Opportunity has exactly one product line matching the de
     $opportunity->load('productLines');
 
     expect($opportunity->productLines)->toHaveCount(1);
-    expect($opportunity->productLines->first()->business_function_id)->toBe($fixture['businessFunction']->id);
+    // REQUIREMENT CHANGED (spec 0446): the function is computed from the category, not stored on the row.
+    expect($opportunity->productLines->first()->businessFunction?->id)->toBe($fixture['businessFunction']->id);
     expect($opportunity->productLines->first()->product_category_id)->toBe($fixture['productCategory']->id);
 });
 

@@ -7,12 +7,14 @@
 
 import { workOrderContractData } from './it-work-order-contract-data'
 import { workOrderCosts } from './it-work-order-costs'
+import { workOrderTree } from './it-work-order-tree'
 import { workOrderInvoices } from './it-work-order-invoices'
 import { workOrderChat } from './it-work-order-chat'
 import { workOrderTaskBoard } from './it-work-order-task-board'
 
 export const workOrders = {
   costs: workOrderCosts,
+  tree: workOrderTree,
   invoices: workOrderInvoices,
   chat: workOrderChat,
   contractData: workOrderContractData,

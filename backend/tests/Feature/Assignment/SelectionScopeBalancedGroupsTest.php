@@ -240,7 +240,6 @@ it('0168 AC-004: domain=quotes answers a load counting the operator OFFERS, and 
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
     // In scope only because the actor IS its GA2 Operatore (D-3 tier 2):

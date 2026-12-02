@@ -67,7 +67,6 @@ it('a mandatory field rejects an empty collection -> 422, no write', function ()
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $product = Product::factory()->create(['category_id' => $category->id]);
@@ -88,7 +87,6 @@ it('a mandatory field accepts a genuine value -> 200, persisted', function () {
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $product = Product::factory()->create(['category_id' => $category->id]);

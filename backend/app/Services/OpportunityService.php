@@ -68,7 +68,7 @@ class OpportunityService
         // Spec 0056: the site has no own name, its label is composed
         // server-side from its primary address' `line1`+city.
         'operationalSite.addresses.city',
-        'productLines.businessFunction',
+        'productLines',
         'productLines.productCategory',
         'productsOfInterest.category',
         'rewards.rewardType',
@@ -79,9 +79,9 @@ class OpportunityService
         // to-many `productLines` collection now, not the former single
         // `businessFunction`/`productCategory` pair — mirrors
         // CampaignService::DETAIL_RELATIONS' own naming exactly.
-        'lead.campaign.productLines.businessFunction',
+        'lead.campaign.productLines',
         'lead.campaign.productLines.productCategory',
-        'lead.campaign.project.productLines.businessFunction',
+        'lead.campaign.project.productLines',
         'lead.campaign.project.productLines.productCategory',
     ];
 

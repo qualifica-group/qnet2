@@ -17,6 +17,14 @@ return [
         'summary' => 'Preview the next work order code',
         'description' => 'Returns the next sequential work order code (e.g. COM-0042) as a non-binding suggestion: the actual code is assigned atomically at creation. Requires work-orders.create.',
     ],
+    'GET /work-orders/tree' => [
+        'summary' => 'Group the work orders in a tree',
+        'description' => 'Groups the visible processing work orders on one to five distinct levels (levels[]: business_function, company, work_phase, workflow_status, supervisor, registry), optionally narrowed to one parent category branch (parent_category). Returns the flat list of nodes, each parent before its children, with its path, name and totals: work_orders, clients, revenue_cents, mol_cents (revenue minus actual costs) and collected_cents (collections brought to the net amount); a work order with several values of a level sits under each of them and every node counts it once. Amounts are null unless the caller holds work-orders.viewContractData and work-orders.viewCosts. Requires work-orders.viewAny.',
+    ],
+    'GET /work-orders/tree/work-orders' => [
+        'summary' => 'List the work orders of a tree node',
+        'description' => 'Returns the work orders under one node of GET /work-orders/tree, newest first: path[] holds the node steps (<level>:<key>, key none for the work orders without a value, each level once; empty for every work order of the tree) and parent_category the same optional branch. Each row carries id, code, title, client, work_phase, workflow_status and revenue_cents, mol_cents, collected_cents (null unless the caller holds work-orders.viewContractData and work-orders.viewCosts, as amounts_visible says). Requires work-orders.viewAny.',
+    ],
     'GET /work-orders/{workOrder}' => [
         'summary' => 'Get a work order',
         'description' => 'Returns the work order with its quote and contract, quote lines (product, category, client), supervisors, participants, workflow status, task template, client registry and additional information, plus the caller\'s permissions. Requires work-orders.view and the work order within the caller\'s visibility (all, own team, operational site or competence); 403 otherwise.',

@@ -2,7 +2,6 @@
 
 use App\Enums\WorkflowStatusGroup;
 use App\Jobs\GenerateRequestManagementReportJob;
-use App\Models\BusinessFunction;
 use App\Models\ExportRun;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -49,7 +48,6 @@ if (! function_exists('reportQuote')) {
         $opportunity ??= Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 

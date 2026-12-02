@@ -7,6 +7,7 @@ namespace App\Services\ManagementControl;
 use App\Enums\QuoteLineType;
 use App\Models\QuoteLine;
 use App\Services\ProductCategories\CategoryHierarchy;
+use App\Services\ProductLines\EffectiveBusinessFunctions;
 use App\Services\WorkOrders\LineEffectiveRevenue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ final class WorkOrderFunctionShares
     public function __construct(
         private readonly LineEffectiveRevenue $effectiveRevenue,
         private readonly CategoryHierarchy $categories,
+        private readonly EffectiveBusinessFunctions $effectiveBusinessFunctions,
     ) {}
 
     /**
@@ -72,9 +74,20 @@ final class WorkOrderFunctionShares
             return $weights;
         }
 
-        $rows = DB::table('work_order_product_lines')->whereIn('work_order_id', $unweighted)->distinct()->get(['work_order_id', 'business_function_id']);
-        foreach ($rows->groupBy('work_order_id') as $workOrderId => $functions) {
-            $weights[(int) $workOrderId] = $functions->mapWithKeys(fn (object $row): array => [(int) $row->business_function_id => 1])->all();
+        // Spec 0446: each row's business function is its category's, computed on the fly.
+        $rows = DB::table('work_order_product_lines')->whereIn('work_order_id', $unweighted)->distinct()->get(['work_order_id', 'product_category_id']);
+        foreach ($rows->groupBy('work_order_id') as $workOrderId => $categories) {
+            $functions = [];
+
+            foreach ($categories as $row) {
+                $function = $this->effectiveBusinessFunctions->forCategory((int) $row->product_category_id);
+
+                if ($function !== null) {
+                    $functions[$function['id']] = 1;
+                }
+            }
+
+            $weights[(int) $workOrderId] = $functions;
         }
 
         return $weights;

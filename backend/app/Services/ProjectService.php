@@ -58,7 +58,7 @@ class ProjectService
      */
     private const array DETAIL_RELATIONS = [
         'pipelineStatus',
-        'productLines.businessFunction',
+        'productLines',
         'productLines.productCategory',
         'country',
         'state',

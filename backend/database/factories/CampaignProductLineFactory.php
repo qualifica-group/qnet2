@@ -22,8 +22,8 @@ class CampaignProductLineFactory extends Factory
     {
         return [
             'campaign_id' => Campaign::factory(),
-            'business_function_id' => BusinessFunction::factory(),
-            'product_category_id' => ProductCategory::factory(),
+            // Spec 0446: the row's business function is its category's, computed on the fly.
+            'product_category_id' => ProductCategory::factory(['business_function_id' => BusinessFunction::factory()]),
         ];
     }
 }

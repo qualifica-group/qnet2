@@ -52,12 +52,11 @@ if (! function_exists('selScopeActor')) {
 }
 
 if (! function_exists('selScopeQuoteWithCategory')) {
-    function selScopeQuoteWithCategory(string $systemKey, BusinessFunction $function, ProductCategory $category): Quote
+    function selScopeQuoteWithCategory(string $systemKey, ProductCategory $category): Quote
     {
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $function->id,
             'product_category_id' => $category->id,
         ]);
 
@@ -104,8 +103,8 @@ it('domain=enrollees with enrollee-management.viewAny+viewAll answers only the i
     $inScopeCategory = ProductCategory::factory()->create(['business_function_id' => $function->id]);
     $outOfStateCategory = ProductCategory::factory()->create(['business_function_id' => $function->id]);
 
-    $inScope = selScopeQuoteWithCategory('closed_won', $function, $inScopeCategory);
-    $outOfState = selScopeQuoteWithCategory('open', $function, $outOfStateCategory);
+    $inScope = selScopeQuoteWithCategory('closed_won', $inScopeCategory);
+    $outOfState = selScopeQuoteWithCategory('open', $outOfStateCategory);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/assignment/selection-scope', [
@@ -120,14 +119,14 @@ it('domain=enrollees drops an offer outside the actor D-3 perimeter (viewAny alo
     $function = BusinessFunction::factory()->create();
     $category = ProductCategory::factory()->create(['business_function_id' => $function->id]);
 
-    $mine = selScopeQuoteWithCategory('validated', $function, $category);
+    $mine = selScopeQuoteWithCategory('validated', $category);
     // `operator_id` is deliberately absent from Quote::$fillable (spec 0087,
     // D-9) — written only through RequestOperatorWriter, never
     // mass-assignment, so a plain `update()` would silently drop it.
     $mine->operator_id = $actor->id;
     $mine->save();
     $someoneElsesCategory = ProductCategory::factory()->create(['business_function_id' => $function->id]);
-    $someoneElses = selScopeQuoteWithCategory('validated', $function, $someoneElsesCategory);
+    $someoneElses = selScopeQuoteWithCategory('validated', $someoneElsesCategory);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/assignment/selection-scope', [
@@ -141,7 +140,7 @@ it('domain=quotes is unaffected: still no status filter, still request-managemen
     $actor = selScopeActor(['request-management.viewAny', 'request-management.viewAll']);
     $function = BusinessFunction::factory()->create();
     $category = ProductCategory::factory()->create(['business_function_id' => $function->id]);
-    $quote = selScopeQuoteWithCategory('open', $function, $category);
+    $quote = selScopeQuoteWithCategory('open', $category);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/assignment/selection-scope', [

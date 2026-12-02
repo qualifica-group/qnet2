@@ -67,10 +67,7 @@ if (! function_exists('inForceContract')) {
     {
         $product = contractLifecycleRevenueProduct();
         $opportunity = Opportunity::factory()->create();
-        OpportunityProductLine::factory()->for($opportunity)->create([
-            'business_function_id' => $product->category->business_function_id,
-            'product_category_id' => $product->category_id,
-        ]);
+        OpportunityProductLine::factory()->for($opportunity)->create(['product_category_id' => $product->category_id]);
         $quote = Quote::factory()->for($opportunity)->create([
             'quote_workflow_status_id' => QuoteWorkflowStatus::whereNull('quote_workflow_id')->where('system_key', 'closed_won')->value('id'),
         ]);

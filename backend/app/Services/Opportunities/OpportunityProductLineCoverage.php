@@ -82,7 +82,7 @@ final class OpportunityProductLineCoverage
      *                              OWN payload shape (`products_of_interest`
      *                              for the picker, an offer-line path for
      *                              quotes).
-     * @return array<int, array{business_function_id: int, product_category_id: int}> the rows that had to be created
+     * @return array<int, array{product_category_id: int}> the rows that had to be created
      *
      * @throws ValidationException a product's category resolves to no business function
      */
@@ -113,10 +113,8 @@ final class OpportunityProductLineCoverage
                 ]);
             }
 
-            $line = [
-                'business_function_id' => (int) $businessFunction['id'],
-                'product_category_id' => (int) $category->id,
-            ];
+            // Spec 0446: the row carries its category only; the function is computed from it.
+            $line = ['product_category_id' => (int) $category->id];
 
             $opportunity->productLines()->create($line);
             $coveredCategoryIds[] = $category->id;

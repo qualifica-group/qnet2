@@ -3,6 +3,7 @@
 namespace App\Tables\Opportunities;
 
 use App\Tables\Concerns\HandlesBlankSetFilter;
+use App\Tables\Shared\ProductLineBusinessFunctionFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  * `registry`/`referent`/`commercial`/`supervisor` (own-FK, simple
  * relation-name columns), `managers`
  * (opportunity_user pivot, to-many) and `product_category`/
- * `business_function` (AGGREGATED to-many via `productLines`) — a
+ * `business_function` (AGGREGATED to-many via `productLines`; the business
+ * function computed on the fly from the rows' categories, spec 0446) — a
  * `whereHas` set filter (allow-listed columns only, never orderByRaw/
  * whereRaw on raw input — backend.md §8), a correlated subquery sort for the
  * simple relations, and Excel-like distinct values (spec 0004/0005) for all
@@ -33,7 +35,15 @@ final class OpportunityRelationColumns
 {
     use HandlesBlankSetFilter;
 
-    public function __construct(private readonly OpportunitySystemStatusColumn $systemStatusColumn) {}
+    /** The aggregated column computed on the fly from the rows' categories (spec 0446). */
+    private const string BUSINESS_FUNCTION_COLUMN = 'business_function';
+
+    private const string LINES_RELATION = 'productLines';
+
+    public function __construct(
+        private readonly OpportunitySystemStatusColumn $systemStatusColumn,
+        private readonly ProductLineBusinessFunctionFilter $businessFunctionFilter,
+    ) {}
 
     /**
      * Maximum number of names honoured in a derived-column set filter. Caps
@@ -68,7 +78,6 @@ final class OpportunityRelationColumns
      */
     private const array AGGREGATED_RELATIONS = [
         'product_category' => ['relation' => 'productLines.productCategory', 'table' => 'product_categories', 'fk' => 'product_category_id'],
-        'business_function' => ['relation' => 'productLines.businessFunction', 'table' => 'business_functions', 'fk' => 'business_function_id'],
     ];
 
     /**
@@ -100,6 +109,12 @@ final class OpportunityRelationColumns
 
         if ($columnId === 'managers') {
             $this->applyNameFilter($query, 'managers', $filter);
+
+            return true;
+        }
+
+        if ($columnId === self::BUSINESS_FUNCTION_COLUMN) {
+            $this->businessFunctionFilter->whereFunctionNames($query, self::LINES_RELATION, $this->filterValues($filter), $this->matchesBlankEntry($filter));
 
             return true;
         }
@@ -220,6 +235,14 @@ final class OpportunityRelationColumns
                 fn (): bool => (clone $query)->whereNotExists(static function (QueryBuilder $pivot): void {
                     $pivot->selectRaw('1')->from('opportunity_user')->whereColumn('opportunity_user.opportunity_id', 'opportunities.id');
                 })->exists(),
+            );
+        }
+
+        if ($columnId === self::BUSINESS_FUNCTION_COLUMN) {
+            return $this->withBlankEntry(
+                $this->businessFunctionFilter->distinctNames($search, $limit, DB::table('opportunity_product_lines')->whereIn('opportunity_id', (clone $query)->select('id'))),
+                $search,
+                fn (): bool => $this->businessFunctionFilter->hasRecordWithoutFunction($query, self::LINES_RELATION),
             );
         }
 

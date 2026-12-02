@@ -53,9 +53,11 @@ it('creates the opportunities table with the expected columns', function () {
     expect(Schema::hasColumns('opportunity_user', ['id', 'opportunity_id', 'user_id', 'position']))->toBeTrue();
 
     expect(Schema::hasTable('opportunity_product_lines'))->toBeTrue();
+    // REQUIREMENT CHANGED (spec 0446): the function is derived from the category, no longer stored on the row.
     expect(Schema::hasColumns('opportunity_product_lines', [
-        'id', 'opportunity_id', 'business_function_id', 'product_category_id', 'created_at', 'updated_at',
+        'id', 'opportunity_id', 'product_category_id', 'created_at', 'updated_at',
     ]))->toBeTrue();
+    expect(Schema::hasColumn('opportunity_product_lines', 'business_function_id'))->toBeFalse();
 });
 
 it('the 2 mandatory fields are NOT NULL, every other relation is nullable (AC-001/AC-081)', function () {
@@ -117,11 +119,9 @@ it('a lead with a linked opportunity cannot be deleted at the schema level (rest
         ->toThrow(QueryException::class);
 });
 
-it('opportunity_product_lines: business_function_id/product_category_id are restrictOnDelete, opportunity_id cascades (AC-097)', function () {
+// REQUIREMENT CHANGED (spec 0446): no business_function_id column on the row anymore; only the category restricts.
+it('opportunity_product_lines: product_category_id is restrictOnDelete, opportunity_id cascades (AC-097)', function () {
     $line = OpportunityProductLine::factory()->create();
-
-    expect(fn () => DB::table('business_functions')->where('id', $line->business_function_id)->delete())
-        ->toThrow(QueryException::class);
 
     expect(fn () => DB::table('product_categories')->where('id', $line->product_category_id)->delete())
         ->toThrow(QueryException::class);
@@ -132,12 +132,12 @@ it('opportunity_product_lines: business_function_id/product_category_id are rest
     expect(DB::table('opportunity_product_lines')->where('id', $line->id)->exists())->toBeFalse();
 });
 
-it('opportunity_product_lines: unique(opportunity_id, business_function_id, product_category_id)', function () {
+// REQUIREMENT CHANGED (spec 0446): the unique key no longer includes the function.
+it('opportunity_product_lines: unique(opportunity_id, product_category_id)', function () {
     $line = OpportunityProductLine::factory()->create();
 
     expect(fn () => OpportunityProductLine::factory()->create([
         'opportunity_id' => $line->opportunity_id,
-        'business_function_id' => $line->business_function_id,
         'product_category_id' => $line->product_category_id,
     ]))->toThrow(QueryException::class);
 });

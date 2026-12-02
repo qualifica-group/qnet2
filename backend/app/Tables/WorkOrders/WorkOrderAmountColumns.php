@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tables\WorkOrders;
 
-use App\Enums\CommissionRecipientRole;
-use App\Enums\SupplierCommissionDirection;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Table\FilterApplier;
@@ -158,13 +156,7 @@ final class WorkOrderAmountColumns
         }
 
         // The LineEffectiveRevenue rule: a RECEIVED supplier commission line earns only its Fornitore commissions.
-        return $lines->selectRaw(
-            'COALESCE(SUM(CASE WHEN quote_lines.supplier_commission_direction = ? THEN COALESCE((
-                SELECT SUM(quote_line_commissions.calculated_amount) FROM quote_line_commissions
-                WHERE quote_line_commissions.quote_line_id = quote_lines.id AND quote_line_commissions.recipient_role = ?
-            ), 0) ELSE quote_lines.net_amount END), 0)',
-            [SupplierCommissionDirection::Received->value, CommissionRecipientRole::Supplier->value],
-        );
+        return $lines->selectRaw('COALESCE(SUM('.LineEffectiveRevenue::LINE_SQL.'), 0)', LineEffectiveRevenue::sqlBindings());
     }
 
     private function toCents(mixed $amount): int

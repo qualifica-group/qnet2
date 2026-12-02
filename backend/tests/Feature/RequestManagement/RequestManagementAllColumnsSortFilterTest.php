@@ -58,7 +58,6 @@ if (! function_exists('allColumnsSortFilterCategory')) {
 
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $quote->opportunity_id,
-            'business_function_id' => $category->business_function_id,
             'product_category_id' => $category->id,
         ]);
     }

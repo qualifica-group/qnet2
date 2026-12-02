@@ -36,27 +36,26 @@ uses(RefreshDatabase::class);
 // project_product_lines — AC-001
 // ---------------------------------------------------------------------------
 
-it('project_product_lines: unique triplet, project_id cascades, business_function/product_category restrict (AC-001)', function () {
+// REQUIREMENT CHANGED (spec 0446): the row no longer stores the function; unique is (owner, product_category_id).
+it('project_product_lines: unique pair, project_id cascades, product_category restricts (AC-001)', function () {
     $function = BusinessFunction::factory()->create();
     $category = ProductCategory::factory()->create(['business_function_id' => $function->id]);
     $project = Project::factory()->create();
     $project->productLines()->delete();
 
     $project->productLines()->create([
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
 
-    // Same triplet twice -> UNIQUE violation.
+    // Same pair twice -> UNIQUE violation.
     expect(fn () => DB::table('project_product_lines')->insert([
         'project_id' => $project->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
         'created_at' => now(), 'updated_at' => now(),
     ]))->toThrow(QueryException::class);
 
-    // The referenced business function/category are in use -> restrictOnDelete.
-    expect(fn () => $function->delete())->toThrow(QueryException::class);
+    // The referenced category is in use -> restrictOnDelete. The function is no longer referenced by the row
+    // (it hangs off the category, nullOnDelete), so only the category is guarded at schema level.
     expect(fn () => $category->delete())->toThrow(QueryException::class);
 
     // Deleting the project cascades its own rows.
@@ -68,27 +67,26 @@ it('project_product_lines: unique triplet, project_id cascades, business_functio
 // campaign_product_lines — AC-001
 // ---------------------------------------------------------------------------
 
-it('campaign_product_lines: unique triplet, campaign_id cascades, business_function/product_category restrict (AC-001)', function () {
+// REQUIREMENT CHANGED (spec 0446): the row no longer stores the function; unique is (owner, product_category_id).
+it('campaign_product_lines: unique pair, campaign_id cascades, product_category restricts (AC-001)', function () {
     $function = BusinessFunction::factory()->create();
     $category = ProductCategory::factory()->create(['business_function_id' => $function->id]);
     $campaign = Campaign::factory()->create();
     $campaign->productLines()->delete();
 
     $campaign->productLines()->create([
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
     ]);
 
-    // Same triplet twice -> UNIQUE violation.
+    // Same pair twice -> UNIQUE violation.
     expect(fn () => DB::table('campaign_product_lines')->insert([
         'campaign_id' => $campaign->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $category->id,
         'created_at' => now(), 'updated_at' => now(),
     ]))->toThrow(QueryException::class);
 
-    // The referenced business function/category are in use -> restrictOnDelete.
-    expect(fn () => $function->delete())->toThrow(QueryException::class);
+    // The referenced category is in use -> restrictOnDelete. The function is no longer referenced by the row
+    // (it hangs off the category, nullOnDelete), so only the category is guarded at schema level.
     expect(fn () => $category->delete())->toThrow(QueryException::class);
 
     // Deleting the campaign cascades its own rows.

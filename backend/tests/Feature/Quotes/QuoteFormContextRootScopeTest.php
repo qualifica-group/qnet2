@@ -34,7 +34,6 @@ beforeEach(function (): void {
         ]);
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $this->opportunity->id,
-            'business_function_id' => $function->id,
             'product_category_id' => $child->id,
         ]);
         $this->{$key.'Root'} = $root;

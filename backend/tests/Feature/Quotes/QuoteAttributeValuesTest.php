@@ -390,7 +390,6 @@ it('resolves the attributes of the opportunity product lines on a quote with no 
     $quote = Quote::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $quote->forceFill(['attribute_values' => ['request_field' => 'from the request']])->save();
@@ -414,7 +413,6 @@ it('resolves the same set as Gestione Richieste for the same record', function (
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $requestCategory->business_function_id,
         'product_category_id' => $requestCategory->id,
     ]);
     $created = createQuoteWithOfferLine($actor, $offerProduct, ['opportunity_id' => $opportunity->id])->assertCreated();
@@ -436,7 +434,6 @@ it('form-context with opportunity_id adds the opportunity product lines to the p
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $requestCategory->business_function_id,
         'product_category_id' => $requestCategory->id,
     ]);
 

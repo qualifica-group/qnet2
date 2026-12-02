@@ -61,7 +61,7 @@ if (! function_exists('convertibleLeadFixture')) {
         $registry = Registry::factory()->create();
         $source = Source::factory()->create();
         $campaign = Campaign::factory()->create();
-        $line = $campaign->productLines()->with(['businessFunction', 'productCategory'])->firstOrFail();
+        $line = $campaign->productLines()->with('productCategory')->firstOrFail();
         $operator = User::factory()->create();
         $site = OperationalSite::factory()->create();
 

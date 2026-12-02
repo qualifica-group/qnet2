@@ -13,10 +13,10 @@ use App\Tables\Shared\PresetListFilters;
  * OpportunitiesTableDefinition::baseQuery() — no invented column/relation.
  * `target` is the relation accessor name (generic whereHas-by-id via
  * AdvancedFilterApplier for every `relation` entry) or the real DB column.
- * `product_category`/`business_function` (amendment rev.3) target a NESTED
- * dot-path (`productLines.productCategory`/`productLines.businessFunction`)
- * — AdvancedFilterApplier's `whereHas($target, ...)` call needs no change:
- * Eloquent's own `whereHas()` already supports dot-path nested relations.
+ * `product_category` (amendment rev.3) targets the NESTED dot-path
+ * `productLines.productCategory` (Eloquent's own `whereHas()` supports it);
+ * `business_function` is applied by OpportunitiesTableDefinition through the
+ * rows' categories, the business function being computed (spec 0446).
  * `operational_site` (spec 0056) has no relation-by-id equivalent (the site
  * has no own name) — it is a `text` search delegated to the shared
  * OperationalSiteColumn via OpportunitiesTableDefinition's
@@ -140,7 +140,8 @@ final class OpportunityAdvancedFilterCatalog
                 'width' => 'md',
                 'multiple' => true,
                 'source' => ['resource' => 'business-functions', 'params' => ['include_inactive' => 1]],
-                'target' => 'productLines.businessFunction',
+                // Spec 0446: applied by the table definition through the rows' categories (ProductLineBusinessFunctionFilter).
+                'target' => 'productLines',
             ],
             [
                 'name' => 'value_range',

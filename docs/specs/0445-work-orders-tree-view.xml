@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0445-work-orders-tree-view" status="done" owner="utente" date="2026-12-01">
+
+  <goal>
+    Nella pagina Commesse due tab in alto: "Lista" (la griglia di oggi, invariata) e "Albero". L'Albero raggruppa le
+    commesse visibili su un massimo di 5 livelli scelti dall'utente e mostra per ogni nodo un set fisso di totali
+    (Commesse, Ricavi, MOL, Margine %, Incassato, % Inc., Da incassare, Clienti, Ticket).
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-01 (screenshot di riferimento). Nomi verificati: `work_orders.type` (`processing`),
+    `work_orders.work_phase` (WorkOrderWorkPhase), `work_order_workflow_status_id` -> `work_order_workflow_statuses.name`,
+    `work_order_supervisor.user_id`, `quotes.company_id` / `work_orders.company_id` (spec 0431),
+    `opportunities.registry_id` / `work_orders.registry_id`, `opportunity_product_lines.business_function_id` /
+    `work_order_product_lines.business_function_id`, ricavi `LineEffectiveRevenue` (colonna `total_revenue`),
+    costi effettivi come il pannello Costi (spec 0190/0252: `work_order_costs` + `CommittedOrderLineQuery` +
+    `purchase_invoice_lines` senza cedolini), incassi `invoice_installments.collected_amount` dei documenti attivi
+    (`invoices.work_order_id`, proforma e fatture: la proforma diventa fattura sulla stessa riga).
+    Visibilita' `WorkOrderVisibilityScope::scopeToActor`; categoria madre della pagina (spec 0439) con il filtro
+    `parent_category` di `WorkOrderAdvancedFilterApplier`.
+  </context>
+
+  <decisions>
+    D-1 Dimensioni (decisione utente 2026-12-01, "Tipo commessa" escluso: lavorazione e progetto sono moduli separati):
+        `business_function` (Funzione aziendale), `company` (Societa'), `work_phase` (Stato commessa),
+        `workflow_status` (Stato lavorazione), `supervisor` (Responsabile), `registry` (Anagrafica).
+        Aggiunte su richiesta utente 2026-12-01: `company_site` (Sede), `operational_site` (Sede operativa; "societa'
+        operativa" nella richiesta), `commercial` (Commerciale), `commercial_partner` (Partner commerciale), `reporter`
+        (Segnalatore): dell'offerta (`quotes.*`); Sede e Sede operativa proprie della commessa nata senza offerta.
+        Poi `parent_category` (Categoria madre) e `sub_category` (Sottocategoria): dalle categorie dei prodotti delle righe
+        di ricavo della commessa (o delle sue righe categoria/prodotti se nata senza offerta); madre = radice, sotto = la
+        categoria (N/D se il prodotto sta sulla radice); una categoria vecchia collegata (`current_category_id`) conta
+        come quella attuale (WorkOrderTreeCategoryKeys).
+    D-2 Livelli: da 1 a 5, dimensioni distinte, nell'ordine scelto (decisione utente: 5 invece di 4).
+    D-3 Commesse considerate: `type = processing`, visibili all'attore (WorkOrderVisibilityScope), ristrette alla sola
+        categoria madre della pagina quando aperta da menu (spec 0439). I filtri della Lista NON si applicano
+        (decisione utente 2026-12-01: "tutte le visibili").
+    D-4 Dimensioni a piu' valori (Funzione aziendale, Responsabile, e Societa'/Anagrafica di una commessa multi-offerta):
+        la commessa compare sotto ognuno dei suoi valori; i totali di ogni nodo contano ciascuna commessa una volta sola.
+        Commessa senza valore -> nodo "N/D" (chiave `none`).
+    D-5 Societa'/Anagrafica/Funzione aziendale: quelle proprie della commessa nata senza offerta (spec 0431), altrimenti
+        quelle delle offerte di origine (`quote_id` e offerte delle righe del pivot); funzione aziendale dalle righe
+        dell'opportunita' dell'offerta.
+    D-6 Stato lavorazione raggruppato per NOME dello stato (workflow diversi hanno stati omonimi).
+    D-7 Colonne fisse, distaccate dalla configurazione colonne della Lista (decisione utente 2026-12-01). Base dal
+        server (centesimi interi): commesse, ricavi, costi->MOL, incassato, clienti. Derivate nel client:
+        Margine % = MOL / Ricavi; % Inc. = Incassato / Ricavi; Da incassare = Ricavi - Incassato;
+        Ticket = Ricavi / Commesse. Divisione per zero -> vuoto.
+    D-8 Ricavi = `total_revenue` (LineEffectiveRevenue). MOL = Ricavi - costi effettivi (costi manuali + impegnato
+        degli ordini + righe dei documenti passivi esclusi i cedolini), come il totale del pannello Costi.
+    D-9 Incassato AL NETTO (decisione utente 2026-12-01): per ogni documento attivo della commessa
+        incassato_rate x imponibile / totale (totale 0 -> 0).
+    D-10 Clienti = anagrafiche distinte delle commesse del nodo (D-5).
+    D-11 Importi (Ricavi, MOL, Incassato e derivate) solo con `work-orders.viewContractData` + `work-orders.viewCosts`,
+        come le colonne importo della Lista; altrimenti il server li manda `null` e il client nasconde le colonne.
+    D-12 Risposta unica con tutti i nodi (lista piatta con `path`); il client usa AG Grid tree data (righe
+        virtualizzate, ordinamento, ricerca nei nodi, export CSV). "Aggiorna" ricarica.
+    D-13 Preset fissi di combinazioni; le ultime scelte di livelli e ordinamento restano nel browser (localStorage).
+    D-14 Tab Lista/Albero in URL (`?view=tree`), conservando `parent_category`; stanno subito dopo il breadcrumb
+         (slot `leading` di `PageHeader`), con icona come il selettore viste dei Task (richiesta utente 2026-12-01).
+    D-15 Ultima colonna: icona che apre un popup con le commesse del nodo (riga Totale = tutte); l'occhio di una
+         riga apre la commessa in modale (`useModuleOpener` forzato `modal`), il salvataggio ricarica albero e popup.
+    D-16 Un colore per livello dai token `--chart-1..5` (pallino del Livello N, del Percorso, barretta della riga).
+    D-17 "Reimposta": livelli e ordinamento predefiniti, ricerca vuota, gruppi chiusi.
+  </decisions>
+
+  <data_contract>
+    GET /api/work-orders/tree
+      query: levels[] (1..5, distinti, in business_function|company|work_phase|workflow_status|supervisor|registry),
+             parent_category (intero, opzionale: radice della pagina per categoria madre).
+      200: { success: true, data: {
+               levels: string[],
+               amounts_visible: boolean,
+               generated_at: ISO-8601,
+               total: Totals,
+               nodes: Node[]   // pre-ordine: ogni padre prima dei figli
+             } }
+        Totals = { work_orders: int, revenue_cents: int|null, mol_cents: int|null, collected_cents: int|null, clients: int }
+        Node   = Totals + { path: string[] ("<dimensione>:<chiave>", chiave "none" = N/D), label: string|null }
+                 profondita', dimensione e chiave del nodo sono l'ultimo passo di `path` (payload snello: fino a ~35k nodi).
+        `label`: nome dell'entita' (funzione, societa', utente, anagrafica, stato lavorazione); null per `work_phase`
+        (il client traduce `enums.work_order_work_phase.<key>`) e per `none`.
+      403: senza `work-orders.viewAny`. 422: levels mancanti, ripetuti, oltre 5 o fuori elenco; parent_category non intero.
+    GET /api/work-orders/tree/work-orders
+      query: path[] (0..5 passi "<dimensione>:<chiave>", dimensioni distinte; vuoto = tutte), parent_category.
+      200: { success, data: { amounts_visible: boolean, work_orders: [{ id, code, title, client: string|null,
+             work_phase, workflow_status: string|null, revenue_cents, mol_cents, collected_cents (null se non visibili) }] } }
+           ordinate per id decrescente. 403 senza viewAny; 422 path malformato o con dimensione ripetuta.
+  </data_contract>
+
+  <scope>
+    <in>
+      <item>BE: `WorkOrderTreeDimension` (enum), `WorkOrderTreeFacts` (dati per commessa), `WorkOrderTreeBuilder`
+        (orchestrazione + nodi), `WorkOrderTreeLabels`, `WorkOrderTreeRequest`, `WorkOrderTreeController`, rotta,
+        api-docs; espressione SQL dei ricavi condivisa con `WorkOrderAmountColumns`.</item>
+      <item>FE: tab Lista/Albero sulla pagina Commesse; `features/work-orders/tree/` (api, tipi, metriche derivate,
+        selettori livelli, preset, ordinamento, espandi/comprimi, percorso, ricerca nei nodi, CSV, griglia AG Grid tree).</item>
+      <item>Guide in-app IT/EN `work-orders`; manuale Claude Docs sezione Commesse.</item>
+    </in>
+    <out>
+      <item>"Le mie viste" salvate lato server.</item>
+      <item>Filtri per colonna dentro l'Albero; Tipo commessa.</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Senza `work-orders.viewAny` la richiesta risponde 403.</criterion>
+    <criterion id="AC-002">levels vuoto, con ripetizioni, con 6 voci o con una dimensione fuori elenco: 422.</criterion>
+    <criterion id="AC-003">Con levels=[work_phase, registry] i nodi di primo livello sono le fasi presenti, ciascuno con i figli per anagrafica; i conteggi tornano con le commesse create.</criterion>
+    <criterion id="AC-004">Una commessa con due Responsabili compare sotto entrambi; il totale generale la conta una volta.</criterion>
+    <criterion id="AC-005">Commessa senza Responsabile -> nodo con chiave `none`.</criterion>
+    <criterion id="AC-006">Ricavi = ricavo effettivo delle righe; MOL = ricavi - (costi manuali + impegnato ordini + documenti passivi senza cedolini).</criterion>
+    <criterion id="AC-007">Incassato al netto: documento con imponibile 100, totale 122, incassato 61 -> 50,00.</criterion>
+    <criterion id="AC-008">Un attore senza viewAll vede solo le commesse di cui e' Responsabile/Partecipante.</criterion>
+    <criterion id="AC-009">Le commesse `project` non entrano; con parent_category entrano solo le commesse della categoria madre.</criterion>
+    <criterion id="AC-010">Senza viewContractData+viewCosts gli importi sono null e `amounts_visible` e' false.</criterion>
+    <criterion id="AC-011">FE: tab Lista/Albero con `?view=tree`; metriche derivate corrette (divisione per zero vuota); la griglia mostra solo le colonne importo se `amounts_visible`.</criterion>
+  </acceptance_criteria>
+
+</spec>

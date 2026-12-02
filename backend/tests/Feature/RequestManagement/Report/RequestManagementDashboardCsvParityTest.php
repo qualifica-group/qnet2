@@ -3,7 +3,6 @@
 use App\Enums\ExportFormat;
 use App\Enums\RequestManagementReportRowMode;
 use App\Enums\WorkflowStatusGroup;
-use App\Models\BusinessFunction;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -51,7 +50,6 @@ if (! function_exists('parityQuote')) {
         $opportunity ??= Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 
@@ -206,12 +204,10 @@ it('summary is LESS than the sum of the two category totals when a request is sh
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categories['gol']->id,
     ]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categories['autoimpiego']->id,
     ]);
     Quote::factory()->create(['opportunity_id' => $opportunity->id]); // created_at = now, still 'open'
