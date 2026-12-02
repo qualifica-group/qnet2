@@ -36,6 +36,8 @@ use Illuminate\Support\Collection;
  * TWO scope-driven concerns: WHICH rows the tab shows (`baseQuery()`) and
  * WHICH flexible columns it carries (`resolveConfig()`/`mapRow()` and the
  * derived filter/sort/distinct hooks, delegated to AttributeGridColumns).
+ * A registry field brings its Codice fiscale/Telefono/Email columns along
+ * (spec 0445, RegistryFieldContactColumns/RegistryFieldContactQuery).
  *
  * TWO independent scope concepts, set explicitly by the caller
  * (`TableController` for the request-scoped case, the Table FormRequests for
@@ -106,6 +108,8 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
         private readonly AttributeGridColumns $attributeColumns,
         private readonly RequestManagementService $service,
         private readonly ProductCategoryBranches $branches,
+        private readonly RegistryFieldContactColumns $contactColumns,
+        private readonly RegistryFieldContactQuery $contactQuery,
     ) {}
 
     /**
@@ -142,6 +146,7 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
     public function baseQuery(): Builder
     {
         $query = $this->inner->baseQuery();
+        $this->contactColumns->selectValues($query, $this->rowAttributesOverride ?? $this->categoryAttributes());
 
         $categoryIds = $this->scopedCategoryIds();
 
@@ -199,7 +204,7 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
             return $this->inner->columns();
         }
 
-        return [...$this->inner->columns(), ...$this->attributeColumns->rawColumns($attributes)];
+        return [...$this->inner->columns(), ...$this->rawAttributeColumns($attributes)];
     }
 
     /**
@@ -215,12 +220,12 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
         }
 
         /** @var Quote $row */
-        return [...$mapped, ...$this->attributeColumns->rowValues($row, $attributes)];
+        return [...$mapped, ...$this->attributeColumns->rowValues($row, $attributes), ...$this->contactColumns->rowValues($row, $attributes)];
     }
 
     public function sortableColumnIds(): array
     {
-        return [...$this->inner->sortableColumnIds(), ...$this->attributeColumns->columnIds($this->allowListedAttributes())];
+        return [...$this->inner->sortableColumnIds(), ...array_column($this->rawAttributeColumns($this->allowListedAttributes()), 'id')];
     }
 
     public function filterableColumnIds(): array
@@ -247,11 +252,11 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
 
         $config['columns'] = [
             ...$config['columns'],
-            ...$this->attributeColumns->resolvedColumns(
+            ...$this->contactColumns->withResolvedColumns($this->attributeColumns->resolvedColumns(
                 $attributes,
                 count($config['columns']),
                 $this->attributeColumns->valuesEditable($actor, $this->inner->domain()),
-            ),
+            ), $attributes),
         ];
 
         return $config;
@@ -275,7 +280,7 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
         // Same baseline a tab shows (AttributeColumnBuilder::resolved(): visible,
         // no width): a hidden attribute column must differ from its default,
         // or the preferences delta drops it and the column reappears on reload.
-        foreach ($this->attributeColumns->rawColumns($attributes) as $column) {
+        foreach ($this->rawAttributeColumns($attributes) as $column) {
             $order++;
             $layout[$column['id']] = ['visible' => true, 'width' => null, 'order' => $order];
         }
@@ -290,7 +295,7 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
     {
         $map = $this->inner->filterableColumnMap();
 
-        foreach ($this->attributeColumns->rawColumns($this->allowListedAttributes()) as $column) {
+        foreach ($this->rawAttributeColumns($this->allowListedAttributes()) as $column) {
             $map[$column['id']] = $column;
         }
 
@@ -304,6 +309,14 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
      */
     public function applyDerivedFilter(Builder $query, string $columnId, array $columnConfig, array $filter): bool
     {
+        $contact = $this->contactColumns->resolve($columnId, $this->categoryAttributes());
+
+        if ($contact !== null) {
+            $this->contactQuery->applyFilter($query, $contact[0], $contact[1], $columnConfig, $filter);
+
+            return true;
+        }
+
         $attributeRow = $this->attributeColumns->attributeRowFor($columnId, $this->categoryAttributes());
 
         if ($attributeRow === null) {
@@ -320,6 +333,14 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
      */
     public function applyDerivedSort(Builder $query, string $columnId, string $direction): bool
     {
+        $contact = $this->contactColumns->resolve($columnId, $this->categoryAttributes());
+
+        if ($contact !== null) {
+            $this->contactQuery->applySort($query, $contact[0], $contact[1], $direction);
+
+            return true;
+        }
+
         $attributeRow = $this->attributeColumns->attributeRowFor($columnId, $this->categoryAttributes());
 
         if ($attributeRow === null) {
@@ -338,6 +359,12 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
      */
     public function distinctValues(User $actor, string $columnId, array $columnConfig, ?string $search, Builder $query, int $limit): ?array
     {
+        $contact = $this->contactColumns->resolve($columnId, $this->categoryAttributes());
+
+        if ($contact !== null) {
+            return $this->contactQuery->distinctValues($query, $contact[0], $contact[1], $search, $limit);
+        }
+
         $attributeRow = $this->attributeColumns->attributeRowFor($columnId, $this->categoryAttributes());
 
         if ($attributeRow === null) {
@@ -363,6 +390,18 @@ class RequestManagementScopedTableDefinition implements AttributeColumnsScopable
     private function categoryAttributes(): Collection
     {
         return $this->attributeColumns->forCategory($this->categoryScope ?? $this->branchScope);
+    }
+
+    /**
+     * The raw `attr.*` declarations, each registry field followed by its
+     * contact columns (spec 0445).
+     *
+     * @param  Collection<int, array<string, mixed>>  $attributes
+     * @return array<int, array<string, mixed>>
+     */
+    private function rawAttributeColumns(Collection $attributes): array
+    {
+        return $this->contactColumns->withRawColumns($this->attributeColumns->rawColumns($attributes), $attributes);
     }
 
     /**

@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Colonne Codice fiscale/Telefono/Email dei campi flessibili anagrafica, spec 0445 (richiesta utente 2026-12-02) — COMMITTATO
+
+- Problema: dopo "Trasferisci ad altra anagrafica" (Orientamento specialistico) il cliente e' la Regione e la persona resta solo nel campo flessibile `user_registry`, che salva l'id: in griglia non si vedevano piu' CF/telefono/email.
+- Fix: ogni campo `relation` -> `registries`, cardinalita' `one`, porta `attr.<code>.tax_code|phone|email` subito dopo `attr.<code>` (visibili di default, sola lettura, filtro testo/Set con "(Vuoti)", ordinamento, valori distinti). `RegistryFieldContactColumns` (forma colonne, interleave, valori) + `RegistryFieldContactQuery` (filtro/sort/distinct, sottoquery valore), cablati in `RequestManagementScopedTableDefinition` (vale anche per Gestione Iscritti). Valori selezionati nella query di pagina (`addSelect` alias `registry_contact__<code>__<field>`), niente query per riga: pagina 100 righe 107 -> 39 query sul DB dev. Etichette `lang/{it,en}/attributes.php` `registry_contact_columns`.
+- Visibilita' come le colonne del cliente (chi vede la griglia); nessun frontend da toccare (`suppressFieldDotNotation` gia' attivo).
+- Test: `RequestManagementRegistryFieldContactColumnsTest` 6/6; `tests/Feature/RequestManagement` 1000/1001, `EnrolleeManagement`/`Tables`/`Exports` verdi, `Table` 320/322. I 3 rossi sono preesistenti (stesso esito senza la modifica): `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable"), `TableBulkDeleteTest` super-admin guarded, `TableDefinitionContractTest` ("latestNote"). Verificato su MySQL dev (sola lettura): 390 righe in Orientamento specialistico, filtri/sort/distinct ok.
+- Manuale: guida `request-management.ts` IT/EN (riga tabella colonne), Claude Docs rev 1137.
+- Nota: `docs/HANDOFF.md` e' ~1,7 MB, molto oltre i 50 KB: va archiviato in `docs/handoff-archive/`.
+
 ## Segnatempo assegnabile dal form Ruolo (spec 0122 D-8, richiesta utente 2026-12-01) — COMMITTATO
 
 - Causa: `time-entries` mai registrato in `config/authorization.php` `definitions` -> `PermissionCatalogueBuilder` saltava l'area; i permessi si davano solo da seeder/migrazione.

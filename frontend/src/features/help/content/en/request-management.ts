@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Transferred', 'Whether the contact was transferred from another site.'],
             ['Working status', "The quote's working status."],
             ['Estimated value, Success probability, Expected close date', "The opportunity's sales forecast. Hidden at first: turn them on from the column chooser. They can be sorted and filtered, not edited from the cell."],
+            ['<registry field> · Tax code, Phone, Email', "In the category tabs, every flexible field linking a registry (for example **Anagrafica Utente** of Orientamento specialistico) brings three columns right after it with that registry's tax code, primary phone and primary email, not the request client's: after **Transfer to another registry** you still see the person's contact details. Shown by default, hidden from the column chooser; they can be sorted and filtered (also with **(Blanks)**), not edited from the cell: fix the data in the registry."],
           ],
         },
         {

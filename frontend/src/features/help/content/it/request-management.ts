@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Trasferito', "Se il contatto è stato trasferito da un'altra sede."],
             ['Stato di lavorazione', "Stato operativo dell'offerta."],
             ['Valore stimato, Probabilità di successo, Data chiusura prevista', "Previsione commerciale dell'opportunità. Nascoste all'inizio: attivale dalla scelta colonne. Si ordinano e si filtrano, non si modificano dalla cella."],
+            ['<campo anagrafica> · Codice fiscale, Telefono, Email', "Nelle schede categoria, ogni campo flessibile che collega un'anagrafica (per esempio **Anagrafica Utente** di Orientamento specialistico) porta subito dopo di sé tre colonne con codice fiscale, telefono principale ed email principale di quell'anagrafica, non del cliente della richiesta: dopo **Trasferisci ad altra anagrafica** vedi ancora i recapiti della persona. Visibili di default, si nascondono dalla scelta colonne; si ordinano e si filtrano (anche con **(Vuoti)**), non si modificano dalla cella: i dati si correggono nell'anagrafica."],
           ],
         },
         {
