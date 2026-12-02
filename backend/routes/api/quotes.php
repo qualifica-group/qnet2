@@ -9,6 +9,8 @@ use App\Http\Controllers\Quotes\QuoteForSelectController;
 use App\Http\Controllers\Quotes\QuoteRegistryTransferController;
 use App\Http\Controllers\Quotes\QuoteWithOpportunityController;
 use App\Http\Controllers\Quotes\RecalculateQuoteCommissionsController;
+use App\Http\Controllers\Tree\TreeController;
+use App\Http\Controllers\Tree\TreeRecordsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,6 +33,9 @@ Route::get('quotes/next-code', [QuoteController::class, 'nextCode']);
 // "Offerta" advanced filter. Declared ABOVE quotes/{quote} for the same
 // literal-segment-wins reason as next-code.
 Route::get('quotes/for-select', QuoteForSelectController::class);
+// Spec 0447: the "Albero" of the Offerte page (authorized in the controller, QuotePolicy::viewAny).
+Route::get('quotes/tree', TreeController::class)->defaults('module', 'quotes');
+Route::get('quotes/tree/records', TreeRecordsController::class)->defaults('module', 'quotes');
 Route::post('quotes/commission-defaults', QuoteCommissionDefaultsController::class);
 Route::post('quotes/commission-recipients', QuoteCommissionRecipientsController::class);
 // Spec 0084, D-5: live preview of the dynamic "Informazioni aggiuntive" the

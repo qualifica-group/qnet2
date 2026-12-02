@@ -1,5 +1,6 @@
 import type { HelpGuide } from '../../types'
 import { parentCategoryMenuSection } from './parts/parent-category-menu'
+import { opportunityTreeSections } from './parts/opportunities-tree'
 
 const guide: HelpGuide = {
   key: 'opportunities',
@@ -199,6 +200,7 @@ const guide: HelpGuide = {
         { type: 'note', text: "If you create an opportunity without being in its team, you will no longer see it unless you have **View all** or **View by competence** (with the right category in your scope). The **Quotes** panel inside an opportunity only lists the quotes you can see." },
       ],
     },
+    ...opportunityTreeSections,
   ],
 }
 

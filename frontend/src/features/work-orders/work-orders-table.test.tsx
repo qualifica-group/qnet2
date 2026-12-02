@@ -82,9 +82,9 @@ vi.mock('@/features/table/table-view', () => ({
   }),
 }))
 
-// The Albero (spec 0445) has its own suite: here only which view the page mounts.
-vi.mock('@/features/work-orders/tree/work-order-tree-view', () => ({
-  WorkOrderTreeView: ({ parentCategoryId }: { parentCategoryId: number | null }) => (
+// The Albero (specs 0445, 0447) has its own suite: here only which view the page mounts.
+vi.mock('@/features/tree/tree-view', () => ({
+  TreeView: ({ parentCategoryId }: { parentCategoryId: number | null }) => (
     <div role="region" aria-label="work-orders-tree">
       {`parent:${parentCategoryId ?? 'none'}`}
     </div>

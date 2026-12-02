@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Albero condiviso: Commesse, Opportunita', Offerte (spec 0447, richiesta utente 2026-12-02) — VERDE MIRATO, NON COMMITTATO
+
+- BE: motore comune `App\Services\Tree\{TreeBuilder,TreeRecords,TreeLabels,TreeCategoryKeys,TreeKeyMaps,TableTreeScope,TreeSources}` + interfaccia `TreeSource` (3 implementazioni: `WorkOrders\Tree\WorkOrderTreeSource`, `Opportunities\Tree\OpportunityTreeSource`, `Quotes\Tree\QuoteTreeSource`). Enum `TreeDimension` (era `WorkOrderTreeDimension`, + `status`). Un controller e una request per tutti: `Http\Controllers\Tree\{TreeController,TreeRecordsController}`, `Http\Requests\Tree\{TreeRequest,TreeRecordsRequest}` (trait `ResolvesTreeSource`, modulo dalla route default `module`).
+- Contratto (CAMBIATO rispetto a 0445): `GET /api/{work-orders|opportunities|quotes}/tree` -> nodo `{path,label,count,clients,values:{...}}`, valore null = nascosto (niente `amounts_visible`); `GET /api/{modulo}/tree/records` -> `{records:[...]}` (era `/work-orders/tree/work-orders` -> `work_orders`).
+- Opportunita' e Offerte: record = `TableDefinition::baseQuery()` + `applyAdvancedFilter(parent_category)` (stesse regole della Lista). Opportunita': Stato = stato di sistema delle offerte, `open` senza offerte; values estimated_cents, weighted_cents (probabilita' null = 0), quotes. Offerte: categorie/funzione dalle righe di RICAVO, anagrafica dell'opportunita'; values revenue_cents, cost_cents/margin_cents (null senza `quotes.viewCosts`), accepted.
+- FE: `features/tree/` (api, config `TreeModule`, rows, settings, view, grid, levels, actions, popup record, `ListTreeTabs` + `useListTreeView`); configurazioni `work-orders/work-order-tree-config.ts`, `opportunities/opportunity-tree-config.ts`, `quotes/quote-tree-config.ts`. NB: i file di configurazione NON si chiamano `*-module.ts` (il module registry fa glob di `../*/*-module.ts`). `OpportunitiesTable`/`QuotesTable` = wrapper Lista/Albero sopra `OpportunitiesList`/`QuotesList`. i18n top-level `tree` (`{it,en}-tree.ts`, testi per modulo in `tree.modules.*`).
+- Guide in-app: `help/content/{it,en}/parts/{opportunities,quotes}-tree.ts`; manuale Claude Docs rev 1136.
+- Test: Pest `tests/Feature/Tree/{Opportunity,Quote}TreeTest.php` + WorkOrderTree(Members)Test adattati (REQUIREMENT CHANGED) = 37 verdi; Vitest tree/work-orders/opportunities/quotes/i18n/help/modules 1818 verdi; tsc e ESLint puliti. Dati locali: ~0,2-0,4 s per albero. Rossi preesistenti nelle suite toccate: LibreOffice, FK SQLite, Formalab (WorkOrderAttributeLocksTest), QuoteLineWorkOrderMigrationTest.
+- Da verificare: Albero nel browser (non provato). La probabilita' di successo e' quasi sempre vuota sui dati locali: Valore ponderato ~0.
+
 ## Commesse: tab "Lista" / "Albero" (spec 0445, richiesta utente 2026-12-01) — VERDE MIRATO, NON COMMITTATO
 
 - Decisioni utente: 5 livelli; dimensioni Funzione aziendale, Societa', Stato commessa (`work_phase`), Stato lavorazione (per nome), Responsabile, Anagrafica (Tipo commessa escluso); colonne fisse distaccate dalla Lista; tutte le commesse visibili (solo la categoria madre della pagina restringe, i filtri della Lista no); Incassato al netto (incassato x imponibile/totale).

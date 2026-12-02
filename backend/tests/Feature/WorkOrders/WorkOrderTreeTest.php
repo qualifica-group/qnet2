@@ -27,6 +27,7 @@ uses(RefreshDatabase::class);
 
 /*
  * Spec 0445: GET /api/work-orders/tree, the Commesse "Albero".
+ * REQUIREMENT CHANGED (spec 0447, D-5): shared tree contract, a node carries `count`, `clients` and `values`.
  */
 
 function workOrderTreeUser(bool $withAmounts = true): User
@@ -101,12 +102,12 @@ it('groups by working phase then client, each node with its count (AC-003)', fun
         'work_phase:to_plan', "work_phase:to_plan/registry:{$registryA}",
         'work_phase:completed', "work_phase:completed/registry:{$registryC}",
     ])
-        ->and($nodes['work_phase:to_plan']['work_orders'])->toBe(2)
+        ->and($nodes['work_phase:to_plan']['count'])->toBe(2)
         ->and($nodes['work_phase:to_plan']['clients'])->toBe(1)
         ->and($nodes['work_phase:to_plan']['label'])->toBeNull()
         ->and($nodes["work_phase:to_plan/registry:{$registryA}"]['label'])->toBe($a->quote->opportunity->registry->name)
-        ->and($nodes['work_phase:completed']['work_orders'])->toBe(1)
-        ->and($response->json('data.total.work_orders'))->toBe(3)
+        ->and($nodes['work_phase:completed']['count'])->toBe(1)
+        ->and($response->json('data.total.count'))->toBe(3)
         ->and($response->json('data.total.clients'))->toBe(2)
         ->and($response->json('data.levels'))->toBe(['work_phase', 'registry']);
 });
@@ -122,12 +123,12 @@ it('lists a commessa under each of its supervisors, counted once above, and the 
     $response = workOrderTreeRequest(['supervisor']);
     $nodes = workOrderTreeNodes($response);
 
-    expect($nodes["supervisor:{$first->id}"]['work_orders'])->toBe(1)
+    expect($nodes["supervisor:{$first->id}"]['count'])->toBe(1)
         ->and($nodes["supervisor:{$first->id}"]['label'])->toBe('Anna Rossi')
-        ->and($nodes["supervisor:{$second->id}"]['work_orders'])->toBe(1)
-        ->and($nodes['supervisor:none']['work_orders'])->toBe(1)
+        ->and($nodes["supervisor:{$second->id}"]['count'])->toBe(1)
+        ->and($nodes['supervisor:none']['count'])->toBe(1)
         ->and($nodes['supervisor:none']['label'])->toBeNull()
-        ->and($response->json('data.total.work_orders'))->toBe(2);
+        ->and($response->json('data.total.count'))->toBe(2);
 });
 
 // REQUIREMENT CHANGED (spec 0446): the business function is the category's effective one, read on the fly, never the row's stored value.
@@ -145,7 +146,7 @@ it('groups by the business function of the categories of the offer opportunity, 
     $nodes = workOrderTreeNodes(workOrderTreeRequest(['business_function', 'company']));
 
     expect($nodes["business_function:{$function->id}"]['label'])->toBe('Formazione')
-        ->and($nodes["business_function:{$function->id}/company:{$company->id}"]['work_orders'])->toBe(1)
+        ->and($nodes["business_function:{$function->id}/company:{$company->id}"]['count'])->toBe(1)
         ->and($nodes["business_function:{$function->id}/company:{$company->id}"]['label'])->toBe($company->denomination)
         ->and($nodes)->not->toHaveKey("business_function:{$stale->id}");
 });
@@ -164,10 +165,9 @@ it('sums revenue, MOL and the collected brought to the net (AC-006, AC-007)', fu
     $response = workOrderTreeRequest(['work_phase']);
     $node = workOrderTreeNodes($response)['work_phase:to_plan'];
 
-    expect($node['revenue_cents'])->toBe(100000)
-        ->and($node['mol_cents'])->toBe(70000)
-        ->and($node['collected_cents'])->toBe(5000)
-        ->and($response->json('data.amounts_visible'))->toBeTrue();
+    expect($node['values']['revenue_cents'])->toBe(100000)
+        ->and($node['values']['mol_cents'])->toBe(70000)
+        ->and($node['values']['collected_cents'])->toBe(5000);
 });
 
 it('hides the amounts from whoever does not see the contract data (AC-010)', function () {
@@ -178,11 +178,11 @@ it('hides the amounts from whoever does not see the contract data (AC-010)', fun
     $response = workOrderTreeRequest(['work_phase']);
     $node = workOrderTreeNodes($response)['work_phase:to_plan'];
 
-    expect($response->json('data.amounts_visible'))->toBeFalse()
-        ->and($node['revenue_cents'])->toBeNull()
-        ->and($node['mol_cents'])->toBeNull()
-        ->and($node['collected_cents'])->toBeNull()
-        ->and($node['work_orders'])->toBe(1);
+    // REQUIREMENT CHANGED (spec 0447, D-5): no `amounts_visible` flag, a hidden value is null.
+    expect($node['values']['revenue_cents'])->toBeNull()
+        ->and($node['values']['mol_cents'])->toBeNull()
+        ->and($node['values']['collected_cents'])->toBeNull()
+        ->and($node['count'])->toBe(1);
 });
 
 it('shows only the commesse the actor may see (AC-008)', function () {
@@ -198,7 +198,7 @@ it('shows only the commesse the actor may see (AC-008)', function () {
 
     $response = workOrderTreeRequest(['work_phase']);
 
-    expect($response->assertOk()->json('data.total.work_orders'))->toBe(1);
+    expect($response->assertOk()->json('data.total.count'))->toBe(1);
 });
 
 it('leaves the project commesse out (AC-009)', function () {
@@ -206,7 +206,7 @@ it('leaves the project commesse out (AC-009)', function () {
     WorkOrder::factory()->create();
     WorkOrder::factory()->create(['type' => WorkOrderType::Project]);
 
-    expect(workOrderTreeRequest(['company'])->assertOk()->json('data.total.work_orders'))->toBe(1);
+    expect(workOrderTreeRequest(['company'])->assertOk()->json('data.total.count'))->toBe(1);
 });
 
 it('keeps only the commesse of the page parent category branch (AC-009)', function () {
@@ -219,8 +219,8 @@ it('keeps only the commesse of the page parent category branch (AC-009)', functi
     $actor->givePermissionTo('work-orders.viewAny');
     Sanctum::actingAs($actor);
 
-    expect(workOrderTreeRequest(['company'], ['parent_category' => $root->id])->assertOk()->json('data.total.work_orders'))->toBe(2)
-        ->and(workOrderTreeRequest(['company'])->assertOk()->json('data.total.work_orders'))->toBe(3);
+    expect(workOrderTreeRequest(['company'], ['parent_category' => $root->id])->assertOk()->json('data.total.count'))->toBe(2)
+        ->and(workOrderTreeRequest(['company'])->assertOk()->json('data.total.count'))->toBe(3);
 });
 
 it('groups by the offer site, operational site and referents, the commesse without one under none', function () {
@@ -236,9 +236,9 @@ it('groups by the offer site, operational site and referents, the commesse witho
 
     expect($nodes["company_site:{$site->id}"]['label'])->toBe('Sede Napoli')
         ->and($nodes["company_site:{$site->id}/commercial:{$commercial->id}"]['label'])->toBe('Mario Bianchi')
-        ->and($nodes["company_site:{$site->id}/commercial:{$commercial->id}/reporter:{$reporter->id}"]['work_orders'])->toBe(1)
+        ->and($nodes["company_site:{$site->id}/commercial:{$commercial->id}/reporter:{$reporter->id}"]['count'])->toBe(1)
         ->and($nodes["company_site:{$site->id}/commercial:{$commercial->id}/reporter:{$reporter->id}"]['label'])->toBe('Luca Verdi')
-        ->and($nodes['company_site:none/commercial:none/reporter:none']['work_orders'])->toBe(1);
+        ->and($nodes['company_site:none/commercial:none/reporter:none']['count'])->toBe(1);
 });
 
 it('names an operational site by its alias or address', function () {
@@ -250,7 +250,7 @@ it('names an operational site by its alias or address', function () {
     $nodes = workOrderTreeNodes(workOrderTreeRequest(['operational_site']));
 
     expect($nodes["operational_site:{$site->id}"]['label'])->toBe(OperationalSiteLabel::displayName($site->load('addresses.city')))
-        ->and($nodes["operational_site:{$site->id}"]['work_orders'])->toBe(1);
+        ->and($nodes["operational_site:{$site->id}"]['count'])->toBe(1);
 });
 
 it('groups by the parent category and subcategory of the revenue lines, an old linked root counting as its current one', function () {
@@ -265,9 +265,9 @@ it('groups by the parent category and subcategory of the revenue lines, an old l
 
     $nodes = workOrderTreeNodes(workOrderTreeRequest(['parent_category', 'sub_category']));
 
-    expect($nodes["parent_category:{$root->id}"]['work_orders'])->toBe(2)
+    expect($nodes["parent_category:{$root->id}"]['count'])->toBe(2)
         ->and($nodes["parent_category:{$root->id}"]['label'])->toBe('Formazione')
         ->and($nodes)->not->toHaveKey("parent_category:{$oldRoot->id}")
         ->and($nodes["parent_category:{$root->id}/sub_category:{$oldSub->id}"]['label'])->toBe('[OLD] FOR_Classi_GOL')
-        ->and($nodes["parent_category:{$root->id}/sub_category:none"]['work_orders'])->toBe(1);
+        ->and($nodes["parent_category:{$root->id}/sub_category:none"]['count'])->toBe(1);
 });

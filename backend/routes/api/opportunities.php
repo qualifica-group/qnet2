@@ -3,6 +3,8 @@
 use App\Http\Controllers\Opportunities\OpportunityController;
 use App\Http\Controllers\Opportunities\OpportunityForSelectController;
 use App\Http\Controllers\Opportunities\OpportunityOpenCheckController;
+use App\Http\Controllers\Tree\TreeController;
+use App\Http\Controllers\Tree\TreeRecordsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +24,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('opportunities/for-select', OpportunityForSelectController::class);
+// Spec 0447: the "Albero" of the Opportunita' page (authorized in the controller, OpportunityPolicy::viewAny).
+Route::get('opportunities/tree', TreeController::class)->defaults('module', 'opportunities');
+Route::get('opportunities/tree/records', TreeRecordsController::class)->defaults('module', 'opportunities');
 // Spec 0396, D-6: read-only duplicate pre-check (POST, so no wildcard clash).
 Route::post('opportunities/open-check', OpportunityOpenCheckController::class);
 

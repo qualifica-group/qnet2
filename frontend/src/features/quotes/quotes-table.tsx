@@ -1,8 +1,12 @@
-import { useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
+import { ListTreeTabs } from '@/features/tree/list-tree-tabs'
+import { TreeView } from '@/features/tree/tree-view'
+import { useListTreeView } from '@/features/tree/use-list-tree-view'
+import { QUOTE_TREE_MODULE } from '@/features/quotes/quote-tree-config'
 import { Can } from '@/features/auth/can'
 import { useAbilities } from '@/features/auth/use-abilities'
 import { ResourceActivityDialog } from '@/features/activity-log/resource-activity-dialog'
@@ -12,7 +16,7 @@ import { StatusFilterTabs } from '@/features/table/status-filter-tabs'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import { useQuoteSystemStatusTabs } from '@/features/quote-system-statuses/use-quote-system-status-tabs'
 import { ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE } from '@/features/table/use-table-config'
-import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
+import { type ParentCategoryPage, useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 import { quoteColumnRenderers } from '@/features/quotes/column-renderers'
 import { QUOTES_ACTION_ICONS } from '@/features/quotes/action-icons'
 import { QUOTE_CREATE_WITH_OPPORTUNITY_PARAM } from '@/features/quotes/quote-create-params'
@@ -32,11 +36,10 @@ import { quoteActionHref, useQuoteRowActions } from '@/features/quotes/use-quote
  * explicitly out of scope, spec 0065 `<out>`). Permission gating is an
  * affordance only; the backend re-authorizes each call.
  */
-export function QuotesTable() {
+function QuotesList({ page, viewTabs }: { page: ParentCategoryPage; viewTabs: ReactNode }) {
   const { t } = useTranslation()
 
   const tableRef = useRef<TableViewHandle>(null)
-  const page = useParentCategoryPage('/quotes', 'navigation.quotes', QUOTES_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
   const statusTabs = useQuoteSystemStatusTabs(tableRef)
   const refreshGrid = useCallback(() => {
     tableRef.current?.refresh()
@@ -67,6 +70,7 @@ export function QuotesTable() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader
+        leading={viewTabs}
         actions={
           <>
             <StatusFilterTabs
@@ -128,4 +132,25 @@ export function QuotesTable() {
       />
     </div>
   )
+}
+
+/**
+ * The page: "Lista" (the grid above) or "Albero" (spec 0447), the same records grouped on levels;
+ * a parent category menu entry narrows both (spec 0439).
+ */
+export function QuotesTable() {
+  const page = useParentCategoryPage('/quotes', 'navigation.quotes', QUOTES_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+  const { view, setView } = useListTreeView()
+  const viewTabs = <ListTreeTabs view={view} onViewChange={setView} />
+
+  if (view === 'tree') {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        <PageHeader leading={viewTabs} />
+        <TreeView key={page.tableKey} module={QUOTE_TREE_MODULE} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
+      </div>
+    )
+  }
+
+  return <QuotesList page={page} viewTabs={viewTabs} />
 }

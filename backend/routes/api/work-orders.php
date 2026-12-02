@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\QuoteOfferLines\QuoteOfferLineForSelectController;
+use App\Http\Controllers\Tree\TreeController;
+use App\Http\Controllers\Tree\TreeRecordsController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
 use App\Http\Controllers\WorkOrders\WorkOrderCopyQuoteAttributesController;
 use App\Http\Controllers\WorkOrders\WorkOrderForSelectController;
 use App\Http\Controllers\WorkOrders\WorkOrderRequestUpdateController;
 use App\Http\Controllers\WorkOrders\WorkOrderTaskTemplateReloadController;
-use App\Http\Controllers\WorkOrders\WorkOrderTreeController;
-use App\Http\Controllers\WorkOrders\WorkOrderTreeMembersController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,9 +35,9 @@ Route::get('work-orders/for-select', WorkOrderForSelectController::class);
 
 Route::get('work-orders/next-code', [WorkOrderController::class, 'nextCode']);
 
-// Spec 0445: the "Albero" of the Commesse page (authorized in the controller, WorkOrderPolicy::viewAny).
-Route::get('work-orders/tree', WorkOrderTreeController::class);
-Route::get('work-orders/tree/work-orders', WorkOrderTreeMembersController::class);
+// Specs 0445, 0447: the "Albero" of the Commesse page (authorized in the controller, WorkOrderPolicy::viewAny).
+Route::get('work-orders/tree', TreeController::class)->defaults('module', 'work-orders');
+Route::get('work-orders/tree/records', TreeRecordsController::class)->defaults('module', 'work-orders');
 
 // D-8: the selection-row endpoint feeding the WorkOrder form's multi-select,
 // scoped to ONE quote's own REVENUE lines. Own top-level slug (not nested

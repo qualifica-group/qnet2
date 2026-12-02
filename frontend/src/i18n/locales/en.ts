@@ -58,6 +58,7 @@ import { contractStatuses } from './en-contract-statuses'
 import { quoteSystemStatuses } from './en-quote-system-statuses'
 import { contracts } from './en-contracts'
 import { workOrders } from './en-work-orders'
+import { tree } from './en-tree'
 import { outboundEmails } from './en-outbound-emails'
 import { emailTemplates } from './en-email-templates'
 import { documentBundles } from './en-document-bundles'
@@ -458,6 +459,7 @@ export const en = {
   quoteSystemStatuses,
   contracts,
   workOrders,
+  tree,
   // Spec 0431: the generic create page of "Commesse di Progetto" (module namespace).
   projectWorkOrders: { forbidden: 'You are not allowed to create a project work order.' },
   outboundEmails,

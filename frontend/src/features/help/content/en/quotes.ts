@@ -1,5 +1,6 @@
 import type { HelpGuide } from '../../types'
 import { parentCategoryMenuSection } from './parts/parent-category-menu'
+import { quoteTreeSections } from './parts/quotes-tree'
 
 const guide: HelpGuide = {
   key: 'quotes',
@@ -373,6 +374,7 @@ const guide: HelpGuide = {
         { type: 'note', text: "If you create a quote without being in its team, you will no longer see it unless you have **View all**, **View by site** (with the right operating site) or **View by competence** (with the right category in your scope)." },
       ],
     },
+    ...quoteTreeSections,
   ],
 }
 

@@ -9,9 +9,10 @@ import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-ro
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
 import { WorkPhaseTabs } from '@/features/work-orders/work-phase-tabs'
 import { useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
-import { WorkOrderTreeView } from '@/features/work-orders/tree/work-order-tree-view'
-import { useWorkOrdersView } from '@/features/work-orders/use-work-orders-view'
-import { WorkOrdersViewTabs } from '@/features/work-orders/work-orders-view-tabs'
+import { ListTreeTabs } from '@/features/tree/list-tree-tabs'
+import { TreeView } from '@/features/tree/tree-view'
+import { useListTreeView } from '@/features/tree/use-list-tree-view'
+import { WORK_ORDER_TREE_MODULE } from '@/features/work-orders/work-order-tree-config'
 
 /**
  * "Commesse" lists the `processing` work orders only: the project ones are in "Commesse di
@@ -107,14 +108,14 @@ export function WorkOrdersGrid({
  */
 export function WorkOrdersTable() {
   const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', WORK_ORDERS_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
-  const { view, setView } = useWorkOrdersView()
-  const viewTabs = <WorkOrdersViewTabs view={view} onViewChange={setView} />
+  const { view, setView } = useListTreeView()
+  const viewTabs = <ListTreeTabs view={view} onViewChange={setView} />
 
   if (view === 'tree') {
     return (
       <div className="flex flex-1 flex-col gap-4">
         <PageHeader leading={viewTabs} />
-        <WorkOrderTreeView key={page.tableKey} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
+        <TreeView key={page.tableKey} module={WORK_ORDER_TREE_MODULE} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
       </div>
     )
   }

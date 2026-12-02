@@ -12,7 +12,8 @@ use Spatie\Permission\Models\Permission;
 uses(RefreshDatabase::class);
 
 /*
- * Spec 0445 (D-15): GET /api/work-orders/tree/work-orders, the commesse of one Albero node.
+ * Spec 0445 (D-15): the commesse of one Albero node.
+ * REQUIREMENT CHANGED (spec 0447, D-5): served at GET /api/work-orders/tree/records as `records`.
  */
 
 function workOrderTreeMembersUser(bool $withAmounts = true): User
@@ -35,7 +36,7 @@ function workOrderTreeMembersUser(bool $withAmounts = true): User
  */
 function workOrderTreeMembersRequest(array $path, array $extra = []): TestResponse
 {
-    return test()->getJson('/api/work-orders/tree/work-orders?'.http_build_query(['path' => $path, ...$extra]));
+    return test()->getJson('/api/work-orders/tree/records?'.http_build_query(['path' => $path, ...$extra]));
 }
 
 /**
@@ -43,7 +44,7 @@ function workOrderTreeMembersRequest(array $path, array $extra = []): TestRespon
  */
 function workOrderTreeMemberIds(TestResponse $response): array
 {
-    return collect($response->assertOk()->json('data.work_orders'))->pluck('id')->all();
+    return collect($response->assertOk()->json('data.records'))->pluck('id')->all();
 }
 
 it('denies the list without work-orders.viewAny', function () {
@@ -77,7 +78,7 @@ it('lists the commesse matching every step of the path, newest first', function 
     $response = workOrderTreeMembersRequest(["supervisor:{$supervisor->id}", 'work_phase:to_plan']);
 
     expect(workOrderTreeMemberIds($response))->toBe([$newer->id, $older->id])
-        ->and($response->json('data.work_orders.0'))->toMatchArray([
+        ->and($response->json('data.records.0'))->toMatchArray([
             'code' => $newer->code,
             'title' => $newer->title,
             'client' => $newer->quote->opportunity->registry->name,
@@ -105,9 +106,9 @@ it('carries the amounts only for whoever sees the contract data', function (bool
 
     $response = workOrderTreeMembersRequest(['work_phase:to_plan']);
 
-    expect($response->assertOk()->json('data.amounts_visible'))->toBe($withAmounts)
-        ->and($response->json('data.work_orders.0.revenue_cents'))->toBe($withAmounts ? 100000 : null)
-        ->and($response->json('data.work_orders.0.mol_cents'))->toBe($withAmounts ? 100000 : null);
+    // REQUIREMENT CHANGED (spec 0447, D-5): no `amounts_visible` flag, a hidden value is null.
+    expect($response->assertOk()->json('data.records.0.revenue_cents'))->toBe($withAmounts ? 100000 : null)
+        ->and($response->json('data.records.0.mol_cents'))->toBe($withAmounts ? 100000 : null);
 })->with([true, false]);
 
 it('shows only the commesse the actor may see', function () {

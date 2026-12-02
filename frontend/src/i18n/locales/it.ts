@@ -53,6 +53,7 @@ import { contractStatuses } from './it-contract-statuses'
 import { quoteSystemStatuses } from './it-quote-system-statuses'
 import { contracts } from './it-contracts'
 import { workOrders } from './it-work-orders'
+import { tree } from './it-tree'
 import { outboundEmails } from './it-outbound-emails'
 import { emailTemplates } from './it-email-templates'
 import { documentBundles } from './it-document-bundles'
@@ -444,6 +445,7 @@ export const it: TranslationResources = {
   quoteSystemStatuses,
   contracts,
   workOrders,
+  tree,
   // Spec 0431: the generic create page of "Commesse di Progetto" (module namespace).
   projectWorkOrders: { forbidden: 'Non hai i permessi per creare una commessa di progetto.' },
   outboundEmails,

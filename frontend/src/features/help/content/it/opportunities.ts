@@ -1,5 +1,6 @@
 import type { HelpGuide } from '../../types'
 import { parentCategoryMenuSection } from './parts/parent-category-menu'
+import { opportunityTreeSections } from './parts/opportunities-tree'
 
 const guide: HelpGuide = {
   key: 'opportunities',
@@ -199,6 +200,7 @@ const guide: HelpGuide = {
         { type: 'note', text: "Se crei un'opportunità senza far parte del suo team, non la vedrai più a meno di avere **Visualizza tutti** o **Visualizza per competenza** (con la categoria giusta nel tuo ambito). Nel riquadro **Offerte** di un'opportunità compaiono solo le offerte che puoi vedere." },
       ],
     },
+    ...opportunityTreeSections,
   ],
 }
 

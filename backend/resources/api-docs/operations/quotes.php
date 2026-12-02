@@ -13,6 +13,14 @@ return [
         'summary' => 'Get the allowed commission recipients of a quote line',
         'description' => 'Read-only: returns, for each commission role (COMMERCIAL, REPORTER, SUPERVISOR, SUPPLIER), the only recipient a line may award it to (type, id, name), or null when no one is selected for that role. Recipients come from the submitted commercial_id, reporter_id, supervisor_id and the line supplier_id, falling back to those of quote_id. Requires quotes.create, or quotes.update on quote_id, and visibility of commissions and their recipients (403 otherwise).',
     ],
+    'GET /quotes/tree' => [
+        'summary' => 'Group the quotes in a tree',
+        'description' => 'Groups the quotes the caller sees in the list on one to five distinct levels (levels[]: business_function, parent_category, sub_category, status, workflow_status, company, company_site, operational_site, supervisor, commercial, commercial_partner, reporter, registry), optionally narrowed to one parent category branch (parent_category, the list rule). Categories and business function come from the products of the revenue lines, the client from the opportunity, status is the system status and workflow_status the working status grouped by name. Returns levels, generated_at, total and the flat list of nodes with path, label, count, clients and values: revenue_cents, cost_cents, margin_cents (null without quotes.viewCosts) and accepted. Requires quotes.viewAny.',
+    ],
+    'GET /quotes/tree/records' => [
+        'summary' => 'List the quotes of a tree node',
+        'description' => 'Returns records, the quotes under one node of GET /quotes/tree, newest first: path[] holds the node steps (each level once; empty for the whole tree) and parent_category the same optional branch. Each row carries id, code, title, quote_date, client, status, workflow_status, accepted_at, revenue_cents, cost_cents and margin_cents (null without quotes.viewCosts) and accepted. Requires quotes.viewAny.',
+    ],
     'GET /quotes/for-select' => [
         'summary' => 'List quotes for a select',
         'description' => 'Returns quotes as options labelled "code - title", ordered by code, searchable by code or title and filterable by registry_id (the client of the quote\'s opportunity). Paginated with offset/limit (max 100; include_total=false reports has_more instead of the total); ids[] appends already-saved quotes outside the filters. Requires authentication only.',
