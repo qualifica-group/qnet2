@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0451-documentiok-foreign-request-webhooks" status="implemented" owner="utente" date="2026-12-03">
+
+  <goal>
+    I webhook di DocumentiOk relativi a richieste create da altri gestionali sulle commesse di QNet non toccano mai
+    le richieste di QNet: QNet le ignora.
+  </goal>
+
+  <context>
+    - Comunicazione DocumentiOk 2026-12-03 ("Richieste create da altri gestionali sulle commesse di QNet 2"): un altro
+      gestionale puo' creare una richiesta su una commessa QNet con il proprio token e il proprio external_id. QNet ne
+      riceve i webhook; data.request ha il nuovo campo `source` ("qnet2" = creata da QNet, "local" = backoffice
+      DocumentiOk, altro valore = altro gestionale). external_id e' unico solo dentro la stessa origine.
+    - Oggi DocumentiOkWebhookApplier::findRequest abbina per solo external_id (= id DocumentRequest): un evento di
+      un'altra origine con external_id "42" modificherebbe la richiesta QNet 42.
+    - QNet non usa GET /requests?project_external_id / updated_since (DocumentiOkClient legge solo la singola richiesta
+      per external_id), agisce solo sulle proprie richieste e non abbina le note "[DocumentiOK] ... rif.": punti 2, 4, 5
+      della comunicazione gia' soddisfatti.
+    - Note e allegati che DocumentiOk scrive sulla commessa (esiti, completamento, scadenza, file accettati) arrivano
+      anche per le richieste degli altri gestionali: restano visibili in Note e in Documenti commessa > Altri documenti.
+  </context>
+
+  <decisions>
+    <decision id="D-1">Richieste degli altri gestionali: ignorate (decisione utente 2026-12-03), niente vista in sola
+      lettura.</decision>
+    <decision id="D-2">Un evento si abbina a una richiesta QNet solo se data.request.source vale "qnet2"; con un altro
+      valore o senza il campo l'evento e' registrato come Ignored, nessuna modifica, risposta 2xx invariata.</decision>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>DocumentiOkWebhookApplier: controllo di source prima dell'abbinamento per external_id.</item>
+      <item>Test Pest del webhook: fixture con source "qnet2" (contratto reale) e casi di altra origine.</item>
+    </in>
+    <out>
+      <item>Vista in sola lettura delle richieste di altri gestionali; nuove tabelle o colonne.</item>
+      <item>Letture GET /requests per commessa; modifiche alle azioni, alle note, all'interfaccia.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="POST" path="/api/webhooks/documenti-ok" exists="si">
+      <request>Invariato salvo data.request.source: "qnet2" | "local" | "api" | altra chiave.</request>
+      <response status="202">Invariata ({ success: true }) per qualsiasi source.</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un webhook con source "qnet2", allora e' elaborato come oggi (test esistenti spec 0428 verdi con la fixture aggiornata).</criterion>
+    <criterion id="AC-002">Dato un webhook request.completed o document.validated con source diverso da "qnet2" (o assente) e lo stesso external_id di una richiesta QNet, allora la richiesta QNet non cambia, nessun refresh e' accodato, l'evento e' Ignored senza document_request_id e la risposta e' 202. (Pest)</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna migrazione, nessuna nuova dipendenza, nessun impatto sul manuale utente.
+  </constraints>
+
+</spec>

@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Webhook DocumentiOk di richieste create da altri gestionali (spec 0451, 2026-12-03) — COMMITTATO
+
+- DocumentiOk ora invia `data.request.source` ("qnet2" = nostre, "local" = backoffice, altro = altro gestionale); `external_id` e' unico solo dentro la stessa origine. Decisione utente: richieste di altri gestionali IGNORATE (note e allegati DocumentiOk sulla commessa arrivano comunque).
+- `DocumentiOkWebhookApplier::findRequest` abbina per external_id solo con `source === 'qnet2'` (costante `SOURCE_QNET`); altrimenti evento Ignored, 202. Punti 2/4/5 della comunicazione gia' soddisfatti (nessun GET elenco, azioni solo sulle nostre, note non abbinate).
+- Test: fixture `webhookBody` con `source` (REQUIREMENT CHANGED) + AC-002 (0451) su 4 origini. Pest DocumentRequests 234/234, Pint ok. Manuale: nessun impatto.
+
 ## Aggiornamento completo delle richieste dalla checklist (spec 0450, 2026-12-02) — SPEC DRAFT, IN ATTESA DI DOCUMENTIOK
 
 - Problema: "Aggiorna le regole dalla checklist" (spec 0432) ricopia solo le regole; nome voce, obbligatorieta', min/max_files, gruppi (struttura ad albero) e voci aggiunte/tolte restano quelli della creazione. Decisione utente: opzione 1, estendere DocumentiOk (niente riparazioni locali in QNet, niente "Ricrea richiesta").
