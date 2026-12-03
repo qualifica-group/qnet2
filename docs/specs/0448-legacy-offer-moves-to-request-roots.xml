@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0448-legacy-offer-moves-to-request-roots" status="approved" owner="utente" date="2026-12-03">
+
+  <goal>
+    Segnalazione utente 2026-12-03 (offerta 28421, QUO-105117): la linea di prodotto della richiesta e' stata portata
+    da "[OLD] ISO" a "ISO" (catalogo nuovo), ma la riga dell'offerta col prodotto [OLD] non si puo' cambiare. Il
+    contratto e' gia' firmato e l'offerta deve tenere lo stesso codice: la riga va sostituita sul posto, non
+    eliminata.
+  </goal>
+
+  <context>
+    - Spec 0437 D-7: un'offerta non legata accetta solo prodotti sotto le categorie madri delle righe gia' salvate.
+      Una riga del vecchio catalogo blocca quindi l'offerta su "[OLD] ...".
+    - Togliere la riga e aggiungerne una nuova non e' possibile: con un contratto l'offerta non si salva senza righe
+      (`quotes.contract_requires_product`), e nello stesso salvataggio la riga nuova e' gia' fuori dalla madre [OLD].
+    - Le linee di prodotto della richiesta si possono gia' spostare sul catalogo nuovo dalla scheda Opportunita'.
+  </context>
+
+  <decisions>
+    D-1 Un'offerta non legata con almeno una riga del vecchio catalogo (`is_legacy` sulla categoria del prodotto o
+        sulla sua madre, stessa regola della spec 0432) accetta anche i prodotti sotto le categorie madri delle linee
+        di prodotto della richiesta. Le madri delle righe gia' salvate restano consentite.
+    D-2 Offerta legata o con sole righe del catalogo nuovo: comportamento invariato (0437 D-7).
+    D-3 Il dettaglio espone le madri consentite in `offer_root_categories` come oggi: il catalogo della scheda Righe
+        offerta mostra quindi anche la madre nuova.
+    D-4 Il cambio di prodotto avviene sulla riga esistente (stesso id riga, stesso codice offerta). Restano validi i
+        blocchi esistenti: riga assegnata a una commessa (spec 0360), prodotto non vendibile (spec 0142).
+    D-5 Nessuna migrazione, nessun endpoint nuovo, nessun permesso nuovo.
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/quotes/{quote}">
+      `data.offer_root_categories` include le madri delle linee della richiesta quando l'offerta ha righe del vecchio
+      catalogo.
+    </endpoint>
+    <endpoint method="PUT|PATCH" path="/api/quotes/{quote}">Body invariato.</endpoint>
+  </data_contract>
+
+  <acceptance>
+    AC-001 Offerta non legata con una riga [OLD] e richiesta su ISO: la riga passa a un prodotto ISO tenendo lo stesso
+           id riga.
+    AC-002 Stessa offerta: un prodotto di una madre che la richiesta non ha resta 422 su `offer_lines`.
+    AC-003 Il dettaglio espone [OLD] e ISO in `offer_root_categories`.
+    AC-004 Offerta non legata con sole righe del catalogo nuovo: invariata (0437 AC-009).
+  </acceptance>
+</spec>

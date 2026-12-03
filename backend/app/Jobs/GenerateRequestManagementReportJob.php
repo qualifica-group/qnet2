@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Enums\ExportStatus;
 use App\Enums\RequestManagementReportRowMode;
+use App\Jobs\Concerns\GeneratesExportRun;
 use App\Models\ExportRun;
 use App\Models\User;
 use App\RequestManagement\RequestModule;
@@ -47,9 +48,12 @@ use Throwable;
  */
 class GenerateRequestManagementReportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, GeneratesExportRun, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(private readonly int $exportRunId) {}
+    public function __construct(private readonly int $exportRunId)
+    {
+        $this->useExportQueue();
+    }
 
     public function handle(RequestManagementReportGenerator $generator): void
     {

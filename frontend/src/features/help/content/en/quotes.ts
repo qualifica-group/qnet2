@@ -130,7 +130,7 @@ const guide: HelpGuide = {
             'The **Offer** and **Costs** rows have a pencil each: the editor opens with the catalogue and the rows, and the summary below shows the totals of what you are typing. If the new products bring more Additional information, it appears under the grid: fill it in the same save (required ones are needed to save).',
             '**Rewards** are edited from the **Reporter** row. Changing the Commercial, Commercial partner, Reporter or Supervisor makes QNet update the rows\' commissions by itself.',
             'Changing the **Company** clears the **Company site** in the same save.',
-            "The **Offer** rows stay in the parent category of the products already chosen: the catalogue lists only its products (**Whole catalogue** included) and a line above the rows says so. For a product of another parent category create a new quote. A quote without rows has no such limit.",
+            "The **Offer** rows stay in the parent category of the products already chosen: the catalogue lists only its products (**Whole catalogue** included) and a line above the rows says so. For a product of another parent category create a new quote. A quote without rows has no such limit. The exception is a quote with rows of the old catalogue (**[OLD]** categories): it also accepts the products of the parent categories of the request's product lines. To move an old quote to the new catalogue, even with the contract signed, first move the opportunity's product line to the new category (for example from [OLD] ISO to ISO), then change the product directly on the row: the quote stays the same, with the same code.",
           ],
         },
         {
