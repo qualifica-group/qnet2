@@ -7,7 +7,7 @@ import { sectionDepth } from '@/features/document-checklists/checklist-section-t
 import { CHECKLIST_MAX_SECTIONS, type DocumentChecklistFormValues } from '@/features/document-checklists/document-checklist-schema'
 import { useChecklistSections } from '@/features/document-checklists/use-checklist-sections'
 
-/** The "Gruppi di documenti" card body (specs 0427, 0448): groups and subgroups up to 4 levels, listed in tree order. */
+/** The "Gruppi di documenti" card body (specs 0427, 0452): groups and subgroups up to 4 levels, listed in tree order. */
 export function ChecklistSectionsEditor() {
   const { t } = useTranslation()
   const { control, setValue, formState } = useFormContext<DocumentChecklistFormValues>()

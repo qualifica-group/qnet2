@@ -18,7 +18,7 @@
       (section) e voci aggiunte/tolte restano quelli della creazione.
     - La checklist che DocumentiOk conosce e' quella inviata da QNet con PUT (DocumentChecklistPayloadBuilder): per voce
       external_id (= id voce QNet, stabile tra le correzioni), name, description, section (percorso array dal primo
-      livello, null senza gruppo, spec 0448), is_required, allowed_file_types, max_file_size_kb, min_files, max_files,
+      livello, null senza gruppo, spec 0452), is_required, allowed_file_types, max_file_size_kb, min_files, max_files,
       validation_prompt, validation_rules. QNet chiede l'aggiornamento solo con checklist sincronizzata (sync_status synced).
     - La richiesta mostrata in QNet e' lo snapshot restituito da DocumentiOk (sections + items[].section_index,
       documents[]): QNet non ricostruisce la struttura dalla checklist, deve coincidere con quella del portale cliente.

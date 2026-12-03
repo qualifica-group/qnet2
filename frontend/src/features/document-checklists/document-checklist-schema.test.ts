@@ -50,7 +50,7 @@ describe('buildDocumentChecklistSchema (spec 0403)', () => {
     expect(schema().safeParse(validWithItem({ max_age_days: null, date_field: 'Issue Date' })).success).toBe(true)
   })
 
-  // REQUIREMENT CHANGED (spec 0448): unique names only among siblings, up to 4 levels and 50 groups.
+  // REQUIREMENT CHANGED (spec 0452): unique names only among siblings, up to 4 levels and 50 groups.
   it('rejects empty names, duplicates among siblings (case-insensitive, trim), depth over 4 and more than 50 groups (AC-010)', () => {
     const section = (name: string, parent_key: string | null = null) => ({ key: name, server_id: null, parent_key, name, description: '' })
     expect(errorPaths(valid({ sections: [section('')] }))).toContain('sections.0.name')

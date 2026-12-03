@@ -68,8 +68,8 @@ class SaveDocumentChecklistRequest extends FormRequest
 
     /**
      * Section ids are only meaningful on update and must belong to the checklist (no IDOR);
-     * names are unique among siblings ignoring case (spec 0427 D-2, 0448 D-3); the array is in
-     * tree order and `parent_index` points back to an earlier section (spec 0448 D-2).
+     * names are unique among siblings ignoring case (spec 0427 D-2, 0452 D-3); the array is in
+     * tree order and `parent_index` points back to an earlier section (spec 0452 D-2).
      *
      * @param  array<string, int>  $max
      * @return array<string, array<int, mixed>>

@@ -12,7 +12,7 @@ it('builds the contract body with items ordered by position and typed values', f
     $checklist = DocumentChecklist::factory()->create([
         'name' => 'Apertura', 'code' => 'APERTURA', 'description' => '', 'is_active' => false,
     ]);
-    // REQUIREMENT CHANGED (spec 0448, D-4): no `sections` nor `section_external_id`, `section` is the path of names.
+    // REQUIREMENT CHANGED (spec 0452, D-4): no `sections` nor `section_external_id`, `section` is the path of names.
     // REQUIREMENT CHANGED (spec 0427): the item points to a section row instead of holding free text.
     $section = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'Societa', 'description' => 'Atti', 'position' => 0]);
     $second = DocumentChecklistItem::factory()->for($checklist, 'checklist')->create([

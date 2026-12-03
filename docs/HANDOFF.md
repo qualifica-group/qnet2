@@ -74,7 +74,7 @@
 - Verifica: Vitest document-requests+work-orders+help+i18n 923/923 (`--maxWorkers=2`; lanciare da PowerShell/percorso `C:` maiuscolo: con `c:` minuscolo vitest da "failed to find the runner"); ESLint ok; `tsc -b --force` EXIT=0. Nessun file BE toccato: suite Pest non necessaria.
 - Prossimo: manuale Claude Docs sezione Commesse > Documenti (connettore non accessibile, da aggiornare a mano).
 
-## Gruppi di documenti su 4 livelli nelle checklist (spec 0448, 2026-12-02) — COMMITTATO
+## Gruppi di documenti su 4 livelli nelle checklist (spec 0452, 2026-12-02) — COMMITTATO
 
 - Contratto DocumentiOk "gruppi su più livelli": `items[].section` = percorso array dal primo livello (sempre array, anche `["A"]`), null senza gruppo. RIMOSSI `sections[]` e `section_external_id` dal payload (DocumentiOk non li usa, i gruppi non hanno external_id): spec 0427 D-1 marcata superata.
 - BE: migrazione `2026_12_31_100000_add_parent_id_to_document_checklist_sections_table.php` (`parent_id` self FK cascade); `config('documenti-ok.max_sections')` 50, `max_section_depth` 4. Body QNet `sections[].parent_index` (indice nello stesso array, array in ordine albero: padre = sezione precedente o suo antenato), errori su `sections.N.parent_index`; nome unico tra fratelli. Risposta `sections[].parent_index`/`depth`. `DocumentRequestResource.sections[]` + `parent_index` (null) / `depth` (1) dallo snapshot.

@@ -12,7 +12,7 @@ export function branchItemCount(group: DocumentRequestGroup): number {
   return group.items.length + group.children.reduce((total, child) => total + branchItemCount(child), 0)
 }
 
-/** Sections as a tree (spec 0448): a section whose parent is missing counts as first level; branches without items are dropped. */
+/** Sections as a tree (spec 0452): a section whose parent is missing counts as first level; branches without items are dropped. */
 export function buildGroupTree(request: DocumentRequest): DocumentRequestGroup[] {
   const nodes: DocumentRequestGroup[] = request.sections.map((section, index) => ({
     key: `section-${index}`,

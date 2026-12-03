@@ -12,7 +12,7 @@
       solo il documento corrente; escluse le richieste annullate (incluse bozza, inviate, in corso, completate, scadute);
       albero in sola lettura (Anteprima + Scarica), le azioni di revisione restano nel tab "Richieste documenti".
     - Nessuna modifica backend/DB: GET /work-orders/{workOrder}/document-requests (DocumentRequestController::index,
-      authz viewAny DocumentRequest + view WorkOrder) restituisce gia' sections[] (parent_index, depth, spec 0448),
+      authz viewAny DocumentRequest + view WorkOrder) restituisce gia' sections[] (parent_index, depth, spec 0452),
       items[] (section_index, status, status_reason, documents[] con is_current) per ogni richiesta.
     - FE esistente: fetchDocumentRequests / useDocumentRequests (query key documentRequestKeys.list, condivisa col tab
       Richieste documenti), buildGroupTree privato in document-requests/document-request-items.tsx,
@@ -46,7 +46,7 @@
 
   <data_contract>
     <endpoint method="GET" path="/api/work-orders/{workOrder}/document-requests">
-      <request>Nessun parametro. Endpoint ESISTENTE, invariato (spec 0428/0448).</request>
+      <request>Nessun parametro. Endpoint ESISTENTE, invariato (spec 0428/0452).</request>
       <response status="200">
         { success, message, data: DocumentRequest[] (types.ts), meta: { can_create } } — campi usati:
         id, title, checklist.name, status, sections[].name/parent_index, items[].id/section_index/name/is_required/

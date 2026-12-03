@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<spec id="0448-document-checklist-nested-sections" status="approved" owner="utente" date="2026-12-02">
+<spec id="0452-document-checklist-nested-sections" status="approved" owner="utente" date="2026-12-02">
 
   <goal>
     I gruppi di documenti delle checklist QNet possono avere sottogruppi fino a 4 livelli, come in DocumentiOk: la voce

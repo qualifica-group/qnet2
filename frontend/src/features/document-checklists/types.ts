@@ -47,12 +47,12 @@ export interface DocumentChecklistItemPayload extends Omit<DocumentChecklistItem
   id: number | null
 }
 
-/** Group of documents (specs 0427, 0448); in a request `id` is null for a new group and the array is in tree order (depth-first). */
+/** Group of documents (specs 0427, 0452); in a request `id` is null for a new group and the array is in tree order (depth-first). */
 export interface DocumentChecklistSection {
   id: number
   name: string
   description: string | null
-  /** Index of the parent in `sections` (tree order); null = first level (spec 0448). */
+  /** Index of the parent in `sections` (tree order); null = first level (spec 0452). */
   parent_index: number | null
   /** 1 (first level) to 4; response only. */
   depth: number
