@@ -174,7 +174,7 @@ class SyncDocumentRequestJob implements ShouldQueue
             app(DocumentRequestRemoteWriter::class)->apply($record, $data);
         }
         if ($this->operation === DocumentRequestOperation::RefreshRules) {
-            $this->keepUpdatedItems($record);
+            $this->keepRefreshedItems($record);
         }
 
         // Read again: another operation may have been requested while this call was in flight.
@@ -191,14 +191,25 @@ class SyncDocumentRequestJob implements ShouldQueue
     }
 
     /**
-     * The items whose rules changed (`meta.updated_items`), offered for revalidation (spec 0432, D-3).
+     * The items whose rules changed (`meta.updated_items`), offered for revalidation (spec 0432, D-3), and the
+     * items kept because they hold files although no longer in the checklist (`meta.kept_items`, spec 0450).
      */
-    private function keepUpdatedItems(DocumentRequest $record): void
+    private function keepRefreshedItems(DocumentRequest $record): void
     {
-        $updated = $this->response?->json('meta.updated_items');
-        $ids = is_array($updated) ? array_values(array_map('intval', array_filter($updated, 'is_numeric'))) : [];
+        activity()->withoutLogs(fn () => $record->forceFill([
+            'rules_updated_item_ids' => $this->metaItemIds('updated_items'),
+            'rules_kept_item_ids' => $this->metaItemIds('kept_items'),
+        ])->save());
+    }
 
-        activity()->withoutLogs(fn () => $record->forceFill(['rules_updated_item_ids' => $ids])->save());
+    /**
+     * @return list<int>
+     */
+    private function metaItemIds(string $key): array
+    {
+        $ids = $this->response?->json("meta.{$key}");
+
+        return is_array($ids) ? array_values(array_map('intval', array_filter($ids, 'is_numeric'))) : [];
     }
 
     protected function markFailed(Model $record, string $message): void

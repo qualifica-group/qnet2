@@ -116,6 +116,10 @@ export const documentRequests = {
     keep: 'Annulla',
     changedItems_one: '{{count}} voce con regole nuove ha un esito da rivedere.',
     changedItems_other: '{{count}} voci con regole nuove hanno un esito da rivedere.',
+    keptItems_one:
+      'La voce {{names}} non è più nella checklist ma resta nella richiesta perché il cliente ha già caricato dei file.',
+    keptItems_other:
+      'Le {{count}} voci {{names}} non sono più nella checklist ma restano nella richiesta perché il cliente ha già caricato dei file.',
     revalidateAll: 'Rivalida le voci cambiate',
     revalidateAllTitle: 'Rivalidare le voci cambiate?',
     revalidateAllDescription_one:

@@ -85,6 +85,8 @@ export interface DocumentRequest {
   items: DocumentRequestItem[]
   /** Items whose rules changed with the last refresh from the checklist (spec 0432). */
   rules_updated_item_ids: number[]
+  /** Items the last full refresh kept although no longer in the checklist, because they hold files (spec 0450). */
+  rules_kept_item_ids: number[]
   sent_at: string | null
   last_reminded_at: string | null
   completed_at: string | null

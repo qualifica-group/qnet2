@@ -110,6 +110,25 @@ describe('rules of open requests (spec 0432)', () => {
     await waitFor(() => expect(revalidateMock).toHaveBeenCalledWith(10, [2, 3]))
   })
 
+  it('names the items kept by the full refresh because they hold files (spec 0450 AC-010)', async () => {
+    await renderSection(
+      buildRequest({
+        permissions: { ...REVIEWER, review: false },
+        rules_kept_item_ids: [2, 3],
+        items: [buildItem({ id: 1, name: 'Visura' }), buildItem({ id: 2, name: 'Bilanci' }), buildItem({ id: 3, name: 'Statuto' })],
+      }),
+    )
+
+    expect(
+      screen.getByText('Le 2 voci Bilanci, Statuto non sono più nella checklist ma restano nella richiesta perché il cliente ha già caricato dei file.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows no kept items notice when the last refresh kept none (spec 0450 AC-010)', async () => {
+    await renderSection(buildRequest({ permissions: REVIEWER }))
+    expect(screen.queryByText(/non (è|sono) più nella checklist/)).not.toBeInTheDocument()
+  })
+
   it('shows no bulk revalidation without changed items or without review (AC-009)', async () => {
     await renderSection(buildRequest({ permissions: { ...REVIEWER, review: false }, rules_updated_item_ids: [2] }))
     expect(screen.queryByRole('button', { name: 'Rivalida le voci cambiate' })).not.toBeInTheDocument()

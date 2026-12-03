@@ -41,6 +41,7 @@ export function buildRequest(overrides: Partial<DocumentRequest> = {}): Document
       buildItem({ id: 3, section_index: null, name: 'Delega', status: 'pending', documents_count: 0, is_required: false }),
     ],
     rules_updated_item_ids: [],
+    rules_kept_item_ids: [],
     sent_at: '2027-03-01T10:00:00Z',
     last_reminded_at: null,
     completed_at: null,

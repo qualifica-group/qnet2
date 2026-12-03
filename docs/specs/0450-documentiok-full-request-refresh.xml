@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<spec id="0450-documentiok-full-request-refresh" status="draft" owner="utente" date="2026-12-02">
+<spec id="0450-documentiok-full-request-refresh" status="in-progress" owner="utente" date="2026-12-02">
 
   <goal>
     Quando una checklist viene corretta, "Aggiorna dalla checklist" porta nella richiesta di documenti gia' aperta
@@ -54,6 +54,13 @@
       Gli esiti non cambiano da soli: una voce con documenti la cui regola o min/max_files e' cambiata finisce in
       meta.updated_items (come oggi) e la rivalidazione resta un'azione esplicita (revalidate).
     </decision>
+    <decision id="D-7">
+      (decisione utente 2026-12-03) DocumentiOk ignora scope "full" fino al proprio rilascio, quindi QNet lo invia subito:
+      job, salvataggio di meta.kept_items in document_requests.rules_kept_item_ids (json, migrazione
+      2027_01_03_100000) e avviso delle voci tenute sono fatti; pulsante, conferma (documentRequests.rules.refresh*) e
+      guide IT/EN cambiano solo quando DocumentiOk conferma il rilascio, per non promettere un aggiornamento che ancora
+      non avviene.
+    </decision>
     <decision id="D-6">
       Il titolo della richiesta, la scadenza, il destinatario e il link cliente non cambiano; il portale cliente mostra
       subito la nuova struttura. Nessuna email al cliente per l'aggiornamento.
@@ -98,7 +105,8 @@
       </errors>
     </endpoint>
     <endpoint method="POST" path="/api/document-requests/{documentRequest}/refresh-rules" exists="si">
-      <response status="200">Invariato (spec 0432). rules_updated_item_ids continua a salvare meta.updated_items.</response>
+      <response status="200">Invariato (spec 0432). rules_updated_item_ids continua a salvare meta.updated_items; nuovo campo
+        rules_kept_item_ids: number[] = meta.kept_items dell'ultimo aggiornamento (vuoto senza).</response>
     </endpoint>
   </data_contract>
 
