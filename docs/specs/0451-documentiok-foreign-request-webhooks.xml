@@ -23,15 +23,17 @@
   <decisions>
     <decision id="D-1">Richieste degli altri gestionali: ignorate (decisione utente 2026-12-03), niente vista in sola
       lettura.</decision>
-    <decision id="D-2">Un evento si abbina a una richiesta QNet solo se data.request.source vale "qnet2"; con un altro
-      valore o senza il campo l'evento e' registrato come Ignored, nessuna modifica, risposta 2xx invariata. DocumentiOk ha
-      confermato (2026-12-03) che tutti i webhook delle richieste create da QNet arrivano con source "qnet2".</decision>
+    <decision id="D-2">REVISED 2026-12-03 su indicazione DocumentiOk. Con data.request.source diverso da "qnet2" l'evento
+      e' registrato come Ignored, nessuna modifica, risposta 2xx invariata. Senza source l'evento e' nato prima del rilascio
+      DocumentiOk (anche i nuovi tentativi di consegna) e si abbina per external_id come prima. Dal rilascio tutti i webhook
+      delle richieste create con il token di origine QNet 2 portano source "qnet2"; un token di origine "api" darebbe
+      source "api" (le richieste verrebbero ignorate).</decision>
   </decisions>
 
   <scope>
     <in>
       <item>DocumentiOkWebhookApplier: controllo di source prima dell'abbinamento per external_id.</item>
-      <item>Test Pest del webhook: fixture con source "qnet2" (contratto reale) e casi di altra origine.</item>
+      <item>Test Pest del webhook: fixture con source "qnet2" (contratto reale), casi di altra origine ed evento senza source.</item>
     </in>
     <out>
       <item>Vista in sola lettura delle richieste di altri gestionali; nuove tabelle o colonne.</item>
@@ -48,7 +50,8 @@
 
   <acceptance_criteria>
     <criterion id="AC-001">Dato un webhook con source "qnet2", allora e' elaborato come oggi (test esistenti spec 0428 verdi con la fixture aggiornata).</criterion>
-    <criterion id="AC-002">Dato un webhook request.completed o document.validated con source diverso da "qnet2" (o assente) e lo stesso external_id di una richiesta QNet, allora la richiesta QNet non cambia, nessun refresh e' accodato, l'evento e' Ignored senza document_request_id e la risposta e' 202. (Pest)</criterion>
+    <criterion id="AC-002">Dato un webhook request.completed o document.validated con source diverso da "qnet2" e lo stesso external_id di una richiesta QNet, allora la richiesta QNet non cambia, nessun refresh e' accodato, l'evento e' Ignored senza document_request_id e la risposta e' 202. (Pest)</criterion>
+    <criterion id="AC-003">Dato un webhook senza source (evento nato prima del rilascio DocumentiOk), allora si abbina per external_id ed e' elaborato come prima. (Pest)</criterion>
   </acceptance_criteria>
 
   <constraints>

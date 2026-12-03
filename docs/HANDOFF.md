@@ -50,14 +50,14 @@
 ## Anteprima PDF: worker di PDF.js emesso come `.js` (2026-12-03) — VERDE, COMMITTATO
 
 - Bug prod: "Visualizza" su un documento -> `Setting up fake worker failed ... pdf.worker.min-*.mjs`. Causa: nginx di produzione serve `.mjs` come `application/octet-stream` con `nosniff`, il browser rifiuta il worker modulo.
-- Fix: in `file-preview-pdf-viewer.tsx` import `pdfjs-dist/build/pdf.worker.min.mjs?worker&url` (era `?url`): Vite bundla il worker ed emette `assets/pdf.worker.min-<hash>.js`, servito come JS. Verificato in Chrome headless con server che imita nginx: `.mjs` fallisce, `.js` risponde `ready`. Test file preview 11 verdi, ESLint e `tsc -b` puliti. Manuale: nessun impatto. DocumentiOk ha confermato (2026-12-03) che tutti i webhook delle nostre richieste arrivano con `source: "qnet2"`: nessun rischio di eventi nostri ignorati.
+- Fix: in `file-preview-pdf-viewer.tsx` import `pdfjs-dist/build/pdf.worker.min.mjs?worker&url` (era `?url`): Vite bundla il worker ed emette `assets/pdf.worker.min-<hash>.js`, servito come JS. Verificato in Chrome headless con server che imita nginx: `.mjs` fallisce, `.js` risponde `ready`. Test file preview 11 verdi, ESLint e `tsc -b` puliti. Manuale: nessun impatto. DocumentiOk: dal loro rilascio tutti i webhook delle richieste create con il token di origine QNet 2 portano `source: "qnet2"`; un token di origine `api` darebbe `source: "api"` e QNet le ignorerebbe: verificare il token in Impostazioni DocumentiOk.
 - Da fare lato server (consigliato, non nel repo): `application/javascript js mjs;` nei mime types di nginx.
 
 ## Webhook DocumentiOk di richieste create da altri gestionali (spec 0451, 2026-12-03) — COMMITTATO
 
 - DocumentiOk ora invia `data.request.source` ("qnet2" = nostre, "local" = backoffice, altro = altro gestionale); `external_id` e' unico solo dentro la stessa origine. Decisione utente: richieste di altri gestionali IGNORATE (note e allegati DocumentiOk sulla commessa arrivano comunque).
-- `DocumentiOkWebhookApplier::findRequest` abbina per external_id solo con `source === 'qnet2'` (costante `SOURCE_QNET`); altrimenti evento Ignored, 202. Punti 2/4/5 della comunicazione gia' soddisfatti (nessun GET elenco, azioni solo sulle nostre, note non abbinate).
-- Test: fixture `webhookBody` con `source` (REQUIREMENT CHANGED) + AC-002 (0451) su 4 origini. Pest DocumentRequests 234/234, Pint ok. Manuale: nessun impatto.
+- `DocumentiOkWebhookApplier::findRequest` ignora (Ignored, 202) gli eventi con `source` presente e diverso da `'qnet2'` (costante `SOURCE_QNET`); senza `source` (eventi nati prima del rilascio DocumentiOk, anche i nuovi tentativi) abbina per external_id come prima (D-2 rivista su indicazione DocumentiOk 2026-12-03). Punti 2/4/5 della comunicazione gia' soddisfatti (nessun GET elenco, azioni solo sulle nostre, note non abbinate).
+- Test: fixture `webhookBody` con `source` (REQUIREMENT CHANGED) + AC-002 (0451) su 3 origini + AC-003 (0451) evento senza source. Pest DocumentRequests 234/234, Pint ok. Manuale: nessun impatto.
 
 ## Aggiornamento completo delle richieste dalla checklist (spec 0450, 2026-12-02) — SPEC DRAFT, IN ATTESA DI DOCUMENTIOK
 

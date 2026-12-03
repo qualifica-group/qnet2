@@ -73,8 +73,10 @@ class DocumentiOkWebhookApplier
     private function findRequest(array $data): ?DocumentRequest
     {
         $remote = is_array($data['request'] ?? null) ? $data['request'] : [];
-        // external_id is unique only within one source: another system's request on a QNet work order may reuse ours (spec 0451).
-        if (($remote['source'] ?? null) !== self::SOURCE_QNET) {
+        // external_id is unique only within one source: another system's request on a QNet work order may reuse ours.
+        // No source = an event born before DocumentiOk started sending it, matched as before (spec 0451, D-2).
+        $source = $remote['source'] ?? null;
+        if ($source !== null && $source !== self::SOURCE_QNET) {
             return null;
         }
         $externalId = $remote['external_id'] ?? null;

@@ -356,8 +356,18 @@ it('AC-002 (0451): an event of a request from another source with the same exter
     'webapp completed' => ['request.completed', 'webapp'],
     'local validated' => ['document.validated', 'local'],
     'api uploaded' => ['document.uploaded', 'api'],
-    'missing source' => ['request.expired', null],
 ]);
+
+it('AC-003 (0451): an event without source, born before DocumentiOk sent it, is matched by external id as before', function () {
+    documentRequestConnection(DR_WEBHOOK_SECRET);
+    $request = webhookRequest();
+
+    postDocumentiOkWebhook($this, webhookBody('request.completed', $request, [], '2026-12-03T10:00:00+00:00', source: null), 'request.completed', 'evt-old-source')
+        ->assertStatus(202);
+
+    expect($request->fresh()->status)->toBe(DocumentRequestStatus::Completed)
+        ->and(DocumentiOkWebhookEvent::query()->sole()->status)->toBe(DocumentiOkWebhookEventStatus::Processed);
+});
 
 it('AC-015: ping and request.created are only recorded', function (string $event) {
     documentRequestConnection(DR_WEBHOOK_SECRET);
