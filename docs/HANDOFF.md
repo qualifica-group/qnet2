@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Offerta del vecchio catalogo passa alle madri della richiesta (spec 0448, 2026-12-03) — VERDE, COMMITTATO
+
+- Caso offerta 28421 (QUO-105117): linea di prodotto portata da [OLD] ISO a ISO, ma la riga [OLD] restava bloccata (0437 D-7) e con il contratto non si puo' svuotare l'offerta (`quotes.contract_requires_product`).
+- Fix: `QuoteRootScope::offerRootIdsOf` (+ privato `requestRootIdsOf`): offerta non legata con almeno una riga del vecchio catalogo (`legacyRootIdsOf`, regola 0432) consente anche le madri delle linee della richiesta. Il prodotto si cambia sulla riga esistente (stesso id). Restano i blocchi commessa (0360) e offerta sotto contratto (`quotes.updateContracted` + conferma, 0404 E).
+- Test `tests/Feature/Quotes/QuoteLegacyOfferRootsTest.php` (AC-001..004) verdi; cartelle Quotes/RequestManagement/Opportunities verdi tranne 2 fallimenti estranei (`QuoteDocumentPdfTest` conversione PDF d'ambiente, `RequestManagementAllColumnsSortFilterTest` "managers is not sortable"). Pint pulito. Guide IT/EN offerte + manuale Claude Docs aggiornati; help 167 verdi, tsc -b pulito.
+
 ## Anteprima PDF: worker di PDF.js emesso come `.js` (2026-12-03) — VERDE, COMMITTATO
 
 - Bug prod: "Visualizza" su un documento -> `Setting up fake worker failed ... pdf.worker.min-*.mjs`. Causa: nginx di produzione serve `.mjs` come `application/octet-stream` con `nosniff`, il browser rifiuta il worker modulo.

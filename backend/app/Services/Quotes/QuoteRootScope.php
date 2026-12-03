@@ -259,8 +259,9 @@ final class QuoteRootScope
     /**
      * Spec 0437 D-7: the roots an offer's rows may use — its bound root, else
      * the roots of the products on its persisted offer rows; [] = free (no
-     * row yet, or none with a category). Reads `offerLines.product` when
-     * loaded (the detail tree), one query otherwise.
+     * row yet, or none with a category). Spec 0448: with an old-catalogue row
+     * the roots of the request's product lines are allowed too. Reads
+     * `offerLines.product` when loaded (the detail tree), one query otherwise.
      *
      * @return array<int, int>
      */
@@ -282,7 +283,33 @@ final class QuoteRootScope
                 ->pluck('category_id')
                 ->all();
 
-        return array_keys($this->groupByRoot(array_map(intval(...), array_values(array_unique($categoryIds)))));
+        $categoryIds = array_map(intval(...), array_values(array_unique($categoryIds)));
+        $rowRootIds = array_keys($this->groupByRoot($categoryIds));
+
+        // Spec 0448: old-catalogue rows may move to the roots of the request's lines (the row is replaced in place).
+        if ($this->legacyRootIdsOf($categoryIds) === []) {
+            return $rowRootIds;
+        }
+
+        return array_values(array_unique([...$rowRootIds, ...$this->requestRootIdsOf($quote)]));
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function requestRootIdsOf(Quote $quote): array
+    {
+        if ($quote->opportunity_id === null) {
+            return [];
+        }
+
+        $categoryIds = OpportunityProductLine::query()
+            ->where('opportunity_id', $quote->opportunity_id)
+            ->pluck('product_category_id')
+            ->map(intval(...))
+            ->all();
+
+        return array_keys($this->groupByRoot($categoryIds));
     }
 
     /**
