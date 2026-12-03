@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Aggiornamento completo delle richieste dalla checklist (spec 0450, 2026-12-02) — SPEC DRAFT, IN ATTESA DI DOCUMENTIOK
+
+- Problema: "Aggiorna le regole dalla checklist" (spec 0432) ricopia solo le regole; nome voce, obbligatorieta', min/max_files, gruppi (struttura ad albero) e voci aggiunte/tolte restano quelli della creazione. Decisione utente: opzione 1, estendere DocumentiOk (niente riparazioni locali in QNet, niente "Ricrea richiesta").
+- Contratto proposto: stesso endpoint `POST /requests/{external_id}/refresh-rules` con corpo opzionale `{ scope: "rules"|"full" }` (default "rules" = oggi); meta + `added_items`/`removed_items`/`kept_items`. Accoppiamento per external_id; mai rimossi file del cliente.
+- Lato QNet (dopo il rilascio DocumentiOk): job invia `scope: "full"`, testo conferma/guide, avviso su `kept_items`. Aperte Q-1 (DocumentiOk) e Q-2 (utente).
+
 ## Albero dei documenti da checklist nel tab Documenti commessa (spec 0449, 2026-12-02) — COMMITTATO
 
 - Solo FE, nessun cambio BE/DB: riusa `GET /work-orders/{id}/document-requests` (`useDocumentRequests`, cache condivisa col tab Richieste documenti).
