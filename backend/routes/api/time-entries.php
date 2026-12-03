@@ -46,6 +46,7 @@ Route::get('time-entries/stats/pulse', [TimeEntryStatsController::class, 'pulse'
 Route::get('time-entries/stats/team', TimeEntryTeamStatsController::class);
 Route::get('time-entries/exports/filtered', [TimeEntryExportController::class, 'filtered']);
 Route::get('time-entries/exports/monthly', [TimeEntryExportController::class, 'monthly']);
+Route::get('time-entries/exports/active-users', [TimeEntryExportController::class, 'activeUsers']);
 
 Route::get('time-entries', [TimeEntryController::class, 'index']);
 Route::post('time-entries', [TimeEntryController::class, 'store']);

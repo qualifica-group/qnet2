@@ -39,6 +39,8 @@ export const permissions = {
     viewPrimarySite: 'View physical site',
     // Spec 0340: records inside the actor's assignment scope, in any site.
     viewCompetence: 'View by competence',
+    // Spec 0446: records with one of the actor's org chart reports on their team.
+    viewTeam: 'View team',
     viewDocuments: 'View documents',
     // Beyond BasePolicy's CRUD: the supervisory act of assigning the GA2
     // Operator at creation (user directive 2026-07-29).
@@ -109,6 +111,10 @@ export const permissions = {
     updateLockedLines: 'Edit rows assigned to a work order',
     // Spec 0412: the offer's costs and margins (cost rows, summary, columns, statistics).
     viewCosts: 'View costs and margins',
+    // Spec 0122 D-8: the segnatempo monthly report (`time-entries.exportMonthly`).
+    exportMonthly: 'Export monthly report',
+    // Spec 0444: filtered report of all active users.
+    exportActiveUsers: 'Export filtered report of all users',
     // Spec 0413: notifications of the team's activity on offers, contracts and work orders.
     notifyTeam: 'Receive team notifications',
     // Spec 0420: notice when put in charge as Account Manager or Supervisor.
@@ -216,6 +222,8 @@ export const permissions = {
     'table-filter-views': 'Saved filters',
     // Permission-only: see the legacy old id on grids and record details (`legacy-ids.view`).
     'legacy-ids': 'Legacy IDs',
+    // Spec 0122: the Segnatempo module.
+    'time-entries': 'Time tracking',
     // Spec 0347: AI assistant (single permission `ai-assistant.use`).
     'ai-assistant': 'AI assistant',
   },

@@ -24,7 +24,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'What you see depends on your permissions. With no other permission you see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View by site** adds those of your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View all** every one. If you create a request outside your scope, you will no longer see it unless you have one of these permissions.',
+          text: 'What you see depends on your permissions. With no other permission you see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View by site** adds those of your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View team** those whose Team includes one of your reports in the org chart (indirect or deactivated too); **View all** every one. If you create a request outside your scope, you will no longer see it unless you have one of these permissions.',
         },
         {
           type: 'paragraph',
@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Transferred', 'Whether the contact was transferred from another site.'],
             ['Working status', "The quote's working status."],
             ['Estimated value, Success probability, Expected close date', "The opportunity's sales forecast. Hidden at first: turn them on from the column chooser. They can be sorted and filtered, not edited from the cell."],
+            ['<registry field> · Tax code, Phone, Email', "In the category tabs, every flexible field linking a registry (for example **Anagrafica Utente** of Orientamento specialistico) brings three columns right after it with that registry's tax code, primary phone and primary email, not the request client's: after **Transfer to another registry** you still see the person's contact details. Shown by default, hidden from the column chooser; they can be sorted and filtered (also with **(Blanks)**), not edited from the cell: fix the data in the registry."],
           ],
         },
         {
@@ -99,6 +100,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: 'Picking an existing registry hides the identity, contacts and address fields and links the request to that client.',
+        },
+        {
+          type: 'note',
+          text: "If the chosen client already has an open opportunity, **Create request** does not create another one: it adds the request to that opportunity, even when you could not see it, and a message tells you which one (for example **Request added to the already open opportunity OPP_33099**). The **Product lines** categories the opportunity lacked are added; the data already filled in on the opportunity (commercial, reporter, commercial forecast, general notes) stay as they were, the empty ones take the request's values. You become one of the opportunity's **Account managers**, so from then on you also find it in **Opportunities**. Creation is still blocked only when the open opportunity cannot take the request (for example a category that allows a single offer and already has one): the message then names the opportunity to complete or close. Categories that allow several open opportunities per client always create a new one. If the opportunity holds an older request not yet bound to a parent category, from then on it is bound to the parent category of its lines (for example SOA) while the new one has its own (for example Tenders): each shows and edits only its own **Product lines**, without touching the other's.",
         },
         {
           type: 'tip',
@@ -170,6 +175,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: 'At the bottom you find the **Notes**, **Documents**, **Opportunity documents** and **History** tabs. **Documents** are the files of this request (you upload and delete them here); **Opportunity documents** are the ones already on the opportunity, read-only. Press **Save**: you go back to the table, on the category tab you started from (for example **GOL Abruzzo**). The same goes for **Transfer contact**, next to **Save**: once the transfer is done you go back to the table, because the contact moves to the new site and operator. **Transfer to another registry** (same-name permission) moves the offer to another customer instead: choose the new registry, optionally change the offer\'s **Title** and review the **Additional information**; the offer lands on the customer\'s open opportunity or on a new one, as explained in the **Quotes** guide. When a category has **Contact transfer before the contract** (for example **Orientamento specialistico**), the request cannot move to a **Won** status until you have used **Transfer contact**.',
+        },
+        {
+          type: 'note',
+          text: 'In the **Notes** tab you can also involve a colleague who cannot see the request: press **Mention anyone**, type **@** and pick the name (it shows **Will be added as Account Manager**). Pressing **Send** opens a summary of what happens: the colleague joins the offer\'s **Account managers** on the first free slot (never as **Operator**) and, if missing, those of the opportunity too; from then on they see the request, read its notes and get the notification of the mention. Choose **Send and add** to confirm or **Cancel** to go back to the text. If the Account managers are already full the note is not saved. Removing the mention later does not remove the colleague from the team.',
         },
         {
           type: 'warning',

@@ -162,6 +162,16 @@ describe('ActivityLogSection', () => {
     await waitFor(() => expect(screen.getByText('Contract removed (offer no longer won)')).toBeInTheDocument())
   })
 
+  it('spec 0442 D-5: labels the removal of a contract born without a product', async () => {
+    fetchActivityLogMock.mockResolvedValue(
+      page({ items: [entry({ event: 'contract.removed_without_product', changes: [] })] }),
+    )
+
+    renderSection()
+
+    await waitFor(() => expect(screen.getByText('Contract removed (offer without products)')).toBeInTheDocument())
+  })
+
   it('shows the extracted text of a rich text field, never the markup (D-13/AC-025)', async () => {
     fetchActivityLogMock.mockResolvedValue(
       page({

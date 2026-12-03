@@ -34,7 +34,7 @@ const guide: HelpGuide = {
             ],
             [
               'Who sees what',
-              'With no other permission you only see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View physical site** adds those of your physical site (not your remote sites); **View by site** those of all your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View all** every one. The module\'s status filter still applies.',
+              'With no other permission you only see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View physical site** adds those of your physical site (not your remote sites); **View by site** those of all your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View team** those whose Team includes one of your reports in the org chart (indirect or deactivated too); **View all** every one. The module\'s status filter still applies.',
             ],
             [
               'Transfer notifications',

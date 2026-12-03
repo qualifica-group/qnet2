@@ -114,6 +114,8 @@ export interface TimeEntriesListMeta {
   can_filter_users: boolean
   can_export: boolean
   can_export_monthly: boolean
+  /** Spec 0444: the control export of every active user. */
+  can_export_active_users: boolean
   team: {
     can_view: boolean
     is_full_list: boolean
@@ -286,6 +288,9 @@ export interface CreateTaskTimeEntryPayload {
 
 /** Query of `GET /api/time-entries/exports/filtered` (F, single `user_id`). */
 export type FilteredTimeEntriesExportParams = TimeEntriesFilterParams
+
+/** Query of `GET /api/time-entries/exports/active-users` (spec 0444): F without `user_id`. */
+export type ActiveUsersTimeEntriesExportParams = Omit<TimeEntriesFilterParams, 'user_id'>
 
 /** Query of `GET /api/time-entries/exports/monthly`. */
 export interface MonthlyTimeEntriesExportParams {

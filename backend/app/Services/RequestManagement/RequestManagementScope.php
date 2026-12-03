@@ -11,6 +11,7 @@ use App\RequestManagement\RequestModule;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
 use App\Services\Opportunities\OpportunityVisibilityScope;
+use App\Services\OrgChart\ActorSubordinates;
 use App\Services\ProductCategories\UsageAreaRowFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -60,6 +61,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * UNION with tiers 2, 3 and 3b, a ROW gate that grants no action (D-5); an
  * actor with no competence gets exactly what they got without the ability.
  *
+ * Spec 0446 adds tier 5, `{module}.viewTeam`: one of the actor's sottoposti in
+ * the org chart (ActorSubordinates) is on the offer's team, as tier 2 reads it.
+ * UNION with the others, a ROW gate as well.
+ *
  * Spec 0130: parameterized by `RequestModule` so "Gestione Iscritti" reuses
  * every shape UNCHANGED rather than forking them — the permission prefix
  * (`$module->permission(...)`) AND the row-state filter
@@ -102,7 +107,11 @@ final class RequestManagementScope
             return;
         }
 
-        abort(403, __('You cannot see this request: you are neither on its team nor a member of its site, and it is outside your assignment scope.'));
+        if (self::isOnSubordinatesTeamOf($user, $quote, $module)) {
+            return;
+        }
+
+        abort(403, __('You cannot see this request: neither you nor your team are on it, you are not a member of its site, and it is outside your assignment scope.'));
     }
 
     /**
@@ -115,6 +124,33 @@ final class RequestManagementScope
         return $quote->operator_id === $user->id
             || $quote->supervisor_id === $user->id
             || $quote->loadMissing('managers')->managers->contains('id', $user->id);
+    }
+
+    /**
+     * The tier-5 predicate (spec 0446): one of the actor's sottoposti is on
+     * $quote's team (isOnTeamOf()'s three columns). The per-row note
+     * affordances have `managers` eager-loaded, so it costs no query there.
+     */
+    public static function isOnSubordinatesTeamOf(User $user, Quote $quote, RequestModule $module = RequestModule::Requests): bool
+    {
+        $subordinateIds = self::subordinateIdsOf($user, $module);
+
+        return $subordinateIds !== [] && array_intersect($subordinateIds, [
+            $quote->operator_id,
+            $quote->supervisor_id,
+            ...$quote->loadMissing('managers')->managers->modelKeys(),
+        ]) !== [];
+    }
+
+    /**
+     * The actor's sottoposti when they hold the module's `viewTeam`, none
+     * otherwise (spec 0446): an empty list drops tier 5.
+     *
+     * @return list<int>
+     */
+    private static function subordinateIdsOf(User $user, RequestModule $module): array
+    {
+        return $user->can($module->permission('viewTeam')) ? ActorSubordinates::idsOf($user) : [];
     }
 
     /**
@@ -285,13 +321,14 @@ final class RequestManagementScope
             return $query;
         }
 
-        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach): void {
-            $scoped->where('quotes.operator_id', $user->id)
-                ->orWhere('quotes.supervisor_id', $user->id)
-                ->orWhereIn('quotes.id', static fn (QueryBuilder $team) => $team
-                    ->select('quote_id')
-                    ->from('quote_user')
-                    ->where('user_id', $user->id));
+        $subordinateIds = self::subordinateIdsOf($user, $module);
+
+        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach, $subordinateIds): void {
+            self::whereOnTeam($scoped, [$user->id]);
+
+            if ($subordinateIds !== []) {
+                $scoped->orWhere(fn (Builder $bySubordinates) => self::whereOnTeam($bySubordinates, $subordinateIds));
+            }
 
             if ($siteIds !== []) {
                 $scoped->orWhereIn('quotes.operational_site_id', $siteIds);
@@ -301,6 +338,26 @@ final class RequestManagementScope
                 $scoped->orWhereIn('quotes.opportunity_id', OpportunityVisibilityScope::competenceOpportunityIds($reach));
             }
         });
+    }
+
+    /**
+     * Tier 2's predicate for any set of users: one of $userIds is the offer's
+     * Operatore, Supervisore or a Gestore account (spec 0373). Shared by the
+     * actor's own tier and the sottoposti one (spec 0446).
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<int, int>  $userIds
+     */
+    private static function whereOnTeam(Builder $query, array $userIds): void
+    {
+        $query->whereIn('quotes.operator_id', $userIds)
+            ->orWhereIn('quotes.supervisor_id', $userIds)
+            ->orWhereIn('quotes.id', static fn (QueryBuilder $team) => $team
+                ->select('quote_id')
+                ->from('quote_user')
+                ->whereIn('user_id', $userIds));
     }
 
     /**
@@ -331,7 +388,7 @@ final class RequestManagementScope
      * which never equals a real actor's fingerprint.
      *
      * It MUST change together with scopeToActor(): both encode the same
-     * tiers (viewAll / team / visibleSiteIds() / competence reach) and a drift would let a
+     * tiers (viewAll / team / visibleSiteIds() / competence reach / sottoposti) and a drift would let a
      * cached aggregate leak rows across scopes.
      */
     public static function scopeFingerprint(?User $user, RequestModule $module): string
@@ -355,6 +412,15 @@ final class RequestManagementScope
         // actor keeps the exact fingerprint (and cache entries) they had.
         if ($user->can($module->permission('viewCompetence'))) {
             $fingerprint .= ':comp:'.ActorCompetenceReach::for($user)->fingerprint();
+        }
+
+        // Spec 0446: likewise only for a viewTeam holder, keyed on the
+        // sottoposti so an org chart change never serves a stale aggregate.
+        $subordinateIds = self::subordinateIdsOf($user, $module);
+
+        if ($subordinateIds !== []) {
+            sort($subordinateIds);
+            $fingerprint .= ':team:'.sha1(implode(',', $subordinateIds));
         }
 
         return $fingerprint;

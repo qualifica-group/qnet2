@@ -70,6 +70,18 @@ describe('LearnerStatementAction', () => {
     expect(within(dialog).getByRole('radio', { name: 'Finanziario' })).toBeDisabled()
   })
 
+  it('shows the reporter of each learner next to the commercial partner', async () => {
+    fetchLinkMock.mockResolvedValue(buildWorkOrderLink({ link: buildLink() }))
+    fetchStatementMock.mockResolvedValue(buildStatement({ learners: [buildLearner({ reporter: 'Segnalatore Z' })] }))
+    renderAction()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Prospetto contabile discenti' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('columnheader', { name: 'Segnalatore' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('cell', { name: 'Segnalatore Z' })).toBeInTheDocument()
+  })
+
   it('saves a fixed commission on blur and shows the recomputed prospetto', async () => {
     fetchLinkMock.mockResolvedValue(buildWorkOrderLink({ link: buildLink() }))
     fetchStatementMock.mockResolvedValue(buildStatement())

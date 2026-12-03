@@ -32,6 +32,9 @@ use App\Services\Notifications\TeamActivityNotifier;
  *    suspended saves the current status as `status_before_suspension_id`,
  *    moves to the system 'suspended' row, stamps `suspended_at`, activity
  *    `contract.suspended`.
+ *  - closed_won -> closed_won on the save that gives the offer its first
+ *    product (spec 0442, D-2): creates the contract held back for the missing
+ *    product, as above.
  *  - any other transition (closed_won -> closed_won, or no group change at
  *    all): no effect.
  */
@@ -39,6 +42,15 @@ class ContractLifecycleManager
 {
     /** Activity on the offer when its untouched contract is deleted. */
     public const string CONTRACT_REMOVED_EVENT = 'contract.removed';
+
+    /** Activity on the offer when the spec 0442 cleanup deletes its contract born without a product. */
+    public const string CONTRACT_REMOVED_WITHOUT_PRODUCT_EVENT = 'contract.removed_without_product';
+
+    /** @var array<string, string> log description per removal event */
+    private const array REMOVAL_DESCRIPTIONS = [
+        self::CONTRACT_REMOVED_EVENT => 'Contract removed: the offer is no longer won',
+        self::CONTRACT_REMOVED_WITHOUT_PRODUCT_EVENT => 'Contract removed: the offer has no product',
+    ];
 
     public function __construct(
         private readonly ContractStatusResolver $statusResolver,
@@ -51,8 +63,9 @@ class ContractLifecycleManager
      * @param  int|null  $previousStatusId  the quote's `quote_workflow_status_id`
      *                                      BEFORE this write — null on create (a fresh quote never had a prior
      *                                      group, AC-001/003).
+     * @param  bool  $gainedFirstProduct  this write took the offer from no REVENUE line to at least one
      */
-    public function syncOnStatusChange(Quote $quote, ?int $previousStatusId): void
+    public function syncOnStatusChange(Quote $quote, ?int $previousStatusId, bool $gainedFirstProduct = false): void
     {
         // Spec 0413: every writer of the offer's status passes here, so the
         // actor's managers hear of a new offer or a status move from here too.
@@ -65,13 +78,15 @@ class ContractLifecycleManager
         $before = $this->groupOf($previousStatusId);
         $after = $this->groupOf($quote->quote_workflow_status_id);
 
-        if ($before !== WorkflowStatusGroup::ClosedWon && $after === WorkflowStatusGroup::ClosedWon) {
+        $wasWon = $before === WorkflowStatusGroup::ClosedWon;
+
+        if ($after === WorkflowStatusGroup::ClosedWon && (! $wasWon || $gainedFirstProduct)) {
             $this->createContract($quote);
 
             return;
         }
 
-        if ($before === WorkflowStatusGroup::ClosedWon && $after !== WorkflowStatusGroup::ClosedWon) {
+        if ($wasWon && $after !== WorkflowStatusGroup::ClosedWon) {
             $this->withdrawContract($quote);
         }
     }
@@ -121,18 +136,20 @@ class ContractLifecycleManager
 
     /**
      * Logged on the offer: the contract's own log goes with it. Public for
-     * the one-off cleanup of the contracts suspended before D-3 rev.
-     * (RemoveUntouchedSuspendedContracts).
+     * the one-off cleanups (RemoveUntouchedSuspendedContracts, spec 0072 D-3
+     * rev.; RemoveContractsWithoutProduct, spec 0442 D-5).
+     *
+     * @param  string  $event  one of the REMOVAL_DESCRIPTIONS keys
      */
-    public function deleteContract(Quote $quote, Contract $contract): void
+    public function deleteContract(Quote $quote, Contract $contract, string $event = self::CONTRACT_REMOVED_EVENT): void
     {
         $contract->delete();
 
         activity($quote->getTable())
             ->performedOn($quote)
-            ->event(self::CONTRACT_REMOVED_EVENT)
+            ->event($event)
             ->withProperties(['contract_id' => $contract->id, 'accepted_at' => $contract->accepted_at?->toDateString()])
-            ->log('Contract removed: the offer is no longer won');
+            ->log(self::REMOVAL_DESCRIPTIONS[$event]);
     }
 
     private function suspendContract(Contract $contract): void

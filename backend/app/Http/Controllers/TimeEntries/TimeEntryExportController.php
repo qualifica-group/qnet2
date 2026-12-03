@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\TimeEntries;
 
 use App\Http\Controllers\Abstract\BaseApiController;
+use App\Http\Requests\TimeEntries\ExportActiveUsersTimeEntriesRequest;
 use App\Http\Requests\TimeEntries\ExportFilteredTimeEntriesRequest;
 use App\Http\Requests\TimeEntries\ExportMonthlyTimeEntriesRequest;
 use App\Models\TimeEntry;
@@ -62,6 +63,23 @@ class TimeEntryExportController extends BaseApiController
             $this->authorize('exportMonthly', TimeEntry::class);
 
             $export = $this->service->monthly($request->month(), $request->year(), $request->userIds());
+
+            return $this->streamXlsx($export['spreadsheet'], $export['filename']);
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * GET /api/time-entries/exports/active-users (spec 0444): every active
+     * user, with the filters of the dashboard except `user_id`.
+     */
+    public function activeUsers(ExportActiveUsersTimeEntriesRequest $request): StreamedResponse|JsonResponse
+    {
+        try {
+            $this->authorize('exportActiveUsers', TimeEntry::class);
+
+            $export = $this->service->activeUsers($request->filter());
 
             return $this->streamXlsx($export['spreadsheet'], $export['filename']);
         } catch (Throwable $exception) {

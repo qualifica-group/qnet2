@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { apiErrorMessage } from '@/lib/forbidden-message'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { managerSlotsFromRefs, padManagerSlots } from '@/lib/utils'
+import { managerSlotsFromRefs, padManagerSlots, sameManagerSlots } from '@/lib/utils'
 import { seedAttributeValues, toAttributeValuesMap } from '@/features/attributes/attribute-values'
 import { applyServerValidationErrors } from '@/features/auth/form-errors'
 import { opportunityDetailQueryKey } from '@/features/opportunities/api'
@@ -70,6 +70,10 @@ function toContactDraft(contact: RequestContact): ContactDraft {
   }
 }
 
+function teamSlots(panel: RequestWorkPanelWithPermissions): RequestWorkFormValues['manager_slots'] {
+  return padManagerSlots(managerSlotsFromRefs(panel.managers ?? []), DEFAULT_MANAGER_SLOTS)
+}
+
 function buildDefaultValues(panel: RequestWorkPanelWithPermissions): RequestWorkFormValues {
   return {
     next_callback_at: panel.next_callback_at ?? null,
@@ -115,7 +119,7 @@ function buildDefaultValues(panel: RequestWorkPanelWithPermissions): RequestWork
     // the bare "add slot" button, with no OPERATOR_MANAGER_POSITION to link
     // the Sede to. Padding never reaches the wire: the payload's positional
     // diff reads trailing empty slots as unchanged.
-    manager_slots: padManagerSlots(managerSlotsFromRefs(panel.managers ?? []), DEFAULT_MANAGER_SLOTS),
+    manager_slots: teamSlots(panel),
     operational_site_id: panel.operational_site_id,
   }
 }
@@ -273,9 +277,26 @@ export function useRequestWorkForm(panel: RequestWorkPanelWithPermissions, onSav
     },
   )
 
+  // Spec 0441 D-6: a note mention added people to the team server-side.
+  // `manager_slots` is a full replace on save, so the team field is realigned
+  // to the refetched panel, unless the operator changed it in the meantime.
+  // setValue, not resetField: the field is unregistered when the actor cannot
+  // see the team, and its stale value would still reach the payload diff.
+  const onMembersAdded = async () => {
+    const key = requestManagementKeys.panel(module.key, panel.id)
+    const untouched = sameManagerSlots(form.getValues('manager_slots'), teamSlots(panel))
+    await queryClient.refetchQueries({ queryKey: key })
+    const fresh = queryClient.getQueryData<RequestWorkPanelWithPermissions>(key)
+    if (fresh && untouched) {
+      form.setValue('manager_slots', teamSlots(fresh))
+    }
+    void queryClient.invalidateQueries({ queryKey: opportunityDetailQueryKey(panel.opportunity_id) })
+  }
+
   return {
     form,
     onSubmit,
+    onMembersAdded,
     submitError,
     isSubmitting: form.formState.isSubmitting,
     vatRatePercentFor,

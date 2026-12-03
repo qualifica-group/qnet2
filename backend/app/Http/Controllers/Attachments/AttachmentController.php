@@ -8,6 +8,7 @@ use App\Http\Requests\Attachments\StoreAttachmentRequest;
 use App\Http\Resources\AttachmentResource;
 use App\Models\Attachment;
 use App\Models\OutboundEmail;
+use App\Models\User;
 use App\RichText\RichText;
 use App\Services\Attachments\AttachmentArchiveBuilder;
 use App\Services\Attachments\AttachmentPreview;
@@ -38,6 +39,9 @@ class AttachmentController extends BaseApiController
 {
     use AuthorizesRequests;
 
+    /** The uploader's name every documents list shows next to the file. */
+    private const string UPLOADER = 'uploader:id,name';
+
     public function __construct(
         private readonly AttachmentService $service,
         private readonly LegacyAttachmentFetcher $legacyFetcher,
@@ -63,7 +67,8 @@ class AttachmentController extends BaseApiController
             $this->authorize('viewAny', [Attachment::class, $request->validated('collection')]);
             $this->authorize('accessOwner', [Attachment::class, $request->validated('attachable_type'), $request->validated('attachable_id')]);
 
-            $response = $this->ok(AttachmentResource::collection($this->ownerAttachments($request)));
+            $attachments = $this->ownerAttachments($request)->load([self::UPLOADER, 'uploader.avatar']);
+            $response = $this->ok(AttachmentResource::collection($attachments));
 
             return $response->setData([...$response->getData(true), 'meta' => [
                 // Spec 0343: where the owner's legacy documents can still be looked up.
@@ -73,6 +78,7 @@ class AttachmentController extends BaseApiController
                 ),
                 // The Documenti tab's count badge: same rule as the grids' documents_count.
                 'unread' => $this->ownerAttachmentsQuery($request)->unreadBy((int) $request->user()->getKey())->count(),
+                'uploaders' => $this->uploaders($attachments),
             ]]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
@@ -143,7 +149,7 @@ class AttachmentController extends BaseApiController
 
             $attachment = $this->service->store($request->user(), $request->toData());
 
-            return $this->created(new AttachmentResource($attachment));
+            return $this->created(new AttachmentResource($attachment->load(self::UPLOADER)));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -157,7 +163,7 @@ class AttachmentController extends BaseApiController
         try {
             $this->authorize('view', $attachment);
 
-            return $this->ok(new AttachmentResource($attachment));
+            return $this->ok(new AttachmentResource($attachment->load(self::UPLOADER)));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__, ['attachment' => $attachment->id]);
         }
@@ -247,6 +253,26 @@ class AttachmentController extends BaseApiController
     private function ownerAttachments(IndexAttachmentRequest $request): Collection
     {
         return $this->ownerAttachmentsQuery($request)->latest()->get();
+    }
+
+    /**
+     * Each distinct uploader of the list once, with the avatar the documents
+     * show: an avatar is an inlined image of up to a few MB, so repeating it
+     * on every file of the same person would multiply the payload.
+     *
+     * @param  Collection<int, Attachment>  $attachments
+     * @return array<int, array{id: int, name: string, avatar_url: string|null}>
+     */
+    private function uploaders(Collection $attachments): array
+    {
+        return $attachments->pluck('uploader')->filter()->unique('id')
+            ->map(fn (User $uploader): array => [
+                'id' => $uploader->id,
+                'name' => $uploader->name,
+                'avatar_url' => $uploader->avatarDataUri(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

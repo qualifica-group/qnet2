@@ -43,6 +43,7 @@ export function useQuoteRegistryTransfer(
   basePath: string,
   quoteId: number,
   currentTitle: string,
+  attributeCodes: string[],
   onTransferred: () => void,
 ) {
   const { t, i18n } = useTranslation()
@@ -56,7 +57,7 @@ export function useQuoteRegistryTransfer(
     setError: UseFormSetError<QuoteRegistryTransferFormValues>,
   ): Promise<void> => {
     try {
-      await mutation.mutateAsync(toQuoteRegistryTransferPayload(values, currentTitle))
+      await mutation.mutateAsync(toQuoteRegistryTransferPayload(values, currentTitle, attributeCodes))
       toast.success(t('quotes.registryTransfer.success'))
       onTransferred()
     } catch (error) {

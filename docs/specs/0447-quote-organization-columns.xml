@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0447-quote-organization-columns" status="approved" owner="utente" date="2026-12-03">
+
+  <goal>
+    Richiesta utente 2026-12-03: "su commesse, offerte, contratti voglio le colonne: societa', sede, sede operativa,
+    funzione aziendale. Queste colonne le voglio sia in versione totale ma anche nelle categorie scelte, devono essere
+    colonne di default". Le tre griglie mostrano Societa', Sede, Sede operativa e Funzione aziendale, visibili di
+    default, sia nella vista "Tutte" sia nelle tab/pagine per categoria.
+  </goal>
+
+  <context>
+    - Offerte: `company`, `company_site`, `operational_site` esistono gia' (direttiva 2026-07-30), visibili di default.
+      Manca `business_function`.
+    - Commesse e Contratti: nessuna delle quattro colonne. Il dettaglio di entrambi mostra gia' Societa'/Sede/Sede
+      operativa dell'offerta collegata (`quote`), e la Commessa anche la "Funzione aziendale" = funzioni delle righe
+      prodotto dell'opportunita' (`quote.opportunity.productLines.businessFunction`, legacy "Funzione Aziendale").
+    - Le viste per categoria (tab categoria, categorie madri, pagine di menu per categoria madre) sono decoratori della
+      stessa TableDefinition: ereditano le colonne della griglia base e aggiungono solo le `attr.*`.
+  </context>
+
+  <decisions>
+    D-1 Fonte unica: l'offerta. Offerte = la riga stessa; Contratti = `contracts.quote_id`; Commesse = `work_orders.quote_id`
+        (l'offerta principale, come il dettaglio commessa, anche per le commesse multi-offerta).
+    D-2 Funzione aziendale = nomi distinti delle funzioni delle righe prodotto dell'opportunita' dell'offerta, uniti da
+        ", " (stessa regola della colonna su Opportunita' e del dettaglio commessa).
+    D-3 Colonne in coda al catalogo (convenzione spec 0001), `visible: true`, sola lettura su Commesse e Contratti (si
+        modificano dall'offerta). Sulle Offerte le tre esistenti restano modificabili in cella; `business_function` e'
+        sola lettura.
+    D-4 Filtro Set con "(Vuoti)" e valori distinti limitati alle righe filtrate su tutte e quattro. Ordinamento su
+        Societa'/Sede/Sede operativa; Funzione aziendale non ordinabile (piu' valori per riga, come su Opportunita').
+        Niente ricerca rapida.
+    D-5 Nessuna migrazione, nessun endpoint nuovo, nessun permesso nuovo: le vede chi vede la griglia.
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/tables/{quotes|work-orders|contracts}/columns">
+      <response>Colonne `company`, `company_site`, `operational_site`, `business_function` (`quotes`: solo la quarta e'
+        nuova), `type: text`, `filterType: set`, `visible: true`.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/tables/{domain}/rows">
+      <response>`company`/`company_site`: `{id, name}|null`; `operational_site`: `{id, label}|null`;
+        `business_function`: `string|null`.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/tables/{domain}/values">
+      <response>Nomi distinti (Societa' per denominazione, Sede operativa per indirizzo principale), `null` in testa se
+        ci sono celle vuote.</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Commesse e Contratti emettono le quattro colonne visibili di default; Offerte emette `business_function` visibile di default.</criterion>
+    <criterion id="AC-002">Le righe mostrano Societa', Sede, Sede operativa e Funzione aziendale dell'offerta collegata.</criterion>
+    <criterion id="AC-003">Filtro Set (con "(Vuoti)") sulle quattro colonne; ordinamento su Societa'/Sede/Sede operativa.</criterion>
+    <criterion id="AC-004">Valori distinti limitati alle righe filtrate.</criterion>
+    <criterion id="AC-005">Le colonne compaiono anche nella griglia filtrata per categoria.</criterion>
+  </acceptance>
+</spec>

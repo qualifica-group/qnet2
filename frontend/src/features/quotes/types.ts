@@ -264,6 +264,8 @@ export interface QuoteDetail extends ContractedQuoteFlags {
    * se non ne esiste uno. Opzionale per le fixture esistenti, come `rewards`.
    */
   contract_id?: number | null
+  /** Spec 0442 D-4: won, no contract yet, born when the first product is added. Optional for fixtures. */
+  contract_awaits_product?: boolean
   /** Spec 0084: i valori raccolti, uno per `code` applicabile. `{}` quando vuoto. */
   attribute_values: Record<string, CustomFieldValue>
   /** Il set risolto dalle categorie dei prodotti delle righe offerta, contesto `quote`. */

@@ -7,10 +7,12 @@ namespace App\RequestManagement;
 use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\User;
+use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use App\Services\Assignment\OperatorCompetence;
 use App\Services\Opportunities\OpportunityVisibilityScope;
 use App\Services\RequestManagement\RequestManagementScope;
+use App\Services\TimeEntries\TimeEntrySubordinateResolver;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -45,7 +47,7 @@ use Spatie\Permission\Models\Permission;
  * module() (mirrors EnrolleeManagementPolicy extends
  * RequestManagementPolicy). No method body is duplicated.
  */
-class RequestManagementNotable implements NotableEntity
+class RequestManagementNotable implements EnlistsMentionedUsers, NotableEntity
 {
     private const OPPORTUNITY_VIEW_PERMISSION = 'opportunities.view';
 
@@ -57,6 +59,29 @@ class RequestManagementNotable implements NotableEntity
     public function modelClass(): string
     {
         return Opportunity::class;
+    }
+
+    /** Spec 0441 D-1: a mentioned outsider joins the note's Offerta as Gestore Account. */
+    public function enlistmentRole(): string
+    {
+        return self::ROLE_ACCOUNT_MANAGER;
+    }
+
+    /** Spec 0441 D-3: whoever reads the thread, as every other enlisting module. */
+    public function canEnlist(User $actor, Model $record): bool
+    {
+        return $this->authorizeRead($actor, $record);
+    }
+
+    public function modulePermission(): string
+    {
+        return $this->module()->permission('view');
+    }
+
+    public function enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array
+    {
+        /** @var Opportunity $record */
+        return app(RequestMentionEnlister::class)->enlist($record, $userIds, $actor, $quoteId);
     }
 
     /**
@@ -111,7 +136,9 @@ class RequestManagementNotable implements NotableEntity
      * be mentioned in it. Spec 0165 D-4 adds the physical-Sede twin of that
      * tier, on the modules that have it. Spec 0340 adds the competence tier
      * the same way: holders of `viewCompetence` whose competence reaches the
-     * Opportunity's product lines, once it has at least one Offerta.
+     * Opportunity's product lines, once it has at least one Offerta. Spec 0446
+     * adds the holders of `viewTeam` standing above a member of those teams in
+     * the org chart.
      */
     public function mentionableUsersQuery(Model $record): Builder
     {
@@ -140,17 +167,20 @@ class RequestManagementNotable implements NotableEntity
                 : null,
         ]);
 
-        $competence = $this->competenceTier($record);
+        $grants = array_values(array_filter([
+            $this->competenceTier($record),
+            $this->grantTier($module->permission('viewTeam'), fn (): array => self::managerIdsOf($teamIds)),
+        ]));
         $opportunityViewers = $this->opportunityViewersTier($record);
 
         return User::query()
             ->excludingServiceAccounts()
             ->where('is_active', true)
-            ->where(function (Builder $query) use ($module, $teamIds, $siteIds, $siteTiers, $competence, $opportunityViewers): void {
+            ->where(function (Builder $query) use ($module, $teamIds, $siteIds, $siteTiers, $grants, $opportunityViewers): void {
                 $query->whereHas('roles', fn (Builder $role) => $role->where('name', 'super-admin'))
-                    ->orWhere(function (Builder $canRead) use ($module, $teamIds, $siteIds, $siteTiers, $competence): void {
+                    ->orWhere(function (Builder $canRead) use ($module, $teamIds, $siteIds, $siteTiers, $grants): void {
                         $canRead->permission($module->permission('view'))
-                            ->where(function (Builder $access) use ($module, $teamIds, $siteIds, $siteTiers, $competence): void {
+                            ->where(function (Builder $access) use ($module, $teamIds, $siteIds, $siteTiers, $grants): void {
                                 $access->whereIn('id', $teamIds)
                                     ->orWhere(function (Builder $viewAll) use ($module): void {
                                         $viewAll->permission($module->permission('viewAll'));
@@ -163,11 +193,7 @@ class RequestManagementNotable implements NotableEntity
                                     });
                                 }
 
-                                if ($competence !== null) {
-                                    $access->orWhere(fn (Builder $byCompetence) => $byCompetence
-                                        ->permission($competence['permission'])
-                                        ->whereIn('id', $competence['user_ids']));
-                                }
+                                self::orWhereGranted($access, $grants);
                             });
                     })
                     ->when($opportunityViewers !== null, fn (Builder $viewers) => $viewers->orWhere($opportunityViewers));
@@ -178,9 +204,10 @@ class RequestManagementNotable implements NotableEntity
      * The users who see the Opportunity (spec 0408 D-17), authorizeRead()'s
      * second branch read from the other end: holders of `opportunities.view`
      * who hold `viewAll`, are its Supervisore or one of its Gestori account,
-     * or hold `viewCompetence` with a competence reaching its product lines
-     * (OpportunityVisibilityScope). Null when `opportunities.view` has no row
-     * (same never-500 rule as the site tiers).
+     * hold `viewCompetence` with a competence reaching its product lines, or
+     * (spec 0446) hold `viewTeam` and stand above one of those members in the
+     * org chart (OpportunityVisibilityScope). Null when `opportunities.view`
+     * has no row (same never-500 rule as the site tiers).
      *
      * @return (Closure(Builder): void)|null
      */
@@ -193,21 +220,60 @@ class RequestManagementNotable implements NotableEntity
         }
 
         $viewAll = $this->existingPermission(OpportunityVisibilityScope::VIEW_ALL_PERMISSION);
-        $competence = $this->existingPermission(OpportunityVisibilityScope::VIEW_COMPETENCE_PERMISSION);
-        $memberIds = $record->managers()->pluck('users.id')->push($record->supervisor_id)->filter()->all();
-        $competentIds = $competence === null ? [] : app(OperatorCompetence::class)->reachingUserIds(
-            $record->productLines()->pluck('product_category_id')->filter()->map(intval(...))->all(),
-        );
+        $memberIds = $record->managers()->pluck('users.id')->push($record->supervisor_id)->filter()->values()->all();
+        $grants = array_values(array_filter([
+            $this->grantTier(OpportunityVisibilityScope::VIEW_COMPETENCE_PERMISSION, fn (): array => app(OperatorCompetence::class)->reachingUserIds(
+                $record->productLines()->pluck('product_category_id')->filter()->map(intval(...))->all(),
+            )),
+            $this->grantTier(OpportunityVisibilityScope::VIEW_TEAM_PERMISSION, fn (): array => self::managerIdsOf($memberIds)),
+        ]));
 
-        return static function (Builder $viewer) use ($view, $viewAll, $competence, $memberIds, $competentIds): void {
-            $viewer->permission($view)->where(function (Builder $access) use ($viewAll, $competence, $memberIds, $competentIds): void {
+        return static function (Builder $viewer) use ($view, $viewAll, $memberIds, $grants): void {
+            $viewer->permission($view)->where(function (Builder $access) use ($viewAll, $memberIds, $grants): void {
                 $access->whereIn('id', $memberIds)
-                    ->when($viewAll !== null, fn (Builder $all) => $all->orWhere(fn (Builder $holder) => $holder->permission($viewAll)))
-                    ->when($competence !== null && $competentIds !== [], fn (Builder $byCompetence) => $byCompetence->orWhere(
-                        fn (Builder $holder) => $holder->permission($competence)->whereIn('id', $competentIds),
-                    ));
+                    ->when($viewAll !== null, fn (Builder $all) => $all->orWhere(fn (Builder $holder) => $holder->permission($viewAll)));
+
+                self::orWhereGranted($access, $grants);
             });
         };
+    }
+
+    /**
+     * A tier opened by holding $permission among $userIds: null when the
+     * permission row does not exist (never-500 rule) or nobody qualifies, so
+     * the branch is left out instead of matching nobody.
+     *
+     * @param  Closure(): array<int, int>  $userIds
+     * @return array{permission: string, user_ids: array<int, int>}|null
+     */
+    private function grantTier(string $permission, Closure $userIds): ?array
+    {
+        $name = $this->existingPermission($permission);
+        $ids = $name === null ? [] : $userIds();
+
+        return $name === null || $ids === [] ? null : ['permission' => $name, 'user_ids' => $ids];
+    }
+
+    /**
+     * Spec 0446: everyone standing above one of $memberIds in the org chart,
+     * the other end of the `viewTeam` tier (ActorSubordinates reads it downwards).
+     *
+     * @param  array<int, int>  $memberIds
+     * @return array<int, int>
+     */
+    private static function managerIdsOf(array $memberIds): array
+    {
+        return $memberIds === [] ? [] : (new TimeEntrySubordinateResolver)->allAncestorIds(array_values(array_map(intval(...), $memberIds)));
+    }
+
+    /**
+     * @param  array<int, array{permission: string, user_ids: array<int, int>}>  $grants
+     */
+    private static function orWhereGranted(Builder $access, array $grants): void
+    {
+        foreach ($grants as $grant) {
+            $access->orWhere(fn (Builder $holder) => $holder->permission($grant['permission'])->whereIn('id', $grant['user_ids']));
+        }
     }
 
     /**

@@ -54,16 +54,45 @@ export const notes = {
     willJoin: {
       participant: 'Will be added as Participant',
       watcher: 'Will be added as Watcher',
+      account_manager: 'Will be added as Account Manager',
     },
     summary: {
       participant_one: 'Will be added as Participant',
       participant_other: 'Will be added as Participants',
       watcher_one: 'Will be added as Watcher',
       watcher_other: 'Will be added as Watchers',
+      account_manager_one: 'Will be added as Account Manager',
+      account_manager_other: 'Will be added as Account Managers',
     },
     enlisted: {
       participant: 'Added as Participants: {{names}}',
       watcher: 'Added as Watchers: {{names}}',
+      account_manager: 'Added as Account Managers: {{names}}',
+    },
+    confirm: {
+      title: {
+        participant_one: '{{names}} cannot see this work order yet',
+        participant_other: '{{names}} cannot see this work order yet',
+        watcher_one: '{{names}} cannot see this task yet',
+        watcher_other: '{{names}} cannot see this task yet',
+        account_manager_one: '{{names}} cannot see this request yet',
+        account_manager_other: '{{names}} cannot see this request yet',
+      },
+      intro: 'Sending the note means:',
+      join: {
+        participant: 'Added to the work order Participants, on the first free slot.',
+        watcher: 'Added to the task Watchers.',
+        account_manager:
+          'Added to the Account Managers of offer {{quote}} (never as Operator) and, if missing, to those of the opportunity.',
+      },
+      access: {
+        participant: 'Access to the work order, reading and writing its notes.',
+        watcher: 'Access to the task, even if private, reading and writing its notes.',
+        account_manager: 'Access to the request in Request Management, reading and writing its notes.',
+      },
+      notified: 'A notification of the mention, as for every mentioned colleague.',
+      permanent: 'Removing the mention later does not undo it: remove them from the record by hand.',
+      submit: 'Send and add',
     },
   },
 }

@@ -105,6 +105,7 @@ export interface StatementLearner {
   revenue: number
   margin: number
   partner: string | null
+  reporter: string | null
   percentage: number
   amount: number
   commission: number

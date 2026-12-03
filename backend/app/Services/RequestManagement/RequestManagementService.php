@@ -340,7 +340,7 @@ final class RequestManagementService
 
             // Step 6: explicit activity entry, anchored on the OPPORTUNITY
             // (D-9) — see class docblock.
-            $this->logOperationalChange($opportunity, $actor, $changed, $old);
+            RequestOperationalHistory::record($opportunity, $actor, $changed, $old);
 
             return $this->loadWorkPanel($quote);
         });
@@ -425,23 +425,5 @@ final class RequestManagementService
     private function callbackInstantKey(?Carbon $value): ?string
     {
         return $value?->format('Y-m-d\TH:i');
-    }
-
-    /**
-     * @param  array<string, mixed>  $changed
-     * @param  array<string, mixed>  $old
-     */
-    private function logOperationalChange(Opportunity $opportunity, User $actor, array $changed, array $old): void
-    {
-        if ($changed === []) {
-            return;
-        }
-
-        activity($opportunity->getTable())
-            ->performedOn($opportunity)
-            ->causedBy($actor)
-            ->event('updated')
-            ->withProperties(['attributes' => $changed, 'old' => $old])
-            ->log('Request management work update');
     }
 }

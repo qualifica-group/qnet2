@@ -93,11 +93,7 @@ final class TimeEntryDaySetBuilder
         return TimeEntry::query()
             ->where('user_id', $selectedUser->id)
             ->whereBetween('date', [$dateFrom, $dateTo])
-            ->when($filter->taskTypeIds !== [], fn ($query) => $query->whereIn('task_type_id', $filter->taskTypeIds))
-            ->when($filter->registryIds !== [], fn ($query) => $query->whereIn('registry_id', $filter->registryIds))
-            ->when($filter->opportunityIds !== [], fn ($query) => $query->whereIn('opportunity_id', $filter->opportunityIds))
-            ->when($filter->workOrderIds !== [], fn ($query) => $query->whereIn('work_order_id', $filter->workOrderIds))
-            ->when($filter->taskIds !== [], fn ($query) => $query->whereIn('task_id', $filter->taskIds))
+            ->matchingEntryFilters($filter)
             ->with(TimeEntryService::DETAIL_RELATIONS)
             ->get();
     }
