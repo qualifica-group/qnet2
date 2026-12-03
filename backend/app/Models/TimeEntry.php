@@ -114,6 +114,15 @@ class TimeEntry extends BaseModel
     }
 
     /**
+     * Whether the entry comes from a task or a work order (spec 0444 D-9):
+     * the share counted by every segnatempo report.
+     */
+    public function isLinkedToTaskOrWorkOrder(): bool
+    {
+        return $this->task_id !== null || $this->work_order_id !== null;
+    }
+
+    /**
      * The commessa "Fase" this voce follows (spec 0163 D-1, spec 0167 D-1):
      * with a linked Task, the effective fase of that task's own ROOT
      * (`App\Services\Tasks\TaskEffectiveStage`); otherwise an explicit

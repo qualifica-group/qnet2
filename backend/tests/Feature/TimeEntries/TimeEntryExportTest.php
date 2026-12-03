@@ -2,6 +2,7 @@
 
 use App\Models\EmploymentProfile;
 use App\Models\Registry;
+use App\Models\Task;
 use App\Models\TaskType;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -215,6 +216,24 @@ it('AC-024: entry-level AND day-level filters (task_type_ids, registry_ids, dail
     expect($kept->date->format('Y-m-d'))->toBe('2026-09-14');
 });
 
+it('spec 0444 D-9: the filtered export counts the entries from a task or a work order and their share', function () {
+    $actor = timeEntryActorWith(['viewAny', 'export']);
+    $workOrder = WorkOrder::factory()->create();
+    TimeEntry::factory()->forUser($actor)->onDate('2026-09-14')->create(['work_order_id' => $workOrder->id]);
+    TimeEntry::factory()->forUser($actor)->onDate('2026-09-14')->create(['task_id' => Task::factory()->create()->id]);
+    TimeEntry::factory()->forUser($actor)->onDate('2026-09-14')->create();
+    Sanctum::actingAs($actor);
+
+    $response = $this->get('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14')->assertOk();
+    $sheet = readXlsxFromResponse($response)->getActiveSheet();
+
+    $headerRow = findRowByLabel($sheet, 'Registrazioni da task/commesse') + 1;
+    expect(readRows($sheet, $headerRow, $headerRow + 1, 3))->toBe([
+        ['Registrazioni', 'Da task/commesse', '%'],
+        [3, 2, '66.67%'],
+    ]);
+});
+
 it('AC-024: with no matching segnatempo, every section shows a "-" placeholder row', function () {
     $actor = timeEntryActorWith(['viewAny', 'export']);
     Sanctum::actingAs($actor);
@@ -224,6 +243,9 @@ it('AC-024: with no matching segnatempo, every section shows a "-" placeholder r
 
     $typeHeaderRow = findRowByLabel($sheet, 'Carico di lavoro per tipo') + 1;
     expect(readRows($sheet, $typeHeaderRow + 1, $typeHeaderRow + 1, 3))->toBe([['-', '-', '-']]);
+
+    $linkedHeaderRow = findRowByLabel($sheet, 'Registrazioni da task/commesse') + 1;
+    expect(readRows($sheet, $linkedHeaderRow + 1, $linkedHeaderRow + 1, 3))->toBe([[0, 0, '-']]);
 
     $workOrderHeaderRow = findRowByLabel($sheet, 'Carico di lavoro per commessa') + 1;
     expect(readRows($sheet, $workOrderHeaderRow + 1, $workOrderHeaderRow + 1, 4))->toBe([['-', '-', '-', '-']]);
@@ -274,11 +296,11 @@ it('AC-025: two users and no user_ids produce one sheet each with the correct TO
 
     $sheetA = $spreadsheet->getSheetByNameOrThrow('Anna Bianchi');
     $totalRowA = findRowByLabel($sheetA, 'TOTALE ORE Settembre 2026');
-    expect($sheetA->getCell([7, $totalRowA])->getValue())->toBe('2h 00min');
+    expect($sheetA->getCell([8, $totalRowA])->getValue())->toBe('2h 00min');
 
     $sheetB = $spreadsheet->getSheetByNameOrThrow('Marco Verdi');
     $totalRowB = findRowByLabel($sheetB, 'TOTALE ORE Settembre 2026');
-    expect($sheetB->getCell([7, $totalRowB])->getValue())->toBe('0h 45min');
+    expect($sheetB->getCell([8, $totalRowB])->getValue())->toBe('0h 45min');
 });
 
 it('AC-025: user_ids narrows the report to the given users only', function () {
@@ -322,4 +344,31 @@ it('gives duplicate-named users unique monthly sheet titles', function () {
 
     $sheetNames = array_map(fn ($sheet) => $sheet->getTitle(), $spreadsheet->getAllSheets());
     expect($sheetNames)->toBe(['Mario Rossi', 'Mario Rossi (2)']);
+});
+
+it('spec 0444 D-9: each monthly sheet shows the work order of every entry and the share from tasks or work orders', function () {
+    $actor = timeEntryActorWith(['viewAny', 'exportMonthly']);
+    $user = User::factory()->create(['name' => 'Anna Bianchi']);
+    $workOrder = WorkOrder::factory()->create(['title' => 'Manutenzione']);
+    $workOrder->code = 'COM-0099';
+    $workOrder->save();
+    TimeEntry::factory()->forUser($user)->onDate('2026-09-05')->create(['work_order_id' => $workOrder->id, 'minutes' => 60]);
+    TimeEntry::factory()->forUser($user)->onDate('2026-09-06')->create(['minutes' => 30]);
+    Sanctum::actingAs($actor);
+
+    $response = $this->get('/api/time-entries/exports/monthly?month=9&year=2026')->assertOk();
+    $sheet = readXlsxFromResponse($response)->getActiveSheet();
+
+    expect(readRows($sheet, 4, 6, 9))->sequence(
+        fn ($row) => $row->toBe(['Data', 'Titolo attività', 'Tipo', 'Cliente', 'Commessa', 'Orario inizio', 'Orario fine', 'Durata (min)', 'Note']),
+        fn ($row) => $row->{4}->toBe('COM-0099 - Manutenzione'),
+        fn ($row) => $row->{4}->toBe('-'),
+    );
+
+    $totalRow = findRowByLabel($sheet, 'TOTALE ORE Settembre 2026');
+    expect(readRows($sheet, $totalRow + 1, $totalRow + 3, 8))->toBe([
+        ['Registrazioni', null, null, null, null, null, null, 2],
+        ['Registrazioni da task/commesse', null, null, null, null, null, null, 1],
+        ['% da task/commesse', null, null, null, null, null, null, '50%'],
+    ]);
 });

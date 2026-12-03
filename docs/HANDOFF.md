@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Report segnatempo singolo utente: registrazioni da task/commesse e colonna Commessa (spec 0444 D-10, 2026-12-03) — VERDE, COMMITTATO
+
+- Richiesta utente: le stesse misure del report di tutti gli utenti (D-9) anche negli altri report, e la commessa visibile per il singolo utente.
+- Report filtrato (`FilteredTimeEntrySheetWriter`): nuova sezione "Registrazioni da task/commesse" (Registrazioni | Da task/commesse | %) tra carico per tipo e carico per commessa. La Panoramica aveva gia' Commessa e Task.
+- Report mensile (`MonthlyTimeEntrySheetWriter`): colonna "Commessa" ("COM-... - titolo") dopo "Cliente" (9 colonne, A..I; totale ora in col. 8) + tre righe sotto "TOTALE ORE": Registrazioni, Registrazioni da task/commesse, % da task/commesse ("-" senza voci).
+- Regola unica `TimeEntry::isLinkedToTaskOrWorkOrder()` (usata anche da `TimeEntryActiveUsersReportBuilder`); `TimeEntryExportFormatter::linkedEntryCounts()` e `workOrderLabel()` condivisi dai due writer.
+- Test `TimeEntryExportTest`: 2 nuovi (filtrato, mensile), placeholder del filtrato esteso, colonna del totale mensile 7 -> 8 (REQUIREMENT CHANGED). TimeEntries 162 verdi, Pint pulito. Provato su dati reali (novembre 2026, un utente: 213 registrazioni, 101 collegate, 47.42%).
+- Manuale: guide IT/EN `time-entries` (paragrafo Esporta), help 167 verdi, `tsc -b` pulito; Claude Docs rev 1149 (paragrafo dopo "Espandi un giorno..."). PDF da rigenerare. Spec 0444 D-10 e data_contract 0122 aggiornati.
+
 ## Export su coda dedicata `exports` con tempo massimo (2026-12-03) — VERDE, NON COMMITTATO
 
 - Bug prod (letto sulla copia `qnet2`): 8 `export_runs` restano `processing` per sempre (3,4,5,21,22,31,32,33), tutti export senza filtri (~16.900 commesse / 34.000 opportunita', 22-34 s in locale). In `failed_jobs` `GenerateExportJob has timed out`: il worker di Ploi uccideva il job, che non aveva `failed()`, quindi il run non passava mai a `failed` e il pannello Esporta faceva polling all'infinito. Gli export giravano sulla coda `default`, condivisa con gli altri job.

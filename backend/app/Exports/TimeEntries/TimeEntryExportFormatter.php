@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Exports\TimeEntries;
 
 use App\DataObjects\TimeEntries\TimeEntryPeriod;
+use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 /**
  * Italian text formatting shared by the two xlsx exports (spec 0122, D-12,
@@ -98,6 +100,35 @@ final class TimeEntryExportFormatter
     public function percentageLabel(float $percentage): string
     {
         return rtrim(rtrim(number_format($percentage, 2, '.', ''), '0'), '.').'%';
+    }
+
+    /**
+     * Entries, entries from a task or a work order and their share (spec
+     * 0444 D-9), as the single-user reports print them: the share is "-"
+     * without entries.
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     * @return array{0: int, 1: int, 2: string}
+     */
+    public function linkedEntryCounts(Collection $entries): array
+    {
+        $entryCount = $entries->count();
+        $linkedEntryCount = $entries->filter(static fn (TimeEntry $entry): bool => $entry->isLinkedToTaskOrWorkOrder())->count();
+        $share = $entryCount > 0
+            ? $this->percentageLabel(round($linkedEntryCount / $entryCount * 100, 2))
+            : self::MISSING_VALUE;
+
+        return [$entryCount, $linkedEntryCount, $share];
+    }
+
+    /**
+     * "COM-0099 - Title" of the entry's work order, "-" without one.
+     */
+    public function workOrderLabel(TimeEntry $entry): string
+    {
+        return $entry->workOrder !== null
+            ? $entry->workOrder->code.' - '.$entry->workOrder->title
+            : self::MISSING_VALUE;
     }
 
     public function timeLabel(?string $time): string
