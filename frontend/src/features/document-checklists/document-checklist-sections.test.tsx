@@ -178,7 +178,7 @@ const parentOptionNames = async (heading: string) => {
   return names
 }
 
-describe('DocumentChecklistForm - subgroups (spec 0442 AC-012)', () => {
+describe('DocumentChecklistForm - subgroups (spec 0448 AC-012)', () => {
   it('adds a subgroup under its parent and disables adding at the 4th level', () => {
     renderTree([node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 1, 3), node(4, 'D', 2, 4)])
     expect(screen.getByRole('button', { name: 'Add subgroup: Group 4' })).toBeDisabled()
@@ -210,7 +210,7 @@ describe('DocumentChecklistForm - subgroups (spec 0442 AC-012)', () => {
   })
 })
 
-describe('DocumentChecklistForm - branch actions (spec 0442 AC-013)', () => {
+describe('DocumentChecklistForm - branch actions (spec 0448 AC-013)', () => {
   it('removes the whole branch and sends its items back to "No group"', async () => {
     renderTree(
       [node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', null, 1)],
@@ -239,7 +239,7 @@ describe('DocumentChecklistForm - branch actions (spec 0442 AC-013)', () => {
   })
 })
 
-describe('DocumentChecklistForm - item group path (spec 0442 AC-014)', () => {
+describe('DocumentChecklistForm - item group path (spec 0448 AC-014)', () => {
   it('lists the groups in tree order with the full path', async () => {
     renderTree(
       [node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 1, 3), node(4, 'D', null, 1)],

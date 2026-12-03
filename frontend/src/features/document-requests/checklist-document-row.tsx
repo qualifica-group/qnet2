@@ -53,7 +53,7 @@ interface ChecklistDocumentRowProps {
   item: DocumentRequestItem
 }
 
-/** One checklist item in the work order's documents tree: name and current files, view and download only (spec 0443). */
+/** One checklist item in the work order's documents tree: name and current files, view and download only (spec 0449). */
 export function ChecklistDocumentRow({ request, item }: ChecklistDocumentRowProps) {
   const { t } = useTranslation()
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A group of documents of a checklist (spec 0427, nested by spec 0442); `position` is the tree order.
+ * A group of documents of a checklist (spec 0427, nested by spec 0448); `position` is the tree order.
  * Deleting a section leaves its items without group (section_id nullOnDelete).
  */
 #[Fillable(['document_checklist_id', 'parent_id', 'name', 'description', 'position'])]

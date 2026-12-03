@@ -7,7 +7,7 @@ import type { DocumentRequest } from '@/features/document-requests/types'
 /** First-level groups on the card, deeper ones on the intermediate surface. */
 const surfaceAt = (depth: number) => (depth === 0 ? 'bg-card' : 'bg-surface')
 
-/** Items of a request nested by section, each with status, reason and number of files; items without a group go last (spec 0428 AC-017, 0442). */
+/** Items of a request nested by section, each with status, reason and number of files; items without a group go last (spec 0428 AC-017, 0448). */
 export function DocumentRequestItems({ request }: { request: DocumentRequest }) {
   const { t } = useTranslation()
   const groups = buildGroupTree(request)

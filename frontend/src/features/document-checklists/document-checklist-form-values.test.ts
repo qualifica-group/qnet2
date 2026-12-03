@@ -137,7 +137,7 @@ describe('document checklist form values (spec 0403)', () => {
     expect(buildChecklistPayload(values).items[0].date_field).toBeNull()
   })
 
-  // Spec 0442 AC-011.
+  // Spec 0448 AC-011.
   it('round-trips a hierarchy API -> form -> payload and serializes a shuffled form in tree order', () => {
     const tree: DocumentChecklist = {
       ...CHECKLIST,

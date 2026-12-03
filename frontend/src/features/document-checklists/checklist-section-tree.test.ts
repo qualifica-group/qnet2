@@ -19,7 +19,7 @@ const keys = (nodes: SectionNode[]) => nodes.map((n) => n.key)
 // a > b > c ; a > d ; e
 const TREE = [node('a'), node('e'), node('b', 'a'), node('d', 'a'), node('c', 'b')]
 
-describe('checklist section tree (spec 0442)', () => {
+describe('checklist section tree (spec 0448)', () => {
   it('orders depth-first keeping siblings in array order', () => {
     expect(keys(orderSectionTree(TREE))).toEqual(['a', 'b', 'c', 'd', 'e'])
   })

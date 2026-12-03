@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 
 /*
-| Document checklist sections (spec 0427): AC-001..AC-006; nested groups (spec 0442) at the bottom.
-| REQUIREMENT CHANGED (spec 0442): max 50 sections (was 20); the DocumentiOk body has no `sections`.
+| Document checklist sections (spec 0427): AC-001..AC-006; nested groups (spec 0448) at the bottom.
+| REQUIREMENT CHANGED (spec 0448): max 50 sections (was 20); the DocumentiOk body has no `sections`.
 */
 
 uses(RefreshDatabase::class);
@@ -229,7 +229,7 @@ function nestedSections(array $parents, array $names = []): array
     ], $parents, array_keys($parents));
 }
 
-it('AC-001 (0442): store builds the tree and returns parent_index and depth', function () {
+it('AC-001 (0448): store builds the tree and returns parent_index and depth', function () {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create', 'view']));
 
@@ -253,7 +253,7 @@ it('AC-001 (0442): store builds the tree and returns parent_index and depth', fu
         ->and($sections[1]->parent()->first()->is($sections[0]))->toBeTrue();
 });
 
-it('AC-002 (0442): five nested levels are rejected and nothing is written', function () {
+it('AC-002 (0448): five nested levels are rejected and nothing is written', function () {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create']));
 
@@ -265,7 +265,7 @@ it('AC-002 (0442): five nested levels are rejected and nothing is written', func
     expect(DocumentChecklist::count())->toBe(0)->and(DocumentChecklistSection::count())->toBe(0);
 });
 
-it('AC-003 (0442): parent index must be earlier and in tree order', function (array $parents, int $badIndex) {
+it('AC-003 (0448): parent index must be earlier and in tree order', function (array $parents, int $badIndex) {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create']));
 
@@ -278,7 +278,7 @@ it('AC-003 (0442): parent index must be earlier and in tree order', function (ar
     'out of tree order' => [[null, 0, null, 1], 3],
 ]);
 
-it('AC-004 (0442): same name under different parents is fine, under the same parent it is not', function () {
+it('AC-004 (0448): same name under different parents is fine, under the same parent it is not', function () {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create']));
 
@@ -293,7 +293,7 @@ it('AC-004 (0442): same name under different parents is fine, under the same par
         ->assertJsonMissingValidationErrors(['sections.1.name']);
 });
 
-it('AC-005 (0442): 50 sections are accepted, 51 are rejected', function () {
+it('AC-005 (0448): 50 sections are accepted, 51 are rejected', function () {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create']));
 
@@ -307,7 +307,7 @@ it('AC-005 (0442): 50 sections are accepted, 51 are rejected', function () {
     ]))->assertUnprocessable()->assertJsonValidationErrors(['sections']);
 });
 
-it('AC-006 (0442): update drops the groups missing from the payload with their branch', function () {
+it('AC-006 (0448): update drops the groups missing from the payload with their branch', function () {
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['update', 'view']));
     $checklist = documentChecklistWithItems(['X', 'Y']);
@@ -333,7 +333,7 @@ it('AC-006 (0442): update drops the groups missing from the payload with their b
         ->and($itemY->fresh()->section_id)->toBeNull();
 });
 
-it('AC-008 (0442): the migration adds a nullable parent_id and down() removes it', function () {
+it('AC-008 (0448): the migration adds a nullable parent_id and down() removes it', function () {
     $migration = require database_path('migrations/2026_12_31_100000_add_parent_id_to_document_checklist_sections_table.php');
     $section = DocumentChecklistSection::factory()->create();
 

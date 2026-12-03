@@ -7,7 +7,7 @@ namespace App\DataObjects\DocumentChecklists;
 /**
  * One validated section (document group) of a save payload (spec 0427). `id` null
  * means a new section; the array position of the section becomes its `position`;
- * `parentIndex` is the index of its parent in the same array (spec 0442).
+ * `parentIndex` is the index of its parent in the same array (spec 0448).
  */
 final readonly class DocumentChecklistSectionData
 {

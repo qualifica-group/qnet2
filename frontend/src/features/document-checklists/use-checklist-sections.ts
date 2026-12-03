@@ -17,7 +17,7 @@ import {
 } from '@/features/document-checklists/document-checklist-schema'
 
 /**
- * Groups of the checklist form (specs 0427, 0442): the form array is always kept
+ * Groups of the checklist form (specs 0427, 0448): the form array is always kept
  * in tree order, so row N is the Nth group of the depth-first list. Items
  * reference a group by its client `key`; removing a group removes its branch and
  * sends the items of the whole branch back to "no group".

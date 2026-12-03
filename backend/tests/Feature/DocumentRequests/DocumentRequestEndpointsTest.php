@@ -193,7 +193,7 @@ it('exposes the snapshot as sections and items with a documents count, never the
 
     $response = $this->getJson("/api/document-requests/{$request->id}")->assertOk();
 
-    // REQUIREMENT CHANGED (spec 0442, D-8): sections also carry parent_index and depth (null/1 when absent in the snapshot).
+    // REQUIREMENT CHANGED (spec 0448, D-8): sections also carry parent_index and depth (null/1 when absent in the snapshot).
     $response->assertJsonPath('data.sections', [['name' => 'Identita', 'description' => null, 'parent_index' => null, 'depth' => 1]])
         ->assertJsonPath('data.items.0.name', 'Documento A')
         ->assertJsonPath('data.items.0.documents_count', 0)
@@ -202,7 +202,7 @@ it('exposes the snapshot as sections and items with a documents count, never the
     expect(json_encode($response->json()))->not->toContain('a.pdf');
 });
 
-it('AC-009 (0442): sections expose parent_index and depth from the snapshot, null and 1 when absent', function () {
+it('AC-009 (0448): sections expose parent_index and depth from the snapshot, null and 1 when absent', function () {
     $workOrder = documentRequestWorkOrder();
     $request = documentRequestFor($workOrder, ['snapshot' => ['items' => [], 'sections' => [
         ['index' => 0, 'name' => 'A', 'parent_index' => null, 'depth' => 1],

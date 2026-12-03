@@ -63,7 +63,7 @@ function DocumentsWithChecklistTree({ workOrderId, uploads }: { workOrderId: num
   )
 }
 
-/** "Documenti commessa" tab (spec 0443): checklist documents as a tree for who can see the requests, then the uploads. */
+/** "Documenti commessa" tab (spec 0449): checklist documents as a tree for who can see the requests, then the uploads. */
 export function WorkOrderDocumentsPanel({ workOrderId, canUpload, canDelete }: WorkOrderDocumentsPanelProps) {
   const { can } = useAbilities()
   const uploads = (

@@ -56,7 +56,7 @@ describe('DocumentRequestsSection', () => {
     expect(within(card).getByText('cliente@example.com')).toBeInTheDocument()
   })
 
-  // Spec 0442 AC-015.
+  // Spec 0448 AC-015.
   it('nests subgroups inside the parent region, hides branches without items and keeps ungrouped items last', async () => {
     const sections = [
       { name: 'Reddito', description: null, parent_index: null, depth: 1 },

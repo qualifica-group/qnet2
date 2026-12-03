@@ -39,7 +39,7 @@ class DocumentChecklistPayloadBuilder
 
     /**
      * `section` is the path of group names from the first level down to the item's group,
-     * null without group: DocumentiOk creates the missing groups (spec 0442, D-4).
+     * null without group: DocumentiOk creates the missing groups (spec 0448, D-4).
      *
      * @param  Collection<int, DocumentChecklistSection>  $sections  sections by id
      * @return array<string, mixed>

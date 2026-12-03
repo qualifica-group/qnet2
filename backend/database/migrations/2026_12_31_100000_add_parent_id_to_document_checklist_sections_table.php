@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
-| Spec 0442: nested document groups (up to 4 levels). `parent_id` null = first level;
+| Spec 0448: nested document groups (up to 4 levels). `parent_id` null = first level;
 | deleting a group deletes its branch. Existing groups stay first level.
 */
 return new class extends Migration

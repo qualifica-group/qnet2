@@ -24,7 +24,7 @@ export type DocumentRequestOperation =
 export interface DocumentRequestSection {
   name: string
   description: string | null
-  /** Index of the parent in `sections` (tree order); null = first level (spec 0442). */
+  /** Index of the parent in `sections` (tree order); null = first level (spec 0448). */
   parent_index: number | null
   /** 1 (first level) to 4. */
   depth: number

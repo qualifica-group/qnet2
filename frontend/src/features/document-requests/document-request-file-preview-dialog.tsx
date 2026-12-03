@@ -67,7 +67,7 @@ interface DocumentRequestFilePreviewDialogProps {
   index: number | null
   onIndexChange: (index: number) => void
   onClose: () => void
-  /** Hides the item actions (approve, reject, revalidate): the checklist documents tree only views (spec 0443). */
+  /** Hides the item actions (approve, reject, revalidate): the checklist documents tree only views (spec 0449). */
   readOnly?: boolean
 }
 

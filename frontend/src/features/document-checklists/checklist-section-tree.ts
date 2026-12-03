@@ -1,5 +1,5 @@
 /**
- * Pure tree logic of the checklist groups (spec 0442). A group points at its
+ * Pure tree logic of the checklist groups (spec 0448). A group points at its
  * parent by the client `key`; the form array and the payload are kept in tree
  * order (depth-first, siblings in the order they have in the array).
  */

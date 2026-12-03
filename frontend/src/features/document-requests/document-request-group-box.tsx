@@ -11,7 +11,7 @@ interface DocumentRequestGroupBoxProps {
   depth?: number
 }
 
-/** One group of request items with its non-empty subgroups nested inside (spec 0442, 0443). */
+/** One group of request items with its non-empty subgroups nested inside (spec 0448, 0449). */
 export function DocumentRequestGroupBox({ group, renderItem, surfaceAt, depth = 0 }: DocumentRequestGroupBoxProps) {
   const visibleChildren = group.children.filter((child) => branchItemCount(child) > 0)
 
