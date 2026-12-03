@@ -24,7 +24,8 @@
     <decision id="D-1">Richieste degli altri gestionali: ignorate (decisione utente 2026-12-03), niente vista in sola
       lettura.</decision>
     <decision id="D-2">Un evento si abbina a una richiesta QNet solo se data.request.source vale "qnet2"; con un altro
-      valore o senza il campo l'evento e' registrato come Ignored, nessuna modifica, risposta 2xx invariata.</decision>
+      valore o senza il campo l'evento e' registrato come Ignored, nessuna modifica, risposta 2xx invariata. DocumentiOk ha
+      confermato (2026-12-03) che tutti i webhook delle richieste create da QNet arrivano con source "qnet2".</decision>
   </decisions>
 
   <scope>

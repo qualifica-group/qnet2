@@ -50,7 +50,7 @@
 ## Anteprima PDF: worker di PDF.js emesso come `.js` (2026-12-03) — VERDE, COMMITTATO
 
 - Bug prod: "Visualizza" su un documento -> `Setting up fake worker failed ... pdf.worker.min-*.mjs`. Causa: nginx di produzione serve `.mjs` come `application/octet-stream` con `nosniff`, il browser rifiuta il worker modulo.
-- Fix: in `file-preview-pdf-viewer.tsx` import `pdfjs-dist/build/pdf.worker.min.mjs?worker&url` (era `?url`): Vite bundla il worker ed emette `assets/pdf.worker.min-<hash>.js`, servito come JS. Verificato in Chrome headless con server che imita nginx: `.mjs` fallisce, `.js` risponde `ready`. Test file preview 11 verdi, ESLint e `tsc -b` puliti. Manuale: nessun impatto.
+- Fix: in `file-preview-pdf-viewer.tsx` import `pdfjs-dist/build/pdf.worker.min.mjs?worker&url` (era `?url`): Vite bundla il worker ed emette `assets/pdf.worker.min-<hash>.js`, servito come JS. Verificato in Chrome headless con server che imita nginx: `.mjs` fallisce, `.js` risponde `ready`. Test file preview 11 verdi, ESLint e `tsc -b` puliti. Manuale: nessun impatto. DocumentiOk ha confermato (2026-12-03) che tutti i webhook delle nostre richieste arrivano con `source: "qnet2"`: nessun rischio di eventi nostri ignorati.
 - Da fare lato server (consigliato, non nel repo): `application/javascript js mjs;` nei mime types di nginx.
 
 ## Webhook DocumentiOk di richieste create da altri gestionali (spec 0451, 2026-12-03) — COMMITTATO
