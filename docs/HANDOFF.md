@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Titolo commessa modificabile dal tab del titolo (richiesta utente 2026-12-03) — VERDE, COMMITTATO
+
+- Dettaglio commessa: il "tab" del titolo in fondo alla riga di schede mostra una matita al passaggio del mouse (sempre visibile su touch); apre un input compatto, Invio/spunta salva, Esc/X annulla, clic fuori annulla. Come il legacy (`Manageorder::storeOrderTitle`).
+- Solo frontend: nuovo `features/work-orders/work-order-title-tab.tsx` (`WorkOrderTitleTab`, spostato da `work-order-detail-tabs.tsx`); `WorkOrderDetailTabs` riceve `editor?: WorkOrderDetailEditor` da `WorkOrderDetailView`. Condivide l'editor unico (`useWorkOrderInlineEdit`, campo `title`): PATCH del solo titolo; vuoto = `null` = titolo automatico (spec 0215 D-2, `WorkOrderTitleWriter`). Matita gated da field permission `title` (`WorkOrdersAuthorization`: editabile per chi scrive la commessa).
+- Test: `work-order-title-tab.test.tsx` (6). Verificato: vitest `src/features/work-orders` 433/433, help 167/167, `tsc -b --force` 0 errori, ESLint pulito. Guida in-app IT/EN `work-orders.ts` aggiornata (scheda "Modificare una commessa").
+- Manuale Claude Docs "Manuale Utente QNet" aggiornato (paragrafo **Commessa.**, dopo "cliccandolo si torna su Info", rev 1152). PDF derivato da rigenerare.
+
 ## Colonne, ordinamento e filtri per tab categoria (spec 0452, richiesta utente 2026-12-03) — VERDE, COMMITTATO
 
 - Gestione Richieste/Iscritti: layout colonne e filtri salvati ora PER TAB. Colonna `scope` string(40) default '' su `user_table_preferences` e `user_table_filters`, unique (user_id, domain, scope) (migrazione `2027_01_03_100000_add_scope_to_user_table_state_tables`; risulta gia' applicata al DB locale, batch 61, indici MySQL verificati; righe esistenti = scope '' = "Tutte").

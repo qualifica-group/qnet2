@@ -26,7 +26,7 @@ interface WorkOrderDetailViewProps {
  * top with the "..." menu of the record actions (no KPI strip), then ONE card
  * of tabs (Info | Task | Documenti | Amministrazione | Note | Chat | Email |
  * Attivita', each with its own gate) with the work order title set apart at
- * the end of the strip; a metadata footer last. The Info tab carries the
+ * the end of the strip (its pencil edits the title); a metadata footer last. The Info tab carries the
  * record sections.
  *
  * There is no edit page (spec 0195 applied to Commesse, user directive
@@ -60,6 +60,7 @@ function WorkOrderDetailContent({ workOrder, onChanged, onDeleted, initialTab }:
         workOrder={workOrder}
         initialTab={initialTab}
         onChanged={onChanged}
+        editor={editor}
         info={
           /* Provider only (no DOM): the inline editors share the edit form. */
           <Form {...editor.form}>
