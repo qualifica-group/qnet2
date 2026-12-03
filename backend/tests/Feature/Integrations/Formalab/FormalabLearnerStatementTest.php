@@ -309,6 +309,28 @@ it('takes the partner only from the most recent learner offer that carries one',
     $this->getJson(lsUrl($workOrder))->assertOk()->assertJsonPath('data.learners.7.partner', 'Partner Z');
 });
 
+// D-9
+it('takes the reporter only from the most recent learner offer that carries one, also in the export', function () {
+    $workOrder = lsSetup();
+    $registry = Registry::factory()->create(['reporter_id' => Referent::factory()->create(['name' => 'Registry reporter'])->id]);
+    PersonalData::factory()->individual()->for($registry, 'personable')->create(['tax_code' => lsTaxCode(7)]);
+
+    $this->getJson(lsUrl($workOrder))->assertOk()->assertJsonPath('data.learners.7.reporter', null);
+
+    foreach (['Older reporter', 'Segnalatore Z', null] as $reporter) {
+        lsLearnerOffer(7, null, $registry)->update(['reporter_id' => $reporter === null ? null : Referent::factory()->create(['name' => $reporter])->id]);
+    }
+
+    $this->getJson(lsUrl($workOrder))->assertOk()
+        ->assertJsonPath('data.learners.7.reporter', 'Segnalatore Z')
+        ->assertJsonPath('data.learners.0.reporter', null);
+
+    $export = $this->get(lsUrl($workOrder, '/export'))->assertOk();
+    $rows = IOFactory::load($export->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+    expect(collect($rows)->contains(fn (array $row): bool => in_array('Segnalatore', $row, true)))->toBeTrue()
+        ->and(collect($rows)->contains(fn (array $row): bool => in_array('Segnalatore Z', $row, true)))->toBeTrue();
+});
+
 it('shows no partner for a learner whose offer has none, even with a stored commission', function () {
     $workOrder = lsSetup();
     lsLearnerOffer(8, null);

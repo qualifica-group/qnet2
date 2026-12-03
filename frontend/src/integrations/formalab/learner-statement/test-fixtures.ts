@@ -20,6 +20,7 @@ export function buildLearner(overrides: Partial<StatementLearner> = {}): Stateme
     revenue: 324.06,
     margin: -56.94,
     partner: 'Partner A',
+    reporter: null,
     percentage: 0,
     amount: 150,
     commission: 150,

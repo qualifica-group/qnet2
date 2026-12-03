@@ -88,6 +88,11 @@
       (% / importo / fornitore) vanno in `formalab_learner_commissions` per codice fiscale dalla riga che il
       prospetto legacy legge (la prima per CF), riempiendo solo i valori vuoti (vince qnet-2).
       Ri-eseguibile senza effetti.
+    - D-9 [2026-12-03, richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la
+      stessa cosa per segnalatore"] Colonna "Segnalatore" nell'elenco discenti e nei fogli Excel (completo e
+      per partner): Segnalatore (`quotes.reporter_id`) dell'offerta del discente, stessa regola del partner
+      (offerta piu' recente che ne ha uno, nessun fallback sull'anagrafica). Solo informativa: nessuna
+      provvigione, nessun effetto su MOL e riepiloghi. Il prospetto legacy non mostra il segnalatore.
   </context>
 
   <contract>
@@ -117,7 +122,7 @@
         learners: [{ id, first_name, last_name, tax_code, presence: { hours, minutes }, absence: { hours, minutes },
                      phases: null | { presence_training, presence_internship, absence_training, absence_internship } (minuti),
                      passed: true|false|null, cost_hours, cost, revenue_hours, revenue, margin,
-                     partner: string|null, percentage, amount, commission, learner_order: null | { id, date } }],
+                     partner: string|null, reporter: string|null, percentage, amount, commission, learner_order: null | { id, date } }],
         totals: { presence: { hours, minutes }, absence: { hours, minutes },
                   phases: null | { presence_training, presence_internship, absence_training, absence_internship },
                   learner_costs, learner_revenue },

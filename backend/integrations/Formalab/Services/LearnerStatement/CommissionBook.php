@@ -14,18 +14,21 @@ use Integrations\Formalab\Models\FormalabLearnerCommission;
 /**
  * The commercial partner data of the learners of one class, by tax code
  * (spec 0427 D-2): the partner is the "Partner commerciale" (spec 0417) of the
- * learner's offer, the commission and the supplier are the stored row.
+ * learner's offer, the reporter its "Segnalatore" (D-9), the commission and
+ * the supplier are the stored row.
  */
 final class CommissionBook
 {
     /**
      * @param  Collection<string, FormalabLearnerCommission>  $rows
      * @param  array<string, string>  $partners  tax code => partner name from the learner's offer
+     * @param  array<string, string>  $reporters  tax code => reporter name from the learner's offer
      * @param  array<string, list<int>>  $registryIds  tax code => registries carrying it
      */
     private function __construct(
         private readonly Collection $rows,
         private readonly array $partners,
+        private readonly array $reporters,
         private readonly array $registryIds,
     ) {}
 
@@ -48,17 +51,23 @@ final class CommissionBook
             $registryIds[self::normalize((string) $card->tax_code)][] = (int) $card->personable_id;
         }
 
-        return new self($rows, self::offerPartners($registryIds), $registryIds);
+        return new self(
+            $rows,
+            self::offerReferents($registryIds, 'commercial_partner_id', 'commercialPartner'),
+            self::offerReferents($registryIds, 'reporter_id', 'reporter'),
+            $registryIds,
+        );
     }
 
     /**
-     * The partner of each learner: the one on the most recent offer of the
-     * learner's registries that carries a "Partner commerciale".
+     * One referent of each learner's offer ("Partner commerciale" or
+     * "Segnalatore"): the one on the most recent offer of the learner's
+     * registries that carries it.
      *
      * @param  array<string, list<int>>  $registryIds
      * @return array<string, string>
      */
-    private static function offerPartners(array $registryIds): array
+    private static function offerReferents(array $registryIds, string $column, string $relation): array
     {
         $taxCodesOfRegistry = [];
         foreach ($registryIds as $taxCode => $ids) {
@@ -68,24 +77,24 @@ final class CommissionBook
         }
 
         $quotes = Quote::query()
-            ->whereNotNull('commercial_partner_id')
+            ->whereNotNull($column)
             ->whereHas('opportunity', static fn (Builder $query) => $query->whereIn('registry_id', array_keys($taxCodesOfRegistry)))
-            ->with(['opportunity:id,registry_id', 'commercialPartner:id,name'])
+            ->with(['opportunity:id,registry_id', $relation.':id,name'])
             ->orderBy('id')
-            ->get(['id', 'opportunity_id', 'commercial_partner_id']);
+            ->get(['id', 'opportunity_id', $column]);
 
-        $partners = [];
+        $names = [];
         foreach ($quotes as $quote) {
-            $partner = $quote->commercialPartner?->name;
-            if (! is_string($partner) || $partner === '') {
+            $name = $quote->{$relation}?->name;
+            if (! is_string($name) || $name === '') {
                 continue;
             }
             foreach ($taxCodesOfRegistry[$quote->opportunity->registry_id] ?? [] as $taxCode) {
-                $partners[$taxCode] = $partner;
+                $names[$taxCode] = $name;
             }
         }
 
-        return $partners;
+        return $names;
     }
 
     public static function normalize(string $taxCode): string
@@ -97,6 +106,12 @@ final class CommissionBook
     public function partnerOf(string $taxCode): ?string
     {
         return $this->partners[self::normalize($taxCode)] ?? null;
+    }
+
+    /** The learner's reporter ("Segnalatore") name; null when none. */
+    public function reporterOf(string $taxCode): ?string
+    {
+        return $this->reporters[self::normalize($taxCode)] ?? null;
     }
 
     public function percentageOf(string $taxCode): float

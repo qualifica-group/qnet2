@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Formalab: colonna Segnalatore nel prospetto discenti (spec 0427 D-9, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la stessa cosa per segnalatore". Il prospetto legacy (`ProspettoContabileDiscenti`) non ha il segnalatore: solo il partner (testo libero).
+- Backend: `CommissionBook::offerReferents($registryIds, $column, $relation)` sostituisce `offerPartners` e serve partner (`commercial_partner_id`) e segnalatore (`reporter_id`) con la stessa regola (offerta piu' recente che lo ha, nessun fallback); `reporterOf()`, `StatementLearner::$reporter`, payload `learners[].reporter`. Export: colonna `Segnalatore` dopo `Partner Comm.` (anche nei fogli per partner).
+- Solo informativa: nessuna provvigione del segnalatore, MOL/riepiloghi invariati.
+- Frontend: `learners-table.tsx` colonna `reporter` (i18n IT "Segnalatore", EN "Reporter"), footer colSpan 5.
+- Test: `FormalabLearnerStatementTest` +1 (Formalab 112/112 con `FORMALAB_ENABLED=false`), `learner-statement-action.test.tsx` +1; Vitest formalab+help verdi, ESLint, Pint, `tsc -b --force` puliti. Non provato nel browser.
+- Manuale: guida `formalab` IT/EN aggiornata; il manuale Claude Docs non ha la sezione Prospetto (modulo in sviluppo).
+
 ## Segnatempo, vista team vuota dopo il cambio di periodo (bug 2026-12-03) — COMMITTATO
 
 - Sintomo: in vista team (Nicola Eliseo, struttura completa) navigando tra i giorni compariva "Nessun membro del team nel periodo corrente". Backend corretto (204 membri per ogni giorno, verificato in tinker).
