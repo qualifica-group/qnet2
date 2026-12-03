@@ -1,5 +1,5 @@
 import { AxiosError } from 'axios'
-import type { DocumentRequest, DocumentRequestItem } from '@/features/document-requests/types'
+import type { DocumentRequest, DocumentRequestDocument, DocumentRequestItem } from '@/features/document-requests/types'
 
 export function buildItem(overrides: Partial<DocumentRequestItem> = {}): DocumentRequestItem {
   return {
@@ -59,4 +59,20 @@ export function buildRequest(overrides: Partial<DocumentRequest> = {}): Document
 
 export function httpError(status: number, data: object): AxiosError {
   return Object.assign(new AxiosError('request failed'), { response: { status, data } })
+}
+
+export function buildDocument(overrides: Partial<DocumentRequestDocument> = {}): DocumentRequestDocument {
+  return {
+    id: 100,
+    slot: 1,
+    version: 1,
+    is_current: true,
+    status: 'ok',
+    status_reason: null,
+    original_name: 'visura.pdf',
+    mime_type: 'application/pdf',
+    size_bytes: 2048,
+    created_at: '2027-03-02T10:00:00Z',
+    ...overrides,
+  }
 }

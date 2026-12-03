@@ -48,6 +48,14 @@ export const documentRequests = {
     reason: 'Reason',
     files: '{{count}} file(s)',
   },
+  tree: {
+    title: 'Checklist documents',
+    otherDocuments: 'Other documents',
+    ungrouped: 'No group',
+    createdAt: 'Created on',
+    notReceived: 'Not received',
+    loadError: 'Unable to load the checklist documents.',
+  },
   actions: {
     edit: 'Edit',
     remind: 'Remind',

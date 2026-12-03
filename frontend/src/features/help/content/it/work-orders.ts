@@ -431,6 +431,25 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'checklist-documents',
+      title: 'Documenti da checklist',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "Nella scheda **Documenti › Documenti commessa**, se la commessa ha richieste documenti e hai il permesso di vederle, in alto trovi **Documenti da checklist**: un albero con una scheda per ogni richiesta (il suo nome e, in piccolo, la **data di invio**, utile quando sulla commessa ci sono più richieste; una richiesta non ancora inviata mostra la data di creazione), dentro i gruppi e i sottogruppi della checklist e, sotto ciascuno, le voci. Le richieste annullate non compaiono; le voci senza gruppo stanno in **Nessun gruppo**, in fondo alla richiesta.",
+        },
+        {
+          type: 'list',
+          items: [
+            "Accanto a ogni voce c'è, se il cliente l'ha caricato, il nome del **documento corrente** con due icone: l'occhio apre l'**anteprima**, la freccia lo **scarica**; le versioni precedenti non compaiono. Se la voce accetta più file, li vedi tutti.",
+            "Una voce senza documento mostra **Non ricevuto**: così vedi subito cosa manca.",
+            "L'albero serve solo a consultare i documenti: stato della richiesta e delle voci, motivi, approvazione, rifiuto e rivalidazione sono nella scheda **Richieste documenti**.",
+            "Sotto l'albero, in **Altri documenti**, restano i file caricati a mano sulla commessa, con caricamento, anteprima, download ed eliminazione come prima. Se la commessa non ha richieste documenti, la scheda mostra solo questo elenco.",
+          ],
+        },
+      ],
+    },
+    {
       id: 'deleting-a-work-order',
       title: 'Eliminare una commessa',
       blocks: [

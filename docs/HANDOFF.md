@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Albero dei documenti da checklist nel tab Documenti commessa (spec 0443, 2026-12-02) — COMMITTATO
+
+- Solo FE, nessun cambio BE/DB: riusa `GET /work-orders/{id}/document-requests` (`useDocumentRequests`, cache condivisa col tab Richieste documenti).
+- Tab `documents` della commessa ora monta `work-orders/work-order-documents-panel.tsx` (`WorkOrderDocumentsPanel`): con `can('document-requests.viewAny')` e almeno una richiesta non annullata -> titolo "Documenti da checklist" + `ChecklistDocumentsTree`, poi "Altri documenti" + `DocumentsSection` invariato; altrimenti solo `DocumentsSection` (tab come prima). Errore -> alert + Riprova, uploads sempre visibili.
+- Logica albero estratta in `document-requests/document-request-group-tree.ts` (`buildGroupTree`, `branchItemCount`, `ungroupedItems`) + box condiviso `document-request-group-box.tsx` (`surfaceAt(depth)`), usati anche da `document-request-items.tsx`. Filtri in `checklist-documents.ts` (`checklistTreeRequests` esclude `cancelled`, `withCurrentDocuments` tiene `is_current`). Riga `checklist-document-row.tsx` compatta: solo nome voce + nome file corrente con icone Anteprima/Scarica (`Button` `icon-xs`) o "Non ricevuto"; accanto al titolo richiesta data di invio piccola (`sent_at`, fallback "Creata il" `created_at` se non inviata, AC-011); NESSUN badge stato (voce o richiesta) ne' motivo, gia' nel tab Richieste documenti (decisione utente 2026-12-02). `DocumentRequestFilePreviewDialog` ha `readOnly` (nasconde le azioni di revisione).
+- i18n `documentRequests.tree.*` IT/EN; fixture `buildDocument`; guida work-orders IT/EN sezione `checklist-documents`.
+- Verifica: Vitest document-requests+work-orders+help+i18n 923/923 (`--maxWorkers=2`; lanciare da PowerShell/percorso `C:` maiuscolo: con `c:` minuscolo vitest da "failed to find the runner"); ESLint ok; `tsc -b --force` EXIT=0. Nessun file BE toccato: suite Pest non necessaria.
+- Prossimo: manuale Claude Docs sezione Commesse > Documenti (connettore non accessibile, da aggiornare a mano).
+
 ## Gruppi di documenti su 4 livelli nelle checklist (spec 0442, 2026-12-02) — COMMITTATO
 
 - Contratto DocumentiOk "gruppi su più livelli": `items[].section` = percorso array dal primo livello (sempre array, anche `["A"]`), null senza gruppo. RIMOSSI `sections[]` e `section_external_id` dal payload (DocumentiOk non li usa, i gruppi non hanno external_id): spec 0427 D-1 marcata superata.

@@ -431,6 +431,25 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'checklist-documents',
+      title: 'Checklist documents',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "In the **Documents › Work order documents** tab, when the work order has document requests and you may see them, **Checklist documents** comes first: a tree with one card per request (its name and, in small type, the **date it was sent**, handy when the work order has several requests; a request not sent yet shows its creation date), the checklist groups and subgroups inside it and the items under each. Cancelled requests are not shown; items without a group sit in **No group**, at the bottom of the request.",
+        },
+        {
+          type: 'list',
+          items: [
+            "Next to each item, once the customer has uploaded it, you see the name of the **current document** with two icons: the eye opens the **preview**, the arrow **downloads** it; older versions are not shown. When the item accepts more files, you see them all.",
+            "An item without a document shows **Not received**, so what is missing stands out.",
+            "The tree only shows the documents: request and item status, reasons, approving, rejecting and revalidating are in the **Document requests** tab.",
+            "Under the tree, **Other documents** keeps the files uploaded by hand on the work order, with upload, preview, download and delete as before. When the work order has no document requests, the tab shows only this list.",
+          ],
+        },
+      ],
+    },
+    {
       id: 'deleting-a-work-order',
       title: 'Deleting a work order',
       blocks: [
