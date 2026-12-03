@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Il contratto non si crea a mano: nasce quando un'offerta passa a uno stato **Chiuso con esito positivo**, con data di **Accettazione** del giorno e lo stato **Predefinito** di **Stati Contratto**. Non nasce se la categoria prodotto è impostata per non generare contratti. Se l'offerta esce dallo stato positivo e sul contratto non è stato fatto ancora nulla (stato ancora quello iniziale, nessuna validazione, nessuna data di rinnovo o scadenza, note di pagamento o commenti, nessun documento, rinnovo o commessa), il contratto viene **eliminato** e lo **Storico** dell'offerta registra **Contratto eliminato (offerta non più vinta)**; se l'offerta torna vinta nasce un contratto nuovo. Se invece il contratto è già stato lavorato, viene **Sospeso** e QNet ricorda lo stato precedente.",
+          text: "Il contratto non si crea a mano: nasce quando un'offerta passa a uno stato **Chiuso con esito positivo**, con data di **Accettazione** del giorno e lo stato **Predefinito** di **Stati Contratto**. Non nasce se la categoria prodotto è impostata per non generare contratti, né finché l'offerta non ha almeno un prodotto nelle righe offerta: in quel caso nasce quando viene inserito il primo prodotto. Se l'offerta esce dallo stato positivo e sul contratto non è stato fatto ancora nulla (stato ancora quello iniziale, nessuna validazione, nessuna data di rinnovo o scadenza, note di pagamento o commenti, nessun documento, rinnovo o commessa), il contratto viene **eliminato** e lo **Storico** dell'offerta registra **Contratto eliminato (offerta non più vinta)**; se l'offerta torna vinta nasce un contratto nuovo. Se invece il contratto è già stato lavorato, viene **Sospeso** e QNet ricorda lo stato precedente.",
         },
         {
           type: 'paragraph',
@@ -155,7 +155,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La colonna **Avviso** mostra **In scadenza** (scadenza entro 30 giorni) o **Da rinnovare** (rinnovo entro 30 giorni); se valgono entrambe, prevale **In scadenza**. I contratti in **Chiuso negativo** non mostrano avvisi. La colonna **Linee di prodotto** elenca i prodotti delle righe di ricavo dell\'offerta, ciascuno con la sua categoria tra parentesi (sola lettura). La colonna **Categoria madre** mostra la macrocategoria dei prodotti dell\'offerta, ad esempio Formazione (sola lettura, filtrabile).',
+          text: 'La colonna **Avviso** mostra **In scadenza** (scadenza entro 30 giorni) o **Da rinnovare** (rinnovo entro 30 giorni); se valgono entrambe, prevale **In scadenza**. I contratti in **Chiuso negativo** non mostrano avvisi. La colonna **Linee di prodotto** elenca i prodotti delle righe di ricavo dell\'offerta, ciascuno con la sua categoria tra parentesi (sola lettura). La colonna **Categoria madre** mostra la macrocategoria dei prodotti dell\'offerta, ad esempio Formazione (sola lettura, filtrabile). Le colonne **Società**, **Società sede**, **Sede operativa** e **Funzione aziendale** (le funzioni aziendali delle linee prodotto dell\'opportunità) mostrano i riferimenti dell\'offerta del contratto, in sola lettura (si modificano dall\'offerta): sono visibili di default, anche nelle viste per categoria, si filtrano (anche per **(Vuoti)**) e si ordinano, tranne Funzione aziendale.',
         },
         {
           type: 'tip',

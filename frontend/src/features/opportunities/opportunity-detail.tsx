@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { MessagesSquare, Paperclip } from 'lucide-react'
 import { Form } from '@/components/ui/form'
 import { RecordCanvas, RecordMeta } from '@/components/detail/record-panel'
@@ -11,7 +12,7 @@ import { useAbilities } from '@/features/auth/use-abilities'
 import { ResourcePermissionsProvider } from '@/features/authorization/permissions'
 import { NotesSection } from '@/features/notes/notes-section'
 import { NotesTabCount } from '@/features/notes/notes-tab-count'
-import { OPPORTUNITY_ATTACHABLE_ALIAS } from '@/features/opportunities/api'
+import { OPPORTUNITY_ATTACHABLE_ALIAS, opportunityDetailQueryKey } from '@/features/opportunities/api'
 import {
   OpportunityDetailHeader,
   OpportunityDetailStats,
@@ -42,6 +43,7 @@ function useCollaborationTabs(opportunity: OpportunityDetailData): RecordCollabo
   const { t } = useTranslation()
   const { can } = useAbilities()
   const registryDocumentsTab = useRegistryDocumentsTab(opportunity.registry_id)
+  const queryClient = useQueryClient()
   const tabs: RecordCollaborationTab[] = []
 
   if (can('opportunities.view') || can('request-management.view')) {
@@ -64,6 +66,8 @@ function useCollaborationTabs(opportunity: OpportunityDetailData): RecordCollabo
           entityType={REQUEST_MANAGEMENT_DOMAIN}
           entityId={opportunity.id}
           showHeader={false}
+          // Spec 0441 D-6: a mention may have added Gestori Account.
+          onMembersAdded={() => void queryClient.invalidateQueries({ queryKey: opportunityDetailQueryKey(opportunity.id) })}
         />
       ),
     })

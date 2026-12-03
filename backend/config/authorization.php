@@ -82,6 +82,7 @@ use App\Authorization\TasksAuthorization;
 use App\Authorization\TaskStatusesAuthorization;
 use App\Authorization\TaskTemplatesAuthorization;
 use App\Authorization\TaskTypesAuthorization;
+use App\Authorization\TimeEntriesAuthorization;
 use App\Authorization\TreasuryMovementsAuthorization;
 use App\Authorization\TreasuryTypesAuthorization;
 use App\Authorization\UnitsOfMeasureAuthorization;
@@ -175,6 +176,8 @@ return [
         // spec 0290: contract types catalogue.
         'contract-types' => ContractTypesAuthorization::class,
         'absence-requests' => AbsenceRequestsAuthorization::class,
+        // spec 0122 D-8: Segnatempo, assignable from the Role form.
+        'time-entries' => TimeEntriesAuthorization::class,
         // spec 0284: HR staff courses catalogue and staff trainings register.
         'staff-courses' => StaffCoursesAuthorization::class,
         'staff-trainings' => StaffTrainingsAuthorization::class,

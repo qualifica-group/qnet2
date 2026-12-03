@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0443-time-entry-links-follow-task" status="done" owner="utente" date="2026-12-01">
+
+  <goal>
+    Le registrazioni tempo collegate a un task hanno sempre la stessa commessa, opportunita' e anagrafica del task.
+    Quando il task cambia uno di questi collegamenti, le sue voci lo seguono.
+  </goal>
+
+  <context>
+    Segnalazione di un'utente 2026-12-01 (pagina /time-entries): non potendo creare commesse ha creato task e
+    segnatempo senza commessa; dopo aver collegato la commessa alle task, nel segnatempo le voci risultavano ancora
+    senza commessa, mentre la task la mostrava correttamente. Dati locali (copia di produzione): 144 voci su 9 task,
+    tutte della stessa utente, con `time_entries.work_order_id` null e `tasks.work_order_id` valorizzato; nessuna fase.
+    Causa: `TimeEntryLinkResolver::fromTask()` (spec 0122 D-5) copia i collegamenti del task solo alla scrittura della
+    voce; spec 0167 ha introdotto il riallineamento della sola fase e ha lasciato fuori scope commessa/anagrafica/titolo.
+    Nomi verificati: `time_entries.registry_id`/`opportunity_id`/`work_order_id` (FK nullOnDelete),
+    `App\Services\Tasks\TaskTimeEntryStageRealigner` (modello), `App\Services\TaskService::update()` (unico punto in cui
+    un task esistente cambia questi tre collegamenti: form, cella inline, azioni massive passano tutti da li').
+  </context>
+
+  <decisions>
+    D-1 Con `task_id` valorizzato, `registry_id`/`opportunity_id`/`work_order_id` della voce = quelli del task, non
+        solo alla scrittura della voce (0122 D-5) ma anche quando il task cambia uno dei tre collegamenti: le voci di
+        QUEL task (non del sottoalbero: ogni sottotask ha collegamenti propri) prendono i nuovi valori.
+    D-2 Effetto di sistema come 0167 D-4: dopo il save del task, stessa transazione, un solo UPDATE in blocco, senza
+        activity log per voce e a prescindere dai permessi dell'attore sulle voci altrui.
+    D-3 Recupero una tantum (migrazione) delle voci gia' disallineate: i tre collegamenti presi dal task attuale.
+        La fase non viene toccata (resta la regola 0167 D-3).
+    D-4 Titolo della voce: invariato (fuori scope, non segnalato).
+    D-5 Nessun cambio di contratto API.
+  </decisions>
+
+  <scope>
+    <in>
+      <item>BE: `App\Services\Tasks\TaskTimeEntryLinkRealigner`, invocato da `TaskService::update()` dopo il save.</item>
+      <item>BE: migrazione di recupero `2026_12_31_100000_realign_time_entry_links_with_tasks`.</item>
+      <item>Guide in-app IT/EN `time-entries`; manuale Claude Docs, sezione Segnatempo.</item>
+    </in>
+    <out>
+      <item>Riallineamento del titolo della voce.</item>
+      <item>Propagazione dei collegamenti del padre ai sottotask.</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un task senza commessa con voci di due utenti, quando un PATCH gli assegna una commessa, allora tutte le sue voci hanno quella commessa e l'anagrafica del task; le voci di altri task e quelle senza task restano invariate.</criterion>
+    <criterion id="AC-002">Quando un PATCH cambia l'opportunita' del task (o toglie la commessa), le sue voci seguono (opportunita'/commessa/anagrafica uguali al task).</criterion>
+    <criterion id="AC-003">Un PATCH che non cambia nessuno dei tre collegamenti non modifica le voci.</criterion>
+    <criterion id="AC-004">La migrazione di recupero allinea le voci gia' disallineate ai collegamenti attuali del task e non tocca fase, voci allineate e voci senza task.</criterion>
+  </acceptance_criteria>
+
+</spec>

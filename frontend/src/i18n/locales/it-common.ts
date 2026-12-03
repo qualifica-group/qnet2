@@ -18,6 +18,8 @@ export const common = {
     confirmAction: 'Procedi',
     frozenNotice: 'Offerta a contratto: modificabile solo da chi ha il permesso.',
     confirmNotice: 'Offerta a contratto: prima di salvare una modifica ti verrà chiesta conferma.',
+    /** Spec 0442 D-4. */
+    awaitsProductNotice: 'Offerta vinta senza prodotti: il contratto verrà generato quando inserisci almeno un prodotto.',
   },
   yes: 'Sì',
   no: 'No',

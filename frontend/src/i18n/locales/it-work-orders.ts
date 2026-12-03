@@ -93,6 +93,10 @@ export const workOrders = {
     chat_unread_count: 'Non letti',
     renewal_number: 'Periodo',
     participants: 'Partecipanti',
+    company: 'Società',
+    companySite: 'Società sede',
+    operationalSite: 'Sede operativa',
+    businessFunction: 'Funzione aziendale',
   },
   advancedFilters: {
     supervisors: 'Responsabili',
@@ -107,8 +111,8 @@ export const workOrders = {
     titlePlaceholder: 'Cerca per titolo',
     month: 'Mese',
     monthPlaceholder: 'Tutti i mesi',
-    teamMembers: 'Utenti',
-    teamMembersPlaceholder: 'Responsabili o partecipanti…',
+    supervisorsPlaceholder: 'Scegli i responsabili…',
+    participantsPlaceholder: 'Scegli i partecipanti…',
   },
   detail: {
     actionsMenu: 'Azioni commessa',

@@ -54,16 +54,45 @@ export const notes = {
     willJoin: {
       participant: 'Verrà aggiunto come Partecipante',
       watcher: 'Verrà aggiunto come Osservatore',
+      account_manager: 'Verrà aggiunto come Gestore Account',
     },
     summary: {
       participant_one: 'Verrà aggiunto come Partecipante',
       participant_other: 'Verranno aggiunti come Partecipanti',
       watcher_one: 'Verrà aggiunto come Osservatore',
       watcher_other: 'Verranno aggiunti come Osservatori',
+      account_manager_one: 'Verrà aggiunto come Gestore Account',
+      account_manager_other: 'Verranno aggiunti come Gestori Account',
     },
     enlisted: {
       participant: 'Aggiunti come Partecipanti: {{names}}',
       watcher: 'Aggiunti come Osservatori: {{names}}',
+      account_manager: 'Aggiunti come Gestori Account: {{names}}',
+    },
+    confirm: {
+      title: {
+        participant_one: '{{names}} non vede ancora questa commessa',
+        participant_other: '{{names}} non vedono ancora questa commessa',
+        watcher_one: '{{names}} non vede ancora questo task',
+        watcher_other: '{{names}} non vedono ancora questo task',
+        account_manager_one: '{{names}} non vede ancora questa richiesta',
+        account_manager_other: '{{names}} non vedono ancora questa richiesta',
+      },
+      intro: 'Inviando la nota:',
+      join: {
+        participant: 'Inserimento tra i Partecipanti della commessa, al primo posto libero.',
+        watcher: 'Inserimento tra gli Osservatori del task.',
+        account_manager:
+          "Inserimento tra i Gestori Account dell'offerta {{quote}} (mai come Operatore) e, se manca, anche tra quelli dell'opportunità.",
+      },
+      access: {
+        participant: 'Accesso alla commessa, con lettura e scrittura delle note.',
+        watcher: 'Accesso al task, anche se privato, con lettura e scrittura delle note.',
+        account_manager: 'Accesso alla richiesta in Gestione Richieste, con lettura e scrittura delle note.',
+      },
+      notified: 'Notifica della menzione, come per ogni collega menzionato.',
+      permanent: "Togliere la menzione in seguito non annulla l'inserimento: va tolto a mano dal record.",
+      submit: 'Invia e aggiungi',
     },
   },
 }

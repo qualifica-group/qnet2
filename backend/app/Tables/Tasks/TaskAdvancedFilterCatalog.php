@@ -8,6 +8,7 @@ use App\Enums\AdvancedFilterType;
 use App\Enums\TaskAssignmentScope;
 use App\Enums\TaskListStatus;
 use App\Models\User;
+use App\Services\OrgChart\ActorSubordinates;
 use App\Services\Tasks\TaskVisibilityScope;
 use App\Services\Tasks\TaskWorkOrderTier;
 
@@ -100,7 +101,7 @@ final class TaskAdvancedFilterCatalog
         $canSeeBeyondRoles = $actor !== null
             && ($actor->can(TaskVisibilityScope::VIEW_ALL_PERMISSION)
                 || $actor->can(TaskVisibilityScope::VIEW_SITE_PERMISSION)
-                || TaskVisibilityScope::actorTeamIds($actor) !== []
+                || ActorSubordinates::idsOf($actor) !== []
                 || TaskWorkOrderTier::applies($actor));
 
         return [

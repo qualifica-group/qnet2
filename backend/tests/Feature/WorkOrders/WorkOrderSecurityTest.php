@@ -78,7 +78,7 @@ it('every work-orders endpoint requires authentication (401)', function () {
 it('permissions:sync creates all 18 work-orders.* permissions, derived from the Policy alone (AC-051)', function () {
     $this->artisan('permissions:sync')->assertSuccessful();
 
-    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'import', 'viewActivity', 'viewAll', 'viewSite', 'viewCompetence', 'viewDocuments', 'viewEmails', 'sendEmail', 'viewCosts', 'viewInvoices', 'manageCosts', 'viewContractData', 'managePayments', 'requestUpdate', 'notifyTeam'] as $ability) {
+    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'import', 'viewActivity', 'viewAll', 'viewSite', 'viewCompetence', 'viewDocuments', 'viewEmails', 'sendEmail', 'viewCosts', 'viewInvoices', 'manageCosts', 'viewContractData', 'managePayments', 'requestUpdate', 'notifyTeam', 'viewTeam'] as $ability) {
         expect(Permission::where('name', "work-orders.{$ability}")->exists())->toBeTrue();
     }
 
@@ -93,7 +93,8 @@ it('permissions:sync creates all 18 work-orders.* permissions, derived from the 
     // 19, not 18: spec 0340 added `viewCompetence` (REQUIREMENT CHANGED).
     // 20, not 19: spec 0352 added `requestUpdate` (REQUIREMENT CHANGED).
     // 21, not 20: spec 0413 added `notifyTeam` (REQUIREMENT CHANGED).
-    expect(Permission::where('name', 'like', 'work-orders.%')->count())->toBe(21);
+    // 22, not 21: spec 0446 added `viewTeam` (REQUIREMENT CHANGED).
+    expect(Permission::where('name', 'like', 'work-orders.%')->count())->toBe(22);
 });
 
 // ---------------------------------------------------------------------------

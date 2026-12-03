@@ -137,7 +137,8 @@ it('AC-035: alert is appended in coda to the column catalogue, not sortable, and
     $columns = collect($this->getJson('/api/tables/quotes/columns')->assertOk()->json('data.columns'));
     $alert = $columns->firstWhere('id', 'alert');
 
-    expect($columns->last()['id'])->toBe('alert')
+    // REQUIREMENT CHANGED (spec 0447): `business_function` is appended after `alert`.
+    expect($columns->last()['id'])->toBe('business_function')
         ->and($alert)->not->toBeNull()
         ->and($alert['sortable'])->toBeFalse()
         ->and($alert['filterable'])->toBeTrue()

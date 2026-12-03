@@ -134,6 +134,22 @@ describe('DocumentsSection', () => {
     expect(listAttachmentsMock).toHaveBeenCalledWith('opportunity', 42, 'documents')
   })
 
+  it('shows the uploader as an avatar that names them on hover, and nothing when unknown', async () => {
+    listAttachmentsMock.mockResolvedValue(
+      documentList([
+        attachment({ id: 1, original_name: 'signed.pdf', uploader: { id: 9, name: 'Mario Rossi', avatar_url: null } }),
+        attachment({ id: 2, original_name: 'legacy.pdf', uploaded_by: null, uploader: null }),
+      ]),
+    )
+
+    renderSection(<DocumentsSection resource="work-order" id={42} canUpload={false} canDelete={false} />)
+
+    const signed = (await screen.findByText('signed.pdf')).closest('li') as HTMLElement
+    expect(within(signed).getByRole('button', { name: "View Mario Rossi's profile" })).toHaveTextContent('MR')
+    const legacy = screen.getByText('legacy.pdf').closest('li') as HTMLElement
+    expect(within(legacy).queryByRole('button', { name: /profile/ })).not.toBeInTheDocument()
+  })
+
   it('marks the shown documents read: the row badge counts only unread files', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment({ id: 1, original_name: 'seen.pdf' })]))
 

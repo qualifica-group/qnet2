@@ -89,6 +89,7 @@ final class TimeEntryListService
             'can_filter_users' => $canManageAll,
             'can_export' => $actor->can('time-entries.export'),
             'can_export_monthly' => $actor->can('time-entries.exportMonthly'),
+            'can_export_active_users' => $actor->can('time-entries.exportActiveUsers'),
             'team' => [
                 'can_view' => $canViewAllTeam || $descendantIds !== [],
                 'is_full_list' => $canViewAllTeam,

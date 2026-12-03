@@ -23,9 +23,8 @@ use Illuminate\Support\Carbon;
  * category (task 431114, 2026-11-20): being assigned a commessa outside one's
  * competence must not hide it from the list. A pick narrows to the picked roots alone.
  *
- * The month and the users are the legacy Commesse filters (user request
- * 2026-11-27): the month is the start date's in the current year, as in QNet;
- * a user matches as Responsabile or as Partecipante.
+ * The month is the legacy Commesse filter (user request 2026-11-27): the
+ * start date's in the current year, as in QNet.
  */
 final class WorkOrderAdvancedFilterApplier
 {
@@ -61,7 +60,6 @@ final class WorkOrderAdvancedFilterApplier
             PresetListFilters::PRODUCT_CATEGORY => $this->applyRevenueCategories($query, PresetListFilters::ids($value)),
             WorkOrderAdvancedFilterCatalog::REGISTRY => $this->applyRegistries($query, PresetListFilters::ids($value)),
             WorkOrderAdvancedFilterCatalog::MONTH => $this->applyMonth($query, $value),
-            WorkOrderAdvancedFilterCatalog::TEAM_MEMBERS => $this->applyTeamMembers($query, PresetListFilters::ids($value)),
         };
 
         return true;
@@ -123,20 +121,5 @@ final class WorkOrderAdvancedFilterApplier
         $start = Carbon::create(null, $month, 1);
 
         $query->whereBetween('work_orders.start_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()]);
-    }
-
-    /**
-     * @param  Builder<Model>  $query
-     * @param  array<int, int>  $userIds
-     */
-    private function applyTeamMembers(Builder $query, array $userIds): void
-    {
-        if ($userIds === []) {
-            return;
-        }
-
-        $query->where(static fn (Builder $team) => $team
-            ->whereHas('supervisors', static fn (Builder $supervisors) => $supervisors->whereKey($userIds))
-            ->orWhereHas('participants', static fn (Builder $participants) => $participants->whereKey($userIds)));
     }
 }

@@ -15,9 +15,11 @@ import type { TimeEntriesListMeta } from '@/features/time-entries/types'
 
 const fetchFilteredExportMock = vi.fn()
 const fetchMonthlyExportMock = vi.fn()
+const fetchActiveUsersExportMock = vi.fn()
 vi.mock('@/features/time-entries/api', () => ({
   fetchFilteredTimeEntriesExport: (...args: unknown[]) => fetchFilteredExportMock(...args),
   fetchMonthlyTimeEntriesExport: (...args: unknown[]) => fetchMonthlyExportMock(...args),
+  fetchActiveUsersTimeEntriesExport: (...args: unknown[]) => fetchActiveUsersExportMock(...args),
 }))
 
 const saveBlobMock = vi.fn()
@@ -33,6 +35,7 @@ const META: TimeEntriesListMeta = {
   can_filter_users: true,
   can_export: true,
   can_export_monthly: true,
+  can_export_active_users: false,
   team: { can_view: true, is_full_list: false, members_count: 3 },
 }
 
@@ -49,6 +52,7 @@ beforeEach(() => {
   window.localStorage.clear()
   fetchFilteredExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'export.xlsx' })
   fetchMonthlyExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'monthly.xlsx' })
+  fetchActiveUsersExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'verifica.xlsx' })
   saveBlobMock.mockReset()
 })
 
@@ -188,6 +192,25 @@ describe('TimeEntriesPeriodCard — export menu (AC-039)', () => {
       'Future months are not allowed for monthly report export.',
     )
     expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled()
+  })
+
+  it('spec 0444: hides the filtered report of all users without can_export_active_users', () => {
+    renderCard()
+    openDropdownMenu('Export options')
+    expect(screen.queryByRole('menuitem', { name: 'Export filtered report of all users' })).not.toBeInTheDocument()
+  })
+
+  it('spec 0444: downloads the report of all users with the dashboard filters, without the user', async () => {
+    renderCard({ ...META, can_export: false, can_export_monthly: false, can_export_active_users: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Next period' }))
+    openDropdownMenu('Export options')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export filtered report of all users' }))
+
+    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(expect.any(Blob), 'verifica.xlsx'))
+    const nextRange = getPeriodRange('week', shiftAnchor('week', new Date(), 1))
+    const params = fetchActiveUsersExportMock.mock.calls[0][0]
+    expect(params).toEqual(expect.objectContaining({ date_from: nextRange.from, date_to: nextRange.to }))
+    expect(params).not.toHaveProperty('user_id')
   })
 
   it('downloads the monthly report using the response filename', async () => {

@@ -26,6 +26,12 @@ class AttachmentResource extends JsonResource
             'attachable_type' => $this->attachable_type,
             'attachable_id' => $this->attachable_id,
             'uploaded_by' => $this->uploaded_by,
+            // Who uploaded the file (null for a removed user or a legacy file
+            // whose uploader was not migrated). No avatar here: a list carries
+            // each uploader's avatar once, in `meta.uploaders`.
+            'uploader' => $this->whenLoaded('uploader', fn (): ?array => $this->uploader === null
+                ? null
+                : ['id' => $this->uploader->id, 'name' => $this->uploader->name]),
             // Authenticated, authorized download endpoint — the binary is never
             // served statically. The storage path/disk are intentionally hidden.
             'download_url' => url("/api/attachments/{$this->id}/download"),

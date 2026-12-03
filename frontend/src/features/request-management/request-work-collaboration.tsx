@@ -24,6 +24,8 @@ interface RequestWorkCollaborationProps {
   panel: RequestWorkPanel
   /** From the panel's server-derived permission set (`view_activity` action). */
   canViewActivity: boolean
+  /** Spec 0441 D-6: a note mention added people to the Offerta's team. */
+  onMembersAdded?: () => void
 }
 
 /**
@@ -43,7 +45,7 @@ interface RequestWorkCollaborationProps {
  * e il composer le crea con quel `quote_id` — identico al dettaglio Offerta
  * (`quote-detail.tsx`, spec 0085 D-1), niente selettore di scope.
  */
-export function RequestWorkCollaboration({ panel, canViewActivity }: RequestWorkCollaborationProps) {
+export function RequestWorkCollaboration({ panel, canViewActivity, onMembersAdded }: RequestWorkCollaborationProps) {
   const { t } = useTranslation()
   const module = useRequestModule()
   const { can } = useAbilities()
@@ -99,6 +101,7 @@ export function RequestWorkCollaboration({ panel, canViewActivity }: RequestWork
               showHeader={false}
               lockedQuoteId={panel.id}
               onThreadChanged={invalidateDashboard}
+              onMembersAdded={onMembersAdded}
             />
           </TabsContent>
           {canViewDocuments && (

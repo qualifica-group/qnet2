@@ -6,7 +6,8 @@ namespace Integrations\Formalab\Services\LearnerStatement;
 
 /**
  * One learner of the prospetto: the Formalab payload item, its computed
- * hours and amounts (LearnerFigures) and its partner data (CommissionBook).
+ * hours and amounts (LearnerFigures) and its partner and reporter data
+ * (CommissionBook).
  */
 final readonly class StatementLearner
 {
@@ -23,6 +24,7 @@ final readonly class StatementLearner
         public float $revenue,
         public float $margin,
         public ?string $partner,
+        public ?string $reporter,
         public float $percentage,
         public float $amount,
     ) {}

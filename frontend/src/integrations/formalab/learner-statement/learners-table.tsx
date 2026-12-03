@@ -26,7 +26,7 @@ interface LearnersTableProps {
   saving: boolean
 }
 
-/** "Elenco Discenti": attendance, cost, revenue and partner commission of each learner (spec 0427). */
+/** "Elenco Discenti": attendance, cost, revenue, partner commission and reporter of each learner (spec 0427). */
 export function LearnersTable({ statement, onCommission, saving }: LearnersTableProps) {
   const { t } = useTranslation('formalab')
   const twoPhase = statement.class?.two_phase === true
@@ -47,7 +47,7 @@ export function LearnersTable({ statement, onCommission, saving }: LearnersTable
               ...(twoPhase ? ['presenceTraining', 'presenceInternship'] : []),
               'absence',
               ...(twoPhase ? ['absenceTraining', 'absenceInternship'] : []),
-              'passed', 'costRate', 'orderAmount', 'revenueRate', 'revenueHours', 'revenue', 'partner', 'percentage', 'commission', 'order',
+              'passed', 'costRate', 'orderAmount', 'revenueRate', 'revenueHours', 'revenue', 'partner', 'reporter', 'percentage', 'commission', 'order',
             ].map((key) => (
               <th key={key} scope="col" className="whitespace-nowrap px-2 py-1.5 font-medium">
                 {key === '#' ? '#' : t(`learnerStatement.learners.columns.${key}`)}
@@ -78,7 +78,7 @@ export function LearnersTable({ statement, onCommission, saving }: LearnersTable
             <td className="px-2 py-1.5 text-right tabular-nums">{euro(totals.learner_costs)}</td>
             <td colSpan={2} className="px-2 py-1.5 text-right">{t('learnerStatement.learners.totalRevenue')}</td>
             <td className="px-2 py-1.5 text-right tabular-nums">{euro(totals.learner_revenue)}</td>
-            <td colSpan={4} />
+            <td colSpan={5} />
           </tr>
         </tfoot>
       </table>
@@ -121,6 +121,7 @@ function LearnerRow({ learner, number, statement, onCommission, saving }: Learne
       <td className="whitespace-nowrap px-2 py-1 font-semibold">{t('learnerStatement.learners.revenueHoursValue', { hours: revenueHours, minutes: revenueMinutes })}</td>
       <td className="px-2 py-1 text-right tabular-nums">{euro(learner.revenue)}</td>
       <td className="max-w-40 truncate px-2 py-1" title={learner.partner ?? undefined}>{learner.partner}</td>
+      <td className="max-w-40 truncate px-2 py-1" title={learner.reporter ?? undefined}>{learner.reporter}</td>
       {passed ? (
         <>
           <td className="px-2 py-1">

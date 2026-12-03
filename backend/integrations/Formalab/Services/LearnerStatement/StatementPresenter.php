@@ -111,6 +111,7 @@ final class StatementPresenter
                 'revenue' => $learner->revenue,
                 'margin' => $learner->margin,
                 'partner' => $learner->partner,
+                'reporter' => $learner->reporter,
                 'percentage' => $learner->percentage,
                 'amount' => $learner->amount,
                 'commission' => $learner->partner !== null ? $calc->commissionOf($learner) : 0.0,

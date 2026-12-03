@@ -59,6 +59,15 @@ class TimeEntryPolicy extends BasePolicy
     }
 
     /**
+     * Spec 0444, D-1: the control export of every active user, a separate
+     * ability from the two exports above.
+     */
+    public function exportActiveUsers(User $user): bool
+    {
+        return $user->can($this->permission('exportActiveUsers'));
+    }
+
+    /**
      * Resource-level: reads and writes any user's segnatempo, and enables the
      * Utente filter (D-8). Consulted per-record by `isOwnedOrManaged()` above,
      * and directly by the endpoints implementing rule R (data_contract) for
@@ -83,7 +92,7 @@ class TimeEntryPolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return ['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'manageAll', 'viewAll'];
+        return ['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'manageAll', 'viewAll'];
     }
 
     private function withinWrite(User $user, Model $model, string $ability): Response

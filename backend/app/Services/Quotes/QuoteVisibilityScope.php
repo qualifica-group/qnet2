@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
 use App\Services\Assignment\CompetenceVerdictProjector;
+use App\Services\OrgChart\ActorSubordinates;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\RevenueCategoryQuoteIds;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,9 @@ use Illuminate\Database\Eloquent\Builder;
  * quote's operational site is one of theirs (physical or remote), OR (spec
  * 0340) they hold `{resource}.viewCompetence` and the quote carries a REVENUE
  * line on a category their assignment competence reaches (all quotes when the
- * competence is the "all categories" wildcard).
+ * competence is the "all categories" wildcard), OR (spec 0446) they hold
+ * `{resource}.viewTeam` and the Supervisore or a Gestore account of the quote is
+ * one of their sottoposti in the org chart (ActorSubordinates).
  *
  * Parameterized on the permission prefix so Contratti reuse the very same
  * predicate (through `whereHas('quote', ...)`) with their own permissions.
@@ -39,6 +42,8 @@ final class QuoteVisibilityScope
     public const VIEW_ALL_ABILITY = 'viewAll';
 
     public const VIEW_COMPETENCE_ABILITY = 'viewCompetence';
+
+    public const VIEW_TEAM_ABILITY = 'viewTeam';
 
     /** Row attribute projected by withCompetenceVerdict(): the competence tier's verdict for the row. */
     public const COMPETENCE_VERDICT_ATTRIBUTE = 'competence_scoped';
@@ -78,11 +83,17 @@ final class QuoteVisibilityScope
 
         $siteIds = self::siteIds($user, $resource);
         $reach = self::competenceReach($user, $resource);
+        $subordinateIds = self::subordinateIdsOf($user, $resource);
 
         // Own the disjunction in a closure so the OR cannot escape the
         // caller's filters.
-        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach): void {
+        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach, $subordinateIds): void {
             self::whereMember($scoped, $user);
+
+            if ($subordinateIds !== []) {
+                $scoped->orWhereIn('quotes.supervisor_id', $subordinateIds)
+                    ->orWhereHas('managers', fn (Builder $managers) => $managers->whereIn('users.id', $subordinateIds));
+            }
 
             if ($siteIds !== []) {
                 $scoped->orWhereIn('quotes.operational_site_id', $siteIds);
@@ -150,12 +161,18 @@ final class QuoteVisibilityScope
     }
 
     /**
-     * Own / site / competence verdict from loaded data only; null when the
-     * competence tier applies but the row carries no projected verdict.
+     * Own / team / site / competence verdict from loaded data only; null when
+     * the competence tier applies but the row carries no projected verdict.
      */
     private static function tiersInMemory(User $user, Quote $quote, string $resource): ?bool
     {
         if ($quote->supervisor_id === $user->id || $quote->managers->contains('id', $user->id)) {
+            return true;
+        }
+
+        $subordinateIds = self::subordinateIdsOf($user, $resource);
+
+        if ($subordinateIds !== [] && array_intersect($subordinateIds, [$quote->supervisor_id, ...$quote->managers->modelKeys()]) !== []) {
             return true;
         }
 
@@ -192,6 +209,17 @@ final class QuoteVisibilityScope
         $reach = ActorCompetenceReach::for($user);
 
         return $reach->isEmpty() ? null : $reach;
+    }
+
+    /**
+     * The actor's sottoposti when they hold `{resource}.viewTeam`, none
+     * otherwise (spec 0446): an empty list drops the branch.
+     *
+     * @return list<int>
+     */
+    private static function subordinateIdsOf(User $user, string $resource): array
+    {
+        return $user->can($resource.'.'.self::VIEW_TEAM_ABILITY) ? ActorSubordinates::idsOf($user) : [];
     }
 
     /**

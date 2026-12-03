@@ -22,7 +22,8 @@ import type { ResourceMeta } from '@/features/authorization/types'
 /**
  * `multiple_open_opportunities` (user request 2026-11-11) belongs to the branch ROOT, like
  * `multi_quote_work_order`; turned off on a branch worked in Gestione Richieste it warns that
- * a returning client is refused there. Also covers the companion lock of the simplified
+ * a returning client's request joins the open opportunity there (REQUIREMENT CHANGED,
+ * user request 2026-12-01: it used to be refused). Also covers the companion lock of the simplified
  * offer line on a branch not used in Gestione Richieste. Same setup as the multi-offer suite.
  */
 
@@ -76,7 +77,7 @@ function renderDetail(detail: ProductCategoryDetailWithPermissions) {
   return render(<ProductCategoryDetailView category={detail} />, { wrapper: wrapper() })
 }
 
-const OFF_WARNING = /a new request for a client with an open opportunity is refused/
+const OFF_WARNING = /a new request for a client with an open opportunity is added to that opportunity/
 const NO_EFFECT = /the branch is not used in Gestione Richieste/
 
 async function findMultipleOpenSwitch() {

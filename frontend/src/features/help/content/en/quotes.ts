@@ -43,7 +43,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "**One quote per parent category.** Every quote belongs to one parent category (for example ISO or Tenders), as in **Request Management**. If on the **Offer** tab you pick products of different parent categories, the notice **N quotes will be created, one per parent category** appears under the rows: on save QNet creates one quote per parent category on the same opportunity, each with its products, the cost rows linked to those products and its Additional information. A hand-written code and title and the rewards go to the first quote; generic cost rows too. The chosen status goes to the quotes whose workflow has it, the others start from their initial status. Then the first quote opens and a message says how many were created.",
+          text: "**One quote per parent category.** Every quote belongs to one parent category (for example ISO or Tenders), as in **Request Management**. If on the **Offer** tab you pick products of different parent categories, the notice **N quotes will be created, one per parent category** appears under the rows: on save QNet creates one quote per parent category on the same opportunity, each with its products, the cost rows linked to those products and its Additional information. A hand-written code and title and the rewards go to the first quote; generic cost rows too. The chosen status goes to the quotes whose workflow has it, the others start from their initial status. Then the first quote opens and a message says how many were created. An older quote of the same opportunity not yet bound to a parent category is bound to the one of the remaining product lines (for example SOA, if the new one is Tenders): from then on each shows and edits only the product lines of its own parent category.",
         },
         {
           type: 'note',
@@ -204,7 +204,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited.",
+          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited. The **Business function** column shows the business functions of the opportunity's product lines: it can be filtered (also by **(Blanks)**) but not sorted or edited. **Company**, **Company site**, **Operational site** and **Business function** are visible by default, both with every category and in the category views.",
         },
         {
           type: 'paragraph',
@@ -287,6 +287,10 @@ const guide: HelpGuide = {
           text: 'Moving the quote to a **Won** status generates the contract; **Provisionally won** does not. If the quote then leaves **Won** (also towards **Provisionally won**) and the contract has not been worked on yet, the contract is deleted; otherwise it is suspended. From then on the **Open contract** button at the top of the quote detail, and the **Open contract** entry in the more-actions menu (the three dots) of the row in the table, open the contract in a window over the quote. You see them only if your role may view Contracts.',
         },
         {
+          type: 'paragraph',
+          text: 'The contract is born only if the quote has at least one **product** among its offer lines (cost lines do not count). A won quote without products shows the notice **Won offer without products: the contract will be generated when you add at least one product** at the top of its detail; the contract is born on the save that adds the first product, with that day as its accepted date. A quote with a contract cannot be left without products: removing the last one is refused on save.',
+        },
+        {
           type: 'note',
           text: 'When a category of the opportunity has **Contact transfer before the contract** (for example **Orientamento specialistico**), the quote moves to **Won** and its contract is born as usual, but the contract cannot be validated until the quote has been transferred with **Transfer contact** (in Gestione Richieste) or with **Transfer to another registry**: **Validate contract** is refused with "This category requires a transfer before the contract is validated".',
         },
@@ -364,9 +368,9 @@ const guide: HelpGuide = {
       title: "Which quotes you see",
       blocks: [
         { type: 'paragraph', text: "What you see depends on your role. You always need the **View** permission; the levels are cumulative:" },
-        { type: 'table', headers: ["Permission", "Visible quotes"], rows: [["**View**", "Those where you are the **Supervisor** or an **Account manager**."], ["**View by site**", "Your own plus those of your **Operating site** (physical or remote). A quote with no operating site only counts for its team."], ["**View by competence**", "Your own plus those with at least one revenue product in a category of your assignment scope, in any site. With **Scope on all categories**, all of them."], ["**View all**", "All of them."]] },
+        { type: 'table', headers: ["Permission", "Visible quotes"], rows: [["**View**", "Those where you are the **Supervisor** or an **Account manager**."], ["**View by site**", "Your own plus those of your **Operating site** (physical or remote). A quote with no operating site only counts for its team."], ["**View by competence**", "Your own plus those with at least one revenue product in a category of your assignment scope, in any site. With **Scope on all categories**, all of them."], ["**View team**", "Your own plus those where one of your reports in the org chart (indirect or deactivated too) is the **Supervisor** or an **Account manager**. Read only."], ["**View all**", "All of them."]] },
         { type: 'paragraph', text: "The filter applies to the list, the detail, filters, exports, statistics and dashboard, selectors and documents. Opening a link to a quote you cannot see shows an access error. Seeing a quote does not let you edit or delete it: that takes the **Edit** and **Delete** permissions, and you can only edit what you can see." },
-        { type: 'note', text: "If you create a quote without being in its team, you will no longer see it unless you have **View all**, **View by site** (with the right operating site) or **View by competence** (with the right category in your scope)." },
+        { type: 'note', text: "If you create a quote without being in its team, you will no longer see it unless you have **View all**, **View by site** (with the right operating site), **View by competence** (with the right category in your scope) or **View team** (if one of your reports is in it)." },
       ],
     },
   ],

@@ -39,6 +39,8 @@ export const permissions = {
     viewPrimarySite: 'Visualizza sede fisica',
     // Spec 0340: i record che rientrano nell'ambito di assegnazione, in qualunque sede.
     viewCompetence: 'Visualizza per competenza',
+    // Spec 0446: i record in cui e' nel team un sottoposto dell'organigramma.
+    viewTeam: 'Visualizza team',
     viewDocuments: 'Visualizza documenti',
     // Oltre il CRUD di BasePolicy: l'atto da supervisore di assegnare
     // l'Operatore (GA2) in creazione (direttiva utente 2026-07-29).
@@ -112,6 +114,10 @@ export const permissions = {
     updateLockedLines: 'Modificare righe assegnate a commessa',
     // Spec 0412: costi e margini dell'offerta (righe costo, riepilogo, colonne, statistiche).
     viewCosts: 'Vedere costi e margini',
+    // Spec 0122 D-8: report mensile del segnatempo (`time-entries.exportMonthly`).
+    exportMonthly: 'Esporta report mensile',
+    // Spec 0444: report filtrato di tutti gli utenti attivi.
+    exportActiveUsers: 'Esporta report filtrato di tutti gli utenti',
     // Spec 0413: notifiche delle attivita' del team su offerte, contratti e commesse.
     notifyTeam: 'Ricevere le notifiche del team',
     // Spec 0420: avviso quando si viene inseriti come Gestore Account o Supervisore.
@@ -219,6 +225,8 @@ export const permissions = {
     'table-filter-views': 'Filtri salvati',
     // Permission-only: vedere l'old id (ID legacy) in griglie e schede (`legacy-ids.view`).
     'legacy-ids': 'ID legacy',
+    // Spec 0122: modulo Segnatempo.
+    'time-entries': 'Segnatempo',
     // Spec 0347: assistente AI (permesso unico `ai-assistant.use`).
     'ai-assistant': 'Assistente AI',
   },

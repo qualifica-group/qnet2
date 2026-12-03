@@ -19,6 +19,7 @@ use App\Tables\Contracts\ContractColumnCatalog;
 use App\Tables\Contracts\ContractRelationColumns;
 use App\Tables\Shared\DocumentsCountColumn;
 use App\Tables\Shared\OfferLinesColumn;
+use App\Tables\Shared\QuoteOrganizationColumns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -35,7 +36,8 @@ use Illuminate\Support\Facades\Gate;
  * `registry`/`opportunity`/`commercial`/`reporter`/`supervisor`/`quote_date`/
  * `revenue_net`/`revenue_vat`/`managers` are all projected live off the
  * eager-loaded `quote` tree (delegated to ContractRelationColumns, file-size
- * split, engineering.md §6). `contract_status` is the one own-FK relation.
+ * split, engineering.md §6), and so are the spec 0447 organization columns
+ * (QuoteOrganizationColumns). `contract_status` is the one own-FK relation.
  * `accepted_at`/`validated_at`/`renewal_date`/`expiry_date`/`terminated_at`
  * are real `contracts` columns, handled entirely by the generic engine.
  *
@@ -68,6 +70,7 @@ class ContractsTableDefinition extends AbstractTableDefinition
         private readonly ContractRelationColumns $relationColumns,
         private readonly ContractAlertResolver $alertResolver,
         private readonly ContractActionAvailability $actionAvailability,
+        private readonly QuoteOrganizationColumns $organizationColumns,
     ) {}
 
     public function domain(): string
@@ -105,13 +108,12 @@ class ContractsTableDefinition extends AbstractTableDefinition
             'quote.commercialPartner',
             'quote.reporter',
             'quote.supervisor.avatar',
-            // "Gestori Account" (user directive 2026-08-31): the offer's own
-            // team, rendered as an avatar stack — `.avatar` for the same
-            // reason `supervisor` pulls it, so the inline data URI costs no
-            // per-row query.
+            // "Gestori Account" (user directive 2026-08-31): the offer's own team as
+            // an avatar stack; `.avatar` keeps the inline data URI query-free.
             'quote.managers.avatar',
             'quote.offerLines.product.category',
             'contractStatus',
+            ...QuoteOrganizationColumns::EAGER_LOADS,
         ])->withCount(DocumentsCountColumn::own());
 
         // Record visibility (spec 0316, D-3): own / own site / all, through the quote.
@@ -143,11 +145,9 @@ class ContractsTableDefinition extends AbstractTableDefinition
     }
 
     /**
-     * `quote_date` (`quotes.created_at`) desc: mirrors QuotesTableDefinition's
-     * own default (newest quote first) — the contract's lifecycle starts from
-     * its quote, so "most recently quoted" is the natural default ordering,
-     * not `contracts.created_at` (the automation-write timestamp, which
-     * carries no business meaning for the user).
+     * `quote_date` (`quotes.created_at`) desc, as on Offerte: the contract's
+     * lifecycle starts from its quote; `contracts.created_at` is only the
+     * automation-write timestamp.
      *
      * @return array<int, array{columnId: string, direction: string}>
      */
@@ -189,10 +189,7 @@ class ContractsTableDefinition extends AbstractTableDefinition
             'commercial_partner' => $this->summarize($quote?->commercialPartner),
             'reporter' => $this->summarize($quote?->reporter),
             'supervisor' => $this->userSummary($quote?->supervisor),
-            // Ordered by pivot position (Quote::managers()), no `position` in
-            // the cell itself — the exact projection QuotesTableDefinition
-            // makes. An empty array (never null) when the offer has no team,
-            // or when the contract has somehow lost its quote.
+            // By pivot position, as QuotesTableDefinition; [] (never null) without team or quote.
             'managers' => $quote?->managers->map(fn (User $user): array => $this->userSummary($user))->all() ?? [],
             'contract_status' => $this->summarizeContractStatus($row->contractStatus),
             'quote_date' => $quote?->created_at,
@@ -206,6 +203,7 @@ class ContractsTableDefinition extends AbstractTableDefinition
             'revenue_gross' => $this->grossOf($quote?->revenue_net, $quote?->revenue_vat),
             'alert' => $this->alertResolver->resolve($row),
             DocumentsCountColumn::FIELD => DocumentsCountColumn::project($row),
+            ...QuoteOrganizationColumns::project($quote),
         ];
     }
 
@@ -341,7 +339,8 @@ class ContractsTableDefinition extends AbstractTableDefinition
             return true;
         }
 
-        return $this->relationColumns->applyFilter($query, $columnId, $columnConfig, $filter);
+        return $this->organizationColumns->applyFilter($query, $columnId, $filter)
+            || $this->relationColumns->applyFilter($query, $columnId, $columnConfig, $filter);
     }
 
     /**
@@ -359,7 +358,8 @@ class ContractsTableDefinition extends AbstractTableDefinition
             return true;
         }
 
-        return $this->relationColumns->applySort($query, $columnId, $direction);
+        return $this->organizationColumns->applySort($query, $columnId, $direction)
+            || $this->relationColumns->applySort($query, $columnId, $direction);
     }
 
     /**
@@ -377,7 +377,8 @@ class ContractsTableDefinition extends AbstractTableDefinition
             return $this->alertDistinctValues($search);
         }
 
-        return $this->relationColumns->distinctValues($columnId, $search, $query, $limit);
+        return $this->organizationColumns->distinctValues($query, $columnId, $search, $limit)
+            ?? $this->relationColumns->distinctValues($columnId, $search, $query, $limit);
     }
 
     /**

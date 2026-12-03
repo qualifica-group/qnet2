@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { UserAvatar } from '@/components/user-avatar'
+import { UserProfileHoverCard } from '@/components/user-profile-hover-card'
 import { formatBytes } from '@/features/attachments/format-bytes'
 import {
   attachmentFileSource,
@@ -98,8 +100,9 @@ export interface AttachmentTileProps {
 
 /**
  * One document row: a type-tinted leading avatar (image thumbnail, otherwise a
- * coloured kind icon), the file name, a metadata strip (format · size · date)
- * and preview/download/delete affordances. Presentational only — the parent
+ * coloured kind icon), the file name, a metadata strip (format · size · date),
+ * the uploader's avatar (hover card with the full name, like every person in
+ * the app) and preview/download/delete affordances. Presentational only — the parent
  * owns the confirm + mutation flow behind `onDelete`.
  *
  * Preview opens the shared preview dialog (spec 0437). Thumbnail and download are NOT plain anchors on the resource's
@@ -113,6 +116,7 @@ export function AttachmentTile({ attachment, canDelete, onDelete }: AttachmentTi
   const isImage = kind === 'image'
   const Icon = KIND_META[kind].icon
   const uploadedOn = formatDate(attachment.created_at)
+  const uploader = attachment.uploader ?? null
   const format = attachment.extension?.toUpperCase() ?? null
   const thumbnailUrl = useAttachmentThumbnail(attachment.id, isImage)
   const download = useAttachmentDownload(attachment)
@@ -159,6 +163,12 @@ export function AttachmentTile({ attachment, canDelete, onDelete }: AttachmentTi
           ) : null}
         </div>
       </div>
+
+      {uploader ? (
+        <UserProfileHoverCard user={uploader} triggerClassName="shrink-0 rounded-full">
+          <UserAvatar name={uploader.name} src={uploader.avatar_url ?? null} size="sm" />
+        </UserProfileHoverCard>
+      ) : null}
 
       <div className="flex items-center gap-0.5 opacity-80 transition-opacity group-hover:opacity-100">
         <Button

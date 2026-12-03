@@ -21,6 +21,169 @@
 - Vitest da Git Bash con `cd /c/...` (drive minuscolo) fallisce con "Cannot read properties of undefined (reading 'config')": lanciarlo da PowerShell / `C:\`.
 - Guide IT/EN `document-checklists` aggiornate. Manuale Claude Docs NON accessibile da questa sessione: aggiornare "Checklist documentali > Gruppi di documenti" (sottogruppi 4 livelli, 50 gruppi, Gruppo padre, eliminazione del ramo, limiti DocumentiOk: rinomina = nuovo gruppo, ordine nel portale = ordine voci, richieste esistenti invariate).
 
+## Report filtrato di tutti gli utenti: registrazioni da task/commesse (spec 0444 D-9, 2026-12-03) — VERDE, COMMITTATO
+
+- Foglio "Riepilogo", dopo "Copertura": `Registrazioni`, `Registrazioni da task/commesse` (voci con `task_id` o `work_order_id`), `% da task/commesse` (vuota senza voci). Contate sulle voci dei giorni del report (filtri F + filtri giorno). "Ultima registrazione" ora col. 22, "Esito" col. 23.
+- File: `TimeEntryActiveUsersReportBuilder` (select + conteggio in `summarize`), `TimeEntryUserControlData` (`entryCount`, `linkedEntryCount`, `linkedEntryRatio()`), `ActiveUsersTimeEntrySheetWriter` (`SUMMARY_PERCENTAGE_COLUMNS`). Test `TimeEntryActiveUsersExportTest` (indici AC-003/004/005 aggiornati per le nuove colonne, nuovo AC-010): cartella TimeEntries 160 verdi, Pint pulito. Guide IT/EN e manuale Claude Docs (Segnatempo > Riepilogo) aggiornati; help 167 verdi, tsc -b pulito.
+
+## Formalab: classe e saldo dal legacy con seeder one-shot (2026-12-03) — VERDE MIRATO, COMMITTATO, ESEGUITO SU qnet2
+
+- Richiesta utente: riportare in qnet-2 la classe (`gol_corso`) delle commesse che nel legacy ce l'hanno e qui no, e il saldo incassato (`gol_importo_saldo`) di COM-12502/COM-14586 (52745,96). Seeder one-shot che scrive direttamente su qnet-2, niente migrazione/realign (scelta utente).
+- `integrations/Formalab/Seeders/LegacyClassAndBalanceSeeder.php`: costanti `CLASSES` (old_id => edizione, 19 commesse incl. COM-19545 2175 -> 2210) e `BALANCES`. Regola utente: valore toccato in qnet-2 dopo l'import (activity_log della commessa che nomina il campo) -> resta qnet-2; altrimenti vince il legacy. Scrive senza activity log e senza toccare `updated_at` (`WorkOrder::withoutTimestamps`, vale anche per il salvataggio annidato dei campi corso); il listener `FollowClassSelect` crea il link Formalab e scrive i campi del corso. Idempotente.
+- Esecuzione: `php artisan db:seed --class="Integrations\Formalab\Seeders\LegacyClassAndBalanceSeeder" --force`. Simulazione in transazione annullata su qnet2: 21 valori scritti, 0 tenuti, 0 updated_at cambiati, 0 activity. Eseguito dall'utente il 2026-12-03: 21/21 valori verificati su qnet2; il confronto campi legacy vs qnet-2 ora lascia 9 classi non in catalogo Formalab, COM-12140 (856 non in catalogo, 1485 scelta in qnet-2), COM-16168/16171 e le 2 date legacy. 116 commesse legacy mai importate: offerta/opportunita'/cliente cancellati nel legacy (45 sono prove; le 4 di formazione sono doppioni XXX_ o ricreate, COM-20477).
+- Esclusi: COM-16168/COM-16171 (saldo/totale modificati in qnet-2, restano). Restano da fare: 2 date da correggere nel legacy (COM-15704, COM-16746), partner/segnalatore (in pausa).
+- Test: `tests/Feature/Integrations/Formalab/FormalabLegacyClassAndBalanceSeederTest.php` (3), cartella Formalab 111 verdi; Pint pulito. Manuale: nessun impatto (correzione dati).
+
+## Colonne Societa', Sede, Sede operativa, Funzione aziendale su Offerte/Contratti/Commesse (spec 0447, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: le quattro colonne su commesse, offerte, contratti, sia in "Tutte" sia nelle viste per categoria, di default. Le viste per categoria sono decoratori della stessa TableDefinition: basta il catalogo base.
+- Offerte: aveva gia' `company`/`company_site`/`operational_site`; nuova `business_function` (in coda, non ordinabile). Nuovo `App\Tables\Shared\QuoteBusinessFunctionColumn` (project/filtro/valori su query `quotes`, relazione `opportunity.productLines.businessFunction`, nomi uniti da ", "), agganciato in `QuoteRelationColumns` (filtro + distinct) e `QuotesTableDefinition::mapRow`.
+- Contratti/Commesse: nuovo `App\Tables\Shared\QuoteOrganizationColumns` (columns($labelPrefix)/filters/EAGER_LOADS/project + applyFilter via `whereHas('quote')`, applySort con subquery correlata su `quotes`, distinctValues sulle offerte delle righe filtrate, riusa QuoteRelationColumns/OperationalSiteColumn/QuoteBusinessFunctionColumn). Commesse: offerta principale (`work_orders.quote_id`). Sola lettura. In coda al catalogo.
+- `ContractsTableDefinition.php` e `QuotesTableDefinition.php` sono a 500 righe esatte (hard limit): qualunque aggiunta richiede uno split.
+- FE: renderer `company`/`company_site`/`operational_site` (RelationCell) in `contracts/column-renderers.tsx` e `work-orders/column-renderers.tsx`; etichette `{contracts,workOrders}.columns.{company,companySite,operationalSite,businessFunction}` e `quotes.columns.businessFunction` IT/EN.
+- Test: `tests/Feature/Quotes/QuoteOrganizationColumnsTest.php` (11 verdi); REQUIREMENT CHANGED sugli ordini colonne congelati (QuoteAlertColumnTest AC-035, QuoteTableTest, ContractTableTest AC-029, WorkOrderTableTest). Renderer Vitest aggiornati. Guide IT/EN quotes/work-orders/contracts + manuale Claude Docs (paragrafo dopo "Colonna Anagrafica").
+- Da fare: suite completa backend/frontend a fine giro; commit su richiesta.
+
+## Permesso "Visualizza team" su Opportunita', Offerte, Commesse, Gestione Richieste, Gestione Iscritti (spec 0446, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: "aggiungere permesso di vedere gestione richieste/gestione iscritti/opportunita/offerte/commesse del team". Decisioni prese in autonomia, in spec 0446 (D-1..D-7).
+- Nuova abilita' `viewTeam` (policy Opportunity, Quote, WorkOrder, RequestManagement; Iscritti la eredita da `RequestModule::abilities()`). Nessuna migrazione: i permessi li crea `permissions:sync` al deploy. Nessun ruolo seed lo riceve (si assegna dal form Ruoli). Contratti esclusi (D-7).
+- Regola: il record e' visibile se un sottoposto in organigramma (diretto/indiretto, disattivati inclusi = `allDescendantIds`) e' nel livello "proprio" del record (Opportunita'/Offerta: Supervisore o Gestore account; Commessa: Responsabile o Partecipante; Richieste/Iscritti: Operatore, Supervisore o Gestore account). Unione con gli altri livelli, solo riga, mai azioni.
+- Nuovo `App\Services\OrgChart\ActorSubordinates::idsOf()` (WeakMap per attore): sostituisce `TaskVisibilityScope::actorTeamIds()` (rimosso; `TaskAdvancedFilterCatalog` aggiornato). Nei quattro scope il ramo si chiama `subordinateIdsOf()`; `RequestManagementScope::isOnSubordinatesTeamOf()` + `whereOnTeam()` privato; `scopeFingerprint` aggiunge `:team:<sha1 sottoposti>` per chi ha `viewTeam`.
+- Note: azione Note in griglia Offerte (`QuoteRowActions::allowsNotes`) e menzionabili di `RequestManagementNotable` (ramo modulo e ramo Opportunita', helper `grantTier`/`managerIdsOf`/`orWhereGranted`). `WorkOrderNotable::readersQuery` invariato, come per la competenza.
+- Messaggi di diniego IT/EN aggiornati (opportunita', offerta, commessa, richiesta). Etichetta `permissions.abilities.viewTeam` = "Visualizza team" / "View team".
+- Test: nuovo `tests/Feature/Authorization/OrgChartTeamRecordVisibilityTest.php` (25); REQUIREMENT CHANGED `EnrolleeManagementPermissionsSyncTest` (20 abilita'), `WorkOrderSecurityTest` AC-051 (22 permessi). Suite Authorization, Opportunities, Quotes, WorkOrders, RequestManagement, EnrolleeManagement, Tasks, Notes, Contracts: unici rossi preesistenti (PermissionCatalogue AC-004 duplicati request-management, rosso anche senza la modifica; QuoteDocumentPdf/LibreOffice, SupplierCommissionDirection, WorkOrderAttributeLocks, QuoteLineWorkOrderMigration, `managers is not sortable`). Vitest roles/help/i18n 508/508, ESLint, Pint, `tsc -b --force` puliti. Non provato nel browser.
+- Manuale: guide in-app IT/EN (opportunities, quotes, work-orders, request-management, enrollee-management, roles) e manuale Claude Docs (tabelle permessi Ruoli/Opportunita'/Offerte/Commesse, avvisi "se crei...", paragrafi Gestione Richieste/Iscritti).
+
+## Formalab: rimosso il seeder D-8 dei partner dei discenti (spec 0427, 2026-12-03) — VERDE MIRATO, COMMITTATO
+
+- Richiesta utente: il seeder `LearnerCommercialPartnerSeeder` (partner = G.A.3 dell'opportunita') "non deve piu' esistere, si tratta di un refuso di sviluppo". Mai eseguito.
+- Eliminati (git rm): `integrations/Formalab/Seeders/LearnerCommercialPartnerSeeder.php`, `Seeders/Support/UserReferentResolver.php` (unico uso), `tests/Feature/Integrations/Formalab/FormalabLearnerCommercialPartnerSeederTest.php`. Spec 0427: ST-2 e D-8 ritirati, tolti il contratto dell'endpoint legacy `learner-commercial-partners` e AC-012. Nel legacy l'endpoint non esiste (nessuna traccia in codice e storia git).
+- Conseguenza: partner/segnalatore delle offerte dei discenti e provvigioni (`formalab_learner_commissions`) non hanno piu' un recupero dal legacy. Analisi in sola lettura (abbinamento per nome ai referenti, nessuna migrazione): `~/Downloads/qnet2-partner-segnalatore-commesse-2026-12-03.xlsx`, 683 commesse / 8.393 offerte senza partner ne' segnalatore sulla copia locale.
+- Test: Formalab 108/108 (`FORMALAB_ENABLED=false`), Pint pulito. Manuale: nessun impatto.
+
+## Formalab: colonna Segnalatore nel prospetto discenti (spec 0427 D-9, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la stessa cosa per segnalatore". Il prospetto legacy (`ProspettoContabileDiscenti`) non ha il segnalatore: solo il partner (testo libero).
+- Backend: `CommissionBook::offerReferents($registryIds, $column, $relation)` sostituisce `offerPartners` e serve partner (`commercial_partner_id`) e segnalatore (`reporter_id`) con la stessa regola (offerta piu' recente che lo ha, nessun fallback); `reporterOf()`, `StatementLearner::$reporter`, payload `learners[].reporter`. Export: colonna `Segnalatore` dopo `Partner Comm.` (anche nei fogli per partner).
+- Solo informativa: nessuna provvigione del segnalatore, MOL/riepiloghi invariati.
+- Frontend: `learners-table.tsx` colonna `reporter` (i18n IT "Segnalatore", EN "Reporter"), footer colSpan 5.
+- Test: `FormalabLearnerStatementTest` +1 (Formalab 112/112 con `FORMALAB_ENABLED=false`), `learner-statement-action.test.tsx` +1; Vitest formalab+help verdi, ESLint, Pint, `tsc -b --force` puliti. Non provato nel browser.
+- Manuale: guida `formalab` IT/EN aggiornata; il manuale Claude Docs non ha la sezione Prospetto (modulo in sviluppo).
+
+## Segnatempo, vista team vuota dopo il cambio di periodo (bug 2026-12-03) — COMMITTATO
+
+- Sintomo: in vista team (Nicola Eliseo, struttura completa) navigando tra i giorni compariva "Nessun membro del team nel periodo corrente". Backend corretto (204 membri per ogni giorno, verificato in tinker).
+- Causa: la query elenco giorni (`useTimeEntriesDays`) era abilitata solo con `showEntries`, cioe' spenta in vista team. Cambiando periodo la nuova chiave non partiva, `meta` restava `undefined` e `meta.team.can_view` spegneva anche la query team (disabilitata = nessun dato, nessun caricamento -> albero vuoto). Sparivano anche selettore vista, export e "Nuovo segnatempo".
+- Fix: `useTimeEntriesDays(filters)` senza piu' il parametro `enabled` (unico chiamante); la query gira sempre, la sua `meta` alimenta la pagina in ogni vista. Test in `time-entries-dashboard.test.tsx` ("keeps the team tree when navigating to another period").
+- Verifica: vitest `features/time-entries` 178/178, eslint, `tsc -b --force` puliti. Manuale: nessun impatto. Da provare nel browser.
+
+## Offerte sorelle che si sovrascrivono le Linee di prodotto (bug 2026-12-02, S.m.costruzioni OPP_31718) — COMMITTATO
+
+- Causa: le Linee di prodotto stanno sull'opportunita'. Un'offerta NON legata (`root_product_category_id` null, pre-0411) legge e sostituisce TUTTE le linee; accanto a un'offerta legata (qui creata dall'aggancio alla trattativa aperta, commit 5f46fb073) le due si sovrascrivevano (storico: QUO-106147 salvata 3 volte cancellava le linee Gare di QUO-108621).
+- Fix: `App\Services\Quotes\UnboundSiblingQuoteBinder` — quando l'opportunita' ha offerte legate, le non legate si legano all'UNICA radice delle linee che nessuna offerta legata tiene (0 o 2+ radici libere: invariato); stato di lavorazione ri-risolto (`targetStatus`), log su activity. Chiamato a fine `RequestCreationService::create()` (Step 7) e `QuoteCreationPerRoot::create()` (Step 4). Comando una tantum `quotes:bind-unbound-siblings {--dry-run}` (elenca le righe offerta fuori dalla nuova radice, non le sposta).
+- Dry-run sul DB locale: 4 offerte (QUO-21279, QUO-101334, QUO-104882 -> [OLD] SICUREZZA 81/08; QUO-106147 -> SOA). Gia' lanciato sul DB locale; DA LANCIARE IN PRODUZIONE dopo il deploy (prima `--dry-run`). Su OPP_31718 il prodotto ANAC (Gare) sta ancora su QUO-106147 (SOA): va spostato a mano su QUO-108621.
+- Non coperto (caso 2, decisione utente pendente): due offerte della STESSA radice sulla stessa opportunita' condividono le linee per costruzione (OPP 31754, 32301, 32761, 33022, 34004, quasi tutte dall'aggancio del 2026-12-01). Opzioni proposte: a) bloccare con messaggio che indica l'offerta esistente, b) aggiungere l'operatore al team dell'offerta esistente.
+- Test: `RequestUnboundSiblingBindingTest` 4/4 (2 rossi senza il fix), `QuotePerRootCategoryTest` 15/15; RequestManagement 1004/1005, Quotes 568/572, EnrolleeManagement verde — rossi preesistenti/ambientali (managers sortable, LibreOffice assente, drop FK SQLite).
+- Manuale: guide in-app request-management + quotes IT/EN, parity verde; manuale Claude Docs aggiornato (nota "opportunita' gia' aperta").
+
+## Colonne Codice fiscale/Telefono/Email dei campi flessibili anagrafica, spec 0445 (richiesta utente 2026-12-02) — COMMITTATO
+
+- Problema: dopo "Trasferisci ad altra anagrafica" (Orientamento specialistico) il cliente e' la Regione e la persona resta solo nel campo flessibile `user_registry`, che salva l'id: in griglia non si vedevano piu' CF/telefono/email.
+- Fix: ogni campo `relation` -> `registries`, cardinalita' `one`, porta `attr.<code>.tax_code|phone|email` subito dopo `attr.<code>` (visibili di default, sola lettura, filtro testo/Set con "(Vuoti)", ordinamento, valori distinti). `RegistryFieldContactColumns` (forma colonne, interleave, valori) + `RegistryFieldContactQuery` (filtro/sort/distinct, sottoquery valore), cablati in `RequestManagementScopedTableDefinition` (vale anche per Gestione Iscritti). Valori selezionati nella query di pagina (`addSelect` alias `registry_contact__<code>__<field>`), niente query per riga: pagina 100 righe 107 -> 39 query sul DB dev. Etichette `lang/{it,en}/attributes.php` `registry_contact_columns`.
+- Visibilita' come le colonne del cliente (chi vede la griglia); nessun frontend da toccare (`suppressFieldDotNotation` gia' attivo).
+- Test: `RequestManagementRegistryFieldContactColumnsTest` 6/6; `tests/Feature/RequestManagement` 1000/1001, `EnrolleeManagement`/`Tables`/`Exports` verdi, `Table` 320/322. I 3 rossi sono preesistenti (stesso esito senza la modifica): `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable"), `TableBulkDeleteTest` super-admin guarded, `TableDefinitionContractTest` ("latestNote"). Verificato su MySQL dev (sola lettura): 390 righe in Orientamento specialistico, filtri/sort/distinct ok.
+- Manuale: guida `request-management.ts` IT/EN (riga tabella colonne), Claude Docs rev 1137.
+- Nota: `docs/HANDOFF.md` e' ~1,7 MB, molto oltre i 50 KB: va archiviato in `docs/handoff-archive/`.
+
+## Segnatempo assegnabile dal form Ruolo (spec 0122 D-8, richiesta utente 2026-12-01) — COMMITTATO
+
+- Causa: `time-entries` mai registrato in `config/authorization.php` `definitions` -> `PermissionCatalogueBuilder` saltava l'area; i permessi si davano solo da seeder/migrazione.
+- Fix: `App\Authorization\TimeEntriesAuthorization` (niente campi/azioni, come `AbsenceRequestsAuthorization`) registrata; area `time-entries` dopo `tasks`, 10 permessi. FE: etichette `permissions.resources.time-entries` e `permissions.abilities.exportMonthly` IT/EN.
+- Test: `TimeEntryPermissionsTest` (+ area nel catalogo), `FieldCatalogueEndpointTest` REQUIREMENT CHANGED (+`time-entries` nel registro). Preesistenti rossi, non toccati: `PermissionCatalogueEndpointTest` AC-004 (`request-management` in due aree, Commerciale e Sviluppo -> 20 duplicati), `DemoRolesSeederTest` viewer (`quotes.viewCosts` non e' view/viewAny). Vitest help+roles 250/250, ESLint, `tsc -b --force`, Pint puliti.
+- DB dev: applicata `2027_01_02_100000_add_time_entries_export_active_users_permission`. Nota: le migrazioni WIP `add_closed_on_to_work_orders_table` e `add_row_groups_to_table_filter_views_table` (non nel checkout di `main`) risultano gia' eseguite sul DB dev.
+- Manuale: guida `roles.ts` IT/EN, Claude Docs rev 1127.
+
+## Segnatempo: "Report filtrato di tutti gli utenti" (utenti attivi), spec 0444 (richiesta utente 2026-12-01) — COMMITTATO
+
+- Permesso nuovo `time-entries.exportActiveUsers` (`TimeEntryPolicy::abilities()`); migrazione `2027_01_02_100000_add_time_entries_export_active_users_permission` (ai ruoli con `exportMonthly`), NON applicata al DB dev; cataloghi seeder: ufficio HR + reparto `hr_office` si', operatori negato (`OWN_TIME_ENTRIES_DENIED_ABILITIES`).
+- `GET /api/time-entries/exports/active-users` (`ExportActiveUsersTimeEntriesRequest` = filtri F senza `user_id`) -> `TimeEntryExportController::activeUsers` -> `TimeEntryExportService::activeUsers` -> `TimeEntryActiveUsersReportBuilder` (per utente `TimeEntryDayBuilder::build()` + `filterByActivity()` come la lista; giorni dopo oggi Europe/Rome esclusi; esclusi utenti tecnici `excludingServiceAccounts`). Nuovo scope condiviso `TimeEntry::matchingEntryFilters` (usato anche da `TimeEntryDaySetBuilder`), `DayAbsenceIndex::forUser`. + `ActiveUsersTimeEntrySheetWriter` (fogli "Riepilogo" e "Giorni da verificare", ore decimali, date Excel). DTO `TimeEntryUserControlData`/`TimeEntryControlDayData`/`TimeEntryControlReportData`. Meta lista: `can_export_active_users`.
+- FE: voce "Esporta report filtrato di tutti gli utenti" nel menu export della card Periodo: export immediato con i filtri della dashboard senza `user_id` (`withoutUser` in `use-time-entries-export.ts` -> `fetchActiveUsersTimeEntriesExport`), nessun dialog (richiesta utente). Etichetta permesso IT/EN. File `report_filtrato_tutti_utenti_{dal}_{al}.xlsx`. Identificatori restano `activeUsers`/`exportActiveUsers`.
+- Test: `TimeEntryActiveUsersExportTest` (12, filtri voce e giorno inclusi) + `TimeEntryPermissionsTest` (REQUIREMENT CHANGED: 10 permessi). TimeEntries 158/158; Vitest time-entries/i18n/roles/help verdi; Pint, ESLint puliti. `tsc -b --force` pulito (installato `react-pdf`, gia' nel lockfile; lockfile lasciato com'era). Rossi preesistenti: `ApiDocsDescriptionsTest` (12 operazioni di altri moduli), `TestUsersSeederTest` (`*.notifyTeam`).
+- Dati dev novembre 2026: 200 utenti (esclusi 4 utenti tecnici), 3.576 giorni da verificare, 11 query, 1,8 s.
+- Manuale: guida in-app `time-entries` IT/EN (sezione `active-users-check`, titolo "Report filtrato di tutti gli utenti"), manuale Claude Docs (paragrafo dopo l'export nella sezione Segnatempo); PDF da rigenerare.
+- Non fatto (proposta): escludere dal controllo i giorni prima di `hired_at`; oggi coerente con la vista team.
+
+## Gestione Richieste: la nuova richiesta va sull'opportunita' gia' aperta del cliente (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione (Antonio Alvoni, `/request-management`): "Nuova richiesta" GDPR per Carmine Siciliani rifiutata con "aggiungi a OPP_33099", che lui non vede (non e' nel team, niente `opportunities.viewAll`/`viewCompetence`). Causa: `RegistryOpenOpportunityGuard` guarda tutte le opportunita' dell'anagrafica, la lista applica `OpportunityVisibilityScope`. Decisione utente: niente rifiuto, l'offerta va sull'opportunita' aperta in background.
+- BE: nuovo `App\Services\RequestManagement\RequestOpportunityAttacher::attach()` chiamato da `RequestCreationService` (Step 2) solo con `registry_id` esistente: prende `blockingOpportunityFor()`, aggiunge le categorie della richiesta mancanti (append, mai full sync: le righe legacy restano), riempie solo i campi vuoti (commercial, commercial_partner, reporter, previsione, general_notes). Resta il 422 del guard se l'opportunita' non puo' ricevere offerte (`single_quote_per_opportunity` gia' con un'offerta, anche via categoria aggiunta; righe che violano la modalita' `single`). L'operatore entra tra i Gestori dell'opportunita' con la promozione GA2 gia' esistente, quindi la vede. Vale anche per l'import richieste (`RequestRowPersister` usa lo stesso servizio). Form Opportunita'/conversione lead/Offerte+opportunita' invariati (blocco come prima).
+- Contratto: la 201 di `POST /api/request-management` ha `attached_opportunity: {id, name} | null` (solo creazione, come `created_quote_ids`).
+- FE: `request-create-success.ts` (toast "Richiesta aggiunta all'opportunita' gia' aperta {{name}}" + variante per piu' categorie madri), tipo in `types.ts`; avviso `multipleOpenOpportunitiesOffWarning` delle Categorie prodotto riscritto (non piu' "viene rifiutata").
+- Manuale: guida in-app `request-management` (IT/EN, nota in sezione creazione) e `product-categories` (IT/EN); Manuale Utente QNet su Claude Docs aggiornato negli stessi due punti. PDF derivato da rigenerare.
+- Test: nuovo `RequestOpenOpportunityAttachTest` (8); `RequestManagementCreateAttributionTest` AC-010 e `product-category-multiple-open-opportunities-field.test.tsx` aggiornati (REQUIREMENT CHANGED). Pest RequestManagement 994/995 (rosso preesistente `managers is not sortable`), Imports 327/327, Opportunities 305/305, Quotes 568/572 (ambientali: LibreOffice, SQLite drop FK); Vitest request-management+help+product-categories 1061/1061; Pint, ESLint, `tsc -b --force` puliti. Verificato su qnet2 in transazione annullata: anagrafica 31514 + "GDPR - GDPR" si aggancia a OPP_33099.
+
+## Commesse: filtri "Responsabili" e "Partecipanti" al posto di "Utenti" (richiesta utente 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (pagina `/work-orders`): il filtro "Utenti" (Responsabile OR Partecipante, 2026-11-27) non va bene; servono due filtri separati, "Responsabili" (solo dove la persona e' responsabile) e "Partecipanti".
+- BE: `WorkOrderAdvancedFilterCatalog::commessePageFilters()` chiude con `teamFilter('supervisors', 6)` e `teamFilter('participants', 7)` + placeholder `workOrders.advancedFilters.{supervisors,participants}Placeholder`, applicati dal motore generico (relazione per id, come in Progetti; entrambi compilati = AND). Rimossi `TEAM_MEMBERS`, la voce in `DERIVED_FILTERS` e `WorkOrderAdvancedFilterApplier::applyTeamMembers()`: `team_members` ora da' 422.
+- Migrazione dati `2027_01_01_100000_rename_work_orders_team_members_advanced_filter`: in `user_table_filters` e `table_filter_views` (dominio `work-orders`) sposta `team_members` -> `supervisors` (down inverso). Nel DB locale 1 vista salvata ("a mio nome", `team_members: [30]`) e 1 stato applicato: senza migrazione la vista darebbe 422. **Migrazione NON lanciata sul DB locale** (serve ok utente); in produzione gira col deploy.
+- FE: i18n `teamMembers`/`teamMembersPlaceholder` rimossi, `supervisorsPlaceholder`/`participantsPlaceholder` aggiunti (IT/EN).
+- Test: `WorkOrderTeamColumnsTest` + `WorkOrderListFiltersTest` (REQUIREMENT CHANGED), nuovo `WorkOrderTeamMembersFilterMigrationTest` (3); `tests/Feature/WorkOrders` 653/658 (5 rossi preesistenti `WorkOrderAttributeLocksTest`, `QuoteLineWorkOrderMigrationTest`), `CategoryTabs` 118/118, `Projects` 100/100; Vitest help+work-orders 582/582; Pint, ESLint, `tsc -b --force` puliti.
+- Manuale: guida in-app `work-orders` IT/EN (people-filters + parts/work-orders-list-filters); Claude Docs sezione Commesse (rev 1113).
+
+## Documenti: avatar di chi ha caricato il file su ogni elenco documenti (2026-12-01) — COMMITTATO
+
+- Segnalazione utente (commessa 2952, tab Documenti): il vecchio QNet mostrava chi aveva caricato il file. Esteso a tutti i moduli: l'unico elenco documenti e' `DocumentsSection` -> `AttachmentTile`. Su richiesta dell'utente niente testo: avatar dell'autore (`UserAvatar` size `sm`) dentro `UserProfileHoverCard` (hover = nome completo, click = profilo; senza `users.view` tooltip col nome), tra il nome file e i pulsanti.
+- Contratto: ogni documento ha `uploader: {id, name} | null` (`AttachmentResource`, `whenLoaded`); `GET /api/attachments` aggiunge `meta.uploaders: [{id, name, avatar_url}]`, un elemento per autore distinto. Motivo: gli avatar sono data URI fino a ~2 MB (media 570 KB nel DB locale), ripeterli su ogni documento moltiplicherebbe il payload. `listAttachments` (`features/attachments/api.ts`) ricollega l'avatar ai documenti per id. show/store restituiscono `uploader` senza avatar; gli allegati embedded (`TaskTemplateItemResource`) non lo hanno.
+- Fuori scope (non usano `AttachmentTile`): file DocumentiOK (caricati dal destinatario esterno), allegati email, allegati AI.
+- Dati locali: 30.349 documenti su 33.619 hanno l'autore; 3.270 migrati senza autore (utente legacy non migrato) -> nessun avatar.
+- Da segnalare (fuori scope): note, tabelle (`managers.avatar` ecc.) ripetono gli avatar data URI per riga, stesso problema di peso.
+- Test: Pest `tests/Feature/Attachments` + `TaskTemplates` 197 verdi; Vitest `features/attachments` (nuovo `api.test.ts`) + `features/help` 194 verdi; ESLint, Pint, `tsc -b --force` puliti.
+- Manuale: guida in-app `general` IT+EN (`notes-and-documents`) e manuale Claude Docs (Note e documenti) aggiornati.
+
+## Le voci del segnatempo seguono commessa/opportunita'/cliente del task (spec 0443, 2026-12-01) — COMMITTATO
+
+- Segnalazione utente (Valentina Sorrentino, /time-entries): commessa collegata alle task dopo aver registrato il tempo, ma le voci restavano senza commessa. Causa: `TimeEntryLinkResolver::fromTask()` copia i collegamenti solo alla scrittura della voce; spec 0167 riallineava soltanto la fase.
+- `app/Services/Tasks/TaskTimeEntryLinkRealigner.php` (nuovo): dopo il save in `TaskService::update()`, se cambiano `registry_id`/`opportunity_id`/`work_order_id` del task, un solo UPDATE sulle voci di QUEL task (non sottoalbero, niente activity log per voce). Titolo della voce invariato (D-4).
+- Migrazione dati `2026_12_31_100000_realign_time_entry_links_with_tasks` (down vuoto): sul DB locale seleziona 9 task / 164 voci (144 disallineate, tutte della stessa utente). NON eseguita in locale (c'e' anche `2026_12_29_100000_rename_archivio_smart_to_documenti_ok` pending, non mia): parte con il normale `migrate` del deploy.
+- Test: `tests/Feature/TimeEntries/TimeEntryLinksFollowTaskTest.php` (4); suite TimeEntries + Tasks 889 verdi; Pint pulito. Guide in-app `time-entries` IT+EN (avviso Attivita'), parity verde, ESLint e `tsc -b --force` puliti; manuale Claude Docs aggiornato.
+- `TaskService.php` ora a 495 righe: lo split e' debito aperto (vicino al limite 500).
+
+## Dimensione pagina degli elenchi ricordata tra le sessioni (2026-12-01) — COMMITTATO
+
+- Richiesta utente: la dimensione pagina scelta su un elenco resta anche alle sessioni successive. Ordinamento e pagina restano solo in memoria (invariati).
+- `frontend/src/features/table/table-page-size-storage.ts` (nuovo): localStorage, chiave `table-page-size:<userId>:<domain>` (per utente e modulo, come `table-advanced-filters-open`; lo stesso elenco incorporato in piu' schede condivide la scelta). Lettura difensiva: solo interi positivi.
+- `table-position-store.ts`: `write` salva anche la dimensione pagina; `read` = posizione in memoria, oppure (nuova sessione o dimensione cambiata su un'altra istanza dello stesso modulo) prima pagina alla dimensione salvata, ordinamento in memoria mantenuto. Dimensione non piu' offerta dal pager (config cambiata) -> scartata da `restorablePosition` (invariato).
+- Test: `table-position-store.test.tsx` (6) + caso "stores the page size the user picks" in `grid-position.test.tsx`; suite `features/table` + `components/data-table` 683 verdi; ESLint e `tsc -b --force` puliti.
+- Manuale: guide in-app `general` IT+EN (riga Dimensione Pagina + paragrafo sul ricaricare) e manuale Claude Docs aggiornati.
+
+## Allineamento Sedi operative al file "Confronto_sedi_qnet" (seeder una tantum, 2026-12-01) — COMMITTATO
+
+- `database/seeders/QualificaOperationalSitesAlignmentSeeder.php` + test `tests/Feature/Seeding/QualificaOperationalSitesAlignmentSeederTest.php` (6 verdi). DA ESEGUIRE IN PRODUZIONE: `php artisan db:seed --class=QualificaOperationalSitesAlignmentSeeder --force`.
+- Sedi per id con controllo dell'alias (id che indica un'altra sede = stop, nessuna modifica); idempotente. 25 indirizzi riscritti (San Nicandro anche CAP 71015); doppioni del file uniti come in `SourcesDeduplicationSeeder` (63 Roma - 3 -> 62, 57 Riesi -> 56; pivot deduplicati); 30 sedi da togliere: eliminate se `InUseGuard::usageCounts` = 0, altrimenti disattivate (Melfi 2 #37 compresa: il file tiene una sola Melfi, la #36 con Via Aldo Moro 48); 4 nuove: Gaeta, Pomezia, Roma - 5, Roma - 6 (alias numerato dopo il numero piu' alto della citta').
+- Prova sul DB locale in transazione annullata: 11 eliminate, 19 disattivate, 2 unite, 4 create.
+- Attenzione: le sedi eliminate non vanno ricreate da un nuovo import `operational-sites` dal legacy (lookup per `old_id`).
+- Rev. 2026-12-01 (committata, seeder rilanciato in locale): CAP delle nuove sedi (Pomezia 00071, Via di Affogalasino 00148, Via Ludovico di Monreale 00152; su una sede gia' creata da un run precedente il seeder allinea solo il CAP) e step RENAMES: Messina #38 -> "Messina 1", #39 -> "Messina 2" (alias attivi ripetuti). Test 8 verdi. Va rilanciato dove il seeder e' gia' stato eseguito.
+- Verifica post-run (locale, 2026-12-01): file Excel 81/81 righe coerenti, nessun orfano. APERTO: 9 dipendenti attivi hanno la sede PRINCIPALE disattivata (Popa, Jaruga, Marcacci, Bernardi su #60 Roma; Guarino, Spataro su #24 Comiso 1; Muscia su #45 Niscemi; Do Bomfim Christovao, Saracino su #37 Melfi 2) + utente "Qualifica Backoffice" solo su #77 ZZZ: l'import Gestione Richieste (`RequestImportLookups::primarySiteIdOf`) mette le richieste nella sede principale dell'operatore -> finirebbero su sedi disattivate. I cataloghi dei seeder richieste (`QualificaCatalog/*RequestCatalogue.php`, righe `'primary' =>`) citano ancora 12, 37, 50 e 57 (eliminata): su un DB dove l'operatore non ha ancora la sede principale lanciano eccezione.
+
+## Contratto solo con almeno un prodotto (spec 0442, 2026-12-01) — COMMITTATO
+
+- Origine: /quotes/31152 (QUO-107496) vinta senza righe offerta con contratto 11969. Decisioni utente 2026-12-01 in `docs/specs/0442-contract-requires-product.xml` (D-1..D-5).
+- BE: `ContractEligibility::allowsContract()` = almeno una riga REVENUE + gate categoria (vale anche per l'import legacy); `awaitsProduct()` -> `QuoteResource.contract_awaits_product`. `QuoteLineCoverageWriter::writeSubmitted()` ora restituisce `bool` (offerta passata da 0 a >=1 riga REVENUE), passato da `QuoteService::update()` a `ContractLifecycleManager::syncOnStatusChange($quote, $prev, $gainedFirstProduct)`: won->won + primo prodotto = nasce il contratto (le 31 offerte vinte storiche con prodotti e senza contratto restano senza). `QuoteLineWriter::assertContractKeepsProduct()`: offerta con contratto e righe -> `offer_lines: []` = 422 `quotes.contract_requires_product` (tutti i canali, anche Gestione Richieste). `deleteContract()` accetta l'evento: nuovo `contract.removed_without_product`.
+- Comando una tantum `php artisan contracts:remove-without-product [--dry-run]`: cancella i contratti mai lavorati delle offerte vinte senza prodotti (in locale 6, tra cui 11969; i 3 validati dal legacy restano: 406, 5697, 6569). DA ESEGUIRE IN PRODUZIONE dopo il deploy (prima `--dry-run`).
+- FE: `ContractAwaitsProductNotice` sul dettaglio offerta; voce storico `contract.removed_without_product`; guide in-app quotes/contracts IT+EN; manuale Claude Docs aggiornato (sezione workflow offerte + paragrafo Offerte).
+- Verifica: `tests/Feature/Contracts/ContractRequiresProductTest.php` 6/6; suite Contracts 249, Migration 943, ActivityLog 103 verdi; Quotes/RequestManagement/WorkOrders: fallimenti solo d'ambiente o preesistenti (LibreOffice, SQLite drop FK, `WorkOrderAttributeLocksTest` senza tabelle anche da solo, `managers is not sortable`). Vitest quote-detail/activity-log/help verdi; `tsc -b --force` 0 errori.
+- `QuoteService.php` resta a 507 righe (gia' oltre il limite prima di questa modifica, nessuna riga aggiunta): da splittare.
+
+## Menzioni fuori perimetro in Gestione Richieste + popup di conferma (spec 0441, 2026-12-01) — COMMITTATO
+
+- Origine: segnalazione "non posso taggare Roberto Sepe" su /request-management/32144 (Sepe, ruolo `reparto-soa`, ha solo `request-management.view`, non e' nel team di QUO-108485). Decisioni utente 2026-12-01: ruolo di aggiunta = Gestore Account dell'Offerta; popup di conferma in TUTTI i moduli con aggiunta (supera "nessun dialog" di spec 0353 D-9).
+- BE: `RequestManagementNotable` implementa `EnlistsMentionedUsers` (ruolo `account_manager`, `canEnlist` = `authorizeRead`, vale anche per `EnrolleeManagementNotable`); scrittura in `App\RequestManagement\RequestMentionEnlister` (posti liberi del team dell'Offerta saltando `ManagerPositions::OPERATOR`, pieno = 422 `mentions`, nota generale = 422; aggiunge prima all'Opportunita' su posto non-Operatore, poi `RequestOperatorWriter::applySlots()`; nessuna notifica di assegnazione; storico `manager_slots`). Firma interfaccia cambiata: `enlist(Model, array $userIds, User $actor, ?int $quoteId)`; `MentionEnlistment::enlist` e `NoteService` passano autore e `quote_id`. Storico operativo estratto in `RequestOperationalHistory::record()` (usato anche da `RequestManagementService`). Notifica: ruolo tradotto con `Str::headline` ("Account Manager" -> "Gestore Account" in `lang/it.json`).
+- FE: `MentionOutsideRole` + `'account_manager'`, `QUOTE_SCOPED_MENTION_ROLES` (interruttore nascosto con destinazione "Generale"); nuovo `mention-outside-confirm-dialog.tsx` (AlertDialog all'invio se `outside.allowed` e ci sono fuori perimetro); schema del composer estratto in `note-composer-schema.ts`; reply riceve `parentQuote`. Pannello di lavoro: `useRequestWorkForm().onMembersAdded` rifa' il fetch e con `setValue` riallinea `manager_slots` se l'utente non l'aveva toccato (`resetField` non basta: campo non registrato senza permesso). Dettaglio offerta/opportunita' invalidano il proprio dettaglio.
+- Test: Pest `tests/Feature/Notes/RequestMentionOutsideTest.php` (6); Vitest `note-composer-mention-outside.test.tsx` (+3, AC-017 aggiornato: REQUIREMENT CHANGED D-5), `use-request-work-form-members-added.test.ts` (2). Guide in-app IT/EN `general.ts` (notes-and-documents) e `request-management.ts`; manuale Claude Docs aggiornato (sezioni Note e Gestione Richieste).
+- Pre-esistenti segnalati, non toccati: `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable") fallisce gia' su main; Pint segnala `app/Jobs/Concerns/PushesToDocumentiOk.php`; `QuoteManagerWriter::promoteToOpportunity()` puo' occupare la posizione Operatore dell'Opportunita' negli altri canali del modulo; questo file supera di molto i 50 KB (va archiviato).
+
 ## Stampa PDF delle RDA con modello fisso (spec 0441, 2026-12-02) — VERDE MIRATO, NON COMMITTATO
 
 - Decisioni utente 2026-12-01: modello FISSO (niente modulo layout), azione per riga nella lista + pulsante nella scheda, tutte le righe. Campi nascosti dai permessi per campo omessi (D-6).
@@ -54,7 +217,18 @@
 - Dopo il deploy: `php artisan migrate` e aggiornare in DocumentiOk l'URL del webhook a `/api/webhooks/documenti-ok` (il vecchio risponde 404). Manuale Claude Docs: sostituire ArchivioSmart con DocumentiOk.
 - Verifica: Pest DocumentChecklists + DocumentRequests 367/367; ApiDocs/Architecture/Migration/Permission 642/651, i 9 rossi preesistenti (ApiDocsDescriptions, PermissionCatalogue AC-004, rollback con dropForeign per nome su SQLite, ChartOfAccountsMigration, ManagementControlPermission: rossi anche su HEAD); Vitest 972/972; tsc, ESLint, Pint puliti.
 
-## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, NON COMMITTATO
+## Trasferisci ad altra anagrafica: 422 "attribute is not part of the applicable attribute set" (2026-12-01) — VERDE MIRATO, COMMITTATO (3e618ffea)
+
+- Caso: `POST /api/request-management/31152/transfer-registry`, 13 errori sugli stessi codici del caso 28667 qui sotto.
+- Causa: il dialog (condiviso Offerte / Gestione Richieste / Iscritti) inizializza il form con l'intero `attribute_values`
+  salvato, che conserva anche i campi non piu' in Offerta, e `toQuoteRegistryTransferPayload` inviava la mappa intera.
+- Fix: `schema.ts` `toQuoteRegistryTransferPayload(values, currentTitle, attributeCodes)` restringe con `pickAttributeValues`
+  ai codici di `applicable_attributes`; il dialog passa i codici al hook `useQuoteRegistryTransfer` (nuovo parametro).
+- Test: `quote-registry-transfer.test.tsx` +1 (fallisce senza fix). Vitest registry-transfer + request-management 79 file/598 verdi,
+  ESLint, `tsc -b --force` puliti (in locale mancava `react-pdf` in node_modules: eseguito `npm install`, lockfile invariato).
+- Manuale: nessun impatto.
+
+## Gestione Richieste: 422 "attribute is not part of the applicable attribute set" su pagina rimasta aperta (2026-11-30) — VERDE MIRATO, COMMITTATO (c4261668c)
 
 - Caso: QUO 28667 (Orientamento specialistico #26), 13 errori sui codici che fino al one-shot spec 0425 (2026-11-23 14:46) erano
   campi Offerta della #26 e ora sono solo in Commessa (in Offerta restano nella #368 Accompagnamento al lavoro).
@@ -882,7 +1056,7 @@
 - Manuale: guide `attributes` (sezione `current-attribute`), `work-orders`, `quotes`, `contracts` IT/EN; Claude Docs aggiornato (Colonne dei campi flessibili di Offerte e Commesse, nuovo paragrafo Campo attuale, nota sui 41 collegamenti ISO). NON provato nel browser.
 - Prossimo passo possibile: enum con mappa dei valori (Standard ISO, Annualita' del certificato, Scopo confermato, Supporto verifica) e tabelle.
 
-## Formalab: Partner commerciale e provvigioni dei discenti dal legacy (spec 0427 D-8 / ST-2 rivisto, 2026-11-24) — VERDE MIRATO, COMMITTATO (qnet-2 + legacy), SEEDER NON ANCORA ESEGUITO
+## Formalab: Partner commerciale e provvigioni dei discenti dal legacy (spec 0427 D-8 / ST-2 rivisto, 2026-11-24) — RIMOSSO IL 2026-12-03 (vedi voce in cima): NON ESEGUIRE
 
 - Richiesta utente: il testo `pre_info_formaziones.partner_commerciale` era il G.A.3 dell'opportunita' (`assigned3_to`) scritto a mano; se e' la stessa persona, il referente del G.A.3 (trovato o creato) diventa Partner commerciale, piu' le % / importi / fornitore scritti sul prospetto. Con un seeder.
 - Legacy (NON committato, git legacy soggetto a §3.6): `Api/V2/LearnerCommercialPartnerMigrationController` + rotta `migration/learner-commercial-partners`. Il confronto testo/G.A.3 e' nel legacy (parole senza accenti/ordine, una inclusa nell'altra); i casi scartati escono come `warnings`. Commissione solo sulla prima riga per CF (come legge il prospetto legacy). Verificato con tinker: 6.830 righe, 5.028 con G.A.3, 3.515 con provvigione.

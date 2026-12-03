@@ -73,7 +73,8 @@ export function QuoteRegistryTransferDialog({
     () => attributes.map((attribute) => toEffectiveAttribute(attribute, 'quote')),
     [attributes],
   )
-  const { submit, isPending } = useQuoteRegistryTransfer(basePath, quoteId, currentTitle, onTransferred)
+  const attributeCodes = useMemo(() => attributes.map((attribute) => attribute.code), [attributes])
+  const { submit, isPending } = useQuoteRegistryTransfer(basePath, quoteId, currentTitle, attributeCodes, onTransferred)
 
   return (
     <Dialog open onOpenChange={(next) => (!next ? onClose() : undefined)}>

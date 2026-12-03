@@ -17,7 +17,8 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * column per applicable scenario (forecast always, advance in states A/C,
  * balance in A/B/C). Whole statement: every learner, with the partner
  * column, commissions only for a passed learner with a partner. Partner
- * sheet: that partner's learners, commissions for the passed ones.
+ * sheet: that partner's learners, commissions for the passed ones. Both
+ * show the learner's reporter ("Segnalatore", spec 0427 D-9).
  *
  * @phpstan-type Columns array{advance: bool, balance: bool, balance_label: string}
  */
@@ -30,7 +31,7 @@ final class LearnersTableWriter
     private const array WIDTHS = [
         '#' => 5, 'Cognome' => 14, 'Nome' => 14, 'Presenza' => 11, 'Assenze' => 11, 'Superato' => 9,
         'C_€/h' => 7, 'Importo Oda' => 11, 'R_€/h' => 7, 'R_h' => 8, 'R_€ Tot.' => 11,
-        'Partner Comm.' => 20, '% Provv.' => 9, 'ODA' => 22,
+        'Partner Comm.' => 20, 'Segnalatore' => 20, '% Provv.' => 9, 'ODA' => 22,
     ];
 
     private const int COMMISSION_WIDTH = 15;
@@ -90,7 +91,7 @@ final class LearnersTableWriter
         if ($withPartner) {
             $headers[] = 'Partner Comm.';
         }
-        array_push($headers, '% Provv.', '€ Provv. Previsto');
+        array_push($headers, 'Segnalatore', '% Provv.', '€ Provv. Previsto');
         if ($calc->isAdvanceOnly() || $calc->isAdvanceAndBalance()) {
             $headers[] = '€ Provv. Acconto';
         }
@@ -132,6 +133,7 @@ final class LearnersTableWriter
         if ($whole) {
             $values[] = [$learner->partner ?? '-', null];
         }
+        $values[] = [$learner->reporter ?? '-', null];
         $values[] = [$learner->percentage > 0 ? $learner->percentage.'%' : '-', 'center'];
 
         if ($passed) {

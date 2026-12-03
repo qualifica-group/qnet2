@@ -105,7 +105,8 @@ it('AC-029: GET /api/tables/contracts/columns declares the 21 columns in the exa
         'id', 'code', 'title', 'registry', 'opportunity', 'offer_lines', 'root_categories', 'commercial', 'commercial_partner', 'reporter',
         'supervisor', 'managers', 'contract_status', 'quote_date', 'accepted_at', 'validated_at',
         'renewal_date', 'expiry_date', 'terminated_at', 'revenue_net', 'revenue_vat',
-        'revenue_gross', 'alert',
+        // REQUIREMENT CHANGED (spec 0447): the offer's company, sites and business function appended last.
+        'revenue_gross', 'alert', 'company', 'company_site', 'operational_site', 'business_function',
     ]);
 });
 

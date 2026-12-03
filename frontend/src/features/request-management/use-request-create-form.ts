@@ -32,6 +32,7 @@ import { useRequestActorAttributionDefaults } from '@/features/request-managemen
 import { useRequestFormContext } from '@/features/request-management/use-request-form-context'
 import { useCategoryRegistryType } from '@/features/request-management/use-category-registry-type'
 import { useRequestCreateDocuments } from '@/features/request-management/use-request-create-documents'
+import { requestCreateSuccessMessage } from '@/features/request-management/request-create-success'
 
 interface UseRequestCreateFormArgs {
   /** Called after a successful create with the new request's (Offerta/Quote) id. */
@@ -281,7 +282,6 @@ export function useRequestCreateForm({ onSuccess }: UseRequestCreateFormArgs) {
     try {
       const created = await createRequest(payload)
       const createdQuoteIds = created.created_quote_ids ?? [created.id]
-      const createdCount = createdQuoteIds.length
       // Spec 0415 D-4: the files go on once the offers exist; a failed one
       // leaves the request created and is named for a re-upload from the panel.
       const failedDocuments = await documents.uploadAll(createdQuoteIds)
@@ -293,11 +293,7 @@ export function useRequestCreateForm({ onSuccess }: UseRequestCreateFormArgs) {
           }),
         )
       }
-      toast.success(
-        createdCount > 1
-          ? t('requestManagement.form.create.successPerRoot', { count: createdCount })
-          : t('requestManagement.form.create.success'),
-      )
+      toast.success(requestCreateSuccessMessage(t, created))
       onSuccess(created.id)
     } catch (error) {
       // `attribute_values.<code>` is appended per applicable attribute at

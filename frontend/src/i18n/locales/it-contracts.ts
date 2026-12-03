@@ -34,6 +34,10 @@ export const contracts = {
     revenueVat: 'IVA',
     revenueGross: 'Totale',
     alert: 'Avviso',
+    company: 'Società',
+    companySite: 'Società sede',
+    operationalSite: 'Sede operativa',
+    businessFunction: 'Funzione aziendale',
   },
   form: {
     title: "Titolo",

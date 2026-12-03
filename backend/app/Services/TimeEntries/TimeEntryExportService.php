@@ -6,6 +6,7 @@ namespace App\Services\TimeEntries;
 
 use App\DataObjects\TimeEntries\TimeEntryDaySummaryData;
 use App\DataObjects\TimeEntries\TimeEntryFilterData;
+use App\Exports\TimeEntries\ActiveUsersTimeEntrySheetWriter;
 use App\Exports\TimeEntries\FilteredTimeEntrySheetWriter;
 use App\Exports\TimeEntries\MonthlyTimeEntrySheetWriter;
 use App\Exports\TimeEntries\TimeEntryExportFormatter;
@@ -16,8 +17,8 @@ use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 /**
- * Orchestrates the two xlsx exports (spec 0122, data_contract, MT-B5,
- * AC-024/AC-025): builds a `Spreadsheet` + its filename, leaving HTTP
+ * Orchestrates the xlsx exports (spec 0122, data_contract, MT-B5,
+ * AC-024/AC-025; spec 0444 for the filtered report of all users of the active users): builds a `Spreadsheet` + its filename, leaving HTTP
  * streaming to `TimeEntryExportController`.
  *
  * `filtered()` reuses MT-B3's day-set foundation — the SAME rule R, period
@@ -33,6 +34,8 @@ final class TimeEntryExportService
         private readonly FilteredTimeEntrySheetWriter $filteredWriter,
         private readonly MonthlyTimeEntrySheetWriter $monthlyWriter,
         private readonly TimeEntryExportFormatter $formatter,
+        private readonly TimeEntryActiveUsersReportBuilder $activeUsersReport,
+        private readonly ActiveUsersTimeEntrySheetWriter $activeUsersWriter,
     ) {}
 
     /**
@@ -76,6 +79,27 @@ final class TimeEntryExportService
         return [
             'spreadsheet' => $spreadsheet,
             'filename' => sprintf('report_segnatempo_%04d%02d.xlsx', $year, $month),
+        ];
+    }
+
+    /**
+     * Spec 0444: every active user, with the filters of the dashboard; the
+     * filename carries the last checked day (D-3: future days excluded).
+     *
+     * @return array{spreadsheet: Spreadsheet, filename: string}
+     */
+    public function activeUsers(TimeEntryFilterData $filter): array
+    {
+        $report = $this->activeUsersReport->build($filter);
+
+        $spreadsheet = new Spreadsheet;
+        $this->activeUsersWriter->write($spreadsheet, $report);
+
+        $period = $report->checkedPeriod ?? $report->period;
+
+        return [
+            'spreadsheet' => $spreadsheet,
+            'filename' => "report_filtrato_tutti_utenti_{$period->dateFrom}_{$period->dateTo}.xlsx",
         ];
     }
 

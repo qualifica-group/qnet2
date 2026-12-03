@@ -57,7 +57,8 @@ it('AC-069c: GET /api/tables/quotes/columns declares code as sortable, filterabl
         'id', 'code', 'title', 'opportunity', 'registry', 'offer_lines', 'root_categories', 'quote_system_status', 'commercial', 'commercial_partner',
         'reporter', 'supervisor', 'managers', 'revenue_net', 'cost_net', 'margin_net',
         'created_at', 'company', 'company_site', 'operational_site', 'source', 'next_callback_at',
-        'follow_up_date', 'alert',
+        // REQUIREMENT CHANGED (spec 0447): `business_function` appended last.
+        'follow_up_date', 'alert', 'business_function',
     ]);
 });
 

@@ -140,7 +140,8 @@ it('logs a participant enlisted through a note mention', function () {
     $workOrder = WorkOrder::factory()->create();
     $newcomer = User::factory()->create();
 
-    (new WorkOrderNotable)->enlist($workOrder, [$newcomer->id]);
+    // Signature change (spec 0441): enlist() now also receives the author and the note's Offerta.
+    (new WorkOrderNotable)->enlist($workOrder, [$newcomer->id], User::factory()->create(), null);
 
     expect(peopleEntries($workOrder))->toHaveCount(1)
         ->and(peopleEntries($workOrder)->first()->properties->get('attributes'))->toBe(['participants' => [$newcomer->id]]);

@@ -24,7 +24,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
+          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza team** quelle del cui Team fa parte un tuo sottoposto in organigramma (anche indiretto o disattivato); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
         },
         {
           type: 'paragraph',
@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Trasferito', "Se il contatto è stato trasferito da un'altra sede."],
             ['Stato di lavorazione', "Stato operativo dell'offerta."],
             ['Valore stimato, Probabilità di successo, Data chiusura prevista', "Previsione commerciale dell'opportunità. Nascoste all'inizio: attivale dalla scelta colonne. Si ordinano e si filtrano, non si modificano dalla cella."],
+            ['<campo anagrafica> · Codice fiscale, Telefono, Email', "Nelle schede categoria, ogni campo flessibile che collega un'anagrafica (per esempio **Anagrafica Utente** di Orientamento specialistico) porta subito dopo di sé tre colonne con codice fiscale, telefono principale ed email principale di quell'anagrafica, non del cliente della richiesta: dopo **Trasferisci ad altra anagrafica** vedi ancora i recapiti della persona. Visibili di default, si nascondono dalla scelta colonne; si ordinano e si filtrano (anche con **(Vuoti)**), non si modificano dalla cella: i dati si correggono nell'anagrafica."],
           ],
         },
         {
@@ -99,6 +100,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: "Scegliendo un'anagrafica esistente, i campi di identità, contatti e indirizzo si nascondono e la richiesta viene collegata a quel cliente.",
+        },
+        {
+          type: 'note',
+          text: "Se il cliente scelto ha già un'opportunità aperta, **Crea richiesta** non ne crea un'altra: aggiunge la richiesta a quell'opportunità, anche se non la vedevi, e un messaggio ti dice quale (ad esempio **Richiesta aggiunta all'opportunità già aperta OPP_33099**). Le categorie delle **Linee di prodotto** che l'opportunità non aveva vengono aggiunte; i dati già compilati sull'opportunità (commerciale, segnalatore, previsione commerciale, note generali) restano com'erano, quelli vuoti prendono i valori della richiesta. Entri tra i **Gestori account** dell'opportunità, quindi da quel momento la trovi anche in **Opportunità**. La creazione resta bloccata solo se l'opportunità aperta non può ricevere la richiesta (ad esempio una categoria che ammette una sola offerta e ne ha già una): in quel caso il messaggio indica l'opportunità da completare o chiudere. Le categorie che ammettono più opportunità aperte per cliente ne creano sempre una nuova. Se sull'opportunità c'è una richiesta più vecchia non ancora legata a una categoria madre, da quel momento viene legata alla categoria madre delle sue linee (ad esempio SOA), mentre la nuova ha la sua (ad esempio Gare): ognuna mostra e modifica solo le proprie **Linee di prodotto**, senza toccare quelle dell'altra.",
         },
         {
           type: 'tip',
@@ -170,6 +175,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: 'In fondo trovi le schede **Note**, **Documenti**, **Documenti opportunità** e **Storico**. **Documenti** sono i file di questa richiesta (li carichi ed elimini qui); **Documenti opportunità** sono quelli già presenti sull\'opportunità, in sola lettura. Premi **Salva**: torni alla tabella, sulla scheda categoria da cui eri partito (ad esempio **GOL Abruzzo**). Lo stesso vale per **Trasferisci contatto**, accanto a **Salva**: a trasferimento concluso torni alla tabella, perché il contatto passa alla nuova sede e al nuovo operatore. Con **Trasferisci ad altra anagrafica** (permesso omonimo) sposti invece l\'offerta su un altro cliente: scegli la nuova anagrafica, puoi cambiare il **Titolo** dell\'offerta e controlli le **Informazioni aggiuntive**; l\'offerta va sull\'opportunità aperta del cliente o su una nuova, come spiegato nella guida **Offerte**. Se una categoria ha **Trasferimento contatto prima del contratto** (ad esempio **Orientamento specialistico**), la richiesta non passa a uno stato **Vinto** finché non hai usato **Trasferisci contatto**.',
+        },
+        {
+          type: 'note',
+          text: 'Nella scheda **Note** puoi coinvolgere anche un collega che non vede la richiesta: premi **Menziona chiunque**, digita **@** e scegli il nome (accanto compare **Verrà aggiunto come Gestore Account**). Premendo **Invia** si apre un riepilogo che spiega cosa succede: il collega entra tra i **Gestori account** dell\'offerta al primo posto libero (mai come **Operatore**) e, se manca, anche tra quelli dell\'opportunità; da quel momento vede la richiesta e ne legge le note, e riceve la notifica della menzione. Scegli **Invia e aggiungi** per confermare o **Annulla** per tornare al testo. Se i Gestori account sono già al completo la nota non viene salvata. Togliere la menzione in seguito non toglie il collega dal team.',
         },
         {
           type: 'warning',
