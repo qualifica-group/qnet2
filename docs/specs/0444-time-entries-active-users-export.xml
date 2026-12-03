@@ -39,6 +39,9 @@
         &lt; previste: data, giorno della settimana, previste, registrate, mancanti, assenze del giorno, nota giornata.
     D-7 Ore in decimale (es. 7,50), sommabili in Excel.
     D-8 Download sincrono come gli altri due export; errori nell'envelope JSON.
+    D-9 (richiesta utente 2026-12-03) Nel Riepilogo, dopo "Copertura": "Registrazioni" (numero di voci dei giorni
+        del report, dopo filtri F e filtri sul giorno), "Registrazioni da task/commesse" (voci con `task_id` o
+        `work_order_id` valorizzato) e "% da task/commesse" (= collegate / registrazioni, vuota senza registrazioni).
   </decisions>
 
   <data_contract>
@@ -73,6 +76,7 @@
     <criterion id="AC-006">Periodo oltre il limite massimo: 422.</criterion>
     <criterion id="AC-007">Il meta di GET /api/time-entries espone `can_export_active_users` coerente col permesso; il menu export mostra la voce solo con il flag; la voce invia i filtri della dashboard senza `user_id`.</criterion>
     <criterion id="AC-008">I filtri sulle voci (es. `task_type_ids[]`) restringono le ore registrate di ogni utente.</criterion>
+    <criterion id="AC-010">Con 4 voci (una da task, una da commessa, due libere) il Riepilogo riporta 4 registrazioni, 2 da task/commesse, 50%; un utente senza voci ha 0, 0 e percentuale vuota.</criterion>
     <criterion id="AC-009">I filtri sul giorno (`daily_statuses[]`, `is_active`) tengono solo i giorni corrispondenti, come la lista.</criterion>
   </acceptance_criteria>
 

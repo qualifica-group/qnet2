@@ -2,9 +2,11 @@
 
 use App\Models\AbsenceRequest;
 use App\Models\AbsenceType;
+use App\Models\Task;
 use App\Models\TaskType;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -12,6 +14,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -141,10 +144,11 @@ it('AC-003: expected, tracked, absence and short days follow the team pulse form
     $book = activeUsersExportBook($this->get(ACTIVE_USERS_EXPORT_URL)->assertOk());
     $summary = activeUsersSummaryRow(activeUsersSheetByTitle($book, 'Riepilogo'), 'Mario Rossi');
 
-    // H..T: ore/giorno, giorni lavorativi, con registrazioni, senza, sotto obiettivo,
-    // ore assenza, previste, registrate, in giorni non lavorativi, differenza, copertura, ultima, esito.
+    // H..W: ore/giorno, giorni lavorativi, con registrazioni, senza, sotto obiettivo, ore assenza,
+    // previste, registrate, in giorni non lavorativi, differenza, copertura, registrazioni,
+    // da task/commesse, % da task/commesse, ultima, esito.
     expect(array_slice($summary, 7))->toEqual([
-        8, 5, 2, 2, 1, 8, 32, 12, 0, -20, 0.375, ExcelDate::stringToExcel('2026-09-15'), 'Da verificare',
+        8, 5, 2, 2, 1, 8, 32, 12, 0, -20, 0.375, 2, 0, 0, ExcelDate::stringToExcel('2026-09-15'), 'Da verificare',
     ]);
 
     $days = collect(activeUsersDataRows(activeUsersSheetByTitle($book, 'Giorni da verificare')))
@@ -180,7 +184,7 @@ it('AC-004: a period wholly in the future lists the users with nothing to check'
     $response = $this->get('/api/time-entries/exports/active-users?date_from=2026-10-05&date_to=2026-10-09')->assertOk();
     $summary = activeUsersSummaryRow(activeUsersExportSheet($response, 'Riepilogo'), 'Zeta Controller');
 
-    expect($summary[8])->toBe(0)->and($summary[19])->toBe('OK');
+    expect($summary[8])->toBe(0)->and($summary[22])->toBe('OK');
 });
 
 it('AC-005: hours on Saturday are reported apart and stay out of the coverage', function () {
@@ -195,7 +199,7 @@ it('AC-005: hours on Saturday are reported apart and stay out of the coverage', 
     $summary = activeUsersSummaryRow(activeUsersExportSheet($this->get(ACTIVE_USERS_EXPORT_URL)->assertOk(), 'Riepilogo'), 'Sara Sabato');
 
     // Registrate 42, di cui 2 in giorni non lavorativi, differenza 0, copertura 100%, esito OK.
-    expect([$summary[14], $summary[15], $summary[16], $summary[17], $summary[19]])->toEqual([42, 2, 0, 1, 'OK']);
+    expect([$summary[14], $summary[15], $summary[16], $summary[17], $summary[22]])->toEqual([42, 2, 0, 1, 'OK']);
 });
 
 it('AC-006: a period over the maximum range is 422', function () {
@@ -259,4 +263,24 @@ it('AC-009: the day filters keep only the matching days, as in the day list', fu
     expect($summary[8])->toBe(4)
         ->and($summary[14])->toEqual(4)
         ->and($days)->toBe(['2026-09-15', '2026-09-16', '2026-09-17', '2026-09-18']);
+});
+
+it('AC-010: counts the entries tied to a task or a work order and their share of all entries', function () {
+    $actor = activeUsersExportActor();
+    $worker = User::factory()->create(['name' => 'Mario Rossi']);
+    $workOrder = WorkOrder::factory()->create();
+    TimeEntry::factory()->forUser($worker)->onDate('2026-09-14')->create(['task_id' => Task::factory()->create()->id]);
+    TimeEntry::factory()->forUser($worker)->onDate('2026-09-15')->create(['work_order_id' => $workOrder->id]);
+    TimeEntry::factory()->forUser($worker)->onDate('2026-09-16')->create();
+    TimeEntry::factory()->forUser($worker)->onDate('2026-09-17')->create();
+    Sanctum::actingAs($actor);
+
+    $sheet = activeUsersExportSheet($this->get(ACTIVE_USERS_EXPORT_URL)->assertOk(), 'Riepilogo');
+    $summary = activeUsersSummaryRow($sheet, 'Mario Rossi');
+    $withoutEntries = activeUsersSummaryRow($sheet, 'Zeta Controller');
+
+    // Registrazioni 4, da task/commesse 2, 50%; senza registrazioni la percentuale resta vuota.
+    expect(array_slice($summary, 18, 3))->toEqual([4, 2, 0.5])
+        ->and($sheet->getCell('U5')->getStyle()->getNumberFormat()->getFormatCode())->toBe(NumberFormat::FORMAT_PERCENTAGE)
+        ->and(array_slice($withoutEntries, 18, 3))->toEqual([0, 0, null]);
 });

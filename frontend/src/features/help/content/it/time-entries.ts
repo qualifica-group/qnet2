@@ -132,7 +132,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Riepilogo**: una riga per utente con email, sede operativa, funzioni aziendali, mansioni, responsabili, data di assunzione, ore al giorno da profilo, giorni lavorativi, giorni con registrazioni, giorni senza registrazioni, giorni sotto obiettivo, ore di assenza, ore previste, ore registrate (e quante in giorni non lavorativi), differenza, copertura, data dell’ultima registrazione ed esito (**OK** o **Da verificare**).',
+            '**Riepilogo**: una riga per utente con email, sede operativa, funzioni aziendali, mansioni, responsabili, data di assunzione, ore al giorno da profilo, giorni lavorativi, giorni con registrazioni, giorni senza registrazioni, giorni sotto obiettivo, ore di assenza, ore previste, ore registrate (e quante in giorni non lavorativi), differenza, copertura, numero di registrazioni, quante sono collegate a un’attività o a una commessa e la loro percentuale, data dell’ultima registrazione ed esito (**OK** o **Da verificare**).',
             '**Giorni da verificare**: un giorno lavorativo per riga in cui le ore registrate sono meno di quelle previste, con ore mancanti, assenze del giorno e nota della giornata.',
           ],
         },

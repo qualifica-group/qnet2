@@ -11,6 +11,7 @@ use App\Models\User;
  * the checked days of the period. `trackedMinutes` counts every entry of the
  * period, `nonWorkingTrackedMinutes` the part logged on non-working days:
  * coverage and difference use the working-day share only, as the team pulse.
+ * `linkedEntryCount` counts the entries tied to a task or a work order.
  */
 final readonly class TimeEntryUserControlData
 {
@@ -26,6 +27,8 @@ final readonly class TimeEntryUserControlData
         public int $expectedMinutes,
         public int $trackedMinutes,
         public int $nonWorkingTrackedMinutes,
+        public int $entryCount,
+        public int $linkedEntryCount,
         public ?string $lastEntryDate,
         public array $daysToCheck,
     ) {}
@@ -46,6 +49,14 @@ final readonly class TimeEntryUserControlData
     public function coverageRatio(): ?float
     {
         return $this->expectedMinutes > 0 ? $this->workingTrackedMinutes() / $this->expectedMinutes : null;
+    }
+
+    /**
+     * Null when the person has no entry in the report.
+     */
+    public function linkedEntryRatio(): ?float
+    {
+        return $this->entryCount > 0 ? $this->linkedEntryCount / $this->entryCount : null;
     }
 
     public function daysWithoutEntries(): int

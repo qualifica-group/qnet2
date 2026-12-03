@@ -3,6 +3,11 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Report filtrato di tutti gli utenti: registrazioni da task/commesse (spec 0444 D-9, 2026-12-03) — VERDE, COMMITTATO
+
+- Foglio "Riepilogo", dopo "Copertura": `Registrazioni`, `Registrazioni da task/commesse` (voci con `task_id` o `work_order_id`), `% da task/commesse` (vuota senza voci). Contate sulle voci dei giorni del report (filtri F + filtri giorno). "Ultima registrazione" ora col. 22, "Esito" col. 23.
+- File: `TimeEntryActiveUsersReportBuilder` (select + conteggio in `summarize`), `TimeEntryUserControlData` (`entryCount`, `linkedEntryCount`, `linkedEntryRatio()`), `ActiveUsersTimeEntrySheetWriter` (`SUMMARY_PERCENTAGE_COLUMNS`). Test `TimeEntryActiveUsersExportTest` (indici AC-003/004/005 aggiornati per le nuove colonne, nuovo AC-010): cartella TimeEntries 160 verdi, Pint pulito. Guide IT/EN e manuale Claude Docs (Segnatempo > Riepilogo) aggiornati; help 167 verdi, tsc -b pulito.
+
 ## Colonne Societa', Sede, Sede operativa, Funzione aziendale su Offerte/Contratti/Commesse (spec 0447, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: le quattro colonne su commesse, offerte, contratti, sia in "Tutte" sia nelle viste per categoria, di default. Le viste per categoria sono decoratori della stessa TableDefinition: basta il catalogo base.

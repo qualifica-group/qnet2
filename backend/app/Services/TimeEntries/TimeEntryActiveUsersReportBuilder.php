@@ -128,7 +128,7 @@ final class TimeEntryActiveUsersReportBuilder
             ->whereIn('user_id', $userIds)
             ->whereBetween('date', [$period->dateFrom, $period->dateTo])
             ->matchingEntryFilters($filter)
-            ->get(['id', 'user_id', 'date', 'start_time', 'minutes'])
+            ->get(['id', 'user_id', 'date', 'start_time', 'minutes', 'task_id', 'work_order_id'])
             ->groupBy('user_id');
     }
 
@@ -181,10 +181,14 @@ final class TimeEntryActiveUsersReportBuilder
         $expectedMinutes = 0;
         $trackedMinutes = 0;
         $nonWorkingTrackedMinutes = 0;
+        $entryCount = 0;
+        $linkedEntryCount = 0;
         $daysToCheck = [];
 
         foreach ($days as $day) {
             $trackedMinutes += $day->totalMinutes;
+            $entryCount += $day->entries->count();
+            $linkedEntryCount += $day->entries->filter(static fn (TimeEntry $entry): bool => $entry->task_id !== null || $entry->work_order_id !== null)->count();
 
             if ($day->isNonWorkingDay) {
                 $nonWorkingTrackedMinutes += $day->totalMinutes;
@@ -217,6 +221,8 @@ final class TimeEntryActiveUsersReportBuilder
             expectedMinutes: $expectedMinutes,
             trackedMinutes: $trackedMinutes,
             nonWorkingTrackedMinutes: $nonWorkingTrackedMinutes,
+            entryCount: $entryCount,
+            linkedEntryCount: $linkedEntryCount,
             lastEntryDate: $lastEntryDate,
             daysToCheck: $daysToCheck,
         );

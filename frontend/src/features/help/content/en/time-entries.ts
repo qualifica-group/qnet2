@@ -132,7 +132,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Riepilogo** (summary): one row per user with email, operational site, business functions, job roles, managers, hire date, daily hours from the profile, working days, days with entries, days without entries, days under target, absence hours, expected hours, logged hours (and how many on non-working days), difference, coverage, date of the last entry and outcome (**OK** or **Da verificare**, to check).',
+            '**Riepilogo** (summary): one row per user with email, operational site, business functions, job roles, managers, hire date, daily hours from the profile, working days, days with entries, days without entries, days under target, absence hours, expected hours, logged hours (and how many on non-working days), difference, coverage, number of entries, how many are linked to a task or a work order and their percentage, date of the last entry and outcome (**OK** or **Da verificare**, to check).',
             '**Giorni da verificare** (days to check): one working day per row where the logged hours are fewer than expected, with missing hours, the absences of the day and the day note.',
           ],
         },
