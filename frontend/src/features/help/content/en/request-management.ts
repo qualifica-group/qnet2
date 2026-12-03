@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'At the top there is a tab for every product category, plus **All**: pick one to see only the requests of that category. The tabs that do not fit on the row move into **More (N)**, on the right: open it, type part of the name to filter the list and pick the category with a click or with the arrow keys and **Enter**. The chosen category always stays visible among the tabs.',
+          text: 'At the top there is a tab for every product category, plus **All**: pick one to see only the requests of that category. The tabs that do not fit on the row move into **More (N)**, on the right: open it, type part of the name to filter the list and pick the category with a click or with the arrow keys and **Enter**. The chosen category always stays visible among the tabs. Every tab, **All** included, remembers its own columns (which ones you show, their width and position), its own sort and its own filters: what you change in one tab stays in that tab and does not touch the others. **Reset layout** and **Reset filters** also act on the tab you are on only.',
         },
         {
           type: 'paragraph',

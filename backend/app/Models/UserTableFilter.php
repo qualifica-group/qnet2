@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A user's saved filter state for one table domain (ADR-0004, sibling of
- * UserTablePreference).
+ * UserTablePreference), per category tab on the grids that have them (`scope`,
+ * spec 0452: `CategoryTabStateScope`).
  *
  * `filters` is the AG Grid filterModel the user last applied (keyed by column
  * id). It is restricted to the definition's filterable columns server-side before
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class UserTableFilter extends BaseModel
 {
     /** @var list<string> */
-    protected $fillable = ['user_id', 'domain', 'filters', 'advanced_filters'];
+    protected $fillable = ['user_id', 'domain', 'scope', 'filters', 'advanced_filters'];
 
     /**
      * @return BelongsTo<User, $this>

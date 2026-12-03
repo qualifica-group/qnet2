@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Colonne, ordinamento e filtri per tab categoria (spec 0452, richiesta utente 2026-12-03) — VERDE, COMMITTATO
+
+- Gestione Richieste/Iscritti: layout colonne e filtri salvati ora PER TAB. Colonna `scope` string(40) default '' su `user_table_preferences` e `user_table_filters`, unique (user_id, domain, scope) (migrazione `2027_01_03_100000_add_scope_to_user_table_state_tables`; risulta gia' applicata al DB locale, batch 61, indici MySQL verificati; righe esistenti = scope '' = "Tutte").
+- Chiave server-side: `App\Tables\CategoryTabs\CategoryTabStateScope::for()` -> "category:{id}" | "root:{id}" | '' ("Tutte" e ogni griglia che non e' `RequestManagementScopedTableDefinition`). Le pagine "categoria madre" del menu (spec 0439, quotes/work-orders/opportunities) restano a scope '' di proposito: condividono i filtri con "Tutte". NB: `FilterScopedAttributeColumns` estende `AttributeColumnsScopable`, quindi quel marcatore NON identifica le griglie con tab.
+- `TablePreferenceService`/`TableFilterStateService`: `applyTo/save/reset/effectiveAdvancedFilters` prendono `string $scope`. DELETE preferences|filters accettano `product_category_id`/`product_category_branch_id` in query (`TableStateResetRequest`); FE `resetTablePreferences/resetTableFilters(domain, tab?)`, `useResetTablePreferences(domain, scope)`. Invalidazione cache degli altri scope invariata (serve alle pagine categoria madre).
+- Ordinamento: era gia' per tab (in memoria, `table-position-store.ts`); non sopravvive al reload (come prima).
+- Tab isolate in entrambe le direzioni (D-2 spec 0452): una tab mai personalizzata parte dai default, non eredita da "Tutte". Spec 0064 D-4 marcata superata.
+- Test: nuovo `tests/Feature/RequestManagement/CategoryTabTableStateTest.php` (9 verdi); Vitest `api.test.ts`, `use-table-*-cache.test.tsx` (nuove asserzioni reset per tab). Verifica: Pest Table/RequestManagement/CategoryTabs/Quotes/WorkOrders/Opportunities/Unit verdi salvo fallimenti preesistenti estranei (TableBulkDeleteTest last-super-admin, RequestManagementAllColumnsSortFilterTest `managers`, EmploymentProductLineTest fillable, WorkOrderAttributeLocksTest senza RefreshDatabase, QuoteDocumentPdfTest senza LibreOffice); Vitest table/request-management/category-tabs/help 1262 verdi; ESLint e `tsc -b --force` puliti; Pint pulito.
+- Manuale: guide in-app request-management (IT+EN, sezione schede) e enrollee-management (riga Categorie); manuale Claude Docs: paragrafo "Ogni scheda ha le sue impostazioni" dopo quello sulle schede di Gestione Richieste. PDF derivato da rigenerare.
+- Da verificare a mano: in una tab nascondi una colonna e applica un filtro, passa a un'altra tab e a "Tutte" (invariate), ricarica: la prima tab li conserva.
+
 ## 7 layout preventivi gare sostituiti con le revisioni 30.11.2026 + one-shot `QualificaTenderLayoutsRevisionSeeder` (richiesta utente 2026-12-03) — VERDE MIRATO, NON COMMITTATO, NON APPLICATO AL DB LOCALE
 
 - Fonte: cartella "CONTRATTI GARE - ok DA INVIARE" (7 `.docx` Rev. 30.11.2026). Mappa: Quotation reparto gare -> `tender_information` (INFO GARE, id 10 locale), Preparazione gare -> `tender_preparation` (6), albo fornitori -> `supplier_register` (11), avvalimenti GRADE/qualifica/REAL -> `availment_grade` (12) / `availment_qualifica` (8) / `availment_real` (13), MEPA -> `mepa` (5).
