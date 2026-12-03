@@ -16,12 +16,6 @@ import {
 } from '@/features/time-entries/time-entries-filters'
 import type { DaySummary, TimeEntriesListMeta } from '@/features/time-entries/types'
 
-interface UseTimeEntriesDaysArgs {
-  filters: TimeEntriesFiltersState
-  /** Gates the query, e.g. until the page's stored filters have hydrated. */
-  enabled: boolean
-}
-
 export interface UseTimeEntriesDaysResult {
   days: DaySummary[]
   /** From the first loaded page — identical on every page of the same query. */
@@ -41,14 +35,13 @@ function resolveNextPage(pagination: { offset: number; limit: number; total: num
   return Math.floor(pagination.offset / pagination.limit) + 2
 }
 
-export function useTimeEntriesDays({ filters, enabled }: UseTimeEntriesDaysArgs): UseTimeEntriesDaysResult {
+export function useTimeEntriesDays(filters: TimeEntriesFiltersState): UseTimeEntriesDaysResult {
   const query = useInfiniteQuery({
     queryKey: timeEntryKeys.list(buildTimeEntriesListParams(filters, 1, TIME_ENTRIES_PER_PAGE)),
     queryFn: ({ pageParam }) =>
       fetchTimeEntries(buildTimeEntriesListParams(filters, pageParam, TIME_ENTRIES_PER_PAGE)),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => resolveNextPage(lastPage.pagination),
-    enabled,
   })
 
   return {

@@ -245,4 +245,19 @@ describe('TimeEntriesDashboard — view switch (AC-037)', () => {
     expect(await screen.findByText('Bruno Manager')).toBeInTheDocument()
     expect(screen.queryByTestId('day-list')).not.toBeInTheDocument()
   })
+
+  it('keeps the team tree when navigating to another period from the team view', async () => {
+    renderDashboard()
+
+    fireEvent.click(await screen.findByRole('button', { name: /My team \(2\)/ }))
+    expect(await screen.findByText('Bruno Manager')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next period' }))
+
+    // The page meta (team.can_view) of the new period still gates the tree on.
+    await waitFor(() => expect(fetchTimeEntriesTeamMock).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('Bruno Manager')).toBeInTheDocument()
+    expect(screen.queryByText('No team members in the current period.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /My team \(2\)/ })).toBeInTheDocument()
+  })
 })

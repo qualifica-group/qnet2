@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Segnatempo, vista team vuota dopo il cambio di periodo (bug 2026-12-03) — COMMITTATO
+
+- Sintomo: in vista team (Nicola Eliseo, struttura completa) navigando tra i giorni compariva "Nessun membro del team nel periodo corrente". Backend corretto (204 membri per ogni giorno, verificato in tinker).
+- Causa: la query elenco giorni (`useTimeEntriesDays`) era abilitata solo con `showEntries`, cioe' spenta in vista team. Cambiando periodo la nuova chiave non partiva, `meta` restava `undefined` e `meta.team.can_view` spegneva anche la query team (disabilitata = nessun dato, nessun caricamento -> albero vuoto). Sparivano anche selettore vista, export e "Nuovo segnatempo".
+- Fix: `useTimeEntriesDays(filters)` senza piu' il parametro `enabled` (unico chiamante); la query gira sempre, la sua `meta` alimenta la pagina in ogni vista. Test in `time-entries-dashboard.test.tsx` ("keeps the team tree when navigating to another period").
+- Verifica: vitest `features/time-entries` 178/178, eslint, `tsc -b --force` puliti. Manuale: nessun impatto. Da provare nel browser.
+
 ## Offerte sorelle che si sovrascrivono le Linee di prodotto (bug 2026-12-02, S.m.costruzioni OPP_31718) — COMMITTATO
 
 - Causa: le Linee di prodotto stanno sull'opportunita'. Un'offerta NON legata (`root_product_category_id` null, pre-0411) legge e sostituisce TUTTE le linee; accanto a un'offerta legata (qui creata dall'aggancio alla trattativa aperta, commit 5f46fb073) le due si sovrascrivevano (storico: QUO-106147 salvata 3 volte cancellava le linee Gare di QUO-108621).
