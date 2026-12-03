@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Export su coda dedicata `exports` con tempo massimo (2026-12-03) — VERDE, NON COMMITTATO
+
+- Bug prod (letto sulla copia `qnet2`): 8 `export_runs` restano `processing` per sempre (3,4,5,21,22,31,32,33), tutti export senza filtri (~16.900 commesse / 34.000 opportunita', 22-34 s in locale). In `failed_jobs` `GenerateExportJob has timed out`: il worker di Ploi uccideva il job, che non aveva `failed()`, quindi il run non passava mai a `failed` e il pannello Esporta faceva polling all'infinito. Gli export giravano sulla coda `default`, condivisa con gli altri job.
+- Fix: trait `App\Jobs\Concerns\GeneratesExportRun` (`$tries = 1`, `$timeout` da `exports.job_timeout`, `onQueue(exports.queue)`, `failed()` che porta a `failed` solo un run ancora `processing`) usato da `GenerateExportJob` e `GenerateRequestManagementReportJob`. Config `exports.job_timeout` (`EXPORT_JOB_TIMEOUT`, 600, sotto `DB_QUEUE_RETRY_AFTER` 1900) e `exports.queue` (`EXPORT_QUEUE`, `exports`); `.env.example` aggiornato; `composer dev` ha il listener `queue:listen --queue=exports`.
+- Test `tests/Feature/Exports/ExportJobsQueueTest.php` (coda, timeout/tentativi, failed() su processing e su completed); Exports + Report richieste + Iscritti + Progetti + tabelle con export: 389 verdi. Pint pulito sui file toccati.
+- **Deploy (obbligatorio):** worker dedicato `php artisan queue:work --queue=exports --tries=1 --timeout=660` (timeout del worker >= `EXPORT_JOB_TIMEOUT`). Senza, ogni export resta "in corso". Al deploy i job export gia' in coda su `default` vengono ancora eseguiti dal worker `default` (il payload porta la coda del dispatch). Gli 8 run storici bloccati possono restare.
+- Manuale: nessun impatto (un export troppo lungo mostra il messaggio di errore gia' esistente invece di restare in corso).
+
 ## Offerta del vecchio catalogo passa alle madri della richiesta (spec 0448, 2026-12-03) — VERDE, COMMITTATO
 
 - Caso offerta 28421 (QUO-105117): linea di prodotto portata da [OLD] ISO a ISO, ma la riga [OLD] restava bloccata (0437 D-7) e con il contratto non si puo' svuotare l'offerta (`quotes.contract_requires_product`).
