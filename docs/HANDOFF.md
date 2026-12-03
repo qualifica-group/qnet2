@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Anteprima PDF: worker di PDF.js emesso come `.js` (2026-12-03) — VERDE, COMMITTATO
+
+- Bug prod: "Visualizza" su un documento -> `Setting up fake worker failed ... pdf.worker.min-*.mjs`. Causa: nginx di produzione serve `.mjs` come `application/octet-stream` con `nosniff`, il browser rifiuta il worker modulo.
+- Fix: in `file-preview-pdf-viewer.tsx` import `pdfjs-dist/build/pdf.worker.min.mjs?worker&url` (era `?url`): Vite bundla il worker ed emette `assets/pdf.worker.min-<hash>.js`, servito come JS. Verificato in Chrome headless con server che imita nginx: `.mjs` fallisce, `.js` risponde `ready`. Test file preview 11 verdi, ESLint e `tsc -b` puliti. Manuale: nessun impatto.
+- Da fare lato server (consigliato, non nel repo): `application/javascript js mjs;` nei mime types di nginx.
+
 ## Report filtrato di tutti gli utenti: registrazioni da task/commesse (spec 0444 D-9, 2026-12-03) — VERDE, COMMITTATO
 
 - Foglio "Riepilogo", dopo "Copertura": `Registrazioni`, `Registrazioni da task/commesse` (voci con `task_id` o `work_order_id`), `% da task/commesse` (vuota senza voci). Contate sulle voci dei giorni del report (filtri F + filtri giorno). "Ultima registrazione" ora col. 22, "Esito" col. 23.
@@ -507,7 +513,7 @@
 - Fuori scope (D-9): offerte da lead/trasferimento, offerte esistenti, limite "una sola offerta per opportunita'".
   `QuoteRootScope` a ~350 righe (soft limit superato).
 
-## Prestazioni: Attivita', commesse visibili risolte una volta per richiesta (2026-11-30) — VERDE, NON COMMITTATO
+## Prestazioni: Attivita', commesse visibili risolte una volta per richiesta (2026-11-30) — VERDE, COMMITTATO
 
 - Richiesta utente: dopo 6f3c56e5f passare alle Attivita'. Causa misurata (copia prod, operatrice #79 che vede 51k task
   quasi tutte dal livello commessa, spec 0379): `TaskWorkOrderTier::visibleTaskIds()` metteva in ogni query la visibilita'
@@ -526,7 +532,7 @@
   i 5 noti + `WorkOrderTableTest` elenco colonne = lavoro in corso di un'altra sessione su `WorkOrderColumnCatalog`.
   Pint pulito. Manuale: nessun impatto.
 
-## Prestazioni: la sonda "colonne con troppi valori" salta il controllo celle vuote (2026-11-30) — VERDE, NON COMMITTATO
+## Prestazioni: la sonda "colonne con troppi valori" salta il controllo celle vuote (2026-11-30) — VERDE, COMMITTATO
 
 - Richiesta utente: andare avanti sui colli di bottiglia dopo fdf26421c. Prima apertura (cache vuota) delle colonne:
   la sonda `TableLargeValueColumnsService` legge solo `hasMore`, che `TableService::capValues()` calcola SENZA la voce
@@ -551,7 +557,7 @@
 - Prossimo collo di bottiglia: Attivita' per operatore. Sonda a freddo ~1,35 s ancora (5 DISTINCT da 167-598 ms: ognuna
   ricalcola l'unione di visibilita' su 435k task) e righe ~290 ms (totali 175 + conteggio 107 sulla stessa unione).
 
-## Prestazioni: verdetto di competenza calcolato sulla pagina, non per riga (2026-11-30) — VERDE, NON COMMITTATO
+## Prestazioni: verdetto di competenza calcolato sulla pagina, non per riga (2026-11-30) — VERDE, COMMITTATO
 
 - Origine: indagine sulla lentezza in produzione (misure locali su copia prod, transazione annullata, script solo nello
   scratchpad). Provata e ANNULLATA (decisione utente) la soglia dei filtri a 500: non cambiava nulla, resta 2000.
@@ -575,7 +581,7 @@
      ~330-380 ms (la sonda `TableLargeValueColumnsService` non ha bisogno del controllo celle vuote).
   2. Righe Attivita' per operatore ~290 ms: totali (175 ms) + conteggio (107 ms) sull'unione di visibilita'.
 
-## Gestione Richieste: Data richiamo editabile nel popup Note (2026-11-28) — VERDE, NON COMMITTATO
+## Gestione Richieste: Data richiamo editabile nel popup Note (2026-11-28) — VERDE, COMMITTATO
 
 - Richiesta utente: cliccando le Note di una riga, la "Data richiamo" in alto deve essere modificabile da chi la puo'
   modificare in Gestione Richieste.
@@ -865,7 +871,7 @@
 - Verifica: Pest `Seeding/QualificaGdprWorkOrderFieldsSeederTest` 5/5 (+ `QualificaGdprCatalogueTest`, `QualificaCatalogSeederTest` verdi), `tests/Feature/Attributes` + `QualificaGdprCatalogueTest` 120/121 (rosso preesistente `AttributeCurrentAttributeTest` D-1 rollback: migrazioni successive con `dropForeign` su SQLite). Pint pulito. Simulazione su qnet2 in transazione annullata: 11 campi, form ereditato dalle 2 sottocategorie, 8/8 collegamenti, secondo giro senza duplicati.
 - Manuale: Claude Docs, paragrafo dopo la nota sui 41 collegamenti ISO. Guide in-app: nessun impatto.
 
-## Filtri di colonna: oltre 2000 valori solo "Contiene"/data/numero, niente avviso "solo i primi valori" (richiesta utente 2026-11-27) — VERDE, NON COMMITTATO
+## Filtri di colonna: oltre 2000 valori solo "Contiene"/data/numero, niente avviso "solo i primi valori" (richiesta utente 2026-11-27) — VERDE, COMMITTATO
 
 - Regola: colonna testo/numero/data con piu' di 2000 valori distinti -> solo filtro a condizione; fino a 2000 -> checklist Excel completa. Colonne set/enum/tags/badge/boolean invariate (sempre checklist).
 - Backend: `config/table-filter-values.php` (`limit` 2000, `large_columns_fresh_seconds` 3600, `large_columns_stale_seconds` 86400). `TableValuesRequest` usa `limit` come cap/default (era 200). Nuovo `TableLargeValueColumnsService`: `ids()` sonda con `TableService::distinctValues(..., limit)->hasMore` le colonne candidate (filterable, kind non checklist, `hasFilterValues` non false), per utente + scope categoria, `Cache::flexible`; `markColumns()` aggiunge `tooManyFilterValues: true`. `TableController` lo calcola in columns/savePreferences/saveFilters subito dopo `scopeToProductCategory` (prima degli scope di riga opportunity/quote/registry, cosi' i tre endpoint coincidono). Costo misurato prima apertura: 12-785 ms per tabella (request-management il peggiore), poi cache.
@@ -873,19 +879,19 @@
 - Test: Pest `TableLargeValueColumnsTest` (5), `TableValuesTest` cap (REQUIREMENT CHANGED); Vitest `typed-only-filter-models.test.ts` (3), `resolveFilter` (3 casi), test delle firme senza callback (REQUIREMENT CHANGED). Pest Table 318/320 (rossi preesistenti `TableBulkDeleteTest`:131, `TableDefinitionContractTest` FormalabCallLog), CategoryTabs 106/106; Vitest data-table+table+help 812/812; ESLint, Pint, `tsc -b --force` EXIT=0. Non provato nel browser.
 - Spec 0005: contratto `limit`, AC-015, AC-015b. Manuale: guida in-app `general` IT/EN "Filtro di colonna" + manuale Claude Docs aggiornati.
 
-## Commesse: filtro Titolo "contiene" (2026-11-26) — VERDE, NON COMMITTATO
+## Commesse: filtro Titolo "contiene" (2026-11-26) — VERDE, COMMITTATO
 
 - `WorkOrderColumnCatalog` colonna `title`: `hasFilterValues => false` -> la griglia usa solo `agTextColumnFilter` (default "contiene"), niente lista a checkbox (richiesta utente).
 - Test: `WorkOrderTableTest` "title filters by a contains condition". Guide `work-orders` IT+EN e manuale Claude Docs (paragrafo "Filtro del Titolo") aggiornati.
 
-## Ricerca richieste/iscritti anche sull'anagrafica dei campi flessibili (2026-11-26) — VERDE, NON COMMITTATO
+## Ricerca richieste/iscritti anche sull'anagrafica dei campi flessibili (2026-11-26) — VERDE, COMMITTATO
 
 - Il campo Cerca di Gestione Richieste/Iscritti, oltre al cliente, trova le richieste il cui `quotes.attribute_values` collega un'anagrafica trovata per nome/cognome/CF/P.IVA in un attributo `type=relation` con `relation_target.entity_type=registries` (oggi `user_registry` "Anagrafica Utente" di Orientamento specialistico, `host_registry`, `avv_company_id`, `gare_company_id`). Telefono/email NON estendono ai campi.
 - `RequestClientSearch` Step 4: secondo passaggio `quotes.id IN` (ids letti con lo stesso cap `table-search.request_client_match_cap`), codici attributo filtrati da regex prima del path JSON. MySQL locale: "maria" 51 ms, "rossi" 17 ms.
 - Test: `RequestManagementTableSearchTest` (+2). Guide `request-management` IT+EN e manuale Claude Docs (paragrafo del campo Cerca) aggiornati.
 - Commesse non toccate (fuori richiesta).
 
-## Richieste legacy bloccate sulle loro categorie madri (spec 0432, 2026-11-26) — VERDE, NON COMMITTATO
+## Richieste legacy bloccate sulle loro categorie madri (spec 0432, 2026-11-26) — VERDE, COMMITTATO
 
 - Richiesta legacy = offerta NON legata (`root_product_category_id` null) con almeno una linea `is_legacy` (categoria o radice). In modifica linee (pannello Lavora + cella, `RequestProductLineWriter`) ogni categoria deve stare sotto le radici gia' presenti: `QuoteRootScope::assertWithinLegacyRoots` -> 422 `product_lines`. Togliere una radice si', aggiungerne/sostituirne no. Offerte non legate del catalogo nuovo: libere come prima.
 - Pannello: nuovo `legacy_root_categories` ({id,name}[], `[]` se non legacy) da `QuoteRootScope::legacyRootsOf`. FE: `ProductLinesField.lockedRootCategoryIds` e `ProductCategoryRootSelect.onlyRootIds` (lista, sostituiscono i singoli `lockedRootCategoryId`/`onlyRootId` della 0411); hint `requestManagement.workPanel.productLines.legacyRootsLocked`.
@@ -894,14 +900,14 @@
 - Fuori scope: modulo Opportunita' (linee libere sulle opportunita' senza offerte legate), dati esistenti (21 richieste non legate del catalogo nuovo con piu' madri, elencate in chat il 2026-11-26).
 - Pre-esistente, non toccato: `RequestManagementAllColumnsSortFilterTest` fallisce su "managers is not sortable".
 
-## Documenti: motivo per ogni file scartato (2026-11-26) — VERDE, NON COMMITTATO
+## Documenti: motivo per ogni file scartato (2026-11-26) — VERDE, COMMITTATO
 
 - Causa segnalata: PDF scansionato da 36 MB, oltre `attachments.max_size` (10 MB) e oltre `post_max_size` (20M) -> 413 prima della validazione; la UI diceva solo il nome del file.
 - `useAttachments().upload` ora restituisce `failed: { name, error }[]`; `uploadFailureReason()` (`features/attachments/upload-failure-reason.ts`): 413 -> `attachments.errors.reasons.tooLarge`, 422 -> messaggio del server su `file`, altro -> nessun motivo. L'avviso mostra `uploadSome` (alcuni caricati) o `uploadNone` (nessuno) + elenco "nome: motivo".
 - Backend: `StoreAttachmentRequest::messages()` `file.max` -> `attachments.file_too_large` ("Il file supera la dimensione massima di :max MB."), nuovi `lang/{it,en}/attachments.php`.
 - Guide in-app `general` IT+EN e manuale Claude Docs (nota Documenti) aggiornati.
 
-## Cedolini, parte B statini (spec 0431, 2026-11-25) — VERDE, NON COMMITTATO
+## Cedolini, parte B statini (spec 0431, 2026-11-25) — VERDE, COMMITTATO
 
 - `PurchaseInvoiceType::Payslip` ('Cedolino'); tabella `payslips` (chiave societa'+utente+period+payslip_type, `purchase_invoice_id` unico), `users.supplier_registry_id`; tipo di costo `63.01.001` "Retribuzioni al personale" sotto conto 63.01 (migrazione dati); `config/payroll.php` `payslip.payment_method_code` (bonifico_bancario) e `payslip.cost_type_code`.
 - Import `POST /api/purchase-invoices/payslips/import` (`file`, `dry_run`, `payment_date`): `App\Imports\Payslips\*`; CF dalla ripartizione con TIPO "Codice fiscale"; un cedolino per riga (data fine mese, nessun numero, riga senza IVA, una rata = netto alla data di pagamento), scritto sui model riusando `PurchaseInvoiceAmountCalculator`; ricarico aggiorna i non pagati, pagati = errore; fornitore: collegato > unico con stesso CF (marcato fornitore) > nuovo; IBAN su `employment_profiles.iban` con avvisi. Codice condiviso con 0430 in `App\Imports\Support\{SpreadsheetRecords,ImportNumber,PayrollLookups}`.
@@ -941,7 +947,7 @@
 - Da verificare nel browser: la richiesta id 5 (commessa 20) ora si annulla con "Annulla richiesta".
 
 ## Duplicare un ruolo (richiesta utente 2026-11-25) — VERDE, COMMITTATO (dd430cf68)
-## Tabelle AG Grid alte quanto lo schermo (richiesta utente 2026-11-26) — VERDE, NON COMMITTATO
+## Tabelle AG Grid alte quanto lo schermo (richiesta utente 2026-11-26) — VERDE, COMMITTATO
 
 - Come in q-net (qtask, `TABLE_DEFAULT_HEIGHT = calc(100dvh - 16rem)`): la griglia di ogni `TableView` arriva sempre al fondo dello schermo, su qualunque monitor. Tolto il tetto "altezza di una pagina di righe" (`maxHeight` = `estimateGridHeight(defaultPagination.limit)`) da `useViewportTableHeight`: supera la decisione del 2026-07-31 ("niente griglia vuota sotto l'ultima riga"). Con meno righe della pagina resta spazio vuoto in griglia, come in q-net.
 - L'altezza ora sottrae anche i fratelli dopo la griglia nella card (riga totali `pinnedRowSlot`, `footer`), sommando i loro `offsetHeight` (non il bordo inferiore della card, che se stirata ricadrebbe sull'altezza). Restano il pavimento (max 320px / meta' viewport), lo spazio di 24px in fondo e il fullscreen (flex).
@@ -985,7 +991,7 @@
 - Da eseguire in produzione: `php artisan db:seed --class=QualificaAvvalimentiTenderFieldsSeeder`. Provato sul DB locale in transazione annullata: 43 -> 12 campi Offerta, 31 Commessa, 4 sezioni Commessa.
 - Verdi: Pest `tests/Feature/Seeding/QualificaAvvalimentiTenderFieldsSeederTest.php` (4), Pint. Manuale: nessun impatto (configurazione dati).
 
-## Duplicare un ruolo (richiesta utente 2026-11-25) — VERDE, NON COMMITTATO
+## Duplicare un ruolo (richiesta utente 2026-11-25) — VERDE, COMMITTATO
 
 - Azione di riga `duplicate` su `/roles`, stesso schema di attributi/workflow preventivi: `RolesTableDefinition` (`actions()` + `actionsFor`, gate `create` su `Role::class`, mai sul `super-admin`), `roles-table.tsx` (`openDuplicate`, `SYSTEM_ROLE_HIDDEN_ACTIONS`), `roles-screens.tsx` (`RoleDuplicateLoader` rilegge il ruolo), `RoleFormMode` `duplicate` in `use-role-form.ts` (`source` passa da `RoleForm` -> `RoleFormBody` -> `useRoleForm`). Nessun endpoint nuovo: salva via `POST /roles`.
 - Copia: nome + `common.copySuffix`, permessi, `field_permissions`, campi personalizzati. Membri NON copiati (`users: []`).
@@ -1812,7 +1818,7 @@
 - Manuale: guida in-app `general` IT/EN (paragrafo filtro personalizzato) + manuale Claude Docs (paragrafo "Modificare un filtro personalizzato salvato" dopo i passi del filtro personalizzato).
 - Da verificare nel browser: matita su vista con regole -> Salva -> cambio scheda categoria -> stessa data. Nota: HANDOFF.md e' ~1,3 MB, ben oltre il limite di ~50 KB: va archiviato in `docs/handoff-archive/`.
 
-## Colonna "€" proforma nelle Commesse (spec 0407, 2026-11-17) — VERDE, NON COMMITTATO, NON PROVATO NEL BROWSER
+## Colonna "€" proforma nelle Commesse (spec 0407, 2026-11-17) — VERDE, COMMITTATO, NON PROVATO NEL BROWSER
 
 - Richiesta utente: "€" come colonna (legacy `OrdersTable` campo `€` + colori dell'ex azione spec 0193), stato al passaggio del mouse, filtrabile e ordinabile. Supera spec 0405 D-7; l'azione di riga `proforma` resta tolta.
 - Backend: `App\Tables\WorkOrders\WorkOrderProformaStatusColumn` (COLUMN `proforma_status`, valori none/pending/issued, EXISTS flags `withFlags()`, `applyFilter` whereHas/whereDoesntHave, `applySort` subquery di rango MIN(CASE...) con NULL=none primo). Catalogo `WorkOrderColumnCatalog::proformaStatusColumn()` accodato da `WorkOrdersTableDefinition::columns()/filters()` SOLO con `proforma-requests.create` (senza: niente colonna/valore, filtro/sort -> 422). `enumKeyFor` -> `work_order_proforma_status` (solo i18n, nessuna enum PHP). Dispatch filtro/sort/values in `WorkOrderDerivedColumns`.
@@ -2474,7 +2480,7 @@
 - Test: `date-filter-search.test.ts`, `column-filters.test.ts` (formatter), `set-filter-server-search.test.ts`.
   Guida in-app `general` IT/EN (riga "Filtro di colonna") e Manuale Utente Claude Docs (stessa riga) aggiornati.
 
-## Ricerca lato server nei filtri "stile Excel" (task 427169) — VERDE, NON COMMITTATO (2026-11-14)
+## Ricerca lato server nei filtri "stile Excel" (task 427169) — VERDE, COMMITTATO (2026-11-14)
 
 - Task 427169 (qnet2 task id, /work-orders): "non funziona il filtro di ricerca della colonna COMMESSA N e ANAGRAFICA".
   Causa: la casella Cerca del Set Filter filtrava solo l'elenco caricato, che `/tables/{domain}/values` tronca ai primi
@@ -3131,7 +3137,7 @@
 - Verifica D-11: Pest RequestManagement 965/967 (rossi: `AllColumnsSortFilterTest` "managers is not sortable", gia' rosso su HEAD; `ReportJobTrapsTest` flaky in parallelo, da solo 4/4), EnrolleeManagement 92/92, Table 303/304 (`TableBulkDeleteTest` noto). Vitest table+data-table+request-management+help+i18n 1514/1514 piu' 2 nuovi, ESLint, Pint, `tsc -b --force` puliti. Suite complete non eseguite.
 - Guide IT/EN `request-management` e manuale Claude Docs aggiornati. DA FARE: rigenerare il PDF; prova nel browser; numero spec 0382 in conflitto con `0382-configuration-delete-in-use-guard.xml` di un'altra sessione.
 
-## Email di notifica: bottone del modulo, scheda dettagli, una sola grafica (spec 0381, 2026-11-10) — VERDE, NON COMMITTATO
+## Email di notifica: bottone del modulo, scheda dettagli, una sola grafica (spec 0381, 2026-11-10) — VERDE, COMMITTATO
 
 - Richiesta utente: in ogni email il bottone per entrare nel modulo e il dettaglio di cio' di cui si parla (anagrafica soprattutto); all'approvazione: "allinea tutta la grafica di tutte le email". Decisioni utente: anagrafica + Partita IVA/Codice fiscale/Codice SDI (non sede/contatti/classificazione/persone); etichetta col nome del modulo; UN SOLO bottone, in basso dopo la scheda (U-2 rivista dopo le anteprime: prima era in alto e in fondo).
 - BE: ogni email di notifica passa da `App\Support\Notifications\RecordMail::compose($mail, $lead, $details, ?$path)` (frase -> scheda -> bottone; view `emails.notification` + `emails.notification-plain` su `emails.layout`, la stessa card di welcome/reset). Etichetta da `ModuleActionLabel::for($path)` = primo segmento del percorso -> `notifications.actions.<segment>` ("Apri anagrafica", ..., fallback "Apri in QNet"): nomina la DESTINAZIONE, non il tipo di record. `DetailsTable::rows()` sostituisce `markdown()`; `DetailFields::compact()` condiviso; `ModuleRecordDetails` (Referente, Richiesta proforma, Richiesta di acquisto, spostata da PurchaseRequestNotifier); `RecordDetails::for()` smista anche Task/Referent/ProformaRequest/PurchaseRequest e aggiunge i dati fiscali (relazione `personalData`).
@@ -3331,7 +3337,7 @@
 - Vitest dashboard + help + i18n 422/422, Pest `Dashboard` 6/6, ESLint e `tsc -b --force` puliti.
 - RISCHIO APERTO: la causa dell'emergenza non e' chiusa. In `TaskVisibilityScope::scopeToActor` il ramo sede/squadra resta in `OR` e fa scansione di `tasks`; non misurato su MySQL reale. Prima del deploy portarlo nella `UNION` o accettare il rischio; se la produzione si satura, il primo da rispegnere e' `ModuleStatsPanel` in `dashboard-tasks-section.tsx`.
 
-## "Commesse di Progetto" nascosta dal menu (2026-11-09) — VERDE, NON COMMITTATO
+## "Commesse di Progetto" nascosta dal menu (2026-11-09) — VERDE, COMMITTATO
 
 - Richiesta utente, temporanea. Voce con `feature` => `navigation.project_work_orders_enabled` (env `NAVIGATION_PROJECT_WORK_ORDERS_ENABLED`, default false). Per riattivarla: env a true. Rotta `/project-work-orders`, griglia, permessi e guida restano; la guida sparisce dall'elenco insieme alla voce.
 - Nel frattempo le commesse di tipo Progetto si vedono solo dalle sezioni Commesse di Contratto e Anagrafica, o via URL diretto. Il catalogo voci degli spazi di lavoro continua a elencarla (non filtra `feature`, come per l'assistente AI), ma non compare comunque nel menu.
@@ -3518,7 +3524,7 @@
   33/33, ESLint, Pint, `tsc -b --force` puliti. Suite completa non eseguita.
 - Manuale: guide `tasks` IT/EN e Claude Docs (Kanban ed elenco) aggiornati; PDF derivato da rigenerare.
 
-## Linea di prodotto: radice legacy vuota nel picker (2026-11-08) — VERDE, NON COMMITTATO
+## Linea di prodotto: radice legacy vuota nel picker (2026-11-08) — VERDE, COMMITTATO
 
 - Bug (es. richiesta 28588, migrata): riga su "[OLD] Sic_Formazione" (disattiva) sotto la radice "[OLD] SICUREZZA 81/08"
   (disattiva, `is_selectable=0`): `ProductCategoryRootSelect` teneva in vita solo la radice (`keepIds=[value]`), la figlia
@@ -3542,7 +3548,7 @@
   (`use-task-kanban-statuses.ts`): i task in uno stato disattivato non compaiono in nessuna colonna.
 - Noto, non bug di idratazione: `users/for-select` non filtra `is_active` (gli utenti disattivi sono proponibili).
 
-## Seeder fogli richieste: operatore Antimo Dalvini (2026-11-08) — VERDE, NON COMMITTATO
+## Seeder fogli richieste: operatore Antimo Dalvini (2026-11-08) — VERDE, COMMITTATO
 
 - L'utente legacy (id 201, inattivo) e' stato rinominato da "[OLD] Antimo Dalvini" ad "Antimo Dalvini": le 29 righe di
   `ConsultingServicesRequestCatalogue` ora usano il nuovo nome (il lookup `RequestSheetLookups::userId` e' per nome esatto).
@@ -3561,7 +3567,7 @@
   `user-detail-header.test.tsx`. Da fare: manuale Claude Docs (non raggiungibile dalla sessione).
 - Fallimento preesistente, NON legato: `TableBulkDeleteTest` "guards the last super-admin" (atteso `guarded`, ricevuto `forbidden`).
 
-## Tour di benvenuto (spec 0368) — VERDE, NON COMMITTATO (2026-11-07)
+## Tour di benvenuto (spec 0368) — VERDE, COMMITTATO (2026-11-07)
 
 - Tour guidato dell'interfaccia (menu laterale + icone dell'header), obbligatorio la prima volta, riavviabile da
   Impostazioni › Impostazioni sistema › "Tour di benvenuto", saltabile dalle volte successive. Mai avviato ne'
@@ -3602,7 +3608,7 @@
 - Verdi: vitest product-lines/request-management/opportunities/projects/campaigns (1108), products/users/
   data-table/quotes/leads (1241), help (161); eslint e `tsc -b --force` puliti. Guida `product-categories` IT/EN aggiornata.
 
-## Benvenuto massivo one-shot (spec 0369) — VERDE, NON COMMITTATO (2026-11-07)
+## Benvenuto massivo one-shot (spec 0369) — VERDE, COMMITTATO (2026-11-07)
 
 - Comando `php artisan users:send-welcome [--dry-run] [--force]`: a ogni utente attivo non di servizio con
   `users.welcome_sent_at` nullo genera una nuova password, forza il cambio, revoca i token, invia
@@ -4042,7 +4048,7 @@
 - Aperti: export/import del piano senza mastri finanziari; nessun import dei saldi di apertura; data di partenza
   (01/01/2026 o go-live) da confermare per il rilascio; fasi B (abbuono), C (Quadro), D (riconciliazione).
 
-## Azioni di riga allineate Opportunita'/Offerte/Contratti/Commesse (spec 0363) — VERDE, NON COMMITTATO (2026-11-06)
+## Azioni di riga allineate Opportunita'/Offerte/Contratti/Commesse (spec 0363) — VERDE, COMMITTATO (2026-11-06)
 
 - Spec `docs/specs/0363-aligned-row-actions.xml`. Decisioni utente: ordine comune view, documents, notes,
   [specifiche], activity, delete (le prime 3 inline: Scarica preventivo, Proforma, Avanzamento, Valida finiscono in
@@ -4064,7 +4070,7 @@
 - Fallimenti preesistenti, estranei: `TableBulkDeleteTest` (guarded/forbidden, fallisce anche senza modifiche),
   `QuoteDocumentPdfTest` (LibreOffice non installato), `DemoOpportunitySeederTest` (flaky, dati casuali).
 
-## Fix tooltip azione di riga "Avanzamento commessa" — VERDE, NON COMMITTATO (2026-11-06)
+## Fix tooltip azione di riga "Avanzamento commessa" — VERDE, COMMITTATO (2026-11-06)
 
 - Bug: il tooltip dell'azione di riga `progress` nella griglia Commesse mostrava "Lista avanzamenti commessa n. {{code}}".
   Causa: `WorkOrderColumnCatalog` usava come label `workOrders.progress.title` (titolo del popup, con parametro
@@ -4072,7 +4078,7 @@
   etichetta del pulsante nel dettaglio. Test di regressione in `WorkOrderProgressEntriesTest`. Manuale: nessun impatto
   (la guida chiama gia' l'azione "Avanzamento commessa").
 
-## Email ricorrenti della commessa (spec 0362) — VERDE, NON COMMITTATO (2026-11-06)
+## Email ricorrenti della commessa (spec 0362) — VERDE, COMMITTATO (2026-11-06)
 
 - Spec `docs/specs/0362-work-order-recurring-emails.xml` (approvata; nata come 0361, rinumerata perche' 0361 = scelta
   mittente, committata nel frattempo). Decisioni utente: solo commesse; copie IDENTICHE (niente ricalcolo segnaposto);
@@ -4101,7 +4107,7 @@
   dell'authz (422 invece di 403 a chi non ha il permesso), come le altre request WorkOrderEmails.
 - Manuale: Claude Docs, paragrafo "Email ricorrenti" in Commesse (dopo Richiedi aggiornamento); guida in-app IT/EN.
 
-## Scelta del mittente nel composer email (spec 0361) — VERDE, NON COMMITTATO (2026-11-05)
+## Scelta del mittente nel composer email (spec 0361) — VERDE, COMMITTATO (2026-11-05)
 
 - Decisioni utente 2026-11-05: mittenti = `users.email` + contatti `email` (non PEC) dell'anagrafica della persona;
   ultimo mittente ricordato nel BROWSER (localStorage), non sul server. Supera la D-6 della spec 0175.
@@ -4120,7 +4126,7 @@
 - Fuori scope/da segnalare: cambio mittente su una email `failed` (non modificabile); `{sender.email}` resta l'email
   di accesso; le guide `work-orders`/`purchase-orders` non descrivono il composer.
 
-## Modifica del contratto in essere come nel legacy (spec 0360) — VERDE, NON COMMITTATO (2026-11-05)
+## Modifica del contratto in essere come nel legacy (spec 0360) — VERDE, COMMITTATO (2026-11-05)
 
 - Decisioni utente 2026-11-05: dal dettaglio contratto si modificano sul posto titolo, righe servizi (aggiungi/
   modifica/rimuovi) e rinnovo/scadenza/note pagamento/commenti; stati open, pending e closed_won (Validato);
@@ -4158,7 +4164,7 @@
 - Aperti: workflow Offerta dedicato con criteri sulle righe potrebbe riassegnare lo stato al cambio righe (non
   testato, con il set globale no). `QuoteService.php` a 490 righe (split alla prossima modifica).
 
-## Pannello "Rinnovi" del contratto ridisegnato e spostato in alto — VERDE, NON COMMITTATO (2026-11-05)
+## Pannello "Rinnovi" del contratto ridisegnato e spostato in alto — VERDE, COMMITTATO (2026-11-05)
 
 - Decisione utente 2026-11-05: il componente rinnovi "come i migliori CRM", in alto nella scheda sotto i bottoni.
   `ContractRenewalsSection` ora e' una banda dentro la record card (header di `RecordBody`, subito dopo
@@ -4206,7 +4212,7 @@
   317/317, ESLint e `tsc -b --force` puliti; verificato su Chrome headless (COM-20205: dialog aperto, nessun submit).
 - Manuale: nessun impatto (bug fix).
 
-## Barra categorie: "Categorie madri" acceso di default — VERDE, NON COMMITTATO (2026-11-05)
+## Barra categorie: "Categorie madri" acceso di default — VERDE, COMMITTATO (2026-11-05)
 
 - Decisione utente 2026-11-05: Opportunita', Commesse, Offerte, Contratti, Gestione Richieste e Gestione Iscritti
   aprono la barra sul livello `root` (interruttore "Categorie madri" acceso) invece di `all`.
@@ -4346,7 +4352,7 @@
 - Manuale: guide in-app IT+EN `users.ts`/`general.ts` aggiornate; Claude Docs "Manuale Utente QNet" aggiornato
   (Accesso > Primo accesso, Utenti). Da rigenerare il PDF del manuale.
 
-## Avviso "solo i primi valori" del filtro di colonna: meno rumore — VERDE, NON COMMITTATO (2026-11-05)
+## Avviso "solo i primi valori" del filtro di colonna: meno rumore — VERDE, COMMITTATO (2026-11-05)
 
 - Causa: `POST /tables/{domain}/values` restituisce max 200 valori (`TableValuesRequest::MAX_LIMIT`), `hasMore` sopra;
   la lista ignora il filtro della colonna stessa (Excel) e si ricarica a ogni apertura (`refreshValuesOnOpen`) e al
@@ -4402,7 +4408,7 @@
 - Guide in-app migrations IT+EN e manuale Claude Docs (paragrafo [OLD] + Prodotti di costo) aggiornati.
 - DB sviluppo `qnet2`: seeder eseguito dall'utente il 2026-11-05. Produzione: da lanciare una volta dopo il deploy.
 
-## Layout dettaglio Commessa: Informazioni aggiuntive a destra — VERDE, NON COMMITTATO (2026-11-05)
+## Layout dettaglio Commessa: Informazioni aggiuntive a destra — VERDE, COMMITTATO (2026-11-05)
 
 - Direttiva utente: nel dettaglio commessa, con attributi applicabili, lo skeleton (Dati commessa ... Documento e
   pagamento) sta impilato a sinistra, "Informazioni aggiuntive" a destra (NON collassabile), "Dati contrattuali"
@@ -4501,7 +4507,7 @@
 - Aperto: il Set Filter (`/tables/{domain}/values`) non invia `work_order_type` -> su Commesse puo' mostrare valori di
   commesse project. Micro-task da decidere con l'utente.
 
-## Note: "Menziona chiunque" su commesse e task (spec 0353) — VERDE, NON COMMITTATO (2026-11-04)
+## Note: "Menziona chiunque" su commesse e task (spec 0353) — VERDE, COMMITTATO (2026-11-04)
 
 - Spec `docs/specs/0353-note-mentions-outside-record.xml` (D-1..D-9, AC-001..AC-018). Decisioni utente: solo
   `work-orders` e `tasks` (opportunita'/offerte rimandate); sblocca chi ha `can('update', $record)`, nessun permesso
@@ -4532,7 +4538,7 @@
 - Prossimo passo possibile: estendere a opportunita'/offerte (serve decidere il "partecipante" e la lettura del thread
   della gestione richieste, oggi solo Operatore GA2 / viewAll / sede / competenza).
 
-## Commesse: "Richiedi aggiornamento" (spec 0352) — VERDE, NON COMMITTATO (2026-11-04)
+## Commesse: "Richiedi aggiornamento" (spec 0352) — VERDE, COMMITTATO (2026-11-04)
 
 - Spec `docs/specs/0352-work-order-update-request.xml` (D-1..D-6, AC-001..AC-016), clone della richiesta del task
   (spec 0153 D-14). Decisioni utente: gruppi fissi `participants` (Responsabili non partecipanti in copia,
@@ -4553,7 +4559,7 @@
   (`forbidden` invece di `guarded`). `work-order-detail.test.tsx` era gia' oltre 500 righe (585 -> 607).
 - Il permesso nuovo va assegnato ai ruoli dall'editor ruoli (solo super-admin lo ha di default).
 
-## Contratti: "Programma" anche sui contratti gia' validati in lavorazione — VERDE, NON COMMITTATO (2026-11-04)
+## Contratti: "Programma" anche sui contratti gia' validati in lavorazione — VERDE, COMMITTATO (2026-11-04)
 
 - Decisione utente 2026-11-04: `ContractActionAvailability::mayProgram()` = `closed_won` OPPURE (gruppo open/pending
   AND `validated_at` pieno AND non sospeso). Causa: la migrazione legacy porta i contratti validati su righe pending
@@ -4563,7 +4569,7 @@
 - Nessun cambio automatico di stato dopo la programmazione (non richiesto). Guida in-app contratti IT/EN aggiornata.
 - Test: Pest `tests/Feature/Contracts` + WorkOrders + Tasks verdi; Vitest contracts+help verdi; tsc -b pulito.
 
-## Piano dei conti fase 2: classificazione ricavi + "Sottoconto costo" (spec 0350) — VERDE, NON COMMITTATO (2026-11-04)
+## Piano dei conti fase 2: classificazione ricavi + "Sottoconto costo" (spec 0350) — VERDE, COMMITTATO (2026-11-04)
 
 - Spec `docs/specs/0350-chart-of-accounts-revenue-classification.xml` (D-1..D-12, AC-001..AC-017). Decisioni utente:
   classificazione automatica delle righe vuote, sottoconto modificabile anche dopo emissione/incasso, ereditarieta'
@@ -4889,7 +4895,7 @@
 - Aperto (fuori scope, segnalato): gli eventi `contract.validated|status_changed|terminated|reactivated` dei contratti
   non hanno etichetta nella timeline (stessa classe di bug; oggi 0 righe su dev).
 
-## Percentuale sull'ambito di assegnazione (spec 0346) — VERDE, NON COMMITTATO (2026-11-02)
+## Percentuale sull'ambito di assegnazione (spec 0346) — VERDE, COMMITTATO (2026-11-02)
 
 - Grafica della percentuale (richiesta utente dopo la build): nuovo `product-lines/competence-share-meter.tsx`
   (`CompetenceShareMeter`: barra a segmenti colorati per riga + "Totale N%" con icona e "mancano N%" / "N% in piu'";
@@ -5090,7 +5096,7 @@
   (non eseguito su dev): chi ha anche `admin` o `contabilita` continua a vedere tutto.
 - Da sapere: `ContractsTableDefinition.php` e' a 497 righe (split alla prossima modifica). PDF del manuale da rigenerare.
 
-## Tab categorie sulle Commesse (spec 0335 rev.3) — VERDE, NON COMMITTATO (2026-11-01)
+## Tab categorie sulle Commesse (spec 0335 rev.3) — VERDE, COMMITTATO (2026-11-01)
 
 - Richiesta utente: barra delle categorie prodotto anche sulla griglia Commesse, "come in altri moduli" (D-9).
 - Regola: una commessa compare nella tab di ogni categoria delle righe di RICAVO delle sue offerte di origine
@@ -5109,7 +5115,7 @@
   Vitest 675/675, ESLint, Pint, `tsc -b --force` puliti.
 - Da fare: manuale Claude Docs sezione Commesse (connettore senza accesso al documento in questa sessione).
 
-## Clona layout documento (spec 0339) — VERDE, NON COMMITTATO (2026-10-30)
+## Clona layout documento (spec 0339) — VERDE, COMMITTATO (2026-10-30)
 
 - Richiesta utente: pulsante "Clona" nel modulo Layout per riprendere un layout gia' fatto e continuare a modificarlo.
 - Contratto: `POST /api/document-layouts/{documentLayout}/clone` body `{name, code}` (name unico nel modulo del
@@ -5159,7 +5165,7 @@
 - Vitest document-layouts + i18n + help 545/545. `tsc -b --force` rosso solo per `waitFor` inutilizzato in
   `document-layout-clone-dialog.test.tsx` (lavoro clone spec 0339, non toccato). Manuale: nessun impatto.
 
-## Immagini dei layout sparite in produzione: comando di ripristino — VERDE, NON COMMITTATO (2026-10-30)
+## Immagini dei layout sparite in produzione: comando di ripristino — VERDE, COMMITTATO (2026-10-30)
 
 - Causa: il DB di produzione e' un dump importato da un'altra macchina senza `storage/app/private/attachments/`:
   le 58 righe `attachments` esistono, i file no (stesso stato sul DB dev `qnet2`). `ImageBlockRenderer` salta in
@@ -5177,7 +5183,7 @@
 - Test: `tests/Feature/DocumentLayouts/RestoreDocumentLayoutImagesCommandTest.php` 5/5; `tests/Feature/DocumentLayouts`
   139/139; Pint pulito. Manuale: nessun impatto (comando di manutenzione, nessuna UI).
 
-## Completa massivo: segnatempo totale ripartito tra i task (spec 0338) — VERDE, NON COMMITTATO (2026-10-30)
+## Completa massivo: segnatempo totale ripartito tra i task (spec 0338) — VERDE, COMMITTATO (2026-10-30)
 
 - Decisioni utente: il segnatempo del popup multiplo e' un TOTALE ripartito (parti uguali, resto ai primi task);
   anteprima modificabile (somma = totale); con ora di inizio fasce consecutive; bacheca commessa `complete` ora
@@ -5380,7 +5386,7 @@
   non eseguita. Guida in-app `work-orders#contract-data` IT/EN aggiornata; manuale Claude Docs: sezione Commesse
   ancora "in fase di sviluppo", nessuna modifica.
 
-## Errori di salvataggio sempre in primo piano, tutti i form — VERDE, NON COMMITTATO (2026-10-30)
+## Errori di salvataggio sempre in primo piano, tutti i form — VERDE, COMMITTATO (2026-10-30)
 
 - Direttiva utente 2026-10-30: un salvataggio rifiutato deve essere ESPLICITO, mai solo sotto un campo fuori vista.
 - `features/auth/form-errors.ts`: `notifyFormErrors(messages)` = un toast `sonner` "Impossibile salvare" (id fisso
@@ -5415,7 +5421,7 @@
   REQUIREMENT CHANGED), `QualificaQuoteLayoutSeederTest` 5/5, `QualificaProductionDataSeederTest` 3/3; Pint pulito.
   Seeder NON eseguito sul DB dev (vincolo utente). Manuale: il form ISO non vi e' descritto, nessun passaggio da toccare.
 
-## Fonte spostata dall'Opportunita' all'Offerta (spec 0332) — VERDE, NON COMMITTATO (2026-10-30)
+## Fonte spostata dall'Opportunita' all'Offerta (spec 0332) — VERDE, COMMITTATO (2026-10-30)
 
 - Decisioni utente: Fonte solo su `quotes.source_id` (FK sources nullOnDelete); `opportunities.source_id` eliminata;
   backfill e migrazione legacy sulla PRIMA offerta (id minimo) dell'opportunita'; lead -> precompila la Fonte della
@@ -5441,7 +5447,7 @@
 - Al commit: nel working tree ci sono anche modifiche di altre sessioni (contratti "Valida", catalogo ISO, refactor
   `features/auth/form-errors` e `use-*-form-submit`): committare solo i file della 0332.
 
-## Contratti: "Valida" solo se mai validato — VERDE, NON COMMITTATO (2026-10-30)
+## Contratti: "Valida" solo se mai validato — VERDE, COMMITTATO (2026-10-30)
 
 - Segnalazione utente: un contratto validato riproponeva "Valida". Causa: il gate guardava solo il gruppo dello stato,
   e la migrazione legacy mette i contratti validati su righe `pending` (Da programmare 173, Programmato 4.691,
@@ -5456,7 +5462,7 @@
 - Aperti (segnalati, non fatti): i contratti validati su stati `pending` non mostrano "Programma" (solo `closed_won`); la voce
   `contract.reactivated` arriva alla Cronologia con un evento fuori da `ActivityLogEvent` (badge senza etichetta, preesistente).
 
-## Schede Opportunita'/Offerta/Contratto/Commessa con lo stesso scheletro (spec 0331) — VERDE, NON COMMITTATO (2026-10-29)
+## Schede Opportunita'/Offerta/Contratto/Commessa con lo stesso scheletro (spec 0331) — VERDE, COMMITTATO (2026-10-29)
 
 - Ordine unico in `components/detail/record-skeleton-sections.tsx` (`RecordSkeletonSections`, slot details/context/
   contacts/rewards/team/company/document/specific, dentro `RecordSectionsGrid`): una scheda nuova o un riordino passa
@@ -5472,7 +5478,7 @@
 - Verifica 2026-10-29 (verifier): BE 12951/12967, i 15 rossi tutti preesistenti noti; Vitest 9564/9564; tsc -b pulito;
   ESLint/Pint puliti. Guide IT/EN dei 4 moduli + manuale Claude Docs (Parte 3) aggiornati; PDF da rigenerare.
 
-## Referente principale dell'anagrafica (spec 0330) — VERDE, NON COMMITTATO (2026-10-29)
+## Referente principale dell'anagrafica (spec 0330) — VERDE, COMMITTATO (2026-10-29)
 
 - Richiesta utente: scelta un'anagrafica, il Referente si precompila. Nuova colonna `registries.primary_referent_id`
   (FK `referents` nullOnDelete). INV-1: e' sempre uno dei referenti collegati, null solo senza referenti; default e
@@ -5607,7 +5613,7 @@
   gestione sul menu cambiato da `0407bfd7` spec 0318, TableBulkDeleteTest `guarded`/`forbidden` della spec 0327 in
   corso). `tsc -b --force` pulito. Spec rinumerata 0327 -> 0328: la 0327 e' `specific-authorization-errors`.
 
-## Coda dedicata per i job di migrazione — VERDE, NON COMMITTATO (2026-10-29)
+## Coda dedicata per i job di migrazione — VERDE, COMMITTATO (2026-10-29)
 
 - `RunMigrationJob`/`RunMassMigrationJob` vanno sulla coda `config('migrations.queue')` (env `MIGRATION_QUEUE`, default
   `migrations`), non piu' su `default`: una migrazione occupa il worker fino a `job_timeout` (1800 s) e bloccava email,
@@ -5654,7 +5660,7 @@
   Playwright (tab Proforma/Fatture/Tutte, mese Nov vuoto, reload con tab Fatture salvato).
 - Fuori scope segnalato: il chip del filtro mostra "Tipo: invoice" (valore grezzo, non tradotto).
 
-## Spec 0325 Modalita' di pagamento: campi legacy + migrazione sovrascrivibile — VERDE, NON COMMITTATO (2026-10-29)
+## Spec 0325 Modalita' di pagamento: campi legacy + migrazione sovrascrivibile — VERDE, COMMITTATO (2026-10-29)
 
 - Campi = legacy `payments`: nuove colonne `payment_condition` (enum `PaymentCondition` TP01/TP02/TP03, default TP02),
   `excluded_month_1/2` (1..12 nullable); `end_of_month_extra_days` (nome invariato) = legacy `fixed_date`. Migrazione
@@ -5874,7 +5880,7 @@
   propria e non quella ereditata (possibile difetto offerte); file oltre 300 righe cresciuti: `WorkOrderResource.php`
   354, `features/work-orders/types.ts` 307; rotazione di `EXTERNAL_MIGRATION_TOKEN` (stampato in un output di verifica).
 
-## Layout preventivi del QNet legacy nel seed di produzione — VERDE, NON COMMITTATO (2026-10-28)
+## Layout preventivi del QNet legacy nel seed di produzione — VERDE, COMMITTATO (2026-10-28)
 
 - Richiesta utente: importare tutti i layout di https://www.qualificagroup.org/layoutquotes (legacy `layout_quotes`,
   27 righe) + il `.docx` "Preventivi - Qualifica Group Academy Srl" fornito a parte = 28 layout `quotes`.
@@ -5902,7 +5908,7 @@
 - Manuale: guide in-app nessun impatto (non elencano i layout); manuale Claude Docs: eventualmente citare nella
   sezione Layout che i layout del legacy sono disponibili.
 
-## Spec 0321 Avanzamento manuale commessa (rev. "esattamente come il legacy") — VERDE, NON COMMITTATO (2026-10-28)
+## Spec 0321 Avanzamento manuale commessa (rev. "esattamente come il legacy") — VERDE, COMMITTATO (2026-10-28)
 
 - Come il legacy `avanzamento_commesse`: ogni riga di `work_order_progress_entries` salva l'INCREMENTO
   (`percentage` 0..100), il totale e' SUM, la data mostrata MAX(recorded_on), lista in ordine di id. Cancellare una
@@ -6037,7 +6043,7 @@
   (REQUIREMENT CHANGED). Suite completa: stessi 15 rossi pre-esistenti. Sul DB dev il seeder NON e' stato eseguito
   (controllo in sola lettura: 71/71 assegnabili). Manuale: nessun impatto.
 
-## Ambito di assegnazione dalle funzioni di appartenenza (seed produzione) — VERDE, NON COMMITTATO (2026-10-27)
+## Ambito di assegnazione dalle funzioni di appartenenza (seed produzione) — VERDE, COMMITTATO (2026-10-27)
 
 - Richiesta utente: nel seed di produzione ogni membro di una funzione aziendale riceve quella funzione come
   ambito di assegnazione su tutte le categorie; chi ha gia' ambiti li tiene e riceve la riga in piu'.
@@ -6049,7 +6055,7 @@
 - Test: `QualificaFunctionCompetenceSeederTest` (3) + asserzione in `QualificaProductionDataSeederTest`
   (Rosa Falzarano: Commerciale + Formazione). `tests/Feature/Seeding` 197/197 verdi. Manuale: nessun impatto.
 
-## Codice progressivo suggerito non piu' inviato se intatto (5 form) — VERDE, NON COMMITTATO (2026-10-27)
+## Codice progressivo suggerito non piu' inviato se intatto (5 form) — VERDE, COMMITTATO (2026-10-27)
 
 - Bug utente: creando un'offerta, se un altro utente salvava prima con lo stesso codice suggerito
   (`GET /quotes/next-code`), il salvataggio falliva con 422 `code` unique. Il form inviava il suggerimento come codice manuale.
@@ -6062,7 +6068,7 @@
   (REQUIREMENT CHANGED). Guide in-app IT/EN (quotes, work-orders, products, projects, campaigns) e manuale Claude Docs
   (rev 465: Offerte, Prodotti, Progetti, Campagne; le Commesse non hanno una sezione di creazione) aggiornati.
 
-## Segnatempo in tutte e tre le app del seed (WorkspaceCatalogue) — VERDE, NON COMMITTATO (2026-10-27)
+## Segnatempo in tutte e tre le app del seed (WorkspaceCatalogue) — VERDE, COMMITTATO (2026-10-27)
 
 - Richiesta utente: nel seed di produzione Segnatempo insieme a Task in ogni app. `WorkspaceCatalogue::SHARED_KEYS` =
   `dashboard`, `tasks`, `time-entries` (tolto dalla lista HR). RETTIFICA la mappatura spec 0317 "time-entries solo HR";
@@ -6071,7 +6077,7 @@
   IT/EN e manuale Claude Docs (sezione App, rev 461) aggiornati.
 - Seeder CREATE-ONLY: sul DB dev le 3 app esistenti NON cambiano; aggiungere Segnatempo a mano da Develop > App.
 
-## Board task commessa: casella "per tutti gli assegnatari" sul Completa (spec 0319) — VERDE, NON COMMITTATO (2026-10-27)
+## Board task commessa: casella "per tutti gli assegnatari" sul Completa (spec 0319) — VERDE, COMMITTATO (2026-10-27)
 
 - `TaskBoardBulkCompleteDialog` mostra la casella `tasks.actions.completeDialog.forAllAssignees`, **non spuntata** di
   default, e invia sempre `for_all_assignees`. Il dialog Completa del task (0205) resta spuntato di default.
@@ -6096,7 +6102,7 @@
   ManagementControl navigazione, TableBulkDelete super-admin): non legati a questa modifica.
 - Nuovi pacchetti spatie con `hasMigrations` -> stesso trait. Non togliere il `dont-discover` (doppia registrazione).
 
-## Menu sulle macro-aree del QNet legacy (spec 0318) — VERDE, NON COMMITTATO (2026-10-27)
+## Menu sulle macro-aree del QNet legacy (spec 0318) — VERDE, COMMITTATO (2026-10-27)
 
 - Spec `docs/specs/0318-menu-legacy-layout.xml` (decisioni utente in chat: struttura legacy, TUTTI i configuratori in
   Configurazione (supera le decisioni 2026-07-27/09-04), sezione contabile = "Contabilita'", niente piu' sezione
@@ -6116,7 +6122,7 @@
   `guarded`).
 - Manuale: guide in-app IT/EN aggiornate (~180 percorsi); manuale Claude Docs: paragrafo "Menu laterale" + 40 percorsi.
 
-## App: form a pannello stile CRM + tre app nel seed di produzione — VERDE, NON COMMITTATO (2026-10-27)
+## App: form a pannello stile CRM + tre app nel seed di produzione — VERDE, COMMITTATO (2026-10-27)
 
 - Form create/edit di `/dev/workspaces`: `WorkspaceFormDialog` sostituito da `components/workspace-form-sheet.tsx`
   (Sheet 720px, `storageKey sheet-width:workspaces-form`): header con icona/colore live, tre `FormSection`
@@ -6146,7 +6152,7 @@
 - Manuale: guide in-app IT/EN `workspaces` aggiornate; manuale Claude Docs aggiornato (sezione App, rev 414).
 - Da verificare a vista: pannello a 375/768/1024, tema dark. Non eseguito il seeder sul DB dev.
 
-## App del menu, stile Microsoft 365 (spec 0317, rev 3) — VERDE, NON COMMITTATO (2026-10-27)
+## App del menu, stile Microsoft 365 (spec 0317, rev 3) — VERDE, COMMITTATO (2026-10-27)
 
 - Spec `docs/specs/0317-workspace-apps.xml` (approvata, rev 3: icona/colore D-11..D-14, descrizione D-15).
   Il super-admin configura N "app" (entita' `Workspace`, in UI "App") da `Develop > App` (`/dev/workspaces`);
@@ -6175,7 +6181,7 @@
 - Da verificare a occhio: 375px (launcher vs seam toggle, footer del dialog). Commit: stage per file, nel tree
   ci sono anche i file della 0316 (altra sessione).
 
-## Visibilita' record Opportunita'/Offerte/Commesse/Contratti (spec 0316) — VERDE, NON COMMITTATO (2026-10-27)
+## Visibilita' record Opportunita'/Offerte/Commesse/Contratti (spec 0316) — VERDE, COMMITTATO (2026-10-27)
 
 - Spec `docs/specs/0316-record-visibility-opportunities-quotes-work-orders.xml` (approvata; AC-031 [revised]).
 - Livelli: Proprie = `{module}.view` esistente, RISTRETTO; nuove ability `opportunities.viewAll`,
@@ -6210,7 +6216,7 @@
 - Nota: nello stesso albero c'e' il lavoro parallelo spec 0317 (Workspaces, altra sessione): committare per file.
 - Nota: questo HANDOFF e' ~840 KB, molto oltre i 50 KB: serve un'archiviazione in `docs/handoff-archive/`.
 
-## Apri contratto dall'Offerta chiusa positiva (spec 0315) — VERDE, NON COMMITTATO (2026-10-27)
+## Apri contratto dall'Offerta chiusa positiva (spec 0315) — VERDE, COMMITTATO (2026-10-27)
 
 - Richiesta utente: bottone che apre in modale il contratto nato da un'offerta chiusa positiva, su tabella e dettaglio.
 - Backend: azione `contract` (`actions.openContract`, icona `file-signature`, permesso `contracts.view`) in
@@ -6230,7 +6236,7 @@
 - Fuori scope: griglia Gestione Richieste (catalogo azioni proprio). Se l'utente vuole l'azione inline, va spostata
   prima di `notes` nel catalogo (cambia l'ordine delle icone inline, direttiva 2026-08-06).
 
-## Previsione commerciale in Gestione Richieste (spec 0313) — VERDE, NON COMMITTATO (2026-10-27)
+## Previsione commerciale in Gestione Richieste (spec 0313) — VERDE, COMMITTATO (2026-10-27)
 
 - Richiesta utente: data chiusura prevista, valore stimato, probabilita' di successo anche in Gestione Richieste.
   Scelte utente: pannello (modifica) + form di creazione + colonne griglia; valori sull'OPPORTUNITA' (condivisi con
@@ -6252,7 +6258,7 @@
   super-admin, SupplierCommissionDirection, DemoOpportunitySeeder, PDF senza LibreOffice), non legati alla modifica.
 - Manuale: guide IT/EN `request-management` + Claude Docs aggiornati; PDF derivato da rigenerare.
 
-## Campo Lead dell'Opportunita' nascosto ai ruoli tranne super-admin (spec 0314) — VERDE, NON COMMITTATO (2026-10-27)
+## Campo Lead dell'Opportunita' nascosto ai ruoli tranne super-admin (spec 0314) — VERDE, COMMITTATO (2026-10-27)
 
 - Richiesta utente: "tutti tranne superadmin, oscurare il campo lead in opportunita' tramite permessi in productionSeeder".
 - Backend: `lead_id` ora e' un FieldDefinition di `OpportunitiesAuthorization` (in coda al catalogo, `select`);
@@ -6287,7 +6293,7 @@
   l'ereditarieta'). Le altre letture per id (`use-competence-lines-field`, `use-task-work-order-registry`) fanno
   gia' `find` per id.
 
-## Note su Anagrafiche, Referenti e RDA (spec 0312) — VERDE, NON COMMITTATO (2026-10-26)
+## Note su Anagrafiche, Referenti e RDA (spec 0312) — VERDE, COMMITTATO (2026-10-26)
 
 - Sotto-task B della 0311. Richiesta utente: "voglio le note su rda, anagrafiche, referenti" + "prendi spunto da
   opportunita'": scheda **Note** (la prima) nel dettaglio e azione di riga `notes` con `notes_count` + `NotesDialog`.
@@ -6339,7 +6345,7 @@
 - Manuale: guida in-app Migrazioni IT/EN (nuova sezione `notes`, frasi task/commesse), i18n sorgente + requisiti,
   manuale Claude Docs (paragrafo sorgente Note + frase Task).
 
-## Export tabelle AG Grid: colonne id/old_id e enum (Prodotti) — VERDE, NON COMMITTATO (2026-10-26)
+## Export tabelle AG Grid: colonne id/old_id e enum (Prodotti) — VERDE, COMMITTATO (2026-10-26)
 
 - Bug 1 (Offerte, Opportunita', ogni tabella): la griglia riceve le colonne di default `id`/`old_id`
   (`InjectsDefaultIdColumn`), ma `CreateExportRequest` validava contro `columns()` grezzo -> 422 su `columns.N.colId`
@@ -6372,7 +6378,7 @@
   (stato letto all'apertura). Vitest exports+table 354/354, ESLint e `tsc -b --force` puliti.
 - Manuale: nessun impatto.
 
-## Back Office Commerciale: vedere e creare Proforma (spec 0299 D-8) — VERDE, NON COMMITTATO (2026-10-27)
+## Back Office Commerciale: vedere e creare Proforma (spec 0299 D-8) — VERDE, COMMITTATO (2026-10-27)
 
 - Nuova `CommercialBackOfficeRoleCatalogue::EXTRA_PERMISSIONS` (`proforma-requests.viewAny`/`view`/`create`), letta da
   `QualificaRoleSeeder::backOfficePermissions()`. Niente update/delete/export/viewActivity, niente Fatture.
@@ -6381,7 +6387,7 @@
 - Solo seed: su qnet2 rieseguire `php artisan db:seed --class=QualificaCommercialBackOfficeSeeder` (risemina i ruoli).
 - Manuale: nessun impatto.
 
-## Back Office Commerciale: anche i Contratti (spec 0299 D-7) — VERDE, NON COMMITTATO (2026-10-26)
+## Back Office Commerciale: anche i Contratti (spec 0299 D-7) — VERDE, COMMITTATO (2026-10-26)
 
 - `CommercialBackOfficeRoleCatalogue::MODULES` + `contracts`: il ruolo `back-office-commerciale` riceve ogni ability
   `contracts.*` (view/viewAny, update, export, viewActivity, changeStatus, validate, program, terminate, reactivate) e
@@ -6401,7 +6407,7 @@
 - Solo seed: su qnet2 il ruolo NON e' stato assegnato (lo assegna il seeder o la pagina Utenti).
 - Manuale: nessun impatto.
 
-## Settori: "codice — nome" in tutti i select — VERDE, NON COMMITTATO (2026-10-26)
+## Settori: "codice — nome" in tutti i select — VERDE, COMMITTATO (2026-10-26)
 
 - Richiesta utente: "sui select dei settori voglio anche il codice oltre al nome, in tutti i select". Supera la AC-002
   della spec 0213 ("la label resta il nome", REQUIREMENT CHANGED, spec aggiornata con delta).
@@ -6470,7 +6476,7 @@
   last super-admin" riscritto (REQUIREMENT CHANGED): ora e' l'unico super-admin che elimina se stesso.
 - Fuori scope, segnalato: disattivare non revoca token/sessioni gia' aperti (vale anche per il singolo).
 
-## Segni +/- nel Riepilogo Commissioni dell'offerta — VERDE, NON COMMITTATO (2026-10-23)
+## Segni +/- nel Riepilogo Commissioni dell'offerta — VERDE, COMMITTATO (2026-10-23)
 
 - Richiesta utente, solo FE, nessun cambio di contratto. Card estratta in `features/quotes/quote-commission-summary.tsx`
   (`QuoteCommissionSummary`): Commerciale/Segnalatore/Supervisore sempre "-"; Fornitore "+" se RECEIVED, "-" se PAID;
@@ -6490,7 +6496,7 @@
   ricevuta), es. offerta 28020 margine 3.600 perche' Commerciale 40% = Fornitore 40%.
 - Verifica: Vitest 9162/9162, `tsc -b --force` e ESLint puliti; guida in-app IT/EN `quotes` + manuale Claude Docs (rev 400).
 
-## Visibilita' team dall'organigramma, spec 0309 — VERDE, NON COMMITTATO (2026-10-23)
+## Visibilita' team dall'organigramma, spec 0309 — VERDE, COMMITTATO (2026-10-23)
 
 - Direttiva utente: chi ha sottoposti vede il proprio team senza permesso dedicato. Eliminati `tasks.viewTeam`,
   `absence-requests.calendarTeam`, `staff-trainings.viewTeam`, `user-skills.viewTeam` (migrazione
@@ -6511,7 +6517,7 @@
 - Manuale: guide in-app IT/EN (tasks, absences, staff-trainings, user-skills, time-entries) e manuale Claude Docs
   aggiornati; PDF derivato da rigenerare.
 
-## Righe offerta in sola lettura come le card dell'editor — VERDE, NON COMMITTATO (2026-10-23)
+## Righe offerta in sola lettura come le card dell'editor — VERDE, COMMITTATO (2026-10-23)
 
 - Direttiva utente: le righe salvate del dettaglio offerta (e contratto, componente condiviso BR-7) hanno lo stesso
   aspetto della card dell'editor aperto. `QuoteLinesReadOnlyList` ora usa `QuoteLineEditorFrame` (catalog `null`,
@@ -6624,7 +6630,7 @@
   catalogo backend assign|return|transfer|unload|adjust|history. Test `stock-balances-grid.test.tsx`.
 - Prossimo: fase 2 (matricole, verbale di consegna, avviso a fine contratto), fase 3 (carico da ricevimenti OdA).
 
-## Migrazioni bloccate "in corso" in produzione — VERDE, NON COMMITTATO (2026-10-23)
+## Migrazioni bloccate "in corso" in produzione — VERDE, COMMITTATO (2026-10-23)
 
 - Causa: `RunMigrationJob`/`RunMassMigrationJob` senza `$timeout`, `$tries`, `failed()`. In produzione vale il
   `queue:work --timeout` (default 60 s): il worker uccide il job, il catch di `MigrationService::runSource()` e gli
@@ -6642,7 +6648,7 @@
   massivo supera 1800 s ora finisce `failed` (non piu' appeso): per completarlo alzare insieme `MIGRATION_JOB_TIMEOUT` e
   `DB_QUEUE_RETRY_AFTER`, oppure (decisione aperta, cambia spec 0046) una sorgente per job in `Bus::chain`.
 
-## Seed di produzione: import legacy anche di utenti e conti finanziari — VERDE, NON COMMITTATO (2026-10-23)
+## Seed di produzione: import legacy anche di utenti e conti finanziari — VERDE, COMMITTATO (2026-10-23)
 
 - Richiesta utente: `QualificaLegacyImportSeeder` importa anche `users` e `financial-accounts`.
 - `financial-accounts` in `SOURCES` (fase 2, dopo `company-sites`: risolve la societa' via `old_id`).
@@ -6958,7 +6964,7 @@
   approvare"), `AbsenceRequestNotificationTest` (copia HR rev., esito al responsabile); Absence* 95 verdi. Guida
   `absences` IT+EN e manuale Claude Docs aggiornati.
 
-## Rimozione del modulo CCNL (spec 0293) — VERDE, NON COMMITTATO (2026-10-21)
+## Rimozione del modulo CCNL (spec 0293) — VERDE, COMMITTATO (2026-10-21)
 
 - Decisione utente: via il modulo CCNL con dati, campi e collegamenti. Migrazione
   `2026_10_30_100000_drop_collective_agreements`: drop di `employment_contracts.collective_agreement_level_id`
@@ -6978,7 +6984,7 @@
 - Test: `CollectiveAgreementsRemovalTest` (AC-001/002), test CCNL adattati (REQUIREMENT CHANGED). Manuale:
   guida `users` IT+EN e manuale Claude Docs (ruolo Risorse Umane) aggiornati.
 
-## Assenze aperte a ogni mansione (spec 0292) — VERDE, NON COMMITTATO (2026-10-21)
+## Assenze aperte a ogni mansione (spec 0292) — VERDE, COMMITTATO (2026-10-21)
 
 - Richiesta utente: assenze "come segnatempo visibili a tutti"; il responsabile vede proprie + sottoposti, "tutto"
   solo con permesso. Spec `docs/specs/0292-hr-absences-for-every-role.xml` (D-1..D-4, AC-001..005 verdi).
@@ -7022,7 +7028,7 @@
 - Test: `QualificaECampusCatalogueTest` (nuovo caso backfill), `QualificaSelfFundedCatalogueTest` (conteggio IVA
   esclude Corsi E-Campus, REQUIREMENT CHANGED). `tests/Feature/Products` 252 verdi.
 
-## Tirocinante, orario e scadenza contrattuale nello storico (spec 0291) — VERDE, NON COMMITTATO (2026-10-21)
+## Tirocinante, orario e scadenza contrattuale nello storico (spec 0291) — VERDE, COMMITTATO (2026-10-21)
 
 - Spec `docs/specs/0291-employment-condition-working-time-expiry.xml` (approved, AC-001..010 verdi).
 - `RelationshipTypeEnum::Intern = 'intern'` (Dipendente, Partita IVA, Tirocinante, Altro). Nuovo `WorkingTimeEnum`
@@ -7076,7 +7082,7 @@
 - Da fare in ambiente: `php artisan migrate`, poi `db:seed --class=QualificaContractTypeSeeder` (o il production
   seeder) e il sync dei permessi del ruolo HR.
 
-## Migrazione commesse W3 e task: utenti cancellati -> "Utente legacy" — VERDE, NON COMMITTATO (2026-10-21)
+## Migrazione commesse W3 e task: utenti cancellati -> "Utente legacy" — VERDE, COMMITTATO (2026-10-21)
 
 - Problema W3 del run 2026-10-20 (`~/Downloads/righe-fallite-migrazione-2026-10-20.xlsx`): 112 commesse fallite per
   responsabile/partecipante cancellato fisicamente dal legacy (utenti 69 e 47; nel DB anche 96 e 117: 115 commesse).
@@ -7201,14 +7207,14 @@
 - Da verificare: nessun test distingue le modalita' Create/View/Edit del layout (D-5); lieve differenza BE/FE per un codice
   posizionato in due sezioni (BE nasconde solo se assente da sezioni visibili). Prossimo: commit del resto, su richiesta.
 
-## Catalogo Autofinanziato - Campania: +2 prodotti — VERDE, NON COMMITTATO (2026-10-20)
+## Catalogo Autofinanziato - Campania: +2 prodotti — VERDE, COMMITTATO (2026-10-20)
 
 - `SelfFundedCourseCatalogue::COURSES['Autofinanziato - Campania']`: "Traduzione Asseverata del Titolo" (100, IVA 22%) e
   "Aggiornamento Eipass 7 moduli da user a standard" (150, senza IVA). Ente/SERVICE/unita' di default da `ProductService`.
 - REQUIREMENT CHANGED nei conteggi: `QualificaSelfFundedCatalogueTest` (Campania 12, "+ iva" 4),
   `TOTAL_SEEDED_PRODUCTS` 638, `QualificaProductionDataSeederTest` 648. Manuale: nessun impatto (dati di catalogo).
 
-## Catalogo: ramo "Istruzione" — VERDE, NON COMMITTATO (2026-10-20)
+## Catalogo: ramo "Istruzione" — VERDE, COMMITTATO (2026-10-20)
 
 - Lista "ISTRUZIONE(Foglio1).csv" (CP1252, decodificato). Come Sicurezza/GDPR ma SENZA campi flessibili (decisione utente):
   `QualificaCatalog\EducationCatalogue` (radice "Istruzione", funzione "Istruzione" dell'organigramma, regole Consulenza,
@@ -7221,7 +7227,7 @@
   categorie selezionabili, funzioni collegate, esclusione IVA in `QualificaSelfFundedCatalogueTest`. 796/796 verdi, Pint pulito.
 - Manuale: nessun impatto (dati di catalogo; le guide citano Istruzione solo per la migrazione legacy).
 
-## Catalogo: ramo "Accreditamenti" + codice di listino — VERDE, NON COMMITTATO (2026-10-20)
+## Catalogo: ramo "Accreditamenti" + codice di listino — VERDE, COMMITTATO (2026-10-20)
 
 - Lista "ACCREDITAMENTI_PARTNERSHIP SEDI.xlsx": 1 prodotto "partnerships-sedi" (codice GOL), legacy sulla radice
   "PARTNERSHIP/SEDI-", gruppo ACCREDITAMENTI. `AccreditationCatalogue` (radice "Accreditamenti", funzione
@@ -7291,7 +7297,7 @@
   Pint puliti; legacy `php -l` pulito.
 - Guide IT/EN: work-orders (modifica in griglia), contracts (Programma x2), migrations (commesse), task-templates.
 
-## Spec 0189 G-30 — richieste corso orfane non esportate dal legacy — VERDE, NON COMMITTATO (2026-10-20)
+## Spec 0189 G-30 — richieste corso orfane non esportate dal legacy — VERDE, COMMITTATO (2026-10-20)
 
 - Report migrazione 20/10: 19.441 offerte scartate = bozze "Richiesta corso di formazione per..." in stato 0, senza
   cliente, con opportunita' cancellata fuori dall'app. Decisione utente: filtrarle alla fonte (deroga a G-26).
@@ -7300,7 +7306,7 @@
   valida ancora esportate (10.793); nessuna commessa punta alle escluse. `php -l` pulito. Il legacy non ha test.
 - Le righe fallite dei run 25-27 restano nello storico di quei run; il prossimo run offerte non le riceve piu'.
 
-## Spec 0285 D-3 — solo abbinamento CREA i non abbinati — VERDE, NON COMMITTATO (2026-10-20)
+## Spec 0285 D-3 — solo abbinamento CREA i non abbinati — VERDE, COMMITTATO (2026-10-20)
 
 - Chiarimento utente: "se esiste abbina solo l'id, se non esiste lo crea da import". REQUIREMENT CHANGED su D-3/AC-003,
   D-4 superata. `UsersSource::linkRow()`: non abbinato -> `create()` (estratto dal percorso dell'import completo:
@@ -7449,7 +7455,7 @@
 - Da fare: rieseguire `QualificaProductionDataSeeder` (o `QualificaCatalogSeeder`) su locale/staging/prod.
   Manuale: nessun impatto (dati di seed).
 
-## Spec 0285 — Migrazione utenti in modalita' "solo abbinamento" — VERDE, NON COMMITTATO (2026-10-19)
+## Spec 0285 — Migrazione utenti in modalita' "solo abbinamento" — VERDE, COMMITTATO (2026-10-19)
 
 - Spec `docs/specs/0285-users-migration-link-only.xml` (D-1..D-4, AC-001..AC-007).
 - `config('migrations.users_link_only')` da env `EXTERNAL_MIGRATION_USERS_LINK_ONLY` (default false = import completo
@@ -7479,7 +7485,7 @@
   dell'albero: test org-chart aggiornati, REQUIREMENT CHANGED). Guide in-app IT+EN e manuale Claude Docs aggiornati.
   Vitest org-chart/help/i18n 428/428, `tsc -b --force` e ESLint puliti.
 
-## Traduzioni moduli HR 0284/0286 — VERDE, NON COMMITTATO (2026-10-20)
+## Traduzioni moduli HR 0284/0286 — VERDE, COMMITTATO (2026-10-20)
 
 - Audit chiavi i18n (codice FE + label inviate dal backend per colonne/filtri/azioni) di Corsi, Formazione, Catalogo
   competenze, Competenze: IT/EN allineati, tre difetti corretti.
@@ -7630,7 +7636,7 @@
   frase introduttiva e paragrafo Calendario con la tabella dei permessi).
   Solo documentazione: nessun codice, manuale: nessun impatto.
 
-## Mansioni: link dalla scheda utente + FIX griglie Mansioni/Attivita' "[object Object]" — VERDE, NON COMMITTATO (2026-10-19)
+## Mansioni: link dalla scheda utente + FIX griglie Mansioni/Attivita' "[object Object]" — VERDE, COMMITTATO (2026-10-19)
 
 - Decisione utente: in "Profilo > Mansioni" della scheda utente ogni mansione e' un `RecordLink` (clic = modale della
   mansione con le sue attivita'); testo semplice senza `job-roles.view`. `RefBadges` ha un `domain?` opzionale
@@ -7644,7 +7650,7 @@
 - Manuale: guida in-app users IT/EN (riga Mansioni) + Claude Docs (riga "Mansione" della tabella campi utente, era
   ancora il vecchio testo libero da 255 caratteri).
 
-## Direzione Generale (Enrico Ferrante) sopra tutti i responsabili — VERDE, NON COMMITTATO (2026-10-19)
+## Direzione Generale (Enrico Ferrante) sopra tutti i responsabili — VERDE, COMMITTATO (2026-10-19)
 
 - Decisione utente: nuova funzione "Direzione Generale" (BS), responsabile e unico membro Enrico Ferrante
   (`OrgChartFunctions::GENERAL_MANAGER`, fuori da `OrgChartRoster`: nessuna mansione/livello); i responsabili di
@@ -7659,7 +7665,7 @@
   people". Seeding+Migration+BusinessFunctions 707/707, Pint pulito; vitest help 144/144, `tsc -b --force` 0, ESLint ok.
 - Manuale: guida in-app business-functions IT/EN (nota) + Claude Docs (paragrafo import legacy e Conteggi).
 
-## Fix filtri Scadenze attive/passive — VERDE, NON COMMITTATO (2026-10-19)
+## Fix filtri Scadenze attive/passive — VERDE, COMMITTATO (2026-10-19)
 
 - Causa: le colonne text/number/date usano in griglia `agMultiColumnFilter` (payload `filterType: 'multi'`,
   `filterModels: [condizione, set]`). La colonna **Fattura** (`invoice_number_label`) passava da
@@ -7932,7 +7938,7 @@
   (condizione in vigore alla data dell'ora; hourly = importo, monthly / 173, yearly / (173 x 12), divisori in config;
   lordo senza coefficiente), eliminando il campo manuale `employment_profiles.hourly_cost`. Commit separato.
 
-## Spec 0272 — Controllo di gestione F4: costo orario, ore nel margine, pagina Agenti — VERDE, NON COMMITTATO (2026-10-16)
+## Spec 0272 — Controllo di gestione F4: costo orario, ore nel margine, pagina Agenti — VERDE, COMMITTATO (2026-10-16)
 
 - Spec `docs/specs/0272-management-control-labor-cost-and-agents.xml` (D-1..D-8, AC-001..AC-012). Chiude le 4
   fasi del modulo (7 pagine: Conto economico, Scadenzario ed esposizione, Cash flow, Andamento, Fatturazione,
@@ -8338,7 +8344,7 @@
   (inutilizzata): potrebbe popolare il catalogo Mansioni. Il legacy invia ancora `job_description` (ignorato).
 - Prossimo passo HR: scheda dipendente estesa (storico contrattuale, CCNL e livelli, IBAN, recapiti di lavoro).
 
-## Spec 0270 — Costi effettivi Commessa sul blocco catalogo + righe — VERDE, NON COMMITTATO (2026-10-16)
+## Spec 0270 — Costi effettivi Commessa sul blocco catalogo + righe — VERDE, COMMITTATO (2026-10-16)
 
 - Spec `docs/specs/0270-work-order-costs-catalog-editor.xml` (D-1..D-5, AC-001..AC-008). Solo frontend.
 - `QuoteLineEditorFrame` (`features/quotes/line-editor/quote-line-editor-frame.tsx`) estratto da `QuoteLineEditor`:
@@ -8467,7 +8473,7 @@
   Lezione: SQLite non applica ne' riporta la lunghezza dei varchar, i test non la intercettano: verificare a mano la
   lunghezza delle colonne stringa contro i valori enum nuovi. Step rollback ora 41 / 56 / 192.
 - Prossimo: resto di M3 (PDF estratto, email massiva, export paghe) e M5.
-## COMMESSA MULTI-OFFERTA (spec 0267) — VERDE, NON COMMITTATO (2026-10-15)
+## COMMESSA MULTI-OFFERTA (spec 0267) — VERDE, COMMITTATO (2026-10-15)
 
 - Flag di ramo root-owned `product_categories.multi_quote_work_order` (default false, `MultiQuoteWorkOrderInheritance`
   in RootOwnedSettingsWriter, show espone `multi_quote_work_order_source_category`). Radice del ramo:
@@ -8525,7 +8531,7 @@
   default della colonna DB invariati. Test `ProductCategorySingleQuoteTest` aggiornato (REQUIREMENT CHANGED);
   guida in-app IT/EN e manuale Claude Docs (tabella regole categoria) aggiornati.
 
-## CATALOGO: SOTTOCATEGORIE SOA E SICUREZZA CON PREFISSO DEL RAMO — VERDE, NON COMMITTATO (2026-10-15)
+## CATALOGO: SOTTOCATEGORIE SOA E SICUREZZA CON PREFISSO DEL RAMO — VERDE, COMMITTATO (2026-10-15)
 
 - Rinomina (decisione utente): `Ente SOA` -> `SOA - Ente`, `Consulenza SOA` -> `SOA - Consulenza`
   (`SoaCatalogue`); `Corsi di formazione`/`Documenti`/`Visite mediche`/`Sopralluogo`/`Trasferta` ->
@@ -8537,7 +8543,7 @@
   `QualificaQuoteLayoutSeederTest` (REQUIREMENT CHANGED). Suite verde salvo i 3 `QuoteDocumentPdfTest` (LibreOffice).
 - Manuale Claude Docs aggiornato (paragrafo macrocategorie SOA/Sicurezza); guide in-app: nessun impatto.
 
-## SEED SAMPLE: SOLO CATEGORIE VISIBILI E SELEZIONABILI — VERDE, NON COMMITTATO (2026-10-15)
+## SEED SAMPLE: SOLO CATEGORIE VISIBILI E SELEZIONABILI — VERDE, COMMITTATO (2026-10-15)
 
 - `qualifica:seed-sample` (catena e `--bulk`) ora pesca solo categorie `is_selectable` E effettivamente attive
   (`CategoryActivity::inactiveCategoryIds()`, spec 0208: flag proprio o di un antenato). Prima filtrava solo
@@ -8579,7 +8585,7 @@
 - Prossimi passi: tappa 2 (vista Movimenti con taglio a data + posizione netta), tappa 3 (Saldi di tutte le
   anagrafiche + export estratto conto), spec separata note di credito/debito.
 
-## Spec 0265 — Provvigioni agenti tappa 2: Estratti e Lanci allineati alle schede — VERDE, NON COMMITTATO (2026-10-15)
+## Spec 0265 — Provvigioni agenti tappa 2: Estratti e Lanci allineati alle schede — VERDE, COMMITTATO (2026-10-15)
 
 - Spec `docs/specs/0265-commission-settlements-runs-record-alignment.xml` (D-1..D-3). Solo frontend.
 - Estratti: `commission-settlement-detail.tsx` su RecordBody (azioni in `RecordCardHeader.actions`, tab Attivita',
@@ -8597,7 +8603,7 @@
 - Test aggiornati (REQUIREMENT CHANGED): note inline nel dettaglio estratto, dettaglio lancio in scheda laterale.
 - Guide IT/EN commission-settlements e commission-settlement-runs aggiornate. Manuale Claude Docs: da aggiornare a mano.
 
-## Spec 0264 — Provvigioni agenti tappa 1: Profili fiscali e Parametri ENASARCO inline — VERDE, NON COMMITTATO (2026-10-15)
+## Spec 0264 — Provvigioni agenti tappa 1: Profili fiscali e Parametri ENASARCO inline — VERDE, COMMITTATO (2026-10-15)
 
 - Spec `docs/specs/0264-agent-fiscal-profiles-enasarco-inline-editing.xml` (D-1..D-6). Rinumerata da 0263: quel numero
   e' della sessione parallela (0263-invoice-lines-inline-editing). Richiesta utente: modifica inline + allineamento
@@ -8615,7 +8621,7 @@
 - Manuale Claude Docs: connettore senza accesso al documento (non condiviso) -> aggiornare a mano Profili fiscali e
   Parametri ENASARCO (modifica in scheda/cella, niente pagina di modifica).
 
-## Spec 0263 — Righe fattura attiva e passiva modificabili nella scheda — VERDE, NON COMMITTATO (2026-10-15)
+## Spec 0263 — Righe fattura attiva e passiva modificabili nella scheda — VERDE, COMMITTATO (2026-10-15)
 
 - Spec `docs/specs/0263-invoice-lines-inline-editing.xml` (D-1..D-4). Richiesta utente: la finestra "Modifica
   documento" non aveva il nuovo stile; scelte: righe nella scheda, fatture attive e passive. Nessuna modifica backend.
@@ -8737,7 +8743,7 @@
   (nuovo), line-supplier/form/quick-create/submit adattati (REQUIREMENT CHANGED: modifica in place).
 - Guide in-app IT/EN `purchase-requests` (overview, create, nuova sezione `edit`, lines, documents, close) aggiornate.
 
-## Spec 0255 — Collegamento ODA <-> fatture passive — VERDE, NON COMMITTATO (2026-10-14)
+## Spec 0255 — Collegamento ODA <-> fatture passive — VERDE, COMMITTATO (2026-10-14)
 
 - Spec `docs/specs/0255-purchase-order-invoice-links.xml`. `PurchaseOrderResource.purchase_invoices` = [{id, document_type,
   document_number, document_date}] (niente importi, D-2), eager load `purchaseInvoices:...` in
@@ -8748,7 +8754,7 @@
 - Guide in-app IT/EN purchase-orders (`receipts`) e purchase-invoices (`list`) aggiornate. Manuale Claude Docs da aggiornare
   a mano (ODA > Evasione righe e ricezioni; Fatture passive > L'elenco).
 
-## Fatture attive: schede Tutte/Proforma/Fatture e filtri colonna — VERDE, NON COMMITTATO (2026-10-14)
+## Fatture attive: schede Tutte/Proforma/Fatture e filtri colonna — VERDE, COMMITTATO (2026-10-14)
 
 - Bug: la scheda Proforma tornava su Tutte. Root cause: `POST /tables/invoices/values` per `type` andava in 500
   (pluck di una colonna con cast enum -> `(string)` su `InvoiceType`), la lista del set filter restava vuota e
@@ -8760,7 +8766,7 @@
   derivate senza colonna DB: prima SQL 1054 e checklist vuota; ora solo filtro testo/data).
 - Test: 2 nuovi in `InvoicesTableTest`. Manuale: nessun impatto (comportamento gia' documentato).
 
-## Fatture passive: master/detail Righe + Scadenze nell'elenco — VERDE, NON COMMITTATO (2026-10-14)
+## Fatture passive: master/detail Righe + Scadenze nell'elenco — VERDE, COMMITTATO (2026-10-14)
 
 - Allineamento alle fatture attive: la riga della griglia `purchase-invoices` si espande e mostra Righe e Scadenze.
   Nuovo `purchase-invoice-detail-panel.tsx` (lazy `usePurchaseInvoice`, ResizeObserver come `InvoiceDetailPanel`),
@@ -8823,7 +8829,7 @@
 - Aperti: manuale Claude Docs (sezioni Fatture attive/passive: IVA per aliquota, prezzo a 2 decimali) da aggiornare.
 - Prossimo: spec 0254 ricezioni ODA per riga (approvata 2026-10-14).
 
-## CATALOGO: MACROCATEGORIA SICUREZZA — VERDE, NON COMMITTATO (2026-10-15)
+## CATALOGO: MACROCATEGORIA SICUREZZA — VERDE, COMMITTATO (2026-10-15)
 
 - Fonte: "Sicurezza 81_08.docx" + "SICUREZZA 81_09.xlsx" (127 prodotti + note in fondo). Decisioni utente: radice
   "Sicurezza" (funzione "Sicurezza", adotta il legacy "SICUREZZA") con le sottocategorie della colonna C (Corsi di
@@ -8871,7 +8877,7 @@
 - Aperti: codice `SOA_Qualifica` dei prodotti consulenza non ha campo in qnet-2.
   HANDOFF.md e' ~590 KB: va archiviato in `docs/handoff-archive/`.
 
-## MIGRAZIONE: STATI [OLD] DELLE OFFERTE (spec 0189 G-29) — VERDE, NON COMMITTATO (2026-10-15)
+## MIGRAZIONE: STATI [OLD] DELLE OFFERTE (spec 0189 G-29) — VERDE, COMMITTATO (2026-10-15)
 
 - Decisione utente: offerta legacy con esito negotiation / call_back / stand_by finita in un set di stati (workflow
   scelto dalle categorie, o set globale) senza lo stato con quel nome -> `LegacyQuoteStatusResolver` crea UNA volta per
@@ -8883,7 +8889,7 @@
   (50), PurchaseOrderMigrationTest (35): il commit ba5285ce li aveva rotti.
 - Guida IT/EN + manuale Claude Docs aggiornati. Prossimo: reimport offerte o `php artisan quotes:realign-legacy-status`.
 
-## MIGRAZIONE: BLOCCO GEOGRAFICO DAL LEGACY (spec 0189 G-28) — VERDE, NON COMMITTATO (2026-10-15)
+## MIGRAZIONE: BLOCCO GEOGRAFICO DAL LEGACY (spec 0189 G-28) — VERDE, COMMITTATO (2026-10-15)
 
 - Contratto: `country` = codice ISO alpha-2 in TUTTI gli endpoint con indirizzo. qnet-2 `MigrationGeoResolver`
   cerca per `countries.iso2` (un nome non e' piu' accettato). Fixture dei test di migrazione `'country' => 'IT'`
@@ -8912,7 +8918,7 @@
   tsc -b pulito, Pint pulito, php -l legacy, endpoint legacy chiamati con tinker.
 - Reimportare referents, registries, users, company-sites, operational-sites, companies per vedere l'effetto.
 
-## MIGRAZIONE: NESSUNO SCARTO SILENZIOSO (spec 0189 G-26) — VERDE, NON COMMITTATO (2026-10-14)
+## MIGRAZIONE: NESSUNO SCARTO SILENZIOSO (spec 0189 G-26) — VERDE, COMMITTATO (2026-10-14)
 
 - Decisione utente: opportunita'/offerte/commesse non importate = FALLITE col motivo; una riga scartata fa fallire
   l'intero record. Legacy: tolti i filtri (Opportunity: join companies; Quote: join companies -> leftJoin
@@ -8930,7 +8936,7 @@
 - DB locale: CANCELLATE tutte le opportunita'/offerte/commesse migrate e i loro migration_runs (stato pagina
   /dev/migrations azzerato). L'utente reimporta opportunities -> quotes -> work-orders.
 
-## MIGRAZIONE COMMESSE: COSTI, PAGAMENTI PER RIGA, NIENTE COMMESSE SENZA RIGHE (spec 0189 G-23/G-24/G-25) — VERDE, NON COMMITTATO (2026-10-14)
+## MIGRAZIONE COMMESSE: COSTI, PAGAMENTI PER RIGA, NIENTE COMMESSE SENZA RIGHE (spec 0189 G-23/G-24/G-25) — VERDE, COMMITTATO (2026-10-14)
 
 - Decisioni utente 2026-10-14: commesse senza righe NON si creano; costi del riquadro "Offerta" dell'Analisi
   preventiva legacy = preventivo (righe COSTO offerta, gia' G-13) + consuntivo (`work_order_costs`), record
@@ -8980,7 +8986,7 @@
 - Reimport: prima `cost-products` (crea i livelli dipendenti), poi `work-orders`. Le 42 offerte con costi dipendenti
   gia' importate NON hanno le righe COSTO dipendenti finche' non si reimportano le offerte.
 
-## FIX: `quote_date` NULL NEL SEED DEMO (2026-10-14) — VERDE, NON COMMITTATO
+## FIX: `quote_date` NULL NEL SEED DEMO (2026-10-14) — VERDE, COMMITTATO
 
 - Bug: `db:seed --class=DemoDataSeeder` falliva in `DemoQuoteSeeder` con "Column 'quote_date' cannot be null".
   Causa: il default "oggi" della spec 0228 AC-001 stava solo nell'hook `creating` di `Quote`, e `DemoDataSeeder`
@@ -8996,7 +9002,7 @@
   `DemoAttributeValueFakerTest` +1, Seeding 151/151. Nessun test esegue l'intera catena `DemoDataSeeder` (su SQLite
   non gira: `locations:add` e' SQL MySQL), quindi altri errori a valle si vedono solo rilanciando il seed su MySQL.
 
-## SEED/IMPORT: CATALOGO LEGACY SOTTO "Old category" + FUNZIONI FORMAZIONE/APL DAL SEED (2026-10-14) — VERDE, NON COMMITTATO
+## SEED/IMPORT: CATALOGO LEGACY SOTTO "Old category" + FUNZIONI FORMAZIONE/APL DAL SEED (2026-10-14) — VERDE, COMMITTATO
 
 - Decisione utente: tutte le categorie legacy (radici [OLD] e "[OLD] Costi") sotto un'unica radice "Old category",
   non attiva, non selezionabile, senza funzione; non piu' sotto "Consulenza". Le funzioni "Formazione" e "APL" le
@@ -9020,7 +9026,7 @@
 - DB locale: le 34 categorie [OLD] sotto Consulenza si spostano al prossimo import di `product-categories`.
   Spec 0174 era gia' XML non valido in HEAD (tag `source_id` riga 46), non toccato.
 
-## MIGRAZIONE COMMESSE: CAMPI FLESSIBILI, DATI CONTABILI, FASI (spec 0189 G-20/G-21/G-22) — VERDE, NON COMMITTATO (2026-10-14)
+## MIGRAZIONE COMMESSE: CAMPI FLESSIBILI, DATI CONTABILI, FASI (spec 0189 G-20/G-21/G-22) — VERDE, COMMITTATO (2026-10-14)
 
 - Richiesta utente: "/migrations di commesse come il lavoro fatto con offerte: tutti i campi, campi flessibili, costi,
   tutte le sfaccettature". Decisioni utente 2026-10-14: perimetro = campi flessibili + fasi; `status_contabile` e
@@ -9251,7 +9257,7 @@
 - DB locale: le categorie gia' importate (id 46, 36, 51) sono ancora sulle funzioni OLD (id 29, 30): il cambio vale dal
   prossimo import pulito, salvo pulizia manuale.
 
-## MIGRAZIONE: CATALOGO LEGACY MARCATO [OLD] (2026-10-13) — VERDE, NON COMMITTATO
+## MIGRAZIONE: CATALOGO LEGACY MARCATO [OLD] (2026-10-13) — VERDE, COMMITTATO
 
 - Decisione utente: categorie prodotto, prodotti e prodotti di costo (+ sotto-categorie di magazzino) dal legacy
   hanno il nome "[OLD] ...". Il ramo Costi e i rami fissi (Articoli/Veicoli/Attrezzature/Note spese) restano senza.
@@ -9287,7 +9293,7 @@
   RecordActorWriteTest causati dalla cache rotte locale `bootstrap/cache/routes-v7.php` (creata 17:08): con
   `APP_ROUTES_CACHE` puntato altrove passa 10/10. Rimedio: `php artisan optimize:clear`.
 
-## MIGRAZIONE: RIGHE PRODOTTO OPPORTUNITA' DALLE OFFERTE (2026-10-13) — VERDE, NON COMMITTATO
+## MIGRAZIONE: RIGHE PRODOTTO OPPORTUNITA' DALLE OFFERTE (2026-10-13) — VERDE, COMMITTATO
 
 - Bug: opportunita' 19561 (legacy 173033) con 2 righe prodotto e 1 solo prodotto in offerta. Il legacy mandava la
   categoria propria "SICUREZZA 81/08" (radice non selezionabile); l'import offerta aggiungeva la sottocategoria del
@@ -9300,7 +9306,7 @@
 - Aperto: i dati gia' importati NON si correggono con un rilancio (il backfill scrive solo su opportunita' senza
   righe). Serve reimport pulito delle righe prodotto o una pulizia (decisione utente).
 
-## MIGRAZIONE: WORKAROUND SPOSTATI NEL LEGACY (2026-10-13) — VERDE, NON COMMITTATO
+## MIGRAZIONE: WORKAROUND SPOSTATI NEL LEGACY (2026-10-13) — VERDE, COMMITTATO
 
 - Regola nuova e permanente: `.claude/rules/backend.md §9` + riga in `CLAUDE.md §ROUTING`. Il legacy che INVIA e'
   responsabile della forma dei dati; qnet-2 riceve, collega via old_id, valida in modo minimo, scrive. Supera D-7
@@ -9335,7 +9341,7 @@
   condiviso); codice prodotto legacy (decisione utente pendente). Warning persi per scelta: data/titolo commessa,
   stato commessa sconosciuto, quantita' mancante.
 
-## MIGRAZIONE: CONTRATTI LEGACY ROTTI CORRETTI (2026-10-13) — VERDE, NON COMMITTATO
+## MIGRAZIONE: CONTRATTI LEGACY ROTTI CORRETTI (2026-10-13) — VERDE, COMMITTATO
 
 - Contesto: audit "sotterfugi" del modulo migrazioni (principio utente: qnet-2 pulito, il legacy si adegua e
   manda i dati gia' nella forma di qnet-2). Questo e' il lotto 0 (contratti rotti); il resto del piano e' sotto.
@@ -9410,7 +9416,7 @@
   verifica anche `hasFilterValues: false`; `tests/Feature/Table` 303 verdi, Pint pulito.
   Manuale: nessun impatto (la guida dice gia' "filtrare come numero").
 
-## Permessi ODA/contabilita' + seeder additivo acquisti/contabilita' — VERDE, NON COMMITTATO (2026-10-13)
+## Permessi ODA/contabilita' + seeder additivo acquisti/contabilita' — VERDE, COMMITTATO (2026-10-13)
 
 - Causa del "Non hai il permesso di visualizzare gli ordini di acquisto": catalogo permessi del DB locale non
   risincronizzato (mancavano 59 permessi: purchase-orders.*, purchase-invoices.*, cost-types.*, commission-*,
@@ -9470,7 +9476,7 @@
 - Aperti minori: messaggio "The line does not belong to the work order..." ancora non tradotto (InvoiceLineGuard);
   WorkOrderService 363 e WorkOrdersTableDefinition 365 righe (oltre il soft limit di 300).
 
-## Spec 0213 — Liquidazioni Agenti M2: lanci, estratti, rettifiche, ritenute/ENASARCO — VERDE, NON COMMITTATO (2026-10-13)
+## Spec 0213 — Liquidazioni Agenti M2: lanci, estratti, rettifiche, ritenute/ENASARCO — VERDE, COMMITTATO (2026-10-13)
 
 - Spec `docs/specs/0213-agent-commission-settlements.xml` (approvata, D-1..D-9, AC-001..AC-024). Emendamento in build:
   `commission_accruals.commission_settlement_id` restrictOnDelete (security L-2).
@@ -9508,7 +9514,7 @@
   ENASARCO reali (i demo non sono di legge).
 - Prossimo: M3 (PDF estratto, email massiva, registrazione fattura/notula agente = DOCUMENT_RECEIVED, export paghe user).
 
-## Spec 0212 — Liquidazioni Agenti M1: profili fiscali + maturato provvigioni — VERDE, NON COMMITTATO (2026-10-12)
+## Spec 0212 — Liquidazioni Agenti M1: profili fiscali + maturato provvigioni — VERDE, COMMITTATO (2026-10-12)
 
 - Brief modulo completo M1-M5: `docs/specs/0212-agent-commission-settlements-brief.md`. Spec M1
   `docs/specs/0212-agent-commission-accruals.xml` (approvata, D-1..D-11, AC-001..AC-022; D-10 emendata in build:
@@ -9538,7 +9544,7 @@
   Review security L1: l'activity log del profilo mostra i valori a chi ha viewActivity anche se il campo e' nascosto.
 - Prossimo: M2 (lanci, estratti in bozza, rettifiche, ritenute + tabella `enasarco_parameters`, soglia, solo referent).
 
-## Spec 0211 — Scadenze passive (fase 1) — VERDE, NON COMMITTATO (2026-10-12)
+## Spec 0211 — Scadenze passive (fase 1) — VERDE, COMMITTATO (2026-10-12)
 
 - Spec `docs/specs/0211-purchase-invoice-installments.xml` (approvata, D-1..D-10, AC-001..AC-019). Decisioni utente:
   tabella documento unica `purchase_invoices` (document_type proforma|invoice), N:N con ODA subito.
@@ -9734,7 +9740,7 @@
   AC-001: l'incasso parziale di setup ora passa `residual_mode` (obbligatorio da spec 0196 D-5), NON COMMITTATO.
 - Verde: Pest 9692/9693 (1 skipped), Vitest 7141/7141, `tsc -b --force` EXIT 0.
 
-## RICHIESTE PROFORMA: COLONNA "CLIENTE" — VERDE, NON COMMITTATO (2026-10-08)
+## RICHIESTE PROFORMA: COLONNA "CLIENTE" — VERDE, COMMITTATO (2026-10-08)
 
 - Nuovo campo `customer` ({id,name} | null) = `workOrder.quote.opportunity.registry` (stesso cliente di default
   dell'emissione per le Consulenze). Display-only, non ordinabile/filtrabile. Catalogo colonne (dopo `company`),
@@ -9743,13 +9749,13 @@
 - Test: nuovo caso in `ProformaRequestTablesTest.php`. Manuale Claude Docs NON aggiornato (doc non condiviso):
   sezione Richieste Proforma, aggiungere colonna "Cliente".
 
-## FATTURE: LABEL "INTESTATARIO" -> "CLIENTE" — VERDE, NON COMMITTATO (2026-10-08)
+## FATTURE: LABEL "INTESTATARIO" -> "CLIENTE" — VERDE, COMMITTATO (2026-10-08)
 
 - Solo i18n: `it-invoices`/`it-invoice-editor` `customer` = 'Cliente' (+ `selectCustomer`, `customerRequired`);
   EN 'Bill to' -> 'Customer'. Guida in-app IT `invoices.ts` aggiornata. Test editor ora cercano il combobox `/Customer/`.
 - Manuale Claude Docs NON aggiornato (doc non condiviso con la sessione): sezione Fatture, campo "Intestatario" -> "Cliente".
 
-## SPEC 0198 INCASSO MULTIPLO SCADENZE — VERDE, NON COMMITTATO, BRANCH feature/amministrazione (2026-10-08)
+## SPEC 0198 INCASSO MULTIPLO SCADENZE — VERDE, COMMITTATO, BRANCH feature/amministrazione (2026-10-08)
 
 - Spec `docs/specs/0198-installments-bulk-collection.xml` (D-1..D-10). Raggruppando per Cliente le scadenze da incassare
   sono selezionabili (stesso cliente), azione "Incassa selezionate" nel menu Azioni, modale con importi vuoti per riga,
@@ -9771,7 +9777,7 @@
   attivazione/disattivazione al cambio raggruppamento, refresh dopo il salvataggio.
 - Manuale Claude Docs: aggiungere "Incasso multiplo" in Contabilita' > Attiva > Scadenze.
 
-## FIX MERGE 2ba2bb5a/a1ba1cef — LAYOUT FATTURA (spec 0196 layout) PERSO NEL FE — VERDE, NON COMMITTATO (2026-10-08)
+## FIX MERGE 2ba2bb5a/a1ba1cef — LAYOUT FATTURA (spec 0196 layout) PERSO NEL FE — VERDE, COMMITTATO (2026-10-08)
 
 - I merge su feature/amministrazione avevano scartato parte di `4d71a636` (per-invoice print layout): ripristinati
   `types.ts` (Invoice.layout, layout_id nei payload, InvoiceDraft.defaults.layout), `invoice-schema.ts` (layout_id in write
@@ -9784,7 +9790,7 @@
 - Verificato: tsc -b EXIT=0, Vitest invoices/help/i18n 327/327, Pest Invoices+InvoiceInstallments+DocumentLayouts+migrazioni 236/236.
 - Nota ambiente: php Herd bloccato da Device Guard; usare `C:/laragon-6/bin/php/php-8.4.19/php.exe`.
 
-## SPEC 0197 MODULO SCADENZE (Contabilita' > Attiva) — VERDE, NON COMMITTATO, BRANCH feature/amministrazione (2026-10-08)
+## SPEC 0197 MODULO SCADENZE (Contabilita' > Attiva) — VERDE, COMMITTATO, BRANCH feature/amministrazione (2026-10-08)
 
 - Spec `docs/specs/0197-invoice-installments-module.xml` (approvata, D-1..D-8). Vista trasversale di `invoice_installments`:
   NESSUNA tabella nuova, niente create/delete di rate (nascono solo dalla fattura). Edit solo due_date/payment_method_code
@@ -9848,7 +9854,7 @@
 - Ambiente: il PHP Laragon in bash non ha pdo_sqlite/zip attive; i test girano con PHPRC su un php.ini temporaneo.
   QuoteDocumentPdfTest fallisce in locale per assenza di LibreOffice (ambientale).
 
-## FIX LINK MAIL TESTUALI — VERDE, NON COMMITTATO (2026-10-07)
+## FIX LINK MAIL TESTUALI — VERDE, COMMITTATO (2026-10-07)
 
 - `emails/reset-password-plain` e `emails/welcome-user-plain` stampavano `{{ $url }}` → `&amp;email=` nel corpo testo:
   il parametro `email` si perdeva e la pagina reset/set-password mostrava subito "link non valido". Ora `{!! $url !!}`
@@ -9861,7 +9867,7 @@
   completo di DemoDataSeeder NON e' stato provato.
 - Locale: `backend/.env` MAIL_MAILER=log (nessun SMTP catcher su 1025); i link reset finiscono in `storage/logs/laravel.log`.
 
-## SPEC 0195 PDF + EMAIL/SOLLECITO FATTURE — VERDE, NON COMMITTATO, BRANCH feature/amministrazione (2026-10-06)
+## SPEC 0195 PDF + EMAIL/SOLLECITO FATTURE — VERDE, COMMITTATO, BRANCH feature/amministrazione (2026-10-06)
 
 - Spec `docs/specs/0195-invoice-pdf-and-email.xml` (approvata; D-13 rev: rate scadute del sollecito come elenco `<ul>`,
   EmailHtmlSanitizer non ammette tabelle).
@@ -9897,7 +9903,7 @@
 - Aperto: manuale Claude Docs non aggiornato (access denied) -> Fatture Attive (PDF/Email/Sollecita/Ultimo sollecito),
   Layout (modulo Fatture), Modelli email (modulo Fatture). HANDOFF.md ~400 KB: archiviare in docs/handoff-archive/.
 
-## SPEC 0194 FATTURAZIONE ATTIVA (invoices) — VERDE, NON COMMITTATO, BRANCH feature/amministrazione (2026-10-06)
+## SPEC 0194 FATTURAZIONE ATTIVA (invoices) — VERDE, COMMITTATO, BRANCH feature/amministrazione (2026-10-06)
 
 - Spec `docs/specs/0194-active-invoicing.xml` (approvata). Tabelle `invoices` (type proforma|invoice, company_id emittente,
   number+year unici per societa', customer_registry_id, proforma_request_id unique, importi dec(15,2), external_number/date,
@@ -9975,7 +9981,7 @@
 - Ambiente locale: il php.ini di Laragon non ha pdo_sqlite/sqlite3/zip e il runner parallelo vuole memory_limit ~2G.
 - Aperto: manuale Claude Docs (sezione Contabilita' > Gestione Conti) NON aggiornato: il connettore non ha accesso al documento.
   Guide in-app IT/EN `financial-accounts` fatte. Nell'elenco la modifica passa dal dettaglio (azioni riga: view/delete/activity), come UoM.
-## STATI CONSULENZA: NOTA OBBLIGATORIA SUGLI ESITI NEGATIVI — VERDE, NON COMMITTATO (2026-10-08)
+## STATI CONSULENZA: NOTA OBBLIGATORIA SUGLI ESITI NEGATIVI — VERDE, COMMITTATO (2026-10-08)
 
 - `WorkflowStatusCatalogue::SECTIONS` accetta ora una chiave opzionale `requires_note` per stato (default false,
   letta in `statusesFor()`). CONSULENZA: `Persa` (riga di sistema closed_lost), `Annullata`, `Non pertinente` =
@@ -10027,7 +10033,7 @@
 - Da verificare a mano nel browser (non fatto): editor nelle quattro griglie. Nota preesistente: le date in riga
   arrivano ISO (Carbon), l'editor `date` le mostra vuote all'apertura (stesso comportamento gia' nei Task).
 
-## APL TIROCINIO: MODULO OFFERTA RIVISTO (SOGGETTO OSPITANTE, VIA REGISTRI/DECRETO/NUMERO PRATICA) — VERDE, NON COMMITTATO (2026-10-07)
+## APL TIROCINIO: MODULO OFFERTA RIVISTO (SOGGETTO OSPITANTE, VIA REGISTRI/DECRETO/NUMERO PRATICA) — VERDE, COMMITTATO (2026-10-07)
 
 - Direttiva utente 2026-10-07 su "Tirocinio" (`AplInternshipAttributeCatalogue`): Tutor scartato; il tirocinante e'
   l'anagrafica cliente collegata all'offerta (nessun campo); nuovo `host_registry` "Soggetto ospitante" (relation ->
@@ -10045,7 +10051,7 @@
   non viene riallineato dal seeder (`firstOrCreate` su `code`), quindi convertirlo a enum dopo il deploy richiede un
   passo esplicito. Manuale Claude Docs non accessibile.
 
-## ANAGRAFICHE: TAB "COMMISSIONI CONFIGURATE" SU OGNI ANAGRAFICA — VERDE, NON COMMITTATO (2026-10-07)
+## ANAGRAFICHE: TAB "COMMISSIONI CONFIGURATE" SU OGNI ANAGRAFICA — VERDE, COMMITTATO (2026-10-07)
 
 - Richiesta utente: la tab deve comparire a prescindere da `is_supplier` ("tutte le anagrafiche sono potenzialmente
   con commissioni"). Spec 0204 D-2/AC-002 emendate.
@@ -10103,7 +10109,7 @@
 - Guide in-app IT/EN (quotes) aggiornate. Manuale Claude Docs NON aggiornato (doc non accessibile): sezione Offerte
   -> riepilogo/Margine per prodotto e Commissioni di riga.
 
-## NOTE GENERALI/INTERNE NELLO STILE DI GESTIONE RICHIESTE (Opportunita', Commesse, Offerte) — VERDE, NON COMMITTATO (2026-10-07)
+## NOTE GENERALI/INTERNE NELLO STILE DI GESTIONE RICHIESTE (Opportunita', Commesse, Offerte) — VERDE, COMMITTATO (2026-10-07)
 
 - Richiesta utente: note generali/interne di Opportunita', Commesse e Offerte con lo stesso stile di Gestione Richieste.
 - Nuovo `components/record-form/notes-callout-row.tsx` (`NotesCalloutRow`): callout ambra sempre presente se il campo
@@ -10426,7 +10432,7 @@
   COMMITTATO. Al momento del fix `tsc -b --force` era rosso solo per lavori in corso altrui (`personal-data`,
   `registries`), nessun errore in work-orders.
 
-## ANAGRAFICHE: "TAG" COME CAMPO PERSONALIZZATO — VERDE, NON COMMITTATO (2026-10-06)
+## ANAGRAFICHE: "TAG" COME CAMPO PERSONALIZZATO — VERDE, COMMITTATO (2026-10-06)
 
 - Richiesta utente: select con i tag in anagrafica, come campo personalizzato (non colonna nativa). Nessun codice
   di prodotto nuovo: il tipo `relation` con `cardinality: many` verso `tags` (for-select `GET /tags/for-select`)
@@ -10575,7 +10581,7 @@
   come azione + Riapri, creazione). Chiavi orfane preesistenti `workOrders.detail.tasks.*`. Il titolo della pagina
   di creazione ripete "Crea commessa" come nei Task.
 
-## COMMESSA: TASK E COSTI IN UNA CARD A TAB (TASK DI DEFAULT) — VERDE, NON COMMITTATO (2026-10-06)
+## COMMESSA: TASK E COSTI IN UNA CARD A TAB (TASK DI DEFAULT) — VERDE, COMMITTATO (2026-10-06)
 
 - Richiesta utente: nel dettaglio commessa Costi e Task stanno nello stesso punto, come tab da alternare, con icona
   sul tab Task, Task aperto di default. Solo frontend, nessun contratto API toccato.
@@ -10597,7 +10603,7 @@
 - Verifica: Vitest work-orders/work-order-costs/help 45 file / 358 verdi; `tsc -b --force` 0; ESLint 0; screenshot
   reali `/work-orders/95` desktop light/dark e 375px, nessuno scroll orizzontale.
 
-## TASK: RIGHE SOTTO-TASK COLORATE PER TIPO (stile q-net) — VERDE, NON COMMITTATO (2026-10-06)
+## TASK: RIGHE SOTTO-TASK COLORATE PER TIPO (stile q-net) — VERDE, COMMITTATO (2026-10-06)
 
 - Contratto (spec 0101 data_contract + 0155): `subtasks[]` aggiunge `task_type` (badgeRef nullable) e `task_status`
   diventa `statusRef()` (con `group`). Eager load `taskType` in `TaskService::subtaskEagerLoad` e
@@ -10613,7 +10619,7 @@
 - Verifica: Vitest 113 file / 868 verdi (tasks, ui, custom-fields, help); tsc -b 0; ESLint/Pint puliti; screenshot
   light/dark/375px. Manuale Claude Docs: stesso paragrafo del pannello Sotto-task da aggiornare (accesso negato).
 
-## TASK: EDITOR RICORRENZA RIFATTO (RESTYLE, SOLO FE) — VERDE, NON COMMITTATO (2026-10-06)
+## TASK: EDITOR RICORRENZA RIFATTO (RESTYLE, SOLO FE) — VERDE, COMMITTATO (2026-10-06)
 
 - Richiesta utente: l'editor aperto della Ricorrenza (dettaglio task, `TaskRecurrenceFields`) era "bruttissimo":
   descrizioni lunghe in corpo grande, griglia 2 colonne disallineata, checkbox giorni disordinate.
@@ -10693,7 +10699,7 @@
 - Manuale: guida in-app Commesse ancora "in fase di sviluppo" -> nessun impatto.
 - Verifiche: Pest WorkOrders+Contracts 321/321, Pint ok; Vitest work-orders 225/225, ESLint ok, `tsc -b --force` ok.
 
-## TASK — PERMESSI CAMPO DEL DETTAGLIO IN PLACE (spec 0195 D-6a/b/c) — VERDE, NON COMMITTATO (2026-10-06)
+## TASK — PERMESSI CAMPO DEL DETTAGLIO IN PLACE (spec 0195 D-6a/b/c) — VERDE, COMMITTATO (2026-10-06)
 
 - Audit (sonda Pest, poi rimossa): la matrice per ruolo arrivava gia' al dettaglio, ma (1) l'osservatore con
   `tasks.update` riceveva 6 campi editabili + `change_status` e la PATCH dava 403; (2) su task congelato tutti i 27
@@ -10722,7 +10728,7 @@
   permessi, campi nascosti, cascate, clic fuori = annulla; in creazione clic fuori = Fatto).
   Non verificato a occhio nel browser. Fuori scope: l'API restituisce i valori dei campi nascosti (UI-only).
 
-## TASK — DETTAGLIO EDITABILE IN PLACE + CREAZIONE COL LAYOUT DEL DETTAGLIO (spec 0195) — VERDE, NON COMMITTATO (2026-10-06)
+## TASK — DETTAGLIO EDITABILE IN PLACE + CREAZIONE COL LAYOUT DEL DETTAGLIO (spec 0195) — VERDE, COMMITTATO (2026-10-06)
 
 - Niente piu' pagina edit: registry `generateEditRoute: false` (nuovo flag `ModuleRegistryEntry`, default true) =>
   nessuna rotta `tasks/:id/edit`, `ModuleDetailPage`/`useModuleOpener` non passano `onEdit`. `TaskFormScreen` senza
@@ -10832,7 +10838,7 @@
   `TestUsersSeeder`, `QualificaStaffSeeder`. Manuale Claude Docs non condiviso con la sessione: aggiornare Utenti >
   Configurazione assegnazione (nuova impostazione Assegnabile, tre condizioni).
 
-## SCHEDE CATEGORIA: DEFAULT DALLA COMPETENZA (spec 0193) — VERDE, NON COMMITTATO (2026-10-05)
+## SCHEDE CATEGORIA: DEFAULT DALLA COMPETENZA (spec 0193) — VERDE, COMMITTATO (2026-10-05)
 
 - Gestione Richieste + Gestione Iscritti: senza riga in `user_category_tab_preferences`, la GET
   `/api/{module}/category-tab-preferences` propone come preferite le categorie dello strip coperte dalla competenza
@@ -10853,7 +10859,7 @@
   Gestione Richieste e Iscritti). Secondo passo: stesso default per Statistiche richieste (/request-statistics,
   strip per ramo reportable, chiavi stringa) — spec separata.
 
-## FIX RIGHE OFFERTA AL CAMBIO LINEA DI PRODOTTO (Gestione Richieste) — VERDE, NON COMMITTATO (2026-10-05)
+## FIX RIGHE OFFERTA AL CAMBIO LINEA DI PRODOTTO (Gestione Richieste) — VERDE, COMMITTATO (2026-10-05)
 
 - Bug: in creazione (`/request-management/new`) e in lavorazione, sostituendo la linea di prodotto la riga d'offerta
   restava sul prodotto della categoria tolta (il picker offriva gia' solo i prodotti della nuova); al salvataggio
@@ -10938,7 +10944,7 @@
 - Manuale: guide in-app nessun impatto (non elencano i formati allegati); manuale Claude Docs non accessibile dalla
   sessione — verificare se elenca i formati ammessi.
 
-## SPEC 0192 REDESIGN STATISTICHE GESTIONE RICHIESTE — VERDE, NON COMMITTATO (2026-10-05)
+## SPEC 0192 REDESIGN STATISTICHE GESTIONE RICHIESTE — VERDE, COMMITTATO (2026-10-05)
 
 - Spec `docs/specs/0192-request-statistics-redesign.xml` (D-1..D-9 utente). Solo FE, endpoint/numeri/export invariati.
 - `/request-statistics`: toolbar con preset periodo (`dashboard-period-presets.ts`, preset DERIVATO dalle date, "Personalizzato"
@@ -11001,7 +11007,7 @@
   avere un layout legacy: il seeder non lo tocca (dato utente) -> i nuovi campi finirebbero in "altre informazioni".
 - Manuale: nessun impatto (dati di seed; guide in-app e Manuale QNet non elencano campi/stati per categoria).
 
-## SPEC 0191 PREZZO/COSTO PRODOTTO PER UTILIZZO — VERDE, NON COMMITTATO (2026-10-05)
+## SPEC 0191 PREZZO/COSTO PRODOTTO PER UTILIZZO — VERDE, COMMITTATO (2026-10-05)
 
 - Spec `docs/specs/0191-product-pricing-by-usage.xml` (approved, D-1..D-9 utente). Prezzo obbligatorio/visibile sse
   `SALE`, Costo sse `COST`, margine sse entrambi. Togliere un utilizzo NON cancella il valore (nascosto, non validato).
@@ -11051,7 +11057,7 @@
   QualificaCatalogSeederTest, QualificaQuoteLayoutSeederTest, QualificaContactProcessingSeederTest, QualificaWorkflowSeederTest.
 - Manuale: guide in-app nessun impatto (non descrivono form per categoria); manuale Claude Docs non accessibile dalla sessione.
 
-## FIX TABELLE RIGHE CHE SFORANO SU MOBILE — VERDE, NON COMMITTATO (2026-10-05)
+## FIX TABELLE RIGHE CHE SFORANO SU MOBILE — VERDE, COMMITTATO (2026-10-05)
 
 - Bug: su schermo stretto le righe offerta (Gestione Richieste, Offerte tab offerta/costi) uscivano dalla card. Causa:
   `FormItem` e' `grid gap-2`, la sua colonna `auto` prendeva il min-content della tabella (`min-w-[994px]`), quindi
@@ -11061,7 +11067,7 @@
   `WorkOrderCostsLinesField`, `ContractProgramLinesTable`. Nuove tabelle larghe a righe: usare questa costante.
 - Test: `quotes/quote-lines-field-layout.test.tsx` (2), `quote-lines-read-only.test.tsx` (+1). Manuale: nessun impatto.
 
-## FIX DEMO SEED: OFFERTE/COMMESSE/TASK VUOTI — VERDE, NON COMMITTATO (2026-10-02)
+## FIX DEMO SEED: OFFERTE/COMMESSE/TASK VUOTI — VERDE, COMMITTATO (2026-10-02)
 
 - `DemoDataSeeder` si interrompeva in `DemoQuoteSeeder` (422 su attributi offerta `relation`/enum multiselect/`table`,
   arrivati col catalogo e-Campus): niente offerte, commesse, contratti, task, timesheet, allegati, notifiche.
@@ -11073,7 +11079,7 @@
 - Test: `tests/Feature/Seeding/DemoAttributeValueFakerTest.php` (3), `DemoTaskSeederTest` (+1). DB dev riseminato:
   20 offerte, 10 commesse, 2 contratti, 60 task, 114 time entries.
 
-## SPEC 0190 COSTI COMMESSA (PREVENTIVATO VS EFFETTIVO) — VERDE, NON COMMITTATO (2026-10-02)
+## SPEC 0190 COSTI COMMESSA (PREVENTIVATO VS EFFETTIVO) — VERDE, COMMITTATO (2026-10-02)
 
 - Spec `docs/specs/0190-work-order-costs.xml` (approved; D-1..D-4 utente, D-5..D-9 approvate col piano). Il legacy
   (`manageorder/{id}` tab amministrazione, `AnalisiPreventiva`) modificava in place i costi dell'offerta: qui i costi
@@ -11097,7 +11103,7 @@
 - Da fare: manuale Claude Docs (doc non condiviso con la sessione) — sezione Commesse > Costi. Fuori scope: provvigioni
   nel margine, ODA/fatture passive, costi orari personale, migrazione costi legacy.
 
-## SPEC 0189 IMPORT LEGACY ANAGRAFICHE / OPPORTUNITA' / OFFERTE / COMMESSE — VERDE, NON COMMITTATO (2026-10-02)
+## SPEC 0189 IMPORT LEGACY ANAGRAFICHE / OPPORTUNITA' / OFFERTE / COMMESSE — VERDE, COMMITTATO (2026-10-02)
 
 - Spec `docs/specs/0189-legacy-registries-opportunities-quotes-work-orders-migration.xml` (decisioni G-1..G-11 del lead,
   da confermare dall'utente; contratto delle 4 API congelato li').
@@ -11128,7 +11134,7 @@
   (documento non accessibile da questa sessione): aggiungere la sezione import operativo in "Migrazioni".
   `docs/HANDOFF.md` supera di molto i 50 KB: va archiviato.
 
-## PRODOTTI: DESCRIZIONE NEI SELECT + AREA E-CAMPUS — VERDE, NON COMMITTATO (2026-10-02)
+## PRODOTTI: DESCRIZIONE NEI SELECT + AREA E-CAMPUS — VERDE, COMMITTATO (2026-10-02)
 
 - Decisione utente 2026-10-02: ogni prodotto e-Campus ha in descrizione la sua area (fonte: PDF "Schema Corsi
   E-Campus" = raggruppamento del foglio CORSI E-CAMPUS). `ECampusCourseCatalogue::DEGREES[*]['courses']` ora e'
@@ -11142,7 +11148,7 @@
   genera a caso), `QualificaECampusCatalogueTest` (+1). Guide in-app `products.ts` IT/EN e manuale Claude Docs
   (riga Descrizione) aggiornati. Seed applicato al DB locale.
 
-## SPEC 0188 OVERRIDE "SEMPLIFICAZIONE RIGA OFFERTA" PER NODO — VERDE, NON COMMITTATO (2026-10-02)
+## SPEC 0188 OVERRIDE "SEMPLIFICAZIONE RIGA OFFERTA" PER NODO — VERDE, COMMITTATO (2026-10-02)
 
 - Decisione utente 2026-10-02: "Corsi E-Campus" NON semplificata (imponibile modificabile in Gestione Richieste),
   "Formazione" resta semplificata. Rivede spec 0114 D-1 solo per `simplified_offer_line`.
@@ -11202,7 +11208,7 @@
   Laurea. Il form di `42e78925` non e' fra le revisioni riconosciute (mai pushato): sul DB locale la riga layout
   va cancellata e riseedata.
 
-## TIROCINI APL: CAMPI OFFERTA, LAYOUT, STATI — VERDE, NON COMMITTATO (2026-10-02)
+## TIROCINI APL: CAMPI OFFERTA, LAYOUT, STATI — VERDE, COMMITTATO (2026-10-02)
 
 - Fonte: PDF "Campi Misure APL (1).pdf" (scheda Tirocini). Decisione utente 2026-10-02: SOSTITUISCE la scheda
   Orientamento/SFL GOL del 2026-10-01, non si aggiunge. "Orientamento Specialistico" torna com'era prima del
@@ -11236,7 +11242,7 @@
 - Verifica: `tsc -b --force` pulito, ESLint pulito, `version-update-banner.test.tsx` 5/5. Manuale: nessun impatto
   (ne' guide in-app ne' Claude Docs citano la posizione degli avvisi).
 
-## SCADENZA TOKEN API 30 GIORNI — VERDE, NON COMMITTATO (2026-10-01)
+## SCADENZA TOKEN API 30 GIORNI — VERDE, COMMITTATO (2026-10-01)
 
 - Decisione utente 2026-10-01: i token Sanctum scadono dopo un mese. `config/sanctum.php`:
   `'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 30)` (minuti); `.env.example` documenta `SANCTUM_EXPIRATION=43200`.
@@ -11248,7 +11254,7 @@
 - Manuale: guida in-app `general` sezione `sign-in-and-password` +nota 30 giorni (IT+EN); manuale Claude Docs
   aggiornato (stessa nota sotto "Accesso"). PDF derivato NON rigenerato.
 
-## STAGING: EMAIL BLOCCATE SENZA MAIL_ALWAYS_TO — VERDE, NON COMMITTATO (2026-10-01)
+## STAGING: EMAIL BLOCCATE SENZA MAIL_ALWAYS_TO — VERDE, COMMITTATO (2026-10-01)
 
 - Requisito utente: in staging tutte le email vanno a `MAIL_ALWAYS_TO`. Il redirect esisteva gia'
   (`App\Mail\StagingMailRedirector`, `alwaysTo()` su mailer di default + `outbound_emails.mailer`), ma con
@@ -11352,7 +11358,7 @@
 - Test: 2 casi in `work-order-detail.test.tsx` (link `/registries/7`, placeholder senza registry).
 - Manuale: guida in-app Commesse ancora "in fase di sviluppo" -> nessun impatto.
 
-## FIX ACTIVITY LOG CONTRATTI / STATI CONTRATTO (404) — VERDE, NON COMMITTATO (2026-10-01)
+## FIX ACTIVITY LOG CONTRATTI / STATI CONTRATTO (404) — VERDE, COMMITTATO (2026-10-01)
 
 - Bug: `GET /api/activity-log/contracts/{id}` (e `contract-statuses/{id}`) -> 404 "Risorsa non trovata": le due
   risorse non erano registrate in `backend/config/activity-log.php`, quindi `ActivityLogRegistry` lanciava
@@ -11364,7 +11370,7 @@
   restanti (addresses, attachments, contacts, personal_data, rewarded-referents) non hanno una tab Attivita'.
 - In produzione serve `php artisan config:cache` dopo il deploy se la config e' cachata.
 
-## SPEC 0186 NOTIFICA "GESTORE ACCOUNT" DI OFFERTA — VERDE, NON COMMITTATO (2026-10-01)
+## SPEC 0186 NOTIFICA "GESTORE ACCOUNT" DI OFFERTA — VERDE, COMMITTATO (2026-10-01)
 
 - Spec `docs/specs/0186-quote-assignment-notifications.xml`. Nuovo `AssignmentTargetEnum::Quote`; link per
   destinatario in `RecordLinkResolver::quotePath()` = stesso ordine di `resolveViewableDomain('quotes')`:
@@ -11378,7 +11384,7 @@
 - Test `tests/Feature/Notifications/QuoteAssignmentNotificationTest.php` (AC-001..007); suite completa verde
   (9085 passed). Guide in-app quotes/request-management IT+EN + manuale Claude Docs aggiornati.
 
-## SPEC 0185 MODULO "STATISTICHE GESTIONE RICHIESTE" — VERDE, NON COMMITTATO (2026-10-01)
+## SPEC 0185 MODULO "STATISTICHE GESTIONE RICHIESTE" — VERDE, COMMITTATO (2026-10-01)
 
 - Spec `docs/specs/0185-request-statistics-module.xml` (D-1 un solo modulo, statistiche di Gestione Iscritti
   eliminate; D-2 pannello tolto dalla tabella; D-3 permesso dedicato `request-statistics.view` che SOSTITUISCE
@@ -11407,7 +11413,7 @@
 - Nota: le cancellazioni dei 3 file FE del toggle sono gia' nell'indice git (`git rm` del teammate), nessun commit.
   HANDOFF e' ~340 KB, ben oltre il limite di 50 KB: va archiviato in `docs/handoff-archive/`.
 
-## SPEC 0184 CATEGORIE PREFERITE NELLO STRIP (GESTIONE RICHIESTE/ISCRITTI) — VERDE, NON COMMITTATO (2026-09-30)
+## SPEC 0184 CATEGORIE PREFERITE NELLO STRIP (GESTIONE RICHIESTE/ISCRITTI) — VERDE, COMMITTATO (2026-09-30)
 
 - Spec `docs/specs/0184-request-category-tab-favorites.xml` (D-1 salvataggio sull'account; D-2 preferite in cima +
   interruttore "Mostra solo preferite"). Contratto: GET/PUT `/api/{module}/category-tab-preferences` →
@@ -11428,7 +11434,7 @@
   eslint/pint puliti; `tsc -b --force` EXIT 0; controllo visivo Playwright su harness temporaneo (rimosso).
   Guida `request-management` IT/EN e manuale Claude Docs aggiornati.
 
-## GESTIONE RICHIESTE — SCHEDE CATEGORIA PRIORITY+ "ALTRE (N)" — VERDE, NON COMMITTATO (2026-09-30)
+## GESTIONE RICHIESTE — SCHEDE CATEGORIA PRIORITY+ "ALTRE (N)" — VERDE, COMMITTATO (2026-09-30)
 
 - Richiesta utente: con tante categorie lo strip ripiegava su una `Select` inutilizzabile. Ora layout priority+ (stile
   CRM): le schede che entrano restano inline, le altre in **Altre (N)** (popover con ricerca case/accent-insensitive,
@@ -11443,7 +11449,7 @@
   pulito; `tsc -b --force` EXIT 0; controllo visivo Playwright su harness temporaneo (rimosso) a 1280/768/375: nessuno
   scroll orizzontale, pinning della selezionata ok.
 
-## SPEC 0183 CAMPI FLESSIBILI OFFERTA DALLE OPPORTUNITA' LEGACY — VERDE, NON COMMITTATO (2026-09-30)
+## SPEC 0183 CAMPI FLESSIBILI OFFERTA DALLE OPPORTUNITA' LEGACY — VERDE, COMMITTATO (2026-09-30)
 
 - Spec `docs/specs/0183-quote-attributes-from-legacy-opportunities.xml` (F-1 note libere NON importate; F-2 rev. 2 gruppi
   ISO per norma: generiche 1/70/74/80 tutti i gruppi, norme fuori gruppo nessun gruppo; F-3 card 16 Formazione GOL
@@ -11475,7 +11481,7 @@
 - Aperti: valori opportunita'/offerte (`pre_info_*`); regola "contenitore con una sola card" (categorie SOA vuote) non
   applicata, in attesa di decisione utente.
 
-## SPEC 0182 CAMPI FLESSIBILI COMMESSA DI TUTTE LE CARD DAL LEGACY — VERDE, NON COMMITTATO (2026-09-30)
+## SPEC 0182 CAMPI FLESSIBILI COMMESSA DI TUTTE LE CARD DAL LEGACY — VERDE, COMMITTATO (2026-09-30)
 
 - Spec `docs/specs/0182-all-cards-work-order-attributes-migration.xml` (estende 0181; E-1 stato per radice
   `stato_consulenza_<R>` (69 resta `stato_consulenza`), anche ISO radice 1; E-2 Azienda->registries, Commerciale/
@@ -11497,7 +11503,7 @@
   stati. Pest completo 9047 pass / 0 fail; Vitest help/migrations/i18n 305; `tsc -b --force` e `php -l` puliti.
 - Aperti: valori commesse; radici senza stati (4.0, Fondi, Progetti, Software, HR, ALTRO) = solo campi comuni e nessun layout.
 
-## SPEC 0181 CAMPI FLESSIBILI COMMESSA ISO DAL LEGACY (+ LAYOUT A SEZIONI) — VERDE, NON COMMITTATO (2026-09-30)
+## SPEC 0181 CAMPI FLESSIBILI COMMESSA ISO DAL LEGACY (+ LAYOUT A SEZIONI) — VERDE, COMMITTATO (2026-09-30)
 
 - Spec `docs/specs/0181-iso-work-order-attributes-migration.xml` (D-1 solo i campi della pagina `manageorder`;
   D-2 stato_consulenza/standard enum con opzioni legacy; D-3 valori commesse fuori scope; D-4 etichette della pagina;
@@ -11524,7 +11530,7 @@
   `product-category-attributes` resta additivo (su DB gia' importato i vecchi link ISO extra vanno tolti a mano o reset);
   il contesto quote usa ancora le card dei discendenti (possibile stessa contaminazione, non toccato).
 
-## SEED PRODUZIONE: STATO "AUTOFINANZIATO" TOLTO DALLE LISTE GOL — VERDE, NON COMMITTATO (2026-09-30)
+## SEED PRODUZIONE: STATO "AUTOFINANZIATO" TOLTO DALLE LISTE GOL — VERDE, COMMITTATO (2026-09-30)
 
 - `WorkflowStatusCatalogue`: rimosso `'Autofinanziato'` dalle colonne `GOL - <Regione>` (Lombardia, Campania,
   Lazio, Sicilia, Umbria e `GOL_BASE_STATUSES` di Molise/Puglia/Calabria/Basilicata/Abruzzo). Resta definito nella
@@ -11536,7 +11542,7 @@
   Seeding+Products 299, catalog/report/migration 289 passati; Pint ok. Manuale: nessun impatto (guide e Claude Docs
   citano "Autofinanziato" solo come categoria).
 
-## IMPORT LEAD: FONTE SEMPRE OBBLIGATORIA + AUTO-MAPPING "NOME"/"INDIRIZZO E-MAIL" — VERDE, NON COMMITTATO (2026-09-30)
+## IMPORT LEAD: FONTE SEMPRE OBBLIGATORIA + AUTO-MAPPING "NOME"/"INDIRIZZO E-MAIL" — VERDE, COMMITTATO (2026-09-30)
 
 - Delta spec 0176 (D-7/D-8, AC-010/011). `LeadImportFieldCatalog`: `source_id` `required => true` (anche con
   `campaign_code` mappato); 422 su `global_config.source_id` dal flusso generico di `ConfigureImportRequest`.
@@ -11553,7 +11559,7 @@
 - Verifica: `composer test` 9033 passed; Vitest imports+help 361 passed; `tsc -b --force` pulito; ESLint 0 errori;
   Pint ok. Manuale: guide in-app imports IT/EN + Claude Docs (passaggio Mappatura) aggiornati.
 
-## SPEC 0180 CAMPO FLESSIBILE `table` (TABELLA RIPETIBILE) — VERDE, NON COMMITTATO (2026-09-30)
+## SPEC 0180 CAMPO FLESSIBILE `table` (TABELLA RIPETIBILE) — VERDE, COMMITTATO (2026-09-30)
 
 - Spec `docs/specs/0180-table-field-type.xml` (D-1 Attributi + Campi personalizzati; D-2 solo colonne scalari;
   D-3 promemoria email e D-4 migrazione `orderiso_verificas` in spec successive; D-5 colonne modificabili con dati).
@@ -11649,7 +11655,7 @@
 - Verifica: Pest parallelo 8930 pass/1 skip; Vitest 6525/6526 (unico rosso: timeout 5 s su
   `role-field-permissions-personal-data`, non toccato, verde in isolamento); `tsc -b --force` ok; ESLint e Pint ok.
 
-## FIX AZIONI DI RIGA TASK (icone + label) — VERDE, NON COMMITTATO (2026-09-30)
+## FIX AZIONI DI RIGA TASK (icone + label) — VERDE, COMMITTATO (2026-09-30)
 
 - Causa: `TaskColumnCatalog::actions()` puntava a `tasks.actions.<x>` (oggetti nei locale FE, non stringhe) e a
   `tasks.actions.request_update` (inesistente: il FE usa `requestUpdate`); `TasksTable` non passava `iconMap`,
@@ -11661,7 +11667,7 @@
   753 verdi, ESLint/Pint/`tsc -b --force` puliti, Playwright su `/tasks`: icona Completa visibile, menu tradotto.
   Manuale: nessun impatto.
 
-## REDESIGN POPUP EMAIL COMMESSE (stile CRM) — VERDE, NON COMMITTATO (2026-09-30)
+## REDESIGN POPUP EMAIL COMMESSE (stile CRM) — VERDE, COMMITTATO (2026-09-30)
 
 - Solo FE, `features/work-order-emails/`. Nuovi: `work-order-email-dialog-chrome.tsx` (`WorkOrderEmailDialogHeader`
   icona+titolo+sottotitolo+slot badge / `WorkOrderEmailDialogFooter`, bande `bg-surface`), `work-order-email-attachment-tile.tsx`
@@ -11681,7 +11687,7 @@
 - Noti, fuori scope: `formatBytes(0)` mostra "1 KB" (utilizzo allegati a vuoto); in dark `text-destructive`
   (L 30.6%) ha contrasto basso ("Elimina bozza", asterisco obbligatorio).
 
-## FIX EMAIL COMMESSE: SUGGERIMENTI A/CC/CCN — VERDE, NON COMMITTATO (2026-09-30)
+## FIX EMAIL COMMESSE: SUGGERIMENTI A/CC/CCN — VERDE, COMMITTATO (2026-09-30)
 
 - `components/ui/email-recipients-input.tsx`: la lista suggerimenti si richiudeva ~10 ms dopo il clic. Il campo e'
   l'Anchor (non il Trigger) del Popover Radix: il `focusin` che apre la lista arriva al `document` dopo che il
@@ -11997,7 +12003,7 @@
   provvigioni, `employment_product_lines`) danno 500. In locale "Trattative in Corso" si elimina (204): serve sapere
   quale categoria/ambiente.
 
-## SPEC 0175 EMAIL DALLA COMMESSA — VERDE, NON COMMITTATO (2026-09-28)
+## SPEC 0175 EMAIL DALLA COMMESSA — VERDE, COMMITTATO (2026-09-28)
 
 - Spec `docs/specs/0175-work-order-emails.xml` (implemented). Verifier finale VERDE: ambito 0175 416/416 Pest,
   vitest/tsc senza errori nei file 0175, Pint pulito, AC-001..AC-023 PASS. I rossi del run completo sono della
@@ -12061,7 +12067,7 @@
 - Guide IT/EN `migrations` + manuale Claude Docs (rev 111, sezione Migrazioni) aggiornati.
 - Da fare in locale: `php artisan migrate`, poi Migrazioni: `vat-rates` prima di `cost-products`.
 
-## SEED PRODUZIONE — "TRATTATIVE IN CORSO" E "PRESA APPUNTAMENTI" SELEZIONABILI — VERDE, NON COMMITTATO (2026-09-28)
+## SEED PRODUZIONE — "TRATTATIVE IN CORSO" E "PRESA APPUNTAMENTI" SELEZIONABILI — VERDE, COMMITTATO (2026-09-28)
 
 - Richiesta: "aggiungere due categorie sotto Consulenza". Esistevano gia' in `QualificaCatalogSeeder::CATALOG` (dal
   2026-07-28) ma come contenitori; decisione utente: renderle SELEZIONABILI (nome invariato, nessun prodotto seedato).
@@ -12071,7 +12077,7 @@
 - Test: `QualificaCatalogSeederTest` aggiornato (requisito cambiato) + test di riallineamento. Suite completa parallela:
   8592 verdi, 1 skipped. Pint pulito. Manuale: nessun impatto (le guide non elencano queste categorie).
 
-## SEED PRODUZIONE — "NON RISPONDE" RICLASSIFICATO APERTO — VERDE, NON COMMITTATO (2026-09-28)
+## SEED PRODUZIONE — "NON RISPONDE" RICLASSIFICATO APERTO — VERDE, COMMITTATO (2026-09-28)
 
 - Richiesta: "Non risponde" era `closed_lost` ma deve essere APERTO. Sostituisce la classificazione della voce sotto
   (stesso giorno). `WorkflowStatusCatalogue`: legend `OPEN` (slate) in TUTTE le sezioni, anche AUTOFINANZIATO e
@@ -12083,7 +12089,7 @@
 - Test aggiornati (requisito cambiato): `QualificaWorkflowSeederTest`, `QualificaDefaultSetStatusSeederTest`;
   `tests/Feature/Seeding` + `QualificaLegacyImportSeederTest`: 112 verdi. Pint pulito. Manuale: nessun impatto.
 
-## SEED PRODUZIONE — STATO "NON RISPONDE" IN TUTTI GLI STATI DI LAVORAZIONE — VERDE, NON COMMITTATO (2026-09-28)
+## SEED PRODUZIONE — STATO "NON RISPONDE" IN TUTTI GLI STATI DI LAVORAZIONE — VERDE, COMMITTATO (2026-09-28)
 
 - Richiesta: aggiungere "Non risponde" (chiuso con esito negativo = `closed_lost`) a tutti gli stati di configurazione
   del seed di produzione, anche al set di DEFAULT globale (solo produzione, non demo).
@@ -12099,7 +12105,7 @@
   Suite completa: 8579 verdi, 2 rossi in `MigrationRegistryTest` dovuti al lavoro parallelo spec 0174 (`cost-products`,
   file non tracciati altrui), estranei a questa modifica. Manuale: nessun impatto (non elenca gli stati del cliente).
 
-## ANAGRAFICHE — GESTIONE DOCUMENTI COME OPPORTUNITA' (spec 0173) — VERDE, NON COMMITTATO (2026-09-28)
+## ANAGRAFICHE — GESTIONE DOCUMENTI COME OPPORTUNITA' (spec 0173) — VERDE, COMMITTATO (2026-09-28)
 
 - Richiesta: "Anagrafica bisogna inserire la gestione documenti come fatto in opportunita'". Ricalca spec 0134 (Commessa).
 - Backend: `HasAttachments` su `Registry`, alias `registry` in `config/attachments.php` (gia' nel morph map); nuova
@@ -12128,7 +12134,7 @@
   Guide IT/EN `registries` + manuale Claude Docs (rev 110) aggiornati.
   Nota: il gate `registries.viewDocuments` e' solo UI; `/api/attachments` non ha controllo per record (come ovunque).
 
-## TEAM OPPORTUNITA' PERSO ALLA SCELTA DELL'ANAGRAFICA + TEAM OFFERTA STALE — VERDE, NON COMMITTATO (2026-09-28)
+## TEAM OPPORTUNITA' PERSO ALLA SCELTA DELL'ANAGRAFICA + TEAM OFFERTA STALE — VERDE, COMMITTATO (2026-09-28)
 
 - Bug 1 (causa): la sezione Team (e Attribuzione) sta SOPRA Cliente; scegliere l'anagrafica azzerava Commerciale,
   Segnalatore, Supervisore e G.A. sostituendoli con quelli dell'anagrafica (spesso vuoti) -> team perso al salvataggio.
@@ -12152,7 +12158,7 @@
   "Anagrafica e ruoli" dopo "Titolo.").
 - Fuori scope (segnalato): la sync G.A. offerta -> opportunita' (spec 0087 D-7) non resetta la cache for-select.
 
-## LINK DELLE SCHEDE DETTAGLIO FILTRATI PER PERMESSI (OFFERTE -> GESTIONE RICHIESTE) — VERDE, NON COMMITTATO (2026-09-28)
+## LINK DELLE SCHEDE DETTAGLIO FILTRATI PER PERMESSI (OFFERTE -> GESTIONE RICHIESTE) — VERDE, COMMITTATO (2026-09-28)
 
 - Richiesta utente: nelle schede dettaglio nessun link a un record che l'utente non puo' vedere; l'Offerta apre
   in Offerte oppure in Gestione Richieste se l'utente vede solo quella (come gia' fatto sui buoni, commit 8ad06c43).
@@ -12179,7 +12185,7 @@
   notifiche ("Apri"), colonna task nei giorni di Consuntivazione, alert opportunita' esistente nel form, card
   task della board Commessa (gate `tasks.viewAny`, non `tasks.view`). HANDOFF e' ~270 KB: va archiviato.
 
-## SPEC 0172 SOTTO-TASK NEI MODELLI DI TASK + MIGRAZIONE LEGACY — VERDE, NON COMMITTATO (2026-09-28)
+## SPEC 0172 SOTTO-TASK NEI MODELLI DI TASK + MIGRAZIONE LEGACY — VERDE, COMMITTATO (2026-09-28)
 
 - Spec `docs/specs/0172-task-template-subtasks-and-legacy-migration.xml` (decisioni utente D-1/D-5/D-8/D-9/D-10).
 - Schema: `2026_09_28_100000_add_parent_id_to_task_template_items_table` (FK self, cascadeOnDelete come rete) e
@@ -12208,7 +12214,7 @@
 - Prossimo passo: import reale da `/migrations` contro il legacy configurato (`EXTERNAL_MIGRATION_BASE_URL`), poi
   revisione dei warning nel report.
 
-## SPEC 0171 TITOLO OPPORTUNITA' E OFFERTA MODIFICABILE — VERDE, NON COMMITTATO (2026-09-28)
+## SPEC 0171 TITOLO OPPORTUNITA' E OFFERTA MODIFICABILE — VERDE, COMMITTATO (2026-09-28)
 
 - Rev.2 (richiesta utente): titolo automatico = "codice - prodotti" (`OPP_12 - ISO 9001 + SOA`, `QUO-0042 - ...`,
   solo codice senza righe di ricavo) e stesso flusso per l'OFFERTA. `OpportunityTitleBuilder` CANCELLATO, sostituito
@@ -12286,7 +12292,7 @@
   data-table + request-management 921/921, i18n+help 274/274, ESLint, `tsc -b` puliti. Verificato in browser:
   Tutte -> GOL Molise, tolgo Referente, torno su Tutte: righe e chip senza Referente.
 
-## TEMPI DEI TEST — SUITE BACKEND IN PARALLELO, VITEST NODE/JSDOM — VERDE, NON COMMITTATO (2026-09-28)
+## TEMPI DEI TEST — SUITE BACKEND IN PARALLELO, VITEST NODE/JSDOM — VERDE, COMMITTATO (2026-09-28)
 
 - Causa: `composer test` = `php artisan test` seriale sotto l'Xdebug di Herd (3.4.0alpha2, mode=debug,develop),
   che puo' anche andare in segfault (signal 11). Ora `composer test` = `XDEBUG_MODE=off` + `--parallel`
@@ -12310,7 +12316,7 @@
   asserzioni invariate per file (conteggio Pest), sanity-break verificato per ogni file. Totale
   asserzioni 36628 (prima 36615), ~1:56 -> ~1:31. Nuovi test seeder: stesso pattern, il seeder `QualificaCatalogSeeder` costa ~1.1s.
 
-## REPORT — ASSOCIATI SU STATO ATTUALE, PRESA APPUNTAMENTI CALCOLATA (SPEC 0170) — VERDE, NON COMMITTATO (2026-09-28)
+## REPORT — ASSOCIATI SU STATO ATTUALE, PRESA APPUNTAMENTI CALCOLATA (SPEC 0170) — VERDE, COMMITTATO (2026-09-28)
 
 - Decisioni utente: Associati/Trattative Concluse/Invio Presa in carico = stato ATTUALE `closed_won`, periodo sulla
   data di creazione richiesta (`quotes.created_at`), nessuna lettura di `activity_log` (D-1/D-2). Presa Appuntamenti =
@@ -12350,7 +12356,7 @@
   operatori della Sede" quando nessuno e' competente (richiederebbe una nuova spec).
 - Manuale: guide in-app IT/EN (leads, request-management, general, imports) + manuale Claude Docs (rev 93).
 
-## "CATEGORIE ME.PA." MULTISELECT + ETICHETTE ENUM NEI DOCUMENTI — VERDE, NON COMMITTATO (2026-09-25)
+## "CATEGORIE ME.PA." MULTISELECT + ETICHETTE ENUM NEI DOCUMENTI — VERDE, COMMITTATO (2026-09-25)
 
 - Seguito del fix sotto (domanda utente "ci sono altri campi cosi'?").
 - `categorie_mepa` arrivava da q-crm come `{"display":"select","multiple":true}`: `multiple` non lo legge nessuno, era
@@ -12534,7 +12540,7 @@
   `task-form-subtasks-section.tsx` 427, `table-view.tsx` 494: split al prossimo intervento. Test PHP con helper
   globali `function_exists()` duplicati (TaskConfig, WorkOrders) falliscono se eseguiti in sottoinsiemi.
 
-## UTENTE CON PIU' RESPONSABILI ("RISPONDE A" MULTIPLO) — SPEC 0166 — VERDE, NON COMMITTATO (2026-09-25)
+## UTENTE CON PIU' RESPONSABILI ("RISPONDE A" MULTIPLO) — SPEC 0166 — VERDE, COMMITTATO (2026-09-25)
 
 - `employment_profiles.reports_to_id` eliminata -> pivot `employment_profile_manager` (employment_profile_id,
   user_id=responsabile). Migrazioni `2026_09_25_100000/100100/100200` (tabella, spostamento dati + drop con down()
@@ -12627,7 +12633,7 @@
   `filter-views-control.tsx` 353. Ramo `filterType: 'multi'` dormiente e disallineato (BE `type date`, FE
   `datetime`): nessuna colonna lo dichiara oggi, allinearlo se diventa reale.
 
-## REFERENTI CON BUONI — LINK DELLA CARD GATED SUI PERMESSI — VERDE, NON COMMITTATO (2026-09-25)
+## REFERENTI CON BUONI — LINK DELLA CARD GATED SUI PERMESSI — VERDE, COMMITTATO (2026-09-25)
 
 - Decisione utente 2026-09-25: un record collegato (opportunita'/offerta) sulla card buono e' cliccabile solo se
   l'utente puo' vederlo. Opportunita' -> `opportunities.view`; Offerta -> `quotes.view` (modulo Offerte), altrimenti
@@ -12638,7 +12644,7 @@
   il link e' cliccabile ma il dettaglio risponde 403. Il client non puo' valutarlo senza un flag per-record dal server.
 - Guide in-app IT/EN e manuale Claude Docs aggiornati.
 
-## ALLINEAMENTO TASK A Q-NET — SPEC 0157 SINTETICA + KANBAN (+ integrazioni 0156) — VERDE, NON COMMITTATO (2026-09-24)
+## ALLINEAMENTO TASK A Q-NET — SPEC 0157 SINTETICA + KANBAN (+ integrazioni 0156) — VERDE, COMMITTATO (2026-09-24)
 
 - Backend: POST /rows accetta `tree`/`treeParentId` (TableRowsRequest, exists -> 422; `authorizeTreeParent` in
   TableController -> 403 via Gate view); hook generici `supportsTree()`/`applyTreeScope()`/`maxRowsLimit()` su
@@ -12700,7 +12706,7 @@
   che ora semina anche lo staff (il ruolo base ha i suoi utenti li'); helper `visibleRoutes()` spostato in
   `tests/Pest.php`. Manuale: nessun impatto (non elenca i ruoli predefiniti).
 
-## SEED DI ESEMPIO: OFFERTE, CONTRATTI, COMMESSE — VERDE, NON COMMITTATO (2026-09-24)
+## SEED DI ESEMPIO: OFFERTE, CONTRATTI, COMMESSE — VERDE, COMMITTATO (2026-09-24)
 
 - Direttiva utente 2026-09-24: `qualifica:seed-sample` semina anche Offerte, Contratti e Commesse. Tre nuovi step in
   coda a `QualificaSampleDataSeeder` (flag `--quotes` 15, `--contracts` 8, `--work-orders` 4):
@@ -12733,7 +12739,7 @@
   `SeedSampleDataCommandTest` (requisito cambiato). Dry-run sul DB locale in transazione annullata: ok.
 - Manuale: nessun impatto (comando di sviluppo).
 
-## "RESIDUO ORE" SU DIL — VERDE, NON COMMITTATO (2026-09-24)
+## "RESIDUO ORE" SU DIL — VERDE, COMMITTATO (2026-09-24)
 
 - `ContactProcessingAttributeCatalogue`: nuovo attributo `remaining_hours` ("Residuo Ore", `integer`, costante
   `DIL_REMAINING_HOURS`) nel set proprio di DIL (Offerta + Commessa), dopo le due date Dote. Codice nuovo e non
@@ -12777,7 +12783,7 @@
   verde, ESLint e `tsc -b --force` puliti. `request-dashboard-panel.tsx` a 314 righe (soft limit superato di poco).
 - Manuale: guida in-app IT/EN `statistics-panel` aggiornata; manuale Claude Docs aggiornato (paragrafo sul pannello statistiche).
 
-## SEED PRODUZIONE: TASK E SEGNATEMPO PROPRI A OGNI MANSIONE — VERDE, NON COMMITTATO (2026-09-24)
+## SEED PRODUZIONE: TASK E SEGNATEMPO PROPRI A OGNI MANSIONE — VERDE, COMMITTATO (2026-09-24)
 
 - `OperatorRoleCatalogue`: nuovi blocchi `OWN_TASKS` (`tasks.*` meno `OWN_TASKS_DENIED_ABILITIES` = `viewAll`,
   `viewSite`, `manageAll`; + `COLLABORATION_PERMISSIONS` = `notes.create` + `attachments.*`) e `OWN_TIME_ENTRIES`
@@ -12790,7 +12796,7 @@
 - Manuale: guide in-app nessun impatto (non descrivono i permessi per mansione); manuale Claude Docs non accessibile,
   da verificare se elenca i moduli visibili per mansione.
 
-## "TITOLO DI STUDIO" MULTISELECT, "QUALIFICA PROFESSIONALE" RITIRATA — VERDE, NON COMMITTATO (2026-09-24)
+## "TITOLO DI STUDIO" MULTISELECT, "QUALIFICA PROFESSIONALE" RITIRATA — VERDE, COMMITTATO (2026-09-24)
 
 - `ContactProcessingAttributeCatalogue`: `degree` ("Titolo di Studio") ora `config = DEGREE_CONFIG`
   (`display: multiselect`) con nuova opzione `professional_qualification` / "Qualifica Professionale" in coda a
@@ -12805,14 +12811,14 @@
   `DemoTaskSeederTest` ("task already closed", lavoro Tasks non committato, estraneo). Pint pulito.
 - Manuale: nessun impatto (i campi "Dati Lavorazione Contatto" non sono elencati nelle guide).
 
-## BADGE NOTIFICHE SIDEBAR ROSSO — VERDE, NON COMMITTATO (2026-09-24)
+## BADGE NOTIFICHE SIDEBAR ROSSO — VERDE, COMMITTATO (2026-09-24)
 
 - `app-sidebar.tsx`: il contatore non lette sul link **Notifiche** ora è un pallino rosso (`UNREAD_BADGE_CLASS`:
   `rounded-full bg-destructive text-white`, con override `peer-*` per hover/active). Primitivo `SidebarMenuBadge` invariato.
 - Guide in-app `notifications.ts` IT/EN aggiornate ("pallino rosso"/"red dot"). Manuale Claude Docs non accessibile
   dalla sessione: sezione Notifiche da allineare.
 
-## BARRA COMPLETAMENTO UNIFICATA — VERDE, NON COMMITTATO (2026-09-24)
+## BARRA COMPLETAMENTO UNIFICATA — VERDE, COMMITTATO (2026-09-24)
 
 - Unico componente `components/completion-bar.tsx` (`CompletionBar`: `value|null`, `label`, `size`, `barClassName`,
   `valueClassName`) colorato da `components/completion-tone.ts` (spostato da `work-orders/task-board/`, test incluso).
@@ -12824,7 +12830,7 @@
 - Vitest tasks/work-orders/components/table/help 1217/1217, `tsc -b --force` ed ESLint puliti.
   Manuale Claude Docs (sezione Attivita') da allineare sui colori del completamento.
 
-## ALLINEAMENTO TASK A Q-NET — SPEC 0155 CICLO DI VITA — VERDE, NON COMMITTATO (2026-09-24)
+## ALLINEAMENTO TASK A Q-NET — SPEC 0155 CICLO DI VITA — VERDE, COMMITTATO (2026-09-24)
 
 - Migrazioni 2026_09_24_110000 (task_recurrences: month_mode, ordinal, ordinal_weekday, year_month,
   workdays_only) e _110100 (tasks.subtask_position); `QuoteWorkflowMigrationTest` ora `--step=96`.
@@ -12885,7 +12891,7 @@
 - APERTO: manuale Claude Docs non accessibile (doc non condiviso). Nel working tree ci sono modifiche NON di
   questa serie (test `Qualifica*`, refactor `components/completion-bar.tsx`): non toccarle, fuori dai commit.
 
-## EXPORT CON FILTRI AVANZATI (confronto q-net, punto 1.1) — VERDE, NON COMMITTATO (2026-09-24)
+## EXPORT CON FILTRI AVANZATI (confronto q-net, punto 1.1) — VERDE, COMMITTATO (2026-09-24)
 
 - Bug: l'export generico ignorava `advancedFilters` (spec 0032) e i loro default `required` (tasks: `status=open`),
   quindi il file poteva contenere righe diverse dalla griglia. Ora `CreateExportRequest` accetta e valida
@@ -12898,7 +12904,7 @@
   (request-management, colonne `attr.*`).
 - Resto del PDF `confronto-task-qnet-qnet2-v2` (17 funzioni mancanti + 18 differenze): in attesa di decisioni utente.
 
-## GRAFICI STATISTICHE DIFFERENZIATI (spec 0152) — VERDE, NON COMMITTATO (2026-09-23)
+## GRAFICI STATISTICHE DIFFERENZIATI (spec 0152) — VERDE, COMMITTATO (2026-09-23)
 
 - Widget stats: `distribution.chart` (bars|columns|donut|stacked) e `trend.chart` (area|columns|line) + `tone` 1..5,
   enum `App\Stats\Widgets\{DistributionChart,TrendChart}`, parametri opzionali di `AbstractStatsDefinition::
@@ -12912,7 +12918,7 @@
 - APERTO: la palette `--chart-1..5` di `index.css` NON passa il validatore dataviz (light: chart-3 quasi grigio,
   chart-4/chart-5 indistinguibili; dark: contrasto basso chart-1/chart-4). Non toccata: decisione utente.
 
-## DASHBOARD HOME DA Q-NET (spec 0151) — VERDE, NON COMMITTATO (2026-09-23)
+## DASHBOARD HOME DA Q-NET (spec 0151) — VERDE, COMMITTATO (2026-09-23)
 
 - `/dashboard` non e' piu' un placeholder: card "Attivita' da completare" (5 contatori task come q-net + chip
   "Da validare"), sezione Segnatempo (riusa `TimeEntriesStatsPanels` + preset, default day), blocchi
@@ -13767,7 +13773,7 @@ NON azzerate (chi ha un layout personale usa "Ripristina predefinito").
   `RequestManagementSourceAndNotesColumnsTest` (posizioni Fonte/Note) e `RequestManagementTableSearchTest`
   (ordine `searchable`).
 
-## TELEFONO UNICO: TIPO CONTATTO `mobile` RIMOSSO + IMPORT LEAD CONTATTI PRINCIPALI (spec 0139, 2026-09-17) — VERDE, NON COMMITTATO
+## TELEFONO UNICO: TIPO CONTATTO `mobile` RIMOSSO + IMPORT LEAD CONTATTI PRINCIPALI (spec 0139, 2026-09-17) — VERDE, COMMITTATO
 
 Segnalazione utente: in Gestione richieste il telefono non compariva. Causa: `LeadProfileBuilder::buildContacts` marcava
 principale solo il PRIMO contatto della riga (l'email); la colonna "Telefono" legge solo i principali. Decisioni utente:
@@ -13796,7 +13802,7 @@ principale solo il PRIMO contatto della riga (l'email); la colonna "Telefono" le
 - Da segnalare (fuori scope): in RequestClientColumns/RowMapper/ProfileWriter le mappe colonna -> ARRAY di tipi ora hanno
   un solo tipo ciascuna; si potrebbero semplificare a tipo singolo.
 
-## NOTA SEGNATEMPO -> COMMENTO SULLA COMMESSA — VERDE, NON COMMITTATO (2026-09-17)
+## NOTA SEGNATEMPO -> COMMENTO SULLA COMMESSA — VERDE, COMMITTATO (2026-09-17)
 
 Richiesta utente: la nota del segnatempo collegato a commessa non va piu' in `work_orders.internal_notes` ma nelle
 note collaborative (commenti, spec 0134) della commessa. Supera la voce "NOTA SEGNATEMPO -> NOTE INTERNE COMMESSA"
@@ -13818,7 +13824,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Pest TimeEntries + Tasks + WorkOrders + Notes + QuoteWorkflowMigrationTest = 799/799 in un solo run;
   Pint pulito. Nessuna modifica frontend (il thread si aggiorna alla riapertura della commessa, come prima).
 
-## CATALOGO CORSI DIL - LOMBARDIA (seed produzione, 2026-09-17) — VERDE, NON COMMITTATO
+## CATALOGO CORSI DIL - LOMBARDIA (seed produzione, 2026-09-17) — VERDE, COMMITTATO
 
 - Fonte: i 3 PDF "Catalogo DIL - Lombardia" (Bergamo, Grumello del Monte, Milano) hanno gli STESSI corsi, cambiano
   solo i recapiti sede. Unione = 29 righe / 28 nomi: "Make-up Artist Professionale" 30 e 40 ore = due corsi distinti
@@ -13838,7 +13844,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   (294). Suite DIL/catalogo/workflow/seeding verdi. Fallimenti preesistenti non correlati: `TaskConfigPermissionsTest`
   (task-statuses 422) e helper "undefined function" in run parziali/paralleli.
 
-## IMPORT LEAD — PULIZIA CARATTERI SPECIALI NEI NOMI (spec 0138, 2026-09-17) — VERDE, NON COMMITTATO
+## IMPORT LEAD — PULIZIA CARATTERI SPECIALI NEI NOMI (spec 0138, 2026-09-17) — VERDE, COMMITTATO
 
 - Nuovo `App\Imports\Recognition\PersonNameRecognizer`, in `LeadsImportDefinition::recognizers()` tra
   `CampaignRecognizer` e `NameSplitRecognizer` (ordine vincolante: la divisione lavora sul `full_name` pulito).
@@ -13855,7 +13861,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   `PersonNameRecognizerTest`, `LeadImportNameCleaningTest`. Suite Unit/Imports, Feature/Imports,
   Unit/Support, Unit/Jobs, Feature/PersonalData: 568 verdi; Pint pulito. Verificato sul file reale (46 nomi anomali su 400).
 
-## IMPORT WIZARD — AVANZAMENTO STAGING/PROCESSING (spec 0137, 2026-09-17) — VERDE, NON COMMITTATO
+## IMPORT WIZARD — AVANZAMENTO STAGING/PROCESSING (spec 0137, 2026-09-17) — VERDE, COMMITTATO
 
 - `GET /api/imports/{domain}/{importRun}` espone `import_run.progress: {processed, total} | null`
   (solo `ImportRunPayloadBuilder`, NON `ImportRunResource`): `staging` = righe staged / `total_rows`;
@@ -13870,7 +13876,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Pest `ImportShowProgressTest` + suite Imports/Unit Jobs/Unit Imports (351 verdi), Vitest
   `features/imports` (246 verdi), Pint, ESLint (solo warning preesistenti), `tsc -b --force` puliti.
 
-## IMPORT LEAD — DEDUP SCALABILE + JOB HARDENING (spec 0136, 2026-09-16) — VERDE, NON COMMITTATO
+## IMPORT LEAD — DEDUP SCALABILE + JOB HARDENING (spec 0136, 2026-09-16) — VERDE, COMMITTATO
 
 - Sintomo prod: import lead (400 righe) fermo in `staging` e poi `failed`. Causa: `LeadDuplicateMatcher` idratava
   TUTTI i contatti per riga (lineare nei contatti: ~101k = 750 ms e 134 MB per riga).
@@ -13908,7 +13914,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Test: nuovo `tests/Feature/Users/QualificaLeadConversionPermissionTest.php`; `QualificaRoleMatrixTest` aggiornato
   (requisito cambiato: `opportunities` tolto dalle liste "chiuse" di supervisore e marketing).
 
-## DIL — ID CORSO + SEDE CORSO, VIA CORSO SCELTO (2026-09-16) — VERDE, NON COMMITTATO
+## DIL — ID CORSO + SEDE CORSO, VIA CORSO SCELTO (2026-09-16) — VERDE, COMMITTATO
 
 - Decisione utente: la categoria `DIL` ha gli stessi campi corso di GOL (`id_corso`, `course_site`) e non ha piu' `chosen_course`.
 - `ContactProcessingAttributeCatalogue`: specs estratte in `COURSE_ID_SPEC`/`COURSE_SITE_SPEC` (condivise training/DIL);
@@ -13919,7 +13925,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Test: nuovo `tests/Feature/Products/QualificaDilCourseFieldsTest.php`; aggiornati (requisito cambiato) i test DIL e
   l'assegnazione di `course_site` (ora anche su DIL). Suite Products/Seeding/ProductCategories/Unit RequestManagement 567/567 + 20/20 seeder correlati, Pint pulito.
 
-## RECORD FORM — COLONNA LATERALE SOTTO IL FORM SU MOBILE (2026-09-16) — VERDE, NON COMMITTATO
+## RECORD FORM — COLONNA LATERALE SOTTO IL FORM SU MOBILE (2026-09-16) — VERDE, COMMITTATO
 
 - Richiesta utente: in tutti i record form, su mobile (container sotto `@4xl`) il form viene prima e la sidebar va sotto.
 - Fix nella primitiva condivisa `components/record-form/layout.ts`: `SIDE_COLUMN_CLASS` ha `order-2` e `MAIN_COLUMN_CLASS`
@@ -13931,7 +13937,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Vitest su tutte le feature coinvolte 194 file / 1439 test, `tsc -b --force` pulito, ESLint pulito sui file
   toccati (1 errore preesistente in `registry-form-metadata.test.tsx`, non toccato).
 
-## ACTIVITY LOG — LABEL AL POSTO DEGLI ID (2026-09-16) — VERDE, NON COMMITTATO
+## ACTIVITY LOG — LABEL AL POSTO DEGLI ID (2026-09-16) — VERDE, COMMITTATO
 
 - Bug cliente: nello Storico di Gestione Richieste "Stato: 209 -> 211" (id grezzi). Causa: le entry ESPLICITE
   su Opportunity (D-9) riportano campi dell'Offerta (`quote_workflow_status_id`, `operator_id`, `manager_slots`,
@@ -13949,7 +13955,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: `tests/Feature/ActivityLog` 86/86 (3 test nuovi in `ActivityLogForeignKeyLabelTest`), altri 62 test che
   leggono l'endpoint activity-log verdi, Pint pulito.
 
-## IMPORT CONDIVISI + COLONNA OPERATORE (2026-09-16) — VERDE, NON COMMITTATO
+## IMPORT CONDIVISI + COLONNA OPERATORE (2026-09-16) — VERDE, COMMITTATO
 
 - Decisione utente: gli import (`/imports`) NON sono piu' per-utente. Chi ha `leads.import` vede,
   apre (dettaglio + wizard), modifica, conferma ed elimina gli import di TUTTI. Nessuna spec dedicata.
@@ -13965,7 +13971,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: suite backend seriale 7790/7800 — i 9 rossi sono `WorkOrderNotesTest` e
   `DemoOpportunitySeederTest`, estranei a questo lavoro. Vitest imports+i18n 399/399, `tsc -b --force` e Pint puliti.
 
-## SEED OPERATORI — MARLENA JARUGA SENZA COMPETENZE (2026-09-16) — VERDE, NON COMMITTATO
+## SEED OPERATORI — MARLENA JARUGA SENZA COMPETENZE (2026-09-16) — VERDE, COMMITTATO
 
 - `OperatorRoster`: la riga di Marlena Jaruga (`supervisore-didattica`) ha categorie `[]` (nessuna
   competenza, non assegnabile); le citta' abilitate restano, perche' `request-management.viewSite`
@@ -13973,7 +13979,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Pest `tests/Feature/Seeding/QualificaOperatorSeederTest.php` 11/11, Pint pulito.
   Sul DB esistente: `php artisan db:seed --class=QualificaOperatorSeeder` (convergente).
 
-## SPEC 0135 — SEDI OPERATIVE ATTIVA/DISATTIVA (2026-09-16) — VERDE, NON COMMITTATO
+## SPEC 0135 — SEDI OPERATIVE ATTIVA/DISATTIVA (2026-09-16) — VERDE, COMMITTATO
 
 - Spec: `docs/specs/0135-operational-site-active-flag.xml`. Migrazione
   `2026_09_16_100000_add_is_active_to_operational_sites_table` (default true, indice): va eseguita
@@ -13992,7 +13998,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   EXIT 0, ESLint pulito. Fallimento NON correlato: `TaskConfigPermissionsTest` AC-051
   dataset task-statuses (422 `group` richiesto invece di 403).
 
-## SPEC 0132 — CLASSIFICAZIONE PER CATEGORIA GENITORE (2026-09-16) — VERDE, NON COMMITTATO
+## SPEC 0132 — CLASSIFICAZIONE PER CATEGORIA GENITORE (2026-09-16) — VERDE, COMMITTATO
 
 - Spec: `docs/specs/0132-root-category-classification.xml`. Nei campi `product_lines` delle CARD
   (opportunita', richieste create/work panel/cella griglia, progetti, campagne) il primo select non e'
@@ -14030,7 +14036,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   dashboard richieste, sheet utente, seeder contratti) che fa fallire `WorkOrderNotesTest.php`. Il
   commit della 0132 va fatto per percorsi espliciti, non con un add globale.
 
-## FIX — Dashboard Gestione Richieste: errori parlanti e stato "nessun dato" (2026-09-16) — VERDE, NON COMMITTATO
+## FIX — Dashboard Gestione Richieste: errori parlanti e stato "nessun dato" (2026-09-16) — VERDE, COMMITTATO
 
 - Bug: senza richieste visibili la dashboard mostrava "Impossibile caricare la dashboard.". Causa
   (riprodotta in locale): `/report/categories` risponde `[]`, la riconciliazione dei filtri salta
@@ -14045,7 +14051,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Vitest request-management 58 file / 417 test verdi (i nuovi falliscono sul codice
   precedente); ESLint pulito; `tsc -b --force` 0 errori. Backend non toccato.
 
-## FIX — useNavigate fuori dal Router nello sheet utente (2026-09-16) — VERDE, NON COMMITTATO
+## FIX — useNavigate fuori dal Router nello sheet utente (2026-09-16) — VERDE, COMMITTATO
 
 - Bug: `useNavigate() may be used only in the context of a <Router>` da `RecordLink` ->
   `useRecordModalLink` -> `useModuleOpener`. Causa: `UserDetailSheetProvider` era montato in
@@ -14057,7 +14063,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Verifica: Vitest users/detail/layouts/modules 146/146; ESLint pulito; `tsc -b --force` 0 errori.
 - Regola: nessun provider che renderizza `Link`/router hook va montato sopra `RouterProvider`.
 
-## COMMESSA — DETTAGLIO ALLINEATO A OPPORTUNITA'/OFFERTA (2026-09-16) — VERDE, NON COMMITTATO
+## COMMESSA — DETTAGLIO ALLINEATO A OPPORTUNITA'/OFFERTA (2026-09-16) — VERDE, COMMITTATO
 
 - Richiesta: dettaglio Commessa con lo stesso template stilistico di Opportunita'/Offerte.
   Decisione utente: task in pannello a tutta larghezza sotto il record (come Offerte
@@ -14087,7 +14093,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   work-orders/contracts/tasks/i18n 581 verdi; ESLint pulito; `tsc -b --force` 0 errori.
 - Da verificare a mano: resa nel Sheet stretto e nella pagina `/work-orders/:id`.
 
-## COMMESSA — NOTE, DOCUMENTI, CARD LATERALE E TEAM (spec 0134, 2026-09-16) — VERDE, NON COMMITTATO
+## COMMESSA — NOTE, DOCUMENTI, CARD LATERALE E TEAM (spec 0134, 2026-09-16) — VERDE, COMMITTATO
 
 - Richiesta: note e documenti sulla Commessa "come opportunita'", card laterale destra nel
   dettaglio con attivita'/note; poi Responsabili/Partecipanti con il componente utente (click =
@@ -14119,7 +14125,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   `tsc -b --force` pulito (0 errori) all'ultimo giro.
 - Da verificare a mano: layout a due colonne nel Sheet stretto e nella pagina, upload documento.
 
-## COMMESSA — TAB "TASK" NEL DETTAGLIO (spec 0133, 2026-09-16) — VERDE, NON COMMITTATO
+## COMMESSA — TAB "TASK" NEL DETTAGLIO (spec 0133, 2026-09-16) — VERDE, COMMITTATO
 
 - Richiesta: nel dettaglio Commessa un tab con i task di quella commessa. Decisioni utente: strip
   "Dettagli | Task" nella card; log attivita' e metadati restano fuori dai tab; "Nuovo task" con
@@ -14147,7 +14153,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Nota dimensioni: `table-view.tsx` 499 righe (limite 500, accorciato un JSDoc);
   `use-task-form.ts` 304 (sopra il soft limit 300).
 
-## DEMO SEED — CONTRATTI (2026-09-16) — VERDE, NON COMMITTATO
+## DEMO SEED — CONTRATTI (2026-09-16) — VERDE, COMMITTATO
 
 - Richiesta: seed demo per contratti, offerte, commesse, task, segnatempo. Esistevano gia'
   `DemoQuoteSeeder`, `DemoWorkOrderSeeder`, `DemoTaskSeeder`, `DemoTimeEntrySeeder`: mancava solo
@@ -14163,7 +14169,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   242 test verdi; `DemoDataSeeder` completo eseguito due volte su uno schema MySQL temporaneo
   (poi eliminato): 20 offerte, 10 contratti, 10 commesse, 60 task, 97 segnatempo.
 
-## GEO IMPORT — COMUNI NON RISOLTI SUL DATASET DI RIFERIMENTO (2026-09-16) — VERDE, NON COMMITTATO
+## GEO IMPORT — COMUNI NON RISOLTI SUL DATASET DI RIFERIMENTO (2026-09-16) — VERDE, COMMITTATO
 
 - Sintomo: `/operational-sites/25` non mostrava il comune. Causa: `addresses.city_id` NULL — il
   `comune` legacy "Fonte Nuova" non esiste in `cities`. Il dataset `dev/DatabaseWorld/world.sql`
@@ -14202,7 +14208,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   Unit/Migrations + Feature/Seeding, 219 su Feature/Migration, 61 su Feature/OperationalSites.
   Pint pulito.
 
-## CATEGORIE PRODOTTO — ALERT PRIMA DELL'AZZERAMENTO FUNZIONI AZIENDALI DEI FIGLI (2026-09-16) — VERDE, NON COMMITTATO
+## CATEGORIE PRODOTTO — ALERT PRIMA DELL'AZZERAMENTO FUNZIONI AZIENDALI DEI FIGLI (2026-09-16) — VERDE, COMMITTATO
 
 - Direttiva utente: assegnando una funzione aziendale a una categoria che ha discendenti con una
   funzione PROPRIA, deve comparire un popup che elenca le categorie che verranno azzerate.
@@ -14227,7 +14233,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   no-op). Verde: 184 test su `src/features/product-categories` (24 file), `tsc -b --force` EXIT=0,
   ESLint pulito sui file toccati.
 
-## IMPORT CATEGORIE — FUNZIONE "FORMAZIONE OLD" (2026-09-16) — VERDE, NON COMMITTATO
+## IMPORT CATEGORIE — FUNZIONE "FORMAZIONE OLD" (2026-09-16) — VERDE, COMMITTATO
 
 - Direttiva utente: le categorie prodotto IMPORTATE dal legacy che puntano alla funzione aziendale
   "Formazione" devono finire su una funzione nuova, "FORMAZIONE OLD", per non confondersi con il
@@ -14247,7 +14253,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   categoria creata, nessun redirect su categoria adottata) — 15 verdi sul file, 490 verdi su
   `Feature/Migration` + `Feature/ProductCategories` + `Unit/Migrations`, Pint pulito.
 
-## FILTRI TABELLA — VOCE "(VUOTI)" IN TUTTI I SET FILTER (2026-09-16) — VERDE, NON COMMITTATO
+## FILTRI TABELLA — VOCE "(VUOTI)" IN TUTTI I SET FILTER (2026-09-16) — VERDE, COMMITTATO
 
 - Problema: il set filter mostrava solo i valori esistenti, mai le celle vuote (segnalato su
   `/product-categories`, "Funzione aziendale"; richiesto poi per OGNI colonna con checkbox).
@@ -14281,7 +14287,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
   `FieldTypeFilteringTest`; aggiornate ~12 asserzioni preesistenti che ora includono `null`.
   Suite backend completa VERDE (7746 pass, 1 skip). Typecheck + vitest frontend puliti.
 
-## REPORT RICHIESTE/ISCRITTI — CATEGORIE DINAMICHE `is_reportable` (spec 0131, 2026-09-15) — VERDE, NON COMMITTATO
+## REPORT RICHIESTE/ISCRITTI — CATEGORIE DINAMICHE `is_reportable` (spec 0131, 2026-09-15) — VERDE, COMMITTATO
 
 - `product_categories.is_reportable` (default false, per-nodo, mai ereditato, come `is_selectable`): migrazione
   `2026_09_15_140000` con backfill per nome dei 6 rami storici + DIL; `QualificaCatalogSeeder::REPORTABLE_CATEGORIES`
@@ -14293,7 +14299,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - `QuoteWorkflowMigrationTest` rollback `--step` portato a 74. Frontend: toggle "Visibile nei report" nelle
   Regole di gestione. Da fare in locale: `php artisan migrate`.
 
-## DASHBOARD GESTIONE RICHIESTE — "N. TELEFONATE" NON SI AGGIORNAVA (2026-09-15) — VERDE, NON COMMITTATO
+## DASHBOARD GESTIONE RICHIESTE — "N. TELEFONATE" NON SI AGGIORNAVA (2026-09-15) — VERDE, COMMITTATO
 
 - Causa: frontend. Dashboard montata (modale / dialog note di riga) + `refetchOnWindowFocus: false`; la creazione nota
   invalidava solo `notesKeys.lists`, mai la query dashboard → valore fermo finche' non si cambia filtro o si riapre.
@@ -14304,7 +14310,7 @@ segnatempo (non chi salva); i blocchi gia' copiati in `internal_notes` restano d
 - Formula backend invariata: nessun filtro sul primo stato (rev-3 D-16, confermato dall'utente 2026-09-15), solo note
   dell'operatore GA2 della richiesta (D-17).
 
-## MIGRAZIONE `product-categories` → FUNZIONE AZIENDALE (2026-09-15) — VERDE, NON COMMITTATO
+## MIGRAZIONE `product-categories` → FUNZIONE AZIENDALE (2026-09-15) — VERDE, COMMITTATO
 
 - Legacy (`/Users/Repository/qnet`, repo separato): `Api/V2/ProductCategoryMigrationController` espone
   `business_function_id` = `service_categories.gruppo_lavoro_id` (0 → null), id di `/migration/business-functions`.
@@ -14383,7 +14389,7 @@ Direttiva utente: in creazione richiesta, ramo `client_identity` (nuovo cliente)
 - Verifica: Pest RequestManagement+Registries+Referents 898/898, Pint ok; Vitest create-form/registry-phone 28/28, ESLint ok.
 - ATTENZIONE: lavoro parallelo spec 0130 non committato in `features/request-management` rompe tsc (`use-request-form-context.ts:53`) e ~30 test del work panel/tabella/report: non causati da questa slice.
 
-## SPEC 0129 COMPETENZA UTENTE: TUTTE LE CATEGORIE / RIGA "TUTTE" / CATEGORIA MADRE — VERDE, NON COMMITTATO (2026-09-15)
+## SPEC 0129 COMPETENZA UTENTE: TUTTE LE CATEGORIE / RIGA "TUTTE" / CATEGORIA MADRE — VERDE, COMMITTATO (2026-09-15)
 
 Spec `docs/specs/0129-user-competence-scope.xml` (approved). Estende la 0111.
 - Flag `employment_profiles.covers_all_product_categories` (API `employment.covers_all_product_categories`,
@@ -14441,7 +14447,7 @@ Codice interamente committato dall'utente (8e7a6dc6, eabb8802, dbe93b53).
 - Test dashboard: aggiunto mock di `@/components/page-header` (breadcrumb richiede router; stesso mock di
   `work-orders-table.test.tsx`). Vitest time-entries 144/144, ESLint e `tsc -b --force` puliti.
 
-## LINK AI RECORD COLLEGATI NELLE SCHEDE DETTAGLIO — VERDE, NON COMMITTATO (2026-09-14)
+## LINK AI RECORD COLLEGATI NELLE SCHEDE DETTAGLIO — VERDE, COMMITTATO (2026-09-14)
 
 Richiesta utente (senza spec): nei dettagli, le relazioni verso record operativi diventano `RecordLink`.
 Decisioni utente: SOLO record operativi (anagrafica, referente, opportunita', offerta, commessa, lead, prodotto,
@@ -14463,7 +14469,7 @@ UdM, metodo pagamento, layout, categoria/tipologia prodotto) restano testo. Le p
   Opportunita'/Offerta del contratto usano ancora `RelatedRecordLink` (bottone modale con proprio gate).
 - Verifica: vitest completo 672 file / 5141 test verdi; `tsc -b --force` pulito; ESLint pulito sui file toccati.
 
-## DETTAGLIO PRODOTTO: ATTRIBUTI IN SOLA LETTURA NELLA CARD — VERDE, NON COMMITTATO (2026-09-14)
+## DETTAGLIO PRODOTTO: ATTRIBUTI IN SOLA LETTURA NELLA CARD — VERDE, COMMITTATO (2026-09-14)
 
 Richiesta utente: nel dettaglio prodotto la sezione attributi con layout configurato (es. "Dati incarico")
 era montata con `AttributeLayoutRenderer` (input readOnly, sembravano editabili). Decisione utente: solo
@@ -14498,7 +14504,7 @@ commessa cambiata o tolta / segnatempo eliminato = rimossa, spostata sulla nuova
   `TaskConfigPermissionsTest` AC-051 task-statuses (422 "group field is required"), dovuto alle modifiche non
   committate di `StoreTaskStatusRequest` di un'altra sessione, non a questa modifica.
 
-## SOTTO-TASK IN MODALE — VERDE, NON COMMITTATO (2026-09-14)
+## SOTTO-TASK IN MODALE — VERDE, COMMITTATO (2026-09-14)
 
 "Crea sotto-task" nel dettaglio task apre sempre il form in Sheet sopra il padre, qualunque sia la preferenza
 pagina/modale. `TaskDetailScreen` (`frontend/src/features/tasks/task-screens.tsx`) usa un secondo
@@ -14512,7 +14518,7 @@ reintrodurre early return prima di `{sheet}{subtaskSheet}`. Inoltre `useTaskPare
 all'apertura (test "reuses a cached parent without refetching it" in `use-task-form.test.tsx`). Test: `task-screens.test.tsx` (3, incluso regressione loop).
 Verificati: vitest (screens/subtasks/detail/use-module-opener 63 ok), eslint, `tsc -b --force`.
 
-## SPEC 0127 DATA DI COMPLETAMENTO SOLO SERVER — VERDE, NON COMMITTATO (2026-09-14)
+## SPEC 0127 DATA DI COMPLETAMENTO SOLO SERVER — VERDE, COMMITTATO (2026-09-14)
 
 Spec `docs/specs/0127-task-completion-date-server-owned.xml` (approvata). Decisione utente: un task chiuso negativo non ha data.
 - `completion_date` e' `prohibited` in `StoreTaskRequest`/`UpdateTaskRequest` (null o assente ammessi); mapping rimosso da
@@ -14529,7 +14535,7 @@ Spec `docs/specs/0127-task-completion-date-server-owned.xml` (approvata). Decisi
   isolato e al secondo giro completo (possibile interferenza con modifiche concorrenti di un'altra sessione): tenerlo d'occhio.
 - Non incluso: righe storiche closed_negative con data gia' valorizzata (nessuna migrazione dati).
 
-## SPEC 0126 ALLINEAMENTO TASK AL DOCUMENTO — VERDE, NON COMMITTATO (2026-09-14)
+## SPEC 0126 ALLINEAMENTO TASK AL DOCUMENTO — VERDE, COMMITTATO (2026-09-14)
 
 Spec `docs/specs/0126-task-document-alignment.xml` (approvata). Build a subagent (M1..M8) con ownership disgiunta,
 in contemporanea con i lavori frontend "RESTYLE" e "BARRA MODALE" di un'altra sessione (file in parte condivisi:
@@ -14562,7 +14568,7 @@ Vitest 668 file / 5117 test; ESLint 0 errori; `tsc -b --force` pulito. AC-001..0
 - `TaskService.php` 446 righe (soft 300): split da pianificare.
 - Commit in attesa di via libera utente (§3.6). Nota: la 0125 e' gia' committata in `17b9da2b`.
 
-## LINK DEI DETTAGLI IN MODALE — VERDE, NON COMMITTATO (2026-09-14)
+## LINK DEI DETTAGLI IN MODALE — VERDE, COMMITTATO (2026-09-14)
 
 Solo frontend. Direttiva utente: ogni link a un altro record su una pagina dettaglio apre una MODALE; dalla modale
 l'icona `SheetDetailPageLink` porta alla pagina intera.
@@ -14581,7 +14587,7 @@ l'icona `SheetDetailPageLink` porta alla pagina intera.
   alert opportunità esistente nei form (`existing-opportunity-alert.tsx`, `opportunity-screens.tsx`), card progetti,
   premi nella riga espansa dei referenti premiati (usano la modalità utente).
 
-## BARRA MODALE (apri pagina dettaglio + chiudi) — VERDE, NON COMMITTATO (2026-09-14)
+## BARRA MODALE (apri pagina dettaglio + chiudi) — VERDE, COMMITTATO (2026-09-14)
 
 Solo frontend. La X di `SheetContent` (absolute top-4 right-4) si sovrapponeva agli header dei `DetailScreen`/`FormScreen`.
 - Nuovo `SheetToolbar` in `components/ui/sheet.tsx`: barra in flusso `bg-surface border-b`, azioni a destra + X (`closeLabel` obbligatorio, i18n). Si usa con `showCloseButton={false}`.
@@ -14591,7 +14597,7 @@ Solo frontend. La X di `SheetContent` (absolute top-4 right-4) si sovrapponeva a
 - i18n `common.close`, `common.openDetailPage` (en/it). Test in `use-module-opener.test.tsx` e `users/user-detail-sheet.test.tsx`.
 - Da valutare: le altre ~50 Sheet/Dialog ad-hoc (dialog di azione con `SheetHeader` proprio) usano ancora la X assoluta.
 
-## RESTYLE FORM + DETTAGLIO TASK (solo grafica) — VERDE, NON COMMITTATO (2026-09-14)
+## RESTYLE FORM + DETTAGLIO TASK (solo grafica) — VERDE, COMMITTATO (2026-09-14)
 
 Solo frontend, nessun cambio di contratto/payload/backend. Riferimento visivo: form task di `q-net` + form/dettaglio Opportunità.
 - **Select con badge:** prop generica opzionale `renderItem(item)` su `AsyncPaginatedSelect` (trigger + opzioni) e
