@@ -2,17 +2,21 @@ import { useTranslation } from 'react-i18next'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { orderSectionTree, sectionPath } from '@/features/document-checklists/checklist-section-tree'
 import { NO_SECTION_KEY } from '@/features/document-checklists/document-checklist-form-values'
 import type { DocumentChecklistFormValues } from '@/features/document-checklists/document-checklist-schema'
 
 /** Radix Select forbids an empty item value, so "no group" travels as this sentinel. */
 const NO_SECTION_OPTION = '__none__'
 
-/** "Gruppo" select of an entry: the groups in their current order plus "Nessun gruppo". */
+/** "Gruppo" select of an entry: the groups in tree order, shown with their full path plus "Nessun gruppo". */
 export function ChecklistItemSectionSelect({ index }: { index: number }) {
   const { t } = useTranslation()
   const { control } = useFormContext<DocumentChecklistFormValues>()
-  const sections = useWatch({ control, name: 'sections' })
+  const watched = useWatch({ control, name: 'sections' })
+  const sections = orderSectionTree(watched)
+  const nameOf = (section: (typeof watched)[number]) =>
+    section.name.trim() || t('documentChecklists.section.heading', { position: watched.indexOf(section) + 1 })
 
   return (
     <FormField
@@ -32,9 +36,9 @@ export function ChecklistItemSectionSelect({ index }: { index: number }) {
             </FormControl>
             <SelectContent>
               <SelectItem value={NO_SECTION_OPTION}>{t('documentChecklists.item.noSection')}</SelectItem>
-              {sections.map((section, sectionIndex) => (
+              {sections.map((section) => (
                 <SelectItem key={section.key} value={section.key}>
-                  {section.name.trim() || t('documentChecklists.section.heading', { position: sectionIndex + 1 })}
+                  {sectionPath(watched, section.key, nameOf)}
                 </SelectItem>
               ))}
             </SelectContent>

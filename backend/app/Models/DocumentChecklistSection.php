@@ -10,10 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A group of documents of a checklist (spec 0427); `position` is the display order.
+ * A group of documents of a checklist (spec 0427, nested by spec 0442); `position` is the tree order.
  * Deleting a section leaves its items without group (section_id nullOnDelete).
  */
-#[Fillable(['document_checklist_id', 'name', 'description', 'position'])]
+#[Fillable(['document_checklist_id', 'parent_id', 'name', 'description', 'position'])]
 class DocumentChecklistSection extends Model
 {
     /** @use HasFactory<DocumentChecklistSectionFactory> */
@@ -33,6 +33,22 @@ class DocumentChecklistSection extends Model
     public function checklist(): BelongsTo
     {
         return $this->belongsTo(DocumentChecklist::class, 'document_checklist_id');
+    }
+
+    /**
+     * @return BelongsTo<DocumentChecklistSection, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /**
+     * @return HasMany<DocumentChecklistSection, $this>
+     */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
     }
 
     /**

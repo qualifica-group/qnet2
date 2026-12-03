@@ -12,7 +12,10 @@ return [
     'duplicate_file_types' => 'The allowed file types cannot be repeated.',
 
     // Spec 0427.
-    'duplicate_section_name' => 'Two sections cannot have the same name.',
+    'duplicate_section_name' => 'Two groups under the same parent cannot have the same name.',
+    // Spec 0442.
+    'section_parent_out_of_order' => 'The parent section must come before the section and be the previous section or one of its ancestors.',
+    'section_too_deep' => 'Sections can have at most :max levels.',
     'section_index_out_of_range' => 'The selected section does not exist.',
     'date_field_needs_max_age' => 'The extracted date field can only be set together with the maximum age.',
 
@@ -27,6 +30,7 @@ return [
         'sections' => 'sections',
         'section_id' => 'section',
         'section_name' => 'section name',
+        'section_parent_index' => 'parent section',
         'section_description' => 'section description',
         'items' => 'items',
         'item_id' => 'item',

@@ -126,7 +126,7 @@ describe('DocumentChecklistForm - groups (spec 0427 AC-007)', () => {
     updateMock.mockResolvedValue(saved())
     render(
       <DocumentChecklistForm
-        checklist={saved({ sections: [{ id: 3, name: 'Identity', description: null }], items: [{ ...entry, section_index: 0 }] })}
+        checklist={saved({ sections: [{ id: 3, name: 'Identity', description: null, parent_index: null, depth: 1 }], items: [{ ...entry, section_index: 0 }] })}
         onSuccess={vi.fn()}
         onCancel={vi.fn()}
       />,
@@ -143,14 +143,110 @@ describe('DocumentChecklistForm - groups (spec 0427 AC-007)', () => {
     expect(updateMock.mock.calls[0][1].items[0].section_index).toBeNull()
   })
 
-  it('disables adding past 20 groups and shows the hint', () => {
-    const sections = Array.from({ length: 20 }, (_, index) => ({ id: index + 1, name: `G${index}`, description: null }))
+  // 50 rendered group rows make this the heaviest render of the file: under a parallel run it outlasts the default 5 s.
+  it('disables adding past 50 groups and shows the hint', { timeout: 20_000 }, () => {
+    const sections = Array.from({ length: 50 }, (_, index) => ({ id: index + 1, name: `G${index}`, description: null, parent_index: null, depth: 1 }))
     render(<DocumentChecklistForm checklist={saved({ sections })} onSuccess={vi.fn()} onCancel={vi.fn()} />, {
       wrapper: wrapper(),
     })
 
     expect(screen.getByRole('button', { name: 'New group' })).toBeDisabled()
-    expect(screen.getByText('Maximum of 20 groups reached.')).toBeInTheDocument()
+    expect(screen.getByText('Maximum of 50 groups reached.')).toBeInTheDocument()
+  })
+})
+
+const node = (id: number, name: string, parent_index: number | null, depth: number) => ({
+  id,
+  name,
+  description: null,
+  parent_index,
+  depth,
+})
+
+function renderTree(sections: ReturnType<typeof node>[], items: DocumentChecklistWithPermissions['items'] = []) {
+  updateMock.mockResolvedValue(saved())
+  render(<DocumentChecklistForm checklist={saved({ sections, items })} onSuccess={vi.fn()} onCancel={vi.fn()} />, {
+    wrapper: wrapper(),
+  })
+}
+
+const groupNames = () => screen.getAllByRole('textbox', { name: /^Group name/ }).map((input) => (input as HTMLInputElement).value)
+const parentOptionNames = async (heading: string) => {
+  fireEvent.keyDown(screen.getByRole('combobox', { name: `Parent group: ${heading}` }), { key: 'ArrowDown' })
+  const names = (await screen.findAllByRole('option')).map((option) => option.textContent ?? '')
+  fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+  return names
+}
+
+describe('DocumentChecklistForm - subgroups (spec 0442 AC-012)', () => {
+  it('adds a subgroup under its parent and disables adding at the 4th level', () => {
+    renderTree([node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 1, 3), node(4, 'D', 2, 4)])
+    expect(screen.getByRole('button', { name: 'Add subgroup: Group 4' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add subgroup: Group 3' })).toBeEnabled()
+
+    click('Add subgroup: Group 1')
+
+    expect(groupNames()).toEqual(['A', 'B', 'C', 'D', ''])
+    expect(screen.getByText('Level 2: A › Group 5')).toBeInTheDocument()
+  })
+
+  it('offers as parent neither the group, nor its descendants, nor groups that exceed 4 levels', async () => {
+    renderTree([node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 1, 3), node(4, 'X', null, 1), node(5, 'Y', 3, 2)])
+
+    expect(await parentOptionNames('Group 1')).toEqual(['None (first level)', 'X'])
+    expect(await parentOptionNames('Group 4')).toEqual(['None (first level)', 'A', 'A › B'])
+  })
+
+  it('sends the parent_index of subgroups in tree order on save', async () => {
+    renderTree([node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', null, 1)])
+    fireEvent.click(saveButton())
+
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+    expect(updateMock.mock.calls[0][1].sections.map((section: { parent_index: number | null }) => section.parent_index)).toEqual([
+      null,
+      0,
+      null,
+    ])
+  })
+})
+
+describe('DocumentChecklistForm - branch actions (spec 0442 AC-013)', () => {
+  it('removes the whole branch and sends its items back to "No group"', async () => {
+    renderTree(
+      [node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', null, 1)],
+      [{ ...entry, section_index: 1 }],
+    )
+    expect(groupSelect()).toHaveTextContent('A › B')
+
+    click('Remove group: Group 1')
+
+    expect(groupNames()).toEqual(['C'])
+    expect(groupSelect()).toHaveTextContent('No group (Other documents)')
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1))
+    expect(updateMock.mock.calls[0][1].items[0].section_index).toBeNull()
+  })
+
+  it('moves a group only among its siblings, taking its branch along', () => {
+    renderTree([node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 0, 2), node(4, 'D', null, 1)])
+    expect(screen.getByRole('button', { name: 'Move up: Group 2' })).toBeDisabled()
+
+    click('Move down: Group 2')
+    expect(groupNames()).toEqual(['A', 'C', 'B', 'D'])
+
+    click('Move down: Group 1')
+    expect(groupNames()).toEqual(['D', 'A', 'C', 'B'])
+  })
+})
+
+describe('DocumentChecklistForm - item group path (spec 0442 AC-014)', () => {
+  it('lists the groups in tree order with the full path', async () => {
+    renderTree(
+      [node(1, 'A', null, 1), node(2, 'B', 0, 2), node(3, 'C', 1, 3), node(4, 'D', null, 1)],
+      [{ ...entry }],
+    )
+
+    expect(await optionNames()).toEqual(['No group (Other documents)', 'A', 'A › B', 'A › B › C', 'D'])
   })
 })
 

@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Gruppi di documenti su 4 livelli nelle checklist (spec 0442, 2026-12-02) — COMMITTATO
+
+- Contratto DocumentiOk "gruppi su più livelli": `items[].section` = percorso array dal primo livello (sempre array, anche `["A"]`), null senza gruppo. RIMOSSI `sections[]` e `section_external_id` dal payload (DocumentiOk non li usa, i gruppi non hanno external_id): spec 0427 D-1 marcata superata.
+- BE: migrazione `2026_12_31_100000_add_parent_id_to_document_checklist_sections_table.php` (`parent_id` self FK cascade); `config('documenti-ok.max_sections')` 50, `max_section_depth` 4. Body QNet `sections[].parent_index` (indice nello stesso array, array in ordine albero: padre = sezione precedente o suo antenato), errori su `sections.N.parent_index`; nome unico tra fratelli. Risposta `sections[].parent_index`/`depth`. `DocumentRequestResource.sections[]` + `parent_index` (null) / `depth` (1) dallo snapshot.
+- FE: logica pura in `document-checklists/checklist-section-tree.ts`; form `sections[].parent_key`; riga in `checklist-section-row.tsx` (select "Gruppo padre", "Aggiungi sottogruppo"); eliminare un gruppo elimina il ramo e porta le voci a "Nessun gruppo"; select voce con percorso "A › B". Dettaglio richiesta: sottogruppi annidati, rami vuoti nascosti.
+- Verifica: Pest DocumentChecklists 164/164 + DocumentRequests 230/230; Pint ok; Vitest checklist+requests+help 313/313 (con `--maxWorkers=2`: a 4 worker sulla macchina carica i test form vanno in timeout); `tsc -b --force` EXIT=0 (serve `NODE_OPTIONS=--max-old-space-size=6144`). `ApiDocsDescriptionsTest` fallisce su rotte di altri moduli (attachments/notes/purchase-requests pdf), non legato.
+- Vitest da Git Bash con `cd /c/...` (drive minuscolo) fallisce con "Cannot read properties of undefined (reading 'config')": lanciarlo da PowerShell / `C:\`.
+- Guide IT/EN `document-checklists` aggiornate. Manuale Claude Docs NON accessibile da questa sessione: aggiornare "Checklist documentali > Gruppi di documenti" (sottogruppi 4 livelli, 50 gruppi, Gruppo padre, eliminazione del ramo, limiti DocumentiOk: rinomina = nuovo gruppo, ordine nel portale = ordine voci, richieste esistenti invariate).
+
 ## Stampa PDF delle RDA con modello fisso (spec 0441, 2026-12-02) — VERDE MIRATO, NON COMMITTATO
 
 - Decisioni utente 2026-12-01: modello FISSO (niente modulo layout), azione per riga nella lista + pulsante nella scheda, tutte le righe. Campi nascosti dai permessi per campo omessi (D-6).

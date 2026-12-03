@@ -37,7 +37,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La card **Gruppi di documenti** raggruppa le voci: nel portale del cliente ogni gruppo diventa una scheda, e le voci senza gruppo vanno in "Altri documenti". Si possono creare fino a **20 gruppi** con **Nuovo gruppo**; ognuno ha un nome (unico nella checklist) e una descrizione, e mostra quante voci contiene. Riordinali con **Sposta su** / **Sposta giù**. Eliminando un gruppo le sue voci non vengono cancellate: passano a "Nessun gruppo".',
+          text: 'La card **Gruppi di documenti** raggruppa le voci: nel portale del cliente ogni gruppo di primo livello diventa una scheda, i sottogruppi sono sezioni apribili dentro la scheda, e le voci senza gruppo vanno in "Altri documenti". Si possono creare fino a **50 gruppi**, sottogruppi compresi, su **4 livelli** al massimo (per esempio Reddito › 2024 › Buste paga). **Nuovo gruppo** aggiunge un gruppo di primo livello, **Aggiungi sottogruppo** su una riga ne crea uno dentro quel gruppo; il **Gruppo padre** di ogni gruppo si può cambiare in qualsiasi momento per spostarlo, con tutti i suoi sottogruppi, in un altro punto dell\'albero. Ogni gruppo ha un nome, unico tra i gruppi con lo stesso padre, e una descrizione, e mostra quante voci contiene. **Sposta su** / **Sposta giù** lo scambiano con il gruppo vicino dello stesso livello. Eliminando un gruppo si eliminano anche i suoi sottogruppi; le voci non vengono cancellate: passano a "Nessun gruppo".',
+        },
+        {
+          type: 'paragraph',
+          text: 'Cosa tenere presente su DocumentiOk: rinominare un gruppo crea in DocumentiOk un gruppo nuovo, e quello con il vecchio nome resta vuoto nel backoffice di DocumentiOk finché qualcuno non lo elimina; nel portale l\'ordine dei gruppi segue l\'ordine delle voci (viene prima il gruppo della prima voce); le richieste documenti già create non cambiano, i nuovi gruppi valgono per quelle create dopo.',
         },
       ],
     },
@@ -55,7 +59,7 @@ const guide: HelpGuide = {
           rows: [
             ['Nome, Descrizione', 'Come si chiama il documento e cosa deve contenere.'],
             ['Obbligatoria', 'Il documento è indispensabile.'],
-            ['Gruppo', 'Si sceglie tra i gruppi della checklist; "Nessun gruppo" porta la voce in "Altri documenti".'],
+            ['Gruppo', 'Si sceglie tra i gruppi della checklist, di qualsiasi livello, indicati con il percorso (per esempio Reddito › 2024); "Nessun gruppo" porta la voce in "Altri documenti".'],
             ['Tipi di file ammessi', 'pdf, jpg, jpeg, png, webp, heic, docx, odt, txt; ne serve almeno uno.'],
             ['Dimensione massima', 'Fino a 20480 KB (default 10240).'],
             ['Più documenti', 'Se attiva il cliente può caricare fino a 10 file per la voce; ogni file viene controllato da solo con lo stesso prompt e le stesse regole. Se spenta, un solo file.'],

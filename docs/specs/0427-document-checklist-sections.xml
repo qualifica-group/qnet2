@@ -31,7 +31,7 @@
   </context>
 
   <decisions>
-    <decision id="D-1" status="da confermare con DocumentiOk">
+    <decision id="D-1" status="superata dalla spec 0442 D-4: DocumentiOk non usa sections[] ne' section_external_id (i gruppi non hanno external_id); la voce invia solo section come percorso">
       Contratto verso DocumentiOk: il PUT della checklist aggiunge
       `sections: [{external_id, name, description, sort_order}]` e su ogni voce `section_external_id` (stringa o null).
       Per transizione la voce continua a inviare anche `section`, cioè il nome del gruppo o null: un DocumentiOk che

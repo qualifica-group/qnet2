@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 
 /*
-| Document checklist sections (spec 0427): AC-001..AC-006.
+| Document checklist sections (spec 0427): AC-001..AC-006; nested groups (spec 0442) at the bottom.
+| REQUIREMENT CHANGED (spec 0442): max 50 sections (was 20); the DocumentiOk body has no `sections`.
 */
 
 uses(RefreshDatabase::class);
@@ -98,13 +99,13 @@ it('AC-003: store rejects bad sections and date fields, writes nothing and queue
     Queue::fake();
     Sanctum::actingAs(documentChecklistUserWith(['create']));
 
-    $sections = array_map(fn (int $n): array => ['id' => null, 'name' => "Group {$n}", 'description' => null], range(1, 21));
+    $sections = array_map(fn (int $n): array => ['id' => null, 'name' => "Group {$n}", 'description' => null], range(1, 52));
     $sections[1]['name'] = 'GROUP 1';
 
     $this->postJson('/api/document-checklists', documentChecklistPayload([
         'sections' => $sections,
         'items' => [
-            documentChecklistItemPayload(['section_index' => 21]),
+            documentChecklistItemPayload(['section_index' => 52]),
             documentChecklistItemPayload(['max_age_days' => 30, 'date_field' => 'Issue Date']),
             documentChecklistItemPayload(['max_age_days' => null, 'date_field' => 'issue_date']),
         ],
@@ -169,12 +170,12 @@ it('AC-004: the data migration turns section text into ordered sections and down
     $migration->up();
 });
 
-it('AC-005: the job sends sections, section_external_id, section name and the item date_field', function () {
+it('AC-005: the job sends the section path and the item date_field, no sections keys', function () {
     DocumentiOkSetting::factory()->create(['base_url' => 'https://archivio.test/api/v1/', 'token' => 'tok']);
     Http::fake(['*' => Http::response(['data' => []], 200)]);
     $checklist = DocumentChecklist::factory()->create();
     $second = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'Second', 'description' => 'Desc', 'position' => 1]);
-    $first = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'First', 'position' => 0]);
+    DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'First', 'position' => 0]);
     $withField = DocumentChecklistItem::factory()->for($checklist, 'checklist')->create([
         'position' => 0, 'section_id' => $second->id, 'max_age_days' => 30, 'date_field' => 'expiry_date',
     ]);
@@ -186,18 +187,14 @@ it('AC-005: the job sends sections, section_external_id, section name and the it
     $job->job->attempts = 1;
     app()->call([$job, 'handle']);
 
-    Http::assertSent(function (Request $request) use ($first, $second, $withField, $withoutField) {
+    Http::assertSent(function (Request $request) use ($withField, $withoutField) {
         $body = $request->data();
         $items = collect($body['items'])->keyBy('external_id');
 
-        return $body['sections'] === [
-            ['external_id' => (string) $first->id, 'name' => 'First', 'description' => null, 'sort_order' => 0],
-            ['external_id' => (string) $second->id, 'name' => 'Second', 'description' => 'Desc', 'sort_order' => 1],
-        ]
-            && $items[(string) $withField->id]['section_external_id'] === (string) $second->id
-            && $items[(string) $withField->id]['section'] === 'Second'
+        return ! array_key_exists('sections', $body)
+            && ! array_key_exists('section_external_id', $items[(string) $withField->id])
+            && $items[(string) $withField->id]['section'] === ['Second']
             && $items[(string) $withField->id]['validation_rules']['date_field'] === 'expiry_date'
-            && $items[(string) $withoutField->id]['section_external_id'] === null
             && $items[(string) $withoutField->id]['section'] === null
             && $items[(string) $withoutField->id]['validation_rules']['date_field'] === 'issue_date';
     });
@@ -223,4 +220,129 @@ it('AC-006: changing only the sections marks the checklist pending and queues th
 
     expect($checklist->fresh()->sync_status)->toBe(DocumentChecklistSyncStatus::Pending);
     Queue::assertPushed(SyncDocumentChecklistJob::class, 1);
+});
+
+function nestedSections(array $parents, array $names = []): array
+{
+    return array_map(fn (?int $parent, int $i): array => [
+        'id' => null, 'name' => $names[$i] ?? "G{$i}", 'description' => null, 'parent_index' => $parent,
+    ], $parents, array_keys($parents));
+}
+
+it('AC-001 (0442): store builds the tree and returns parent_index and depth', function () {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['create', 'view']));
+
+    $response = $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'sections' => nestedSections([null, 0, 1, null], ['A', 'B', 'C', 'D']),
+        'items' => [
+            documentChecklistItemPayload(['name' => 'X', 'section_index' => 2]),
+            documentChecklistItemPayload(['name' => 'Y', 'section_index' => 3]),
+        ],
+    ]))->assertCreated();
+
+    expect(array_column($response->json('data.sections'), 'parent_index'))->toBe([null, 0, 1, null])
+        ->and(array_column($response->json('data.sections'), 'depth'))->toBe([1, 2, 3, 1])
+        ->and(array_column($response->json('data.items'), 'section_index'))->toBe([2, 3]);
+
+    $sections = DocumentChecklist::findOrFail($response->json('data.id'))->sections()->get();
+    expect($sections[2]->parent_id)->toBe($sections[1]->id)
+        ->and($sections[1]->parent_id)->toBe($sections[0]->id)
+        ->and($sections[3]->parent_id)->toBeNull()
+        ->and($sections[0]->children()->first()->is($sections[1]))->toBeTrue()
+        ->and($sections[1]->parent()->first()->is($sections[0]))->toBeTrue();
+});
+
+it('AC-002 (0442): five nested levels are rejected and nothing is written', function () {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['create']));
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'sections' => nestedSections([null, 0, 1, 2, 3]),
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['sections.4.parent_index'])
+        ->assertJsonMissingValidationErrors(['sections.3.parent_index']);
+
+    expect(DocumentChecklist::count())->toBe(0)->and(DocumentChecklistSection::count())->toBe(0);
+});
+
+it('AC-003 (0442): parent index must be earlier and in tree order', function (array $parents, int $badIndex) {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['create']));
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'sections' => nestedSections($parents),
+    ]))->assertUnprocessable()->assertJsonValidationErrors(["sections.{$badIndex}.parent_index"]);
+})->with([
+    'self' => [[null, 1], 1],
+    'forward' => [[null, 2, null], 1],
+    'out of tree order' => [[null, 0, null, 1], 3],
+]);
+
+it('AC-004 (0442): same name under different parents is fine, under the same parent it is not', function () {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['create']));
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'sections' => nestedSections([null, 0, null, 2], ['Reddito', '2024', 'Immobile', '2024']),
+    ]))->assertCreated();
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'code' => 'OTHER',
+        'sections' => nestedSections([null, 0, 0, 0], ['R', '2024', '2024 ', '2024']),
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['sections.2.name', 'sections.3.name'])
+        ->assertJsonMissingValidationErrors(['sections.1.name']);
+});
+
+it('AC-005 (0442): 50 sections are accepted, 51 are rejected', function () {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['create']));
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'sections' => nestedSections(array_fill(0, 50, null)),
+    ]))->assertCreated();
+
+    $this->postJson('/api/document-checklists', documentChecklistPayload([
+        'code' => 'OTHER',
+        'sections' => nestedSections(array_fill(0, 51, null)),
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['sections']);
+});
+
+it('AC-006 (0442): update drops the groups missing from the payload with their branch', function () {
+    Queue::fake();
+    Sanctum::actingAs(documentChecklistUserWith(['update', 'view']));
+    $checklist = documentChecklistWithItems(['X', 'Y']);
+    $a = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'A', 'position' => 0]);
+    $b = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'B', 'position' => 1, 'parent_id' => $a->id]);
+    $c = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'C', 'position' => 2, 'parent_id' => $b->id]);
+    [$itemX, $itemY] = $checklist->items()->get();
+    $itemX->update(['section_id' => $b->id]);
+    $itemY->update(['section_id' => $c->id]);
+
+    $this->putJson("/api/document-checklists/{$checklist->id}", documentChecklistPayload([
+        'code' => $checklist->code,
+        'sections' => [['id' => $a->id, 'name' => 'A', 'description' => null, 'parent_index' => null]],
+        'items' => [
+            documentChecklistItemPayload(['id' => $itemX->id, 'name' => 'X', 'section_index' => null]),
+            documentChecklistItemPayload(['id' => $itemY->id, 'name' => 'Y', 'section_index' => null]),
+        ],
+    ]))->assertOk();
+
+    expect(DocumentChecklistSection::whereKey([$b->id, $c->id])->count())->toBe(0)
+        ->and($checklist->sections()->count())->toBe(1)
+        ->and($itemX->fresh()->section_id)->toBeNull()
+        ->and($itemY->fresh()->section_id)->toBeNull();
+});
+
+it('AC-008 (0442): the migration adds a nullable parent_id and down() removes it', function () {
+    $migration = require database_path('migrations/2026_12_31_100000_add_parent_id_to_document_checklist_sections_table.php');
+    $section = DocumentChecklistSection::factory()->create();
+
+    expect(Schema::hasColumn('document_checklist_sections', 'parent_id'))->toBeTrue()
+        ->and($section->fresh()->parent_id)->toBeNull();
+
+    $migration->down();
+    expect(Schema::hasColumn('document_checklist_sections', 'parent_id'))->toBeFalse();
+
+    $migration->up();
+    expect(Schema::hasColumn('document_checklist_sections', 'parent_id'))->toBeTrue();
 });

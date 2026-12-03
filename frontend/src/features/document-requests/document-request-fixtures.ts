@@ -34,7 +34,7 @@ export function buildRequest(overrides: Partial<DocumentRequest> = {}): Document
     items_count: 2,
     items_uploaded_count: 2,
     items_satisfied_count: 1,
-    sections: [{ name: 'Societa', description: null }],
+    sections: [{ name: 'Societa', description: null, parent_index: null, depth: 1 }],
     items: [
       buildItem(),
       buildItem({ id: 2, name: 'Statuto', status: 'ko', status_reason: 'Documento illeggibile', documents_count: 2 }),

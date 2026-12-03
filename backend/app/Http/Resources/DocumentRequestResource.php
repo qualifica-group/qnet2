@@ -46,7 +46,12 @@ class DocumentRequestResource extends JsonResource
             'items_uploaded_count' => $this->items_uploaded_count,
             'items_satisfied_count' => $this->items_satisfied_count,
             'sections' => array_map(
-                static fn (array $section): array => ['name' => $section['name'] ?? null, 'description' => $section['description'] ?? null],
+                static fn (array $section): array => [
+                    'name' => $section['name'] ?? null,
+                    'description' => $section['description'] ?? null,
+                    'parent_index' => $section['parent_index'] ?? null,
+                    'depth' => $section['depth'] ?? 1,
+                ],
                 $snapshot['sections'] ?? [],
             ),
             'items' => array_map($this->item(...), $snapshot['items'] ?? []),

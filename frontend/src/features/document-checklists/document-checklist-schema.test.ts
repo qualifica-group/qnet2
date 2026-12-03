@@ -50,11 +50,23 @@ describe('buildDocumentChecklistSchema (spec 0403)', () => {
     expect(schema().safeParse(validWithItem({ max_age_days: null, date_field: 'Issue Date' })).success).toBe(true)
   })
 
-  it('rejects empty and duplicated group names (case-insensitive) and more than 20 groups (AC-007)', () => {
-    const section = (name: string) => ({ key: name, server_id: null, name, description: '' })
+  // REQUIREMENT CHANGED (spec 0442): unique names only among siblings, up to 4 levels and 50 groups.
+  it('rejects empty names, duplicates among siblings (case-insensitive, trim), depth over 4 and more than 50 groups (AC-010)', () => {
+    const section = (name: string, parent_key: string | null = null) => ({ key: name, server_id: null, parent_key, name, description: '' })
     expect(errorPaths(valid({ sections: [section('')] }))).toContain('sections.0.name')
-    expect(errorPaths(valid({ sections: [section('Identity'), section('identity')] }))).toContain('sections.1.name')
-    expect(errorPaths(valid({ sections: Array.from({ length: 21 }, (_, i) => section(`G${i}`)) }))).toContain('sections')
+    expect(errorPaths(valid({ sections: [section('Identity'), section(' identity ', null)].map((s, i) => ({ ...s, key: `k${i}` })) }))).toContain('sections.1.name')
+    expect(errorPaths(valid({ sections: Array.from({ length: 51 }, (_, i) => section(`G${i}`)) }))).toContain('sections')
+
+    const chain = (levels: number) =>
+      Array.from({ length: levels }, (_, i) => section(`L${i}`, i === 0 ? null : `L${i - 1}`))
+    expect(schema().safeParse(valid({ sections: chain(4), items: [] })).success).toBe(true)
+    expect(errorPaths(valid({ sections: chain(5) }))).toContain('sections.4.parent_key')
+  })
+
+  it('accepts the same name under different parents (AC-010)', () => {
+    const section = (key: string, name: string, parent_key: string | null) => ({ key, server_id: null, parent_key, name, description: '' })
+    const sections = [section('a', 'Income', null), section('a1', '2024', 'a'), section('b', 'Property', null), section('b1', '2024', 'b')]
+    expect(schema().safeParse(valid({ sections, items: [] })).success).toBe(true)
   })
 
   it('rejects an item without file types and duplicated file types', () => {

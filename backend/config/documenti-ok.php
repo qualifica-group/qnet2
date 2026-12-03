@@ -19,7 +19,8 @@ return [
     'max_file_size_kb' => 20480,
     'default_file_size_kb' => 10240,
     'max_items' => 200,
-    'max_sections' => 20,
+    'max_sections' => 50,
+    'max_section_depth' => 4,
     'max_files' => 10,
     'max_age_days' => 3650,
 

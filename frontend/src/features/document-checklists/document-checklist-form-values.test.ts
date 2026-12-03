@@ -19,8 +19,8 @@ const CHECKLIST: DocumentChecklist = {
   sync_error: null,
   synced_at: null,
   sections: [
-    { id: 3, name: 'Identity', description: 'Personal documents' },
-    { id: 4, name: 'Property', description: null },
+    { id: 3, name: 'Identity', description: 'Personal documents', parent_index: null, depth: 1 },
+    { id: 4, name: 'Property', description: null, parent_index: null, depth: 1 },
   ],
   items: [
     {
@@ -113,8 +113,8 @@ describe('document checklist form values (spec 0403)', () => {
     const payload = buildChecklistPayload(values)
 
     expect(payload.sections).toEqual([
-      { id: 4, name: 'Property', description: null },
-      { id: 3, name: 'Identity', description: 'Personal documents' },
+      { id: 4, name: 'Property', description: null, parent_index: null },
+      { id: 3, name: 'Identity', description: 'Personal documents', parent_index: null },
     ])
     expect(payload.items[0].section_index).toBe(0)
   })
@@ -135,5 +135,36 @@ describe('document checklist form values (spec 0403)', () => {
 
     values.items[0].max_age_days = null
     expect(buildChecklistPayload(values).items[0].date_field).toBeNull()
+  })
+
+  // Spec 0442 AC-011.
+  it('round-trips a hierarchy API -> form -> payload and serializes a shuffled form in tree order', () => {
+    const tree: DocumentChecklist = {
+      ...CHECKLIST,
+      sections: [
+        { id: 1, name: 'A', description: null, parent_index: null, depth: 1 },
+        { id: 2, name: 'B', description: null, parent_index: 0, depth: 2 },
+        { id: 3, name: 'C', description: null, parent_index: 1, depth: 3 },
+        { id: 4, name: 'D', description: null, parent_index: null, depth: 1 },
+      ],
+      items: [
+        { ...CHECKLIST.items[0], id: 1, section_index: 2 },
+        { ...CHECKLIST.items[0], id: 2, section_index: 3 },
+      ],
+    }
+    const values = checklistToFormValues(tree)
+    const payload = buildChecklistPayload(values)
+    expect(payload.sections.map((section) => section.parent_index)).toEqual([null, 0, 1, null])
+    expect(payload.items.map((item) => item.section_index)).toEqual([2, 3])
+
+    values.sections = [values.sections[3], values.sections[2], values.sections[1], values.sections[0]]
+    const shuffled = buildChecklistPayload(values)
+    expect(shuffled.sections.map((section) => [section.name, section.parent_index])).toEqual([
+      ['D', null],
+      ['A', null],
+      ['B', 1],
+      ['C', 2],
+    ])
+    expect(shuffled.items.map((item) => item.section_index)).toEqual([3, 0])
   })
 })
