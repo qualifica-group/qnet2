@@ -77,7 +77,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto).',
+          text: 'Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
         },
         {
           type: 'paragraph',

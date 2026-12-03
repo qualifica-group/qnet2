@@ -188,7 +188,7 @@ final class TimeEntryActiveUsersReportBuilder
         foreach ($days as $day) {
             $trackedMinutes += $day->totalMinutes;
             $entryCount += $day->entries->count();
-            $linkedEntryCount += $day->entries->filter(static fn (TimeEntry $entry): bool => $entry->task_id !== null || $entry->work_order_id !== null)->count();
+            $linkedEntryCount += $day->entries->filter(static fn (TimeEntry $entry): bool => $entry->isLinkedToTaskOrWorkOrder())->count();
 
             if ($day->isNonWorkingDay) {
                 $nonWorkingTrackedMinutes += $day->totalMinutes;

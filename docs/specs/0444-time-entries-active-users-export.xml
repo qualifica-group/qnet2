@@ -42,6 +42,11 @@
     D-9 (richiesta utente 2026-12-03) Nel Riepilogo, dopo "Copertura": "Registrazioni" (numero di voci dei giorni
         del report, dopo filtri F e filtri sul giorno), "Registrazioni da task/commesse" (voci con `task_id` o
         `work_order_id` valorizzato) e "% da task/commesse" (= collegate / registrazioni, vuota senza registrazioni).
+    D-10 (richiesta utente 2026-12-03) Le stesse tre misure anche nei report dei singoli utenti: nel report filtrato
+        (GET exports/filtered) sezione "Registrazioni da task/commesse" (Registrazioni | Da task/commesse | %) dopo il
+        carico per tipo; nel report mensile (GET exports/monthly) tre righe sotto "TOTALE ORE" e colonna "Commessa"
+        ("COM-... - titolo") dopo "Cliente". La % senza registrazioni e' "-". Regola condivisa
+        `TimeEntry::isLinkedToTaskOrWorkOrder()`.
   </decisions>
 
   <data_contract>

@@ -975,7 +975,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2024,7 +2024,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2504,7 +2504,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2524,7 +2524,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2544,7 +2544,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2564,7 +2564,7 @@
     "type": "text",
     "align": "justify",
     "space_before": 0,
-    "space_after": 160,
+    "space_after": 0,
     "line_height": 1.5,
     "runs": [
      {
@@ -2748,7 +2748,7 @@
     "line_height": 1.5,
     "runs": [
      {
-      "text": "Per la tutela dell’Impresa ausiliaria, rispetto al trattamento dei dati personali, saranno osservate le disposizioni di cui Regolamento UE 2016/679, come specificato e accettato nell’Allegato A- Consenso all’informativa sulla privacy.",
+      "text": "Per la tutela dell’Impresa ausiliaria, rispetto al trattamento dei dati personali, saranno osservate le disposizioni di cui Regolamento UE 2016/679, come specificato e accettato nell’Allegato A-Informatica sul trattamento dei dati personali.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -3151,20 +3151,42 @@
    {
     "id": "text-137",
     "type": "text",
-    "align": "left",
+    "align": "center",
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.0,
-    "runs": []
+    "runs": [
+     {
+      "text": "ALLEGATO A",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 10,
+      "color": null
+     }
+    ]
    },
    {
     "id": "text-138",
     "type": "text",
-    "align": "left",
+    "align": "center",
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.0,
-    "runs": []
+    "runs": [
+     {
+      "text": "INFORMATIVA SUL TRATTAMENTO DEI DATI PERSONALI DEI CLIENTI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 9,
+      "color": null
+     }
+    ]
    },
    {
     "id": "text-139",
@@ -3175,12 +3197,12 @@
     "line_height": 1.0,
     "runs": [
      {
-      "text": "Informativa breve per gli interessati",
+      "text": "Ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (di seguito \"Regolamento\" o \"GDPR\") e del D.Lgs. 196/2003, come modificato dal D.Lgs. 101/2018 (di seguito \"Codice Privacy\"), Qualifica Group S.r.l. fornisce le informazioni relative al trattamento dei dati personali delle persone fisiche che entrano in relazione con essa nell'ambito dei servizi di consulenza e supporto alla partecipazione a procedure di gara, oggetto dell'Offerta economica e del Contratto sottoscritti con la Società cliente, comprensivi, a seconda dei servizi richiesti, della redazione del progetto tecnico, dell'iscrizione agli albi fornitori e alle piattaforme telematiche (compresa la piattaforma ANAC), della preparazione della busta amministrativa, dell'avvalimento e della costituzione di raggruppamenti temporanei di imprese (RTI): clienti persone fisiche (ditte individuali e professionisti), legali rappresentanti, amministratori, soci, procuratori, direttori tecnici, referenti, dipendenti e collaboratori della società Committente, nonché le persone fisiche riferibili alle imprese ausiliarie e alle imprese raggruppate (di seguito, congiuntamente, \"Interessati\").",
       "field": null,
-      "bold": true,
+      "bold": false,
       "italic": false,
       "underline": false,
-      "font": "Calibri Light",
+      "font": "Arial",
       "size": 8,
       "color": null
      }
@@ -3195,12 +3217,12 @@
     "line_height": 1.0,
     "runs": [
      {
-      "text": "Qualifica Group s.r.l., in qualità di Titolare del Trattamento dei dati personali ai sensi del Regolamento (UE) 2016/679 (GDPR), La informa che il trattamento è svolto in conformità alla normativa sulla protezione dei dati personali e i dati raccolti saranno conservati nei propri archivi per le sole finalità previste dalla normativa.",
+      "text": "Il trattamento sarà improntato ai principi di liceità, correttezza, trasparenza, limitazione della finalità, minimizzazione dei dati, esattezza, limitazione della conservazione, integrità e riservatezza, nonché di tutela dei diritti degli Interessati.",
       "field": null,
       "bold": false,
       "italic": false,
       "underline": false,
-      "font": "Calibri Light",
+      "font": "Arial",
       "size": 8,
       "color": null
      }
@@ -3213,15 +3235,2199 @@
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-142",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
     "runs": [
      {
-      "text": "Gli interessati possono esercitare i diritti a loro spettanti ai sensi degli artt. 15-22 e 77 del GDPR e possono consultare l’informativa sul trattamento dei dati personali completa e le eventuali modifiche ed integrazioni sul sito web del Titolare del Trattamento al link: https://www.qualificagroup.it/informativa-clienti/",
+      "text": "1. TITOLARE DEL TRATTAMENTO",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-143",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il Titolare del trattamento è Qualifica Group S.r.l. (di seguito \"Società\" o \"Titolare\"), con sede legale in Via di Vermicino, 186 - 00133 Roma (RM), P.IVA 09537471212, PEC: qualificagroup@pec.it, sito web: ",
       "field": null,
       "bold": false,
       "italic": false,
       "underline": false,
-      "font": "Calibri Light",
+      "font": "Arial",
       "size": 8,
+      "color": null
+     },
+     {
+      "text": "https://www.qualificagroup.it/",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": true,
+      "font": "Arial",
+      "size": 8,
+      "color": "0563C1"
+     }
+    ]
+   },
+   {
+    "id": "text-144",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-145",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "2. AMBITO DELLA PRESENTE INFORMATIVA",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-146",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "La presente informativa riguarda i trattamenti che la Società effettua in qualità di Titolare per instaurare e gestire il rapporto contrattuale con la Committente relativo al supporto alla partecipazione alle gare e per le ulteriori finalità indicate al paragrafo 4.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-147",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Diversamente, i dati personali dei dipendenti, dei collaboratori, dei soggetti titolari di cariche e qualifiche aziendali, del personale indicato nell'offerta tecnica e di eventuali terzi contenuti nella documentazione e nelle informazioni che la Committente mette a disposizione per la preparazione della busta amministrativa e dell'offerta tecnica, per l'iscrizione alle piattaforme e agli albi fornitori, per l'avvalimento e per la costituzione del RTI (quali, a titolo esemplificativo, visure e certificati, dichiarazioni sostitutive e DGUE, curricula, organigrammi, elenchi del personale, attestazioni di regolarità contributiva e fiscale, contratti di avvalimento e mandati) sono trattati dalla Società per conto della Committente, in qualità di Responsabile del trattamento ai sensi dell'art. 28 del GDPR, secondo quanto previsto dall'art. 12 del Contratto e dal relativo accordo stipulato tra le parti. Per tali trattamenti il Titolare è la Committente, alla quale gli Interessati possono rivolgersi per ricevere le informazioni dovute e per esercitare i propri diritti.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-148",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-149",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "3. CATEGORIE DI DATI TRATTATI E FONTE DEI DATI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-150",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "La Società tratta, a titolo esemplificativo, le seguenti categorie di dati personali:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-4",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 35
+     },
+     {
+      "width_pct": 65
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-151",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Categoria",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-152",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Descrizione",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-153",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati identificativi e anagrafici",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-154",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "nome e cognome, data e luogo di nascita, codice fiscale, partita IVA (per ditte individuali e professionisti), indirizzo di residenza o di sede, firma, estremi del documento di identità",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-155",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati di contatto",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-156",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "indirizzo e-mail, PEC, numero di telefono fisso e mobile, anche aziendali",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-157",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati professionali",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-158",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "organizzazione di appartenenza, ruolo, funzione, qualifica, cariche sociali, poteri di rappresentanza, qualifica di direttore tecnico, titoli di studio e abilitazioni professionali, esperienza lavorativa e curricula",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-159",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati economici e di pagamento",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-160",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "dati di fatturazione, coordinate bancarie, modalità e storico dei pagamenti, compensi dovuti in caso di aggiudicazione, eventuali insoluti; dati economico-patrimoniali delle imprese individuali e dei professionisti",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-161",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati relativi alle comunicazioni e di accesso",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-162",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "corrispondenza, comunicazioni via e-mail o PEC, appunti e verbali degli incontri; ove delegati dalla Committente, dati di accesso e di operatività sulle piattaforme telematiche di e-procurement e sulla piattaforma ANAC",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-163",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-164",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Per le finalità di cui alla presente informativa la Società non tratta, in qualità di Titolare, categorie particolari di dati personali (art. 9 GDPR) né dati relativi a condanne penali e reati (art. 10 GDPR). Poiché la preparazione della busta amministrativa può richiedere l'esame di dichiarazioni e certificazioni sul possesso dei requisiti di partecipazione, che possono contenere dati giudiziari riferiti ai soggetti titolari di cariche e qualifiche aziendali (ad esempio casellario giudiziale, carichi pendenti, cause di esclusione, informazioni antimafia) e, in via eventuale, dati relativi alla salute (ad esempio in relazione al personale appartenente a categorie protette), tali dati sono trattati esclusivamente in qualità di Responsabile del trattamento, secondo quanto indicato al paragrafo 2 e dall'art. 12.4 del Contratto, nei limiti strettamente necessari.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-165",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati sono raccolti direttamente presso l'Interessato oppure, nel caso di legali rappresentanti, amministratori, direttori tecnici, referenti, dipendenti e collaboratori, sono comunicati dalla Committente in occasione della conclusione e dell'esecuzione del contratto. I dati riferiti alle imprese ausiliarie e alle imprese raggruppate sono comunicati dalla Committente. I dati possono inoltre essere acquisiti da registri ed elenchi pubblici (ad esempio Registro delle Imprese e visure camerali), al fine di verificare i dati societari e i poteri di rappresentanza.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-166",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-167",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "4. FINALITÀ E BASE GIURIDICA DEI TRATTAMENTI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-168",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati personali sono trattati per le seguenti finalità, sulla base delle condizioni di liceità di seguito indicate:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-5",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 45
+     },
+     {
+      "width_pct": 55
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-169",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Finalità",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-170",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Base giuridica",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-171",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "a) Gestione delle attività precontrattuali (richieste di informazioni, offerta economica) ed esecuzione del contratto di consulenza per la partecipazione alla gara, ivi compresi il supporto alla preparazione della busta amministrativa, all'assemblaggio dell'offerta tecnica, all'iscrizione agli albi fornitori e alla piattaforma ANAC, all'avvalimento e alla costituzione del RTI, la programmazione delle attività e le comunicazioni operative",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-172",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Esecuzione del contratto o di misure precontrattuali (art. 6, par. 1, lett. b GDPR), per i clienti persone fisiche che sono parte del contratto.",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         },
+         {
+          "id": "text-173",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare a instaurare e gestire il rapporto contrattuale con la Committente (art. 6, par. 1, lett. f GDPR), per legali rappresentanti, amministratori, direttori tecnici, referenti, dipendenti e collaboratori della Committente",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-174",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "b) Adempimento degli obblighi di legge amministrativi, contabili e fiscali (fatturazione, tenuta delle scritture contabili)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-175",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Obbligo legale (art. 6, par. 1, lett. c GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-176",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "c) Gestione amministrativa del rapporto, dei pagamenti (acconto, saldo e compenso in caso di aggiudicazione), dei solleciti e del recupero dei crediti",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-177",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Esecuzione del contratto (art. 6, par. 1, lett. b GDPR) e legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-178",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "d) Accertamento, esercizio o difesa di un diritto in sede giudiziale o stragiudiziale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-179",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-180",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "e) Invio, all'indirizzo e-mail fornito nel contesto del rapporto, di comunicazioni commerciali relative a servizi analoghi a quelli già acquistati",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-181",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR) e art. 130, comma 4, Codice Privacy, salvo opposizione dell'Interessato, esercitabile in qualsiasi momento e in occasione di ciascuna comunicazione",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-182",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-183",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il conferimento dei dati per le finalità di cui alle lettere a), b) e c) è necessario: il mancato, parziale o inesatto conferimento comporta l'impossibilità di instaurare o proseguire il rapporto e di erogare i servizi richiesti. Il trattamento per la finalità di cui alla lettera d) non richiede un ulteriore conferimento di dati.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-184",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Nei casi in cui il trattamento si fonda sul legittimo interesse, il Titolare ha valutato che tale interesse non prevale sugli interessi e sui diritti e le libertà fondamentali degli Interessati, tenuto conto delle loro ragionevoli aspettative nell'ambito di un rapporto professionale.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-185",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Qualora il Titolare intenda trattare ulteriormente i dati personali per una finalità diversa da quella per cui essi sono stati raccolti, prima di tale ulteriore trattamento fornirà all'Interessato le informazioni in merito a tale diversa finalità e ogni ulteriore informazione pertinente.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-186",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-187",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "5. MODALITÀ DI TRATTAMENTO DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-188",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il trattamento è effettuato con strumenti manuali, informatici e telematici, con logiche di organizzazione ed elaborazione strettamente correlate alle finalità indicate e comunque in modo da garantire la sicurezza, l'integrità e la riservatezza dei dati, nel rispetto delle misure tecniche e organizzative previste dalla normativa vigente.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-189",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati personali potranno essere oggetto, tra l'altro, delle seguenti operazioni: raccolta, organizzazione, registrazione, estrazione, uso, raffronto o interconnessione, elaborazione, limitazione, strutturazione, conservazione, consultazione, comunicazione mediante trasmissione, selezione, cancellazione o distruzione.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-190",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati non sono oggetto di diffusione e possono essere comunicati esclusivamente ai destinatari indicati al paragrafo 7, nei limiti necessari al perseguimento delle finalità indicate. Il trattamento non comporta l'adozione di decisioni basate unicamente su un trattamento automatizzato, compresa la profilazione, ai sensi dell'art. 22 del GDPR.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-191",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-192",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "6. MISURE DI SICUREZZA",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-193",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il Titolare adotta misure tecniche e organizzative adeguate al rischio, ai sensi dell'art. 32 del GDPR, al fine di ridurre i rischi di distruzione o perdita, anche accidentale, dei dati, di accesso non autorizzato o di trattamento non consentito o non conforme alle finalità indicate. Il personale autorizzato accede ai dati previa autenticazione con credenziali personali, gestite secondo criteri di complessità e riservatezza adeguati, ed è tenuto al rispetto di specifiche istruzioni. Sono inoltre adottate misure per la protezione degli strumenti informatici utilizzati dal personale. Poiché lo scambio di messaggi e documenti avviene anche tramite posta elettronica, la Società invita la Committente a limitare la trasmissione di dati non strettamente necessari e, ove possibile, a fornirli in forma anonimizzata o pseudonimizzata, in particolare per i dati giudiziari. L'eventuale utilizzo di credenziali o di dispositivi di firma digitale della Committente è consentito solo previa delega scritta e per le sole operazioni indicate.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-194",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-195",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "7. DESTINATARI DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-196",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il trattamento è svolto dal personale e dai collaboratori del Titolare, debitamente autorizzati e istruiti ai sensi dell'art. 29 del GDPR e dell'art. 2-quaterdecies del Codice Privacy, che operano sulla base delle mansioni assegnate e delle istruzioni ricevute in ordine a finalità e modalità del trattamento.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-197",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Per il perseguimento delle finalità indicate, i dati possono essere comunicati alle seguenti categorie di destinatari:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-198",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• consulenti e professionisti esterni (anche legali) dei quali la Società si avvale per l'erogazione del servizio di supporto alla gara, che operano quali Responsabili del trattamento o soggetti autorizzati, in base al rapporto in essere con la Società;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-199",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• stazioni appaltanti, enti aggiudicatori, gestori di albi fornitori e di piattaforme telematiche di e-procurement e Autorità nazionale anticorruzione (ANAC), cui la Committente presenta la domanda, la documentazione di gara o l'iscrizione, che operano quali autonomi Titolari del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-200",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• imprese ausiliarie, imprese mandanti o mandatarie del RTI e altri operatori economici coinvolti nella procedura, per quanto necessario alla presentazione dell'offerta, che operano quali autonomi Titolari del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-201",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• fornitori di servizi informatici, di hosting e cloud, di posta elettronica, di software gestionali e di fatturazione elettronica, designati Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-202",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• commercialisti, consulenti fiscali e revisori, che operano quali autonomi Titolari o Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-203",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• istituti bancari e di pagamento, per la gestione degli incassi, che operano quali autonomi Titolari del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-204",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• avvocati, società di recupero crediti e compagnie assicurative, per la tutela dei diritti del Titolare e la gestione del credito, che operano quali autonomi Titolari o Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-205",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 200,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• Pubbliche Amministrazioni e Autorità giudiziarie, amministrative e fiscali, quando ciò sia previsto dalla legge o da un provvedimento dell'Autorità, che operano quali autonomi Titolari del trattamento.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-206",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "La presentazione della domanda e dell'offerta alla stazione appaltante è di competenza e sotto la responsabilità della Committente; la decisione sull'ammissione e sull'aggiudicazione spetta alla stazione appaltante, che tratta i dati ricevuti come autonomo Titolare. Per le comunicazioni di cui alle lettere e) e f) del paragrafo 4, la Società può avvalersi di fornitori di servizi di invio di comunicazioni elettroniche, designati Responsabili del trattamento.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-207",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-208",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "8. TRASFERIMENTO DEI DATI VERSO PAESI TERZI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-209",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati personali sono trattati all'interno dello Spazio Economico Europeo (SEE). L'utilizzo di taluni servizi informatici può comportare il trasferimento dei dati verso Paesi situati al di fuori del SEE. In tal caso il trasferimento avviene esclusivamente sulla base di una decisione di adeguatezza della Commissione europea (art. 45 GDPR), ivi compreso, per i soggetti certificati, l'EU-U.S. Data Privacy Framework, oppure in presenza di garanzie adeguate, quali le clausole contrattuali tipo approvate dalla Commissione europea (art. 46, par. 2, lett. c GDPR). Copia delle garanzie adottate può essere richiesta ai recapiti indicati al paragrafo 1.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-210",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-211",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "9. TEMPI DI CONSERVAZIONE DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-212",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I dati personali sono conservati per il tempo necessario al perseguimento delle finalità per le quali sono trattati e, in particolare:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-6",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 40
+     },
+     {
+      "width_pct": 60
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-213",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-214",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Periodo di conservazione",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-215",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati relativi a richieste di offerta non seguite dalla conclusione del contratto",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-216",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "12 mesi dall'invio dell'offerta",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-217",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati relativi alla gestione del contratto",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-218",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "per la durata del contratto (fino al saldo di quanto dovuto, ai sensi dell'art. 7 del Contratto) e per i 10 anni successivi alla sua cessazione (art. 2946 c.c.)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-219",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Scritture contabili, fatture, lettere e documenti equiparati",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-220",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "10 anni dalla data dell'ultima registrazione (art. 2220 c.c.), salvi i maggiori termini previsti dalla normativa fiscale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-221",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Documenti e atti ricevuti dalla Committente nell'esecuzione del Contratto (art. 3 del Contratto)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-222",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "per il periodo strettamente necessario all'esecuzione dell'incarico e, successivamente, per il periodo indicato nell'accordo ex art. 28 GDPR; al termine, restituzione o cancellazione secondo le istruzioni della Committente",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-223",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati trattati per la tutela dei diritti in sede giudiziale o stragiudiziale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-224",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "fino alla definizione del contenzioso con provvedimento non più impugnabile e per il tempo necessario all'eventuale esecuzione",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-225",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "Dati trattati per l'invio di comunicazioni su servizi analoghi (finalità e)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-226",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.0,
+          "runs": [
+           {
+            "text": "fino all'opposizione dell'Interessato e comunque non oltre 24 mesi dalla cessazione del rapporto contrattuale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Arial",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-227",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "Il Titolare potrà conservare i dati per un periodo più lungo qualora ciò sia imposto da un obbligo di legge o da un ordine dell'Autorità. Al termine del periodo di conservazione i dati personali saranno cancellati o resi anonimi in modo irreversibile.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-228",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-229",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "10. DIRITTI DELL'INTERESSATO",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-230",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "In relazione al trattamento dei propri dati personali, l'Interessato può esercitare, nei limiti e alle condizioni previsti dal GDPR, i seguenti diritti: diritto di accesso ai dati personali (art. 15 GDPR); diritto di rettifica dei dati inesatti e di integrazione dei dati incompleti (art. 16 GDPR); diritto alla cancellazione dei dati (art. 17 GDPR), fatta eccezione per i dati che il Titolare è tenuto a conservare per obbligo di legge o per la tutela dei propri diritti; diritto di limitazione del trattamento (art. 18 GDPR); diritto alla portabilità dei dati (art. 20 GDPR), limitatamente ai dati trattati con strumenti automatizzati sulla base del contratto o del consenso; diritto di opposizione (art. 21 GDPR): in qualsiasi momento, per motivi connessi alla propria situazione particolare, al trattamento fondato sul legittimo interesse del Titolare; in qualsiasi momento e senza necessità di motivazione, al trattamento per finalità di marketing diretto; diritto di revocare il consenso in qualsiasi momento, senza pregiudicare la liceità del trattamento basata sul consenso prestato prima della revoca (art. 7, par. 3, GDPR); diritto di proporre reclamo al Garante per la protezione dei dati personali (art. 77 GDPR), secondo le modalità indicate sul sito https://www.garanteprivacy.it, o di adire l'Autorità giudiziaria (art. 79 GDPR).",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-231",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "I diritti possono essere esercitati inviando una richiesta alla PEC ",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 8,
+      "color": null
+     },
+     {
+      "text": "qualificagroup@pec.it",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": true,
+      "font": "Arial",
+      "size": 8,
+      "color": "0563C1"
+     }
+    ]
+   },
+   {
+    "id": "text-232",
+    "type": "text",
+    "align": "center",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "DICHIARAZIONE DI PRESA VISIONE",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 10,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-233",
+    "type": "text",
+    "align": "center",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": []
+   },
+   {
+    "id": "text-234",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": [
+     {
+      "text": "Il/La sottoscritto/a ______________________________, in qualità di ______________________________ della Committente ______________________________, dichiara di aver ricevuto e letto l'informativa sul trattamento dei dati personali che precede.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 9,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-235",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": []
+   },
+   {
+    "id": "text-236",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": [
+     {
+      "text": "Luogo e data ____________________          Firma ____________________________",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Arial",
+      "size": 9,
       "color": null
      }
     ]

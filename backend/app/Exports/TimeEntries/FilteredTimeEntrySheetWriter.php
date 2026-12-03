@@ -13,10 +13,10 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
  * Builds the "Segnatempo" sheet of GET /api/time-entries/exports/filtered
- * (spec 0122, data_contract, AC-024): title/user/period header, then three
- * stacked tables — carico per tipo (with a "Tot. hh:mm" total row), carico
- * per commessa (entries with a work order only), panoramica (one row per
- * segnatempo). Percentages in both load sections share the SAME
+ * (spec 0122, data_contract, AC-024): title/user/period header, then four
+ * stacked tables — carico per tipo (with a "Tot. hh:mm" total row),
+ * registrazioni da task/commesse (spec 0444 D-9), carico per commessa
+ * (entries with a work order only), panoramica (one row per segnatempo). Percentages in both load sections share the SAME
  * denominator — total minutes of every entry handed in — mirroring qnet's
  * own `WorkingActivityExport::prepareData()`.
  *
@@ -32,6 +32,8 @@ final class FilteredTimeEntrySheetWriter
 
     private const string SECTION_BY_TYPE = 'Carico di lavoro per tipo';
 
+    private const string SECTION_LINKED = 'Registrazioni da task/commesse';
+
     private const string SECTION_BY_WORK_ORDER = 'Carico di lavoro per commessa';
 
     private const string SECTION_OVERVIEW = 'Panoramica dei segnatempo';
@@ -44,6 +46,11 @@ final class FilteredTimeEntrySheetWriter
      * @var list<string>
      */
     private const array TYPE_HEADERS = ['Tipo', 'Tot. hh:mm', '%'];
+
+    /**
+     * @var list<string>
+     */
+    private const array LINKED_HEADERS = ['Registrazioni', 'Da task/commesse', '%'];
 
     /**
      * @var list<string>
@@ -80,6 +87,9 @@ final class FilteredTimeEntrySheetWriter
         $totalMinutes = (int) $entries->sum('minutes');
 
         $row = $this->writeTypeSection($worksheet, $row, $entries, $totalMinutes) + 2;
+
+        $linkedResult = $this->writeTable($worksheet, $row, self::SECTION_LINKED, self::LINKED_HEADERS, [$this->formatter->linkedEntryCounts($entries)]);
+        $row = $linkedResult['nextRow'] + 1;
 
         $workOrderResult = $this->writeTable($worksheet, $row, self::SECTION_BY_WORK_ORDER, self::WORK_ORDER_HEADERS, $this->buildWorkOrderRows($entries, $totalMinutes));
         $row = $workOrderResult['nextRow'] + 1;
@@ -133,7 +143,7 @@ final class FilteredTimeEntrySheetWriter
      * next free row, and the header/last-data row for freeze pane/autofilter.
      *
      * @param  list<string>  $headers
-     * @param  list<list<string>>  $rows
+     * @param  list<list<string|int>>  $rows
      * @return array{nextRow: int, headerRow: int, lastDataRow: int}
      */
     private function writeTable(Worksheet $worksheet, int $row, string $title, array $headers, array $rows): array
@@ -219,7 +229,7 @@ final class FilteredTimeEntrySheetWriter
                     'minutes' => $minutes,
                     'row' => [
                         $this->formatter->textOrPlaceholder($first->registry?->name),
-                        $first->workOrder->code.' - '.$first->workOrder->title,
+                        $this->formatter->workOrderLabel($first),
                         $this->formatter->minutesToHhMm($minutes),
                         $this->formatter->percentageLabel($percentage),
                     ],
@@ -246,7 +256,7 @@ final class FilteredTimeEntrySheetWriter
             $entry->title,
             $this->formatter->textOrPlaceholder($entry->registry?->name),
             $this->formatter->textOrPlaceholder($entry->opportunity?->name),
-            $entry->workOrder !== null ? $entry->workOrder->code.' - '.$entry->workOrder->title : self::NO_DATA_PLACEHOLDER,
+            $this->formatter->workOrderLabel($entry),
             $this->formatter->textOrPlaceholder($entry->task?->title),
             $this->formatter->textOrPlaceholder($entry->notes),
         ])->values()->all();
