@@ -14,6 +14,13 @@
 - Test: nuovo `tests/Feature/Authorization/OrgChartTeamRecordVisibilityTest.php` (25); REQUIREMENT CHANGED `EnrolleeManagementPermissionsSyncTest` (20 abilita'), `WorkOrderSecurityTest` AC-051 (22 permessi). Suite Authorization, Opportunities, Quotes, WorkOrders, RequestManagement, EnrolleeManagement, Tasks, Notes, Contracts: unici rossi preesistenti (PermissionCatalogue AC-004 duplicati request-management, rosso anche senza la modifica; QuoteDocumentPdf/LibreOffice, SupplierCommissionDirection, WorkOrderAttributeLocks, QuoteLineWorkOrderMigration, `managers is not sortable`). Vitest roles/help/i18n 508/508, ESLint, Pint, `tsc -b --force` puliti. Non provato nel browser.
 - Manuale: guide in-app IT/EN (opportunities, quotes, work-orders, request-management, enrollee-management, roles) e manuale Claude Docs (tabelle permessi Ruoli/Opportunita'/Offerte/Commesse, avvisi "se crei...", paragrafi Gestione Richieste/Iscritti).
 
+## Formalab: rimosso il seeder D-8 dei partner dei discenti (spec 0427, 2026-12-03) — VERDE MIRATO, COMMITTATO
+
+- Richiesta utente: il seeder `LearnerCommercialPartnerSeeder` (partner = G.A.3 dell'opportunita') "non deve piu' esistere, si tratta di un refuso di sviluppo". Mai eseguito.
+- Eliminati (git rm): `integrations/Formalab/Seeders/LearnerCommercialPartnerSeeder.php`, `Seeders/Support/UserReferentResolver.php` (unico uso), `tests/Feature/Integrations/Formalab/FormalabLearnerCommercialPartnerSeederTest.php`. Spec 0427: ST-2 e D-8 ritirati, tolti il contratto dell'endpoint legacy `learner-commercial-partners` e AC-012. Nel legacy l'endpoint non esiste (nessuna traccia in codice e storia git).
+- Conseguenza: partner/segnalatore delle offerte dei discenti e provvigioni (`formalab_learner_commissions`) non hanno piu' un recupero dal legacy. Analisi in sola lettura (abbinamento per nome ai referenti, nessuna migrazione): `~/Downloads/qnet2-partner-segnalatore-commesse-2026-12-03.xlsx`, 683 commesse / 8.393 offerte senza partner ne' segnalatore sulla copia locale.
+- Test: Formalab 108/108 (`FORMALAB_ENABLED=false`), Pint pulito. Manuale: nessun impatto.
+
 ## Formalab: colonna Segnalatore nel prospetto discenti (spec 0427 D-9, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la stessa cosa per segnalatore". Il prospetto legacy (`ProspettoContabileDiscenti`) non ha il segnalatore: solo il partner (testo libero).
@@ -993,7 +1000,7 @@
 - Manuale: guide `attributes` (sezione `current-attribute`), `work-orders`, `quotes`, `contracts` IT/EN; Claude Docs aggiornato (Colonne dei campi flessibili di Offerte e Commesse, nuovo paragrafo Campo attuale, nota sui 41 collegamenti ISO). NON provato nel browser.
 - Prossimo passo possibile: enum con mappa dei valori (Standard ISO, Annualita' del certificato, Scopo confermato, Supporto verifica) e tabelle.
 
-## Formalab: Partner commerciale e provvigioni dei discenti dal legacy (spec 0427 D-8 / ST-2 rivisto, 2026-11-24) — VERDE MIRATO, COMMITTATO (qnet-2 + legacy), SEEDER NON ANCORA ESEGUITO
+## Formalab: Partner commerciale e provvigioni dei discenti dal legacy (spec 0427 D-8 / ST-2 rivisto, 2026-11-24) — RIMOSSO IL 2026-12-03 (vedi voce in cima): NON ESEGUIRE
 
 - Richiesta utente: il testo `pre_info_formaziones.partner_commerciale` era il G.A.3 dell'opportunita' (`assigned3_to`) scritto a mano; se e' la stessa persona, il referente del G.A.3 (trovato o creato) diventa Partner commerciale, piu' le % / importi / fornitore scritti sul prospetto. Con un seeder.
 - Legacy (NON committato, git legacy soggetto a §3.6): `Api/V2/LearnerCommercialPartnerMigrationController` + rotta `migration/learner-commercial-partners`. Il confronto testo/G.A.3 e' nel legacy (parole senza accenti/ordine, una inclusa nell'altra); i casi scartati escono come `warnings`. Commissione solo sulla prima riga per CF (come legge il prospetto legacy). Verificato con tinker: 6.830 righe, 5.028 con G.A.3, 3.515 con provvigione.
