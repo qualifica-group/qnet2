@@ -5,6 +5,7 @@ namespace App\Tables\Quotes;
 use App\Models\Quote;
 use App\Tables\Concerns\HandlesBlankSetFilter;
 use App\Tables\Shared\OfferLinesColumn;
+use App\Tables\Shared\QuoteBusinessFunctionColumn;
 use App\Tables\Shared\RootCategoriesColumn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ final class QuoteRelationColumns
         private readonly RootCategoriesColumn $rootCategoriesColumn,
         private readonly QuoteRegistryColumn $registryColumn,
         private readonly QuoteSystemStatusColumn $systemStatusColumn,
+        private readonly QuoteBusinessFunctionColumn $businessFunctionColumn,
     ) {}
 
     /**
@@ -118,6 +120,12 @@ final class QuoteRelationColumns
 
         if ($columnId === 'managers') {
             $this->applyLabelFilter($query, 'managers', 'name', $filter);
+
+            return true;
+        }
+
+        if ($columnId === QuoteBusinessFunctionColumn::COLUMN_ID) {
+            $this->businessFunctionColumn->applyFilter($query, $filter);
 
             return true;
         }
@@ -241,6 +249,10 @@ final class QuoteRelationColumns
 
         if ($columnId === RootCategoriesColumn::COLUMN_ID) {
             return $this->rootCategoriesColumn->distinctValues($query, $search, $limit);
+        }
+
+        if ($columnId === QuoteBusinessFunctionColumn::COLUMN_ID) {
+            return $this->businessFunctionColumn->distinctValues($query, $search, $limit);
         }
 
         if ($columnId === 'managers') {

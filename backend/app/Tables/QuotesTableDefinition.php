@@ -27,6 +27,7 @@ use App\Tables\Shared\NotesCountColumn;
 use App\Tables\Shared\OfferLinesColumn;
 use App\Tables\Shared\OperationalSiteColumn;
 use App\Tables\Shared\ParentCategoryListModule;
+use App\Tables\Shared\QuoteBusinessFunctionColumn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -136,7 +137,7 @@ class QuotesTableDefinition extends AbstractTableDefinition
             // address + city (mirrors OpportunitiesTableDefinition).
             'operationalSite.addresses.city',
             // Spec 0206, D-6: read by QuoteWorkflowResolver (per-row status set).
-            'offerLines.product.category', 'opportunity.productLines', 'opportunity.customFieldValueRow',
+            'offerLines.product.category', QuoteBusinessFunctionColumn::RELATION, 'opportunity.customFieldValueRow',
             // Spec 0315: `contract_id` and the `contract` row action.
             'contract',
         ])
@@ -254,6 +255,7 @@ class QuotesTableDefinition extends AbstractTableDefinition
             'alert' => $this->resolveAlert($row),
             // Spec 0315: the Contract born from this Offerta, opened by the `contract` action.
             'contract_id' => $row->contract?->id,
+            QuoteBusinessFunctionColumn::COLUMN_ID => QuoteBusinessFunctionColumn::project($row),
         ];
 
         return array_diff_key($payload, array_flip($this->hiddenColumnIds($actor)));

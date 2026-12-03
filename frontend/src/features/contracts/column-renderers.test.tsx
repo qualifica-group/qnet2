@@ -48,6 +48,18 @@ describe('contractColumnRenderers relation columns', () => {
   })
 })
 
+describe('contractColumnRenderers organization columns (spec 0447)', () => {
+  it.each([
+    ['company', { id: 1, name: 'Alfa SpA' }, 'Alfa SpA'],
+    ['company_site', { id: 2, name: 'Sede Roma' }, 'Sede Roma'],
+    ['operational_site', { id: 3, label: 'Via Alfa 1 - Roma' }, 'Via Alfa 1 - Roma'],
+  ])('renders the offer %s with a kind icon', (columnId, value, text) => {
+    const { container } = renderCell(columnId, value)
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+})
+
 describe('contractColumnRenderers.contract_status', () => {
   it('renders the status as a colored badge (shared StatusBadgeCell)', () => {
     renderCell('contract_status', { name: 'Da validare', color: 'green' })

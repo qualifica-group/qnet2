@@ -204,7 +204,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited.",
+          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited. The **Business function** column shows the business functions of the opportunity's product lines: it can be filtered (also by **(Blanks)**) but not sorted or edited. **Company**, **Company site**, **Operational site** and **Business function** are visible by default, both with every category and in the category views.",
         },
         {
           type: 'paragraph',

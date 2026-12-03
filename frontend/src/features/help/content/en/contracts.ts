@@ -155,7 +155,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Alert** column shows **Expiring soon** (expiry within 30 days) or **Renewal due** (renewal within 30 days); if both apply, **Expiring soon** takes priority. Contracts in **Closed (negative)** show no alerts. The **Product lines** column lists the products of the offer\'s revenue lines, each with its category in brackets (read-only). The **Parent category** column shows the macro-category of the offer\'s products, for example Formazione (read-only, filterable).',
+          text: 'The **Alert** column shows **Expiring soon** (expiry within 30 days) or **Renewal due** (renewal within 30 days); if both apply, **Expiring soon** takes priority. Contracts in **Closed (negative)** show no alerts. The **Product lines** column lists the products of the offer\'s revenue lines, each with its category in brackets (read-only). The **Parent category** column shows the macro-category of the offer\'s products, for example Formazione (read-only, filterable). The **Company**, **Company site**, **Operational site** and **Business function** (the business functions of the opportunity\'s product lines) columns show the references of the contract\'s offer, read-only (they are edited on the offer): they are visible by default, also in the category views, and can be filtered (also by **(Blanks)**) and sorted, except Business function.',
         },
         {
           type: 'tip',

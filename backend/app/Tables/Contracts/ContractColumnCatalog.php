@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tables\Contracts;
 
 use App\Tables\Shared\OfferLinesColumn;
+use App\Tables\Shared\QuoteOrganizationColumns;
 use App\Tables\Shared\RootCategoriesColumn;
 
 /**
@@ -197,6 +198,8 @@ final class ContractColumnCatalog
                 'filterType' => 'set',
                 'options' => ['expiring', 'renewal_due'],
             ],
+            // Spec 0447: Societa', Sede, Sede operativa, Funzione aziendale of the offer.
+            ...QuoteOrganizationColumns::columns('contracts.columns'),
         ];
     }
 
@@ -251,6 +254,7 @@ final class ContractColumnCatalog
             ['columnId' => 'revenue_net', 'type' => 'number'],
             ['columnId' => 'revenue_vat', 'type' => 'number'],
             ['columnId' => 'alert', 'type' => 'set', 'options' => ['expiring', 'renewal_due']],
+            ...QuoteOrganizationColumns::filters(),
         ];
     }
 

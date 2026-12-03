@@ -34,6 +34,7 @@ export const quotes = {
     nextCallbackAt: 'Next callback',
     followUpDate: 'Follow-up date',
     alert: 'Alert',
+    businessFunction: 'Business function',
   },
   alerts: {
     missingOfferLines: 'Missing offer rows',

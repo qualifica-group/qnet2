@@ -34,6 +34,7 @@ export const quotes = {
     nextCallbackAt: 'Prossimo richiamo',
     followUpDate: 'Data ricontatto',
     alert: 'Avviso',
+    businessFunction: 'Funzione aziendale',
   },
   alerts: {
     missingOfferLines: 'Righe offerta mancanti',

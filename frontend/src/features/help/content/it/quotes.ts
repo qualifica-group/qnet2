@@ -204,7 +204,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare.",
+          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare. La colonna **Funzione aziendale** mostra le funzioni aziendali delle linee prodotto dell'opportunità: si filtra (anche per **(Vuoti)**) ma non si ordina né si modifica. **Società**, **Società sede**, **Sede operativa** e **Funzione aziendale** sono visibili di default, sia con tutte le categorie sia nelle viste per categoria.",
         },
         {
           type: 'paragraph',

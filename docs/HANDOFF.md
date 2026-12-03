@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Colonne Societa', Sede, Sede operativa, Funzione aziendale su Offerte/Contratti/Commesse (spec 0447, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: le quattro colonne su commesse, offerte, contratti, sia in "Tutte" sia nelle viste per categoria, di default. Le viste per categoria sono decoratori della stessa TableDefinition: basta il catalogo base.
+- Offerte: aveva gia' `company`/`company_site`/`operational_site`; nuova `business_function` (in coda, non ordinabile). Nuovo `App\Tables\Shared\QuoteBusinessFunctionColumn` (project/filtro/valori su query `quotes`, relazione `opportunity.productLines.businessFunction`, nomi uniti da ", "), agganciato in `QuoteRelationColumns` (filtro + distinct) e `QuotesTableDefinition::mapRow`.
+- Contratti/Commesse: nuovo `App\Tables\Shared\QuoteOrganizationColumns` (columns($labelPrefix)/filters/EAGER_LOADS/project + applyFilter via `whereHas('quote')`, applySort con subquery correlata su `quotes`, distinctValues sulle offerte delle righe filtrate, riusa QuoteRelationColumns/OperationalSiteColumn/QuoteBusinessFunctionColumn). Commesse: offerta principale (`work_orders.quote_id`). Sola lettura. In coda al catalogo.
+- `ContractsTableDefinition.php` e `QuotesTableDefinition.php` sono a 500 righe esatte (hard limit): qualunque aggiunta richiede uno split.
+- FE: renderer `company`/`company_site`/`operational_site` (RelationCell) in `contracts/column-renderers.tsx` e `work-orders/column-renderers.tsx`; etichette `{contracts,workOrders}.columns.{company,companySite,operationalSite,businessFunction}` e `quotes.columns.businessFunction` IT/EN.
+- Test: `tests/Feature/Quotes/QuoteOrganizationColumnsTest.php` (11 verdi); REQUIREMENT CHANGED sugli ordini colonne congelati (QuoteAlertColumnTest AC-035, QuoteTableTest, ContractTableTest AC-029, WorkOrderTableTest). Renderer Vitest aggiornati. Guide IT/EN quotes/work-orders/contracts + manuale Claude Docs (paragrafo dopo "Colonna Anagrafica").
+- Da fare: suite completa backend/frontend a fine giro; commit su richiesta.
+
 ## Permesso "Visualizza team" su Opportunita', Offerte, Commesse, Gestione Richieste, Gestione Iscritti (spec 0446, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: "aggiungere permesso di vedere gestione richieste/gestione iscritti/opportunita/offerte/commesse del team". Decisioni prese in autonomia, in spec 0446 (D-1..D-7).
