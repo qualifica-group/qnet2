@@ -96,6 +96,7 @@ export const learnerStatementEn: typeof learnerStatementIt = {
       revenueHours: 'R_h counted',
       revenue: 'R_€ Tot.',
       partner: 'Commercial partner',
+      reporter: 'Reporter',
       percentage: '% Comm.',
       commission: '€ Comm.',
       order: 'Notes',

@@ -108,6 +108,15 @@ class WorkOrderPolicy extends BasePolicy
     }
 
     /**
+     * Resource-level (spec 0446): adds the commesse where a Responsabile or
+     * Partecipante is one of the actor's sottoposti in the org chart.
+     */
+    public function viewTeam(User $user): bool
+    {
+        return $user->can($this->permission('viewTeam'));
+    }
+
+    /**
      * Resource-level, exactly like OpportunityPolicy::viewDocuments (spec
      * 0134): it gates the documents tab of the detail, NOT the single
      * attachment, which AttachmentPolicy keeps authorizing on its own.
@@ -209,7 +218,7 @@ class WorkOrderPolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return [...parent::abilities(), 'viewAll', 'viewSite', 'viewCompetence', 'viewDocuments', 'viewEmails', 'sendEmail', 'requestUpdate', 'viewCosts', 'viewInvoices', 'manageCosts', 'viewContractData', 'managePayments', TeamActivityRecordEnum::ABILITY];
+        return [...parent::abilities(), 'viewAll', 'viewSite', 'viewCompetence', 'viewTeam', 'viewDocuments', 'viewEmails', 'sendEmail', 'requestUpdate', 'viewCosts', 'viewInvoices', 'manageCosts', 'viewContractData', 'managePayments', TeamActivityRecordEnum::ABILITY];
     }
 
     private function isInScope(User $user, Model $model): bool

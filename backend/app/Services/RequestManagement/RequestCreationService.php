@@ -23,6 +23,7 @@ use App\Services\OpportunityService;
 use App\Services\Quotes\QuoteAttributeValueWriter;
 use App\Services\Quotes\QuoteRootScope;
 use App\Services\Quotes\QuoteWorkflowResolver;
+use App\Services\Quotes\UnboundSiblingQuoteBinder;
 use App\Services\QuoteService;
 use App\Services\RegistryService;
 use App\Support\ManagerPositions;
@@ -73,6 +74,7 @@ final class RequestCreationService
         private readonly QuoteRootScope $rootScope,
         private readonly QuoteWorkflowResolver $workflowResolver,
         private readonly RequestOpportunityAttacher $opportunityAttacher,
+        private readonly UnboundSiblingQuoteBinder $siblingBinder,
     ) {}
 
     /**
@@ -178,6 +180,10 @@ final class RequestCreationService
             // each Offerta takes the codes its own root resolves (D-2). It
             // runs LAST because that set does not exist before the insert.
             $this->applyAttributeValues($quotes, $data);
+
+            // Step 7 (bug 2026-12-02): an attached opportunity's unbound offer
+            // stops sharing the new offers' product lines.
+            $this->siblingBinder->bind($opportunity, $actor);
 
             return [
                 ...$this->panel->loadWorkPanel($quotes[0]),

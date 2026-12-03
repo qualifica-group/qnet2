@@ -24,7 +24,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
+          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza team** quelle del cui Team fa parte un tuo sottoposto in organigramma (anche indiretto o disattivato); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
         },
         {
           type: 'paragraph',
@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Trasferito', "Se il contatto è stato trasferito da un'altra sede."],
             ['Stato di lavorazione', "Stato operativo dell'offerta."],
             ['Valore stimato, Probabilità di successo, Data chiusura prevista', "Previsione commerciale dell'opportunità. Nascoste all'inizio: attivale dalla scelta colonne. Si ordinano e si filtrano, non si modificano dalla cella."],
+            ['<campo anagrafica> · Codice fiscale, Telefono, Email', "Nelle schede categoria, ogni campo flessibile che collega un'anagrafica (per esempio **Anagrafica Utente** di Orientamento specialistico) porta subito dopo di sé tre colonne con codice fiscale, telefono principale ed email principale di quell'anagrafica, non del cliente della richiesta: dopo **Trasferisci ad altra anagrafica** vedi ancora i recapiti della persona. Visibili di default, si nascondono dalla scelta colonne; si ordinano e si filtrano (anche con **(Vuoti)**), non si modificano dalla cella: i dati si correggono nell'anagrafica."],
           ],
         },
         {
@@ -102,7 +103,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "Se il cliente scelto ha già un'opportunità aperta, **Crea richiesta** non ne crea un'altra: aggiunge la richiesta a quell'opportunità, anche se non la vedevi, e un messaggio ti dice quale (ad esempio **Richiesta aggiunta all'opportunità già aperta OPP_33099**). Le categorie delle **Linee di prodotto** che l'opportunità non aveva vengono aggiunte; i dati già compilati sull'opportunità (commerciale, segnalatore, previsione commerciale, note generali) restano com'erano, quelli vuoti prendono i valori della richiesta. Entri tra i **Gestori account** dell'opportunità, quindi da quel momento la trovi anche in **Opportunità**. La creazione resta bloccata solo se l'opportunità aperta non può ricevere la richiesta (ad esempio una categoria che ammette una sola offerta e ne ha già una): in quel caso il messaggio indica l'opportunità da completare o chiudere. Le categorie che ammettono più opportunità aperte per cliente ne creano sempre una nuova.",
+          text: "Se il cliente scelto ha già un'opportunità aperta, **Crea richiesta** non ne crea un'altra: aggiunge la richiesta a quell'opportunità, anche se non la vedevi, e un messaggio ti dice quale (ad esempio **Richiesta aggiunta all'opportunità già aperta OPP_33099**). Le categorie delle **Linee di prodotto** che l'opportunità non aveva vengono aggiunte; i dati già compilati sull'opportunità (commerciale, segnalatore, previsione commerciale, note generali) restano com'erano, quelli vuoti prendono i valori della richiesta. Entri tra i **Gestori account** dell'opportunità, quindi da quel momento la trovi anche in **Opportunità**. La creazione resta bloccata solo se l'opportunità aperta non può ricevere la richiesta (ad esempio una categoria che ammette una sola offerta e ne ha già una): in quel caso il messaggio indica l'opportunità da completare o chiudere. Le categorie che ammettono più opportunità aperte per cliente ne creano sempre una nuova. Se sull'opportunità c'è una richiesta più vecchia non ancora legata a una categoria madre, da quel momento viene legata alla categoria madre delle sue linee (ad esempio SOA), mentre la nuova ha la sua (ad esempio Gare): ognuna mostra e modifica solo le proprie **Linee di prodotto**, senza toccare quelle dell'altra.",
         },
         {
           type: 'tip',

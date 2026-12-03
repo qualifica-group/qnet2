@@ -9,6 +9,7 @@ use App\Models\WorkOrder;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
 use App\Services\Assignment\CompetenceVerdictProjector;
+use App\Services\OrgChart\ActorSubordinates;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\WorkOrderSourceQuotes;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,9 @@ use Illuminate\Support\Facades\DB;
  * offers of its pivot lines) sits in one of the actor's operational sites OR
  * (spec 0340) they hold `work-orders.viewCompetence` and a source offer carries
  * a REVENUE line on a category their assignment competence reaches (every
- * commessa when the competence is the "all categories" wildcard).
+ * commessa when the competence is the "all categories" wildcard) OR (spec
+ * 0446) they hold `work-orders.viewTeam` and a Responsabile or Partecipante
+ * is one of their sottoposti in the org chart (ActorSubordinates).
  *
  * The rule NARROWS, it never widens: being a Responsabile does not grant
  * `work-orders.view` — the resource permission is still required, exactly as
@@ -52,6 +55,8 @@ final class WorkOrderVisibilityScope
 
     public const VIEW_COMPETENCE_PERMISSION = 'work-orders.viewCompetence';
 
+    public const VIEW_TEAM_PERMISSION = 'work-orders.viewTeam';
+
     /** Row attribute projected by withCompetenceVerdict(): the competence tier's verdict for the row. */
     public const COMPETENCE_VERDICT_ATTRIBUTE = 'competence_scoped';
 
@@ -73,9 +78,15 @@ final class WorkOrderVisibilityScope
 
         $siteIds = self::siteIds($user);
         $reach = self::competenceReach($user);
+        $subordinateIds = self::subordinateIdsOf($user);
 
-        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach): void {
+        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach, $subordinateIds): void {
             self::whereMember($scoped, $user);
+
+            if ($subordinateIds !== []) {
+                $scoped->orWhereHas('supervisors', fn (Builder $supervisors) => $supervisors->whereIn('users.id', $subordinateIds))
+                    ->orWhereHas('participants', fn (Builder $participants) => $participants->whereIn('users.id', $subordinateIds));
+            }
 
             if ($siteIds !== []) {
                 $scoped->orWhere(fn (Builder $bySite) => $bySite->withSourceQuoteInSites($siteIds));
@@ -181,6 +192,12 @@ final class WorkOrderVisibilityScope
                 return true;
             }
 
+            $subordinateIds = self::subordinateIdsOf($user);
+
+            if ($subordinateIds !== [] && array_intersect($subordinateIds, [...$workOrder->supervisors->modelKeys(), ...$workOrder->participants->modelKeys()]) !== []) {
+                return true;
+            }
+
             $inMemory = self::tiersInMemory($user, $workOrder);
 
             if ($inMemory !== null) {
@@ -240,6 +257,17 @@ final class WorkOrderVisibilityScope
         $reach = ActorCompetenceReach::for($user);
 
         return $reach->isEmpty() ? null : $reach;
+    }
+
+    /**
+     * The actor's sottoposti when they hold `work-orders.viewTeam`, none
+     * otherwise (spec 0446): an empty list drops the branch.
+     *
+     * @return list<int>
+     */
+    private static function subordinateIdsOf(User $user): array
+    {
+        return $user->can(self::VIEW_TEAM_PERMISSION) ? ActorSubordinates::idsOf($user) : [];
     }
 
     /**

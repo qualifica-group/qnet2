@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- renderer registry module: cells are AG Grid render functions, not route/page components */
-import { Briefcase, Building2, Handshake, UserRound } from 'lucide-react'
+import { Briefcase, Building, Building2, Handshake, MapPin, UserRound } from 'lucide-react'
 import type { ICellRendererParams } from 'ag-grid-community'
 import { CELL_WRAPPER } from '@/features/table/cell-renderers'
 import { CodeBadgeCell, CurrencyCell, DateCell, RefNamesCell, RelationCell, StatusBadgeCell } from '@/features/table/rich-cells'
@@ -58,4 +58,8 @@ export const contractColumnRenderers: TableRendererMap = {
   alert: (params) => <AlertCell {...params} />,
   offer_lines: (params) => <OfferLinesCell {...params} />,
   root_categories: (params) => <RefNamesCell {...params} />,
+  // Spec 0447: the offer's company and sites (`operational_site` is `{id, label}`).
+  company: (params) => <RelationCell {...params} icon={Building2} />,
+  company_site: (params) => <RelationCell {...params} icon={Building} />,
+  operational_site: (params) => <RelationCell {...params} icon={MapPin} />,
 }

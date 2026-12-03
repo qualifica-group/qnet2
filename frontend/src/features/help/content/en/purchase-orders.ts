@@ -107,7 +107,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'On creation each ODA gets a progressive number per **company** and **order-date year**, in the form **n/year** (for example 4/2026). The number is assigned once: it does not change if you later edit the date. The **company** is chosen on creation and **cannot be changed** afterwards.',
+          text: 'On creation each ODA gets a progressive number per **company** and **order-date year**, in the form **n/year** (for example 4/2026). The number is assigned once: it does not change if you later edit the date. The **company** is chosen on creation and **cannot be changed** afterwards. The filter of the **Code** column in the list works on the **number** (equals, greater than, in range…) across all years and companies: for example *equals 12* shows every ODA numbered 12, handy to find numbers present in several companies or years. To narrow it down add a filter on **Company** or on the date.',
         },
       ],
     },

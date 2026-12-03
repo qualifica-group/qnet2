@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "**One quote per parent category.** Every quote belongs to one parent category (for example ISO or Tenders), as in **Request Management**. If on the **Offer** tab you pick products of different parent categories, the notice **N quotes will be created, one per parent category** appears under the rows: on save QNet creates one quote per parent category on the same opportunity, each with its products, the cost rows linked to those products and its Additional information. A hand-written code and title and the rewards go to the first quote; generic cost rows too. The chosen status goes to the quotes whose workflow has it, the others start from their initial status. Then the first quote opens and a message says how many were created.",
+          text: "**One quote per parent category.** Every quote belongs to one parent category (for example ISO or Tenders), as in **Request Management**. If on the **Offer** tab you pick products of different parent categories, the notice **N quotes will be created, one per parent category** appears under the rows: on save QNet creates one quote per parent category on the same opportunity, each with its products, the cost rows linked to those products and its Additional information. A hand-written code and title and the rewards go to the first quote; generic cost rows too. The chosen status goes to the quotes whose workflow has it, the others start from their initial status. Then the first quote opens and a message says how many were created. An older quote of the same opportunity not yet bound to a parent category is bound to the one of the remaining product lines (for example SOA, if the new one is Tenders): from then on each shows and edits only the product lines of its own parent category.",
         },
         {
           type: 'note',
@@ -131,7 +131,7 @@ const guide: HelpGuide = {
             'The **Offer** and **Costs** rows have a pencil each: the editor opens with the catalogue and the rows, and the summary below shows the totals of what you are typing. If the new products bring more Additional information, it appears under the grid: fill it in the same save (required ones are needed to save).',
             '**Rewards** are edited from the **Reporter** row. Changing the Commercial, Commercial partner, Reporter or Supervisor makes QNet update the rows\' commissions by itself.',
             'Changing the **Company** clears the **Company site** in the same save.',
-            "The **Offer** rows stay in the parent category of the products already chosen: the catalogue lists only its products (**Whole catalogue** included) and a line above the rows says so. For a product of another parent category create a new quote. A quote without rows has no such limit.",
+            "The **Offer** rows stay in the parent category of the products already chosen: the catalogue lists only its products (**Whole catalogue** included) and a line above the rows says so. For a product of another parent category create a new quote. A quote without rows has no such limit. The exception is a quote with rows of the old catalogue (**[OLD]** categories): it also accepts the products of the parent categories of the request's product lines. To move an old quote to the new catalogue, even with the contract signed, first move the opportunity's product line to the new category (for example from [OLD] ISO to ISO), then change the product directly on the row: the quote stays the same, with the same code.",
           ],
         },
         {
@@ -205,7 +205,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited.",
+          text: "The **Registry** column shows the client of the linked opportunity: it can be filtered and sorted but not edited. The **Business function** column shows the business functions of the opportunity's product lines: it can be filtered (also by **(Blanks)**) but not sorted or edited. **Company**, **Company site**, **Operational site** and **Business function** are visible by default, both with every category and in the category views.",
         },
         {
           type: 'paragraph',
@@ -369,9 +369,9 @@ const guide: HelpGuide = {
       title: "Which quotes you see",
       blocks: [
         { type: 'paragraph', text: "What you see depends on your role. You always need the **View** permission; the levels are cumulative:" },
-        { type: 'table', headers: ["Permission", "Visible quotes"], rows: [["**View**", "Those where you are the **Supervisor** or an **Account manager**."], ["**View by site**", "Your own plus those of your **Operating site** (physical or remote). A quote with no operating site only counts for its team."], ["**View by competence**", "Your own plus those with at least one revenue product in a category of your assignment scope, in any site. With **Scope on all categories**, all of them."], ["**View all**", "All of them."]] },
+        { type: 'table', headers: ["Permission", "Visible quotes"], rows: [["**View**", "Those where you are the **Supervisor** or an **Account manager**."], ["**View by site**", "Your own plus those of your **Operating site** (physical or remote). A quote with no operating site only counts for its team."], ["**View by competence**", "Your own plus those with at least one revenue product in a category of your assignment scope, in any site. With **Scope on all categories**, all of them."], ["**View team**", "Your own plus those where one of your reports in the org chart (indirect or deactivated too) is the **Supervisor** or an **Account manager**. Read only."], ["**View all**", "All of them."]] },
         { type: 'paragraph', text: "The filter applies to the list, the detail, filters, exports, statistics and dashboard, selectors and documents. Opening a link to a quote you cannot see shows an access error. Seeing a quote does not let you edit or delete it: that takes the **Edit** and **Delete** permissions, and you can only edit what you can see." },
-        { type: 'note', text: "If you create a quote without being in its team, you will no longer see it unless you have **View all**, **View by site** (with the right operating site) or **View by competence** (with the right category in your scope)." },
+        { type: 'note', text: "If you create a quote without being in its team, you will no longer see it unless you have **View all**, **View by site** (with the right operating site), **View by competence** (with the right category in your scope) or **View team** (if one of your reports is in it)." },
       ],
     },
     ...quoteTreeSections,

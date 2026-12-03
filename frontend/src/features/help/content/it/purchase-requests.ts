@@ -119,6 +119,20 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'pdf',
+      title: 'Stampa PDF',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Scarichi la RDA in PDF con l’azione **Scarica PDF** sulla riga dell’elenco oppure con il pulsante **Stampa PDF** nella pagina della RDA. Il file si chiama **RDA-numero.pdf** e ha un modello fisso: intestazione con numero, società, data e stato; oggetto, priorità, richiedente, responsabile, funzione, cliente, commessa e sedi; **tutte le righe** con fornitore, quantità, importi, stato e ODA collegata; i totali; note e condizioni se compilate. In fondo c’è chi l’ha stampato e quando.',
+        },
+        {
+          type: 'tip',
+          text: 'La stampa è disponibile a chi può vedere la RDA. I campi che il tuo ruolo non può vedere non compaiono nel PDF. Il modello non si personalizza da Configurazione › Layout.',
+        },
+      ],
+    },
+    {
       id: 'close',
       title: 'Chiusura, invio ed eliminazione',
       blocks: [

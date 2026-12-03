@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ICellRendererParams } from 'ag-grid-community'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Lock, MessagesSquare, Plus, Send } from 'lucide-react'
+import { FileDown, Lock, MessagesSquare, Plus, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
 import { Can } from '@/features/auth/can'
@@ -21,13 +21,14 @@ import { usePurchaseRequestDelete } from '@/features/purchase-requests/use-purch
 import { notifyPurchaseRequestManager } from '@/features/purchase-requests/api'
 import { serverMessage } from '@/features/purchase-requests/purchase-request-server-errors'
 import { useStatusTabFilter } from '@/features/purchase-requests/use-status-tab-filter'
+import { usePurchaseRequestPdf } from '@/features/purchase-requests/use-purchase-request-pdf'
 import { PURCHASE_REQUESTS_DOMAIN } from '@/features/purchase-requests/types'
 
 /** Grid filter key of the status tabs: RDA with at least one line in that status (spec 0208 contract). */
 const LINE_STATUS_FILTER_KEY = 'line_status'
 
-/** Icon names the backend catalog uses beyond the shared defaults (`notes`, `notify_manager`, `close`). */
-const PURCHASE_ACTION_ICONS: ActionIconMap = { 'messages-square': MessagesSquare, send: Send, lock: Lock }
+/** Icon names the backend catalog uses beyond the shared defaults (`pdf`, `notes`, `notify_manager`, `close`). */
+const PURCHASE_ACTION_ICONS: ActionIconMap = { 'file-down': FileDown, 'messages-square': MessagesSquare, send: Send, lock: Lock }
 
 function purchaseRequestPath(row: TableRow): string {
   return `/${PURCHASE_REQUESTS_DOMAIN}/${row.id}`
@@ -49,6 +50,7 @@ export function PurchaseRequestsTable() {
   const refreshGrid = useCallback(() => tableRef.current?.refresh(), [])
   const tabs = useStatusTabFilter(tableRef, LINE_STATUS_FILTER_KEY)
   const removeRequest = usePurchaseRequestDelete()
+  const { download: downloadPdf } = usePurchaseRequestPdf()
 
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [closeId, setCloseId] = useState<number | null>(null)
@@ -83,6 +85,9 @@ export function PurchaseRequestsTable() {
         case 'view':
           void navigate(purchaseRequestPath(row))
           break
+        case 'pdf':
+          void downloadPdf(Number(row.id))
+          break
         case 'notify_manager':
           void notifyManager(Number(row.id))
           break
@@ -102,7 +107,7 @@ export function PurchaseRequestsTable() {
           break
       }
     },
-    [navigate, notifyManager, runDelete],
+    [downloadPdf, navigate, notifyManager, runDelete],
   )
 
   const renderDetail = useCallback(

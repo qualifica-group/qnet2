@@ -34,6 +34,7 @@ final class QuoteCreationPerRoot
         private readonly QuoteRootGroups $rootGroups,
         private readonly QuoteAttributeResolver $attributeResolver,
         private readonly QuoteWorkflowResolver $workflowResolver,
+        private readonly UnboundSiblingQuoteBinder $siblingBinder,
     ) {}
 
     /**
@@ -64,6 +65,10 @@ final class QuoteCreationPerRoot
                     fn (): Quote => $this->quoteService->create($groupData, $actor),
                 );
             }
+
+            // Step 4 (bug 2026-12-02): an unbound offer already on the
+            // opportunity stops sharing the new offers' product lines.
+            $this->siblingBinder->bind($quotes[0]->opportunity()->firstOrFail(), $actor);
 
             return [
                 'quote' => $quotes[0],

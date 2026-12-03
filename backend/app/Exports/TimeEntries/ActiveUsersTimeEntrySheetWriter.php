@@ -54,7 +54,8 @@ final class ActiveUsersTimeEntrySheetWriter
         'Responsabili' => 24, 'Data assunzione' => 12, 'Ore/giorno da profilo' => 11, 'Giorni lavorativi' => 11,
         'Giorni con registrazioni' => 13, 'Giorni senza registrazioni' => 13, 'Giorni sotto obiettivo' => 12,
         'Ore assenza' => 10, 'Ore previste' => 10, 'Ore registrate' => 10, 'di cui in giorni non lavorativi' => 13,
-        'Differenza (ore)' => 11, 'Copertura' => 10, 'Ultima registrazione' => 13, 'Esito' => 14,
+        'Differenza (ore)' => 11, 'Copertura' => 10, 'Registrazioni' => 11, 'Registrazioni da task/commesse' => 14,
+        '% da task/commesse' => 11, 'Ultima registrazione' => 13, 'Esito' => 14,
     ];
 
     /**
@@ -65,12 +66,12 @@ final class ActiveUsersTimeEntrySheetWriter
         'Ore mancanti' => 10, 'Esito' => 20, 'Assenze' => 24, 'Nota giornata' => 45,
     ];
 
-    /** Summary columns holding hours, dates, the coverage ratio (1-based). */
+    /** Summary columns holding hours, dates, ratios (1-based). */
     private const array SUMMARY_HOUR_COLUMNS = [8, 13, 14, 15, 16, 17];
 
-    private const array SUMMARY_DATE_COLUMNS = [7, 19];
+    private const array SUMMARY_DATE_COLUMNS = [7, 22];
 
-    private const int SUMMARY_COVERAGE_COLUMN = 18;
+    private const array SUMMARY_PERCENTAGE_COLUMNS = [18, 21];
 
     private const array DAYS_HOUR_COLUMNS = [4, 5, 6];
 
@@ -149,7 +150,6 @@ final class ActiveUsersTimeEntrySheetWriter
 
         foreach ($users as $line) {
             $employment = $line->user->employment;
-            $coverage = $line->coverageRatio();
 
             $worksheet->fromArray([
                 $line->user->name,
@@ -169,7 +169,10 @@ final class ActiveUsersTimeEntrySheetWriter
                 $this->hours($line->trackedMinutes),
                 $this->hours($line->nonWorkingTrackedMinutes),
                 $this->hours($line->differenceMinutes()),
-                $coverage,
+                $line->coverageRatio(),
+                $line->entryCount,
+                $line->linkedEntryCount,
+                $line->linkedEntryRatio(),
                 $this->excelDate($line->lastEntryDate),
                 $line->needsCheck() ? self::NEEDS_CHECK : self::CHECK_OK,
             ], null, "A{$row}", true);
@@ -180,9 +183,11 @@ final class ActiveUsersTimeEntrySheetWriter
         $this->formatBody($worksheet, count(self::SUMMARY_COLUMNS), $row - 1, self::SUMMARY_HOUR_COLUMNS, self::SUMMARY_DATE_COLUMNS);
 
         if ($row > self::HEADER_ROW + 1) {
-            $coverageColumn = Coordinate::stringFromColumnIndex(self::SUMMARY_COVERAGE_COLUMN);
-            $worksheet->getStyle("{$coverageColumn}".(self::HEADER_ROW + 1).":{$coverageColumn}".($row - 1))
-                ->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_PERCENTAGE);
+            foreach (self::SUMMARY_PERCENTAGE_COLUMNS as $column) {
+                $letter = Coordinate::stringFromColumnIndex($column);
+                $worksheet->getStyle("{$letter}".(self::HEADER_ROW + 1).":{$letter}".($row - 1))
+                    ->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_PERCENTAGE);
+            }
         }
     }
 

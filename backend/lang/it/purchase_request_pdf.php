@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'title' => 'Richiesta di acquisto n. :id',
+    'status' => 'Stato',
+    'requested_at' => 'Data richiesta',
+    'statuses' => [
+        'open' => 'Aperta',
+        'closed' => 'Chiusa',
+    ],
+    'fields' => [
+        'subject' => 'Oggetto',
+        'purchase_request_priority_id' => 'Priorità',
+        'requester_id' => 'Richiedente',
+        'function_manager_id' => 'Responsabile di funzione',
+        'business_function_id' => 'Funzione aziendale',
+        'customer_id' => 'Cliente',
+        'work_order_id' => 'Commessa',
+        'company_site_id' => 'Sede società',
+        'operational_site_id' => 'Sede operativa',
+        'notes' => 'Note',
+        'delivery_terms' => 'Condizioni di consegna',
+        'procurement_plan' => 'Piano di approvvigionamento',
+        'technical_requirements' => 'Requisiti tecnici',
+        'special_conditions' => 'Condizioni particolari',
+    ],
+    'lines' => 'Righe',
+    'columns' => [
+        'position' => 'Pos.',
+        'description' => 'Prodotto / descrizione',
+        'supplier' => 'Fornitore',
+        'unit' => 'U.M.',
+        'quantity' => 'Quantità',
+        'unit_price' => 'Prezzo unit.',
+        'vat' => 'IVA',
+        'taxable' => 'Imponibile',
+        'total' => 'Totale',
+        'status' => 'Stato',
+        'order' => 'ODA',
+    ],
+    'totals' => [
+        'taxable_total' => 'Imponibile',
+        'vat_total' => 'IVA',
+        'grand_total' => 'Totale',
+    ],
+    'printed' => 'Stampato il :date da :user',
+];

@@ -1,0 +1,47 @@
+<?php
+
+return [
+    'title' => 'Purchase request no. :id',
+    'status' => 'Status',
+    'requested_at' => 'Request date',
+    'statuses' => [
+        'open' => 'Open',
+        'closed' => 'Closed',
+    ],
+    'fields' => [
+        'subject' => 'Subject',
+        'purchase_request_priority_id' => 'Priority',
+        'requester_id' => 'Requester',
+        'function_manager_id' => 'Function manager',
+        'business_function_id' => 'Business function',
+        'customer_id' => 'Customer',
+        'work_order_id' => 'Work order',
+        'company_site_id' => 'Company site',
+        'operational_site_id' => 'Operational site',
+        'notes' => 'Notes',
+        'delivery_terms' => 'Delivery terms',
+        'procurement_plan' => 'Procurement plan',
+        'technical_requirements' => 'Technical requirements',
+        'special_conditions' => 'Special conditions',
+    ],
+    'lines' => 'Lines',
+    'columns' => [
+        'position' => 'No.',
+        'description' => 'Product / description',
+        'supplier' => 'Supplier',
+        'unit' => 'UoM',
+        'quantity' => 'Quantity',
+        'unit_price' => 'Unit price',
+        'vat' => 'VAT',
+        'taxable' => 'Taxable',
+        'total' => 'Total',
+        'status' => 'Status',
+        'order' => 'ODA',
+    ],
+    'totals' => [
+        'taxable_total' => 'Taxable',
+        'vat_total' => 'VAT',
+        'grand_total' => 'Total',
+    ],
+    'printed' => 'Printed on :date by :user',
+];

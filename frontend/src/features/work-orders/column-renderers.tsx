@@ -1,4 +1,5 @@
-import { BooleanBadgeCell, CodeBadgeCell, CurrencyCell, DateCell, StatusBadgeCell } from '@/features/table/rich-cells'
+import { Building, Building2, MapPin } from 'lucide-react'
+import { BooleanBadgeCell, CodeBadgeCell, CurrencyCell, DateCell, RelationCell, StatusBadgeCell } from '@/features/table/rich-cells'
 import { UserStackCell } from '@/features/table/user-cell'
 import { DateTimeCell } from '@/features/table/cell-renderers'
 import type { TableRendererMap } from '@/features/table/renderer-registry'
@@ -71,5 +72,9 @@ export function buildWorkOrderColumnRenderers(
     renewal_number: (params) => <RenewalPeriodCell {...params} />,
     created_at: (params) => <DateTimeCell {...params} />,
     updated_at: (params) => <DateTimeCell {...params} />,
+    // Spec 0447: the offer's company and sites (`operational_site` is `{id, label}`).
+    company: (params) => <RelationCell {...params} icon={Building2} />,
+    company_site: (params) => <RelationCell {...params} icon={Building} />,
+    operational_site: (params) => <RelationCell {...params} icon={MapPin} />,
   }
 }

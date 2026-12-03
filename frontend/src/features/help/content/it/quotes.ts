@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "**Un'offerta per categoria madre.** Ogni offerta appartiene a una sola categoria madre (per esempio ISO o Gare), come in **Gestione Richieste**. Se nella scheda **Offerta** scegli prodotti di categorie madri diverse, sotto le righe compare l'avviso **verranno create N offerte, una per categoria madre**: al salvataggio QNet crea un'offerta per ogni categoria madre sulla stessa opportunità, ognuna con i suoi prodotti, le righe di costo collegate a quei prodotti e le sue Informazioni aggiuntive. Codice e titolo scritti a mano e i buoni vanno sulla prima offerta; le righe di costo generiche anche. Lo stato scelto va sulle offerte il cui flusso lo prevede, le altre partono dal loro stato iniziale. Al termine si apre la prima offerta e un messaggio dice quante ne sono state create.",
+          text: "**Un'offerta per categoria madre.** Ogni offerta appartiene a una sola categoria madre (per esempio ISO o Gare), come in **Gestione Richieste**. Se nella scheda **Offerta** scegli prodotti di categorie madri diverse, sotto le righe compare l'avviso **verranno create N offerte, una per categoria madre**: al salvataggio QNet crea un'offerta per ogni categoria madre sulla stessa opportunità, ognuna con i suoi prodotti, le righe di costo collegate a quei prodotti e le sue Informazioni aggiuntive. Codice e titolo scritti a mano e i buoni vanno sulla prima offerta; le righe di costo generiche anche. Lo stato scelto va sulle offerte il cui flusso lo prevede, le altre partono dal loro stato iniziale. Al termine si apre la prima offerta e un messaggio dice quante ne sono state create. Un'offerta più vecchia della stessa opportunità non ancora legata a una categoria madre viene legata a quella delle linee prodotto rimaste (ad esempio SOA, se la nuova è Gare): da lì ognuna mostra e modifica solo le linee prodotto della sua categoria madre.",
         },
         {
           type: 'note',
@@ -131,7 +131,7 @@ const guide: HelpGuide = {
             "Le righe **Offerta** e **Costi** hanno una matita ciascuna: si apre l'editor con il catalogo e le righe, e il riepilogo sotto mostra i totali di ciò che stai scrivendo. Se i nuovi prodotti portano altre Informazioni aggiuntive, compaiono sotto la griglia: compilale nello stesso salvataggio (quelle obbligatorie servono per salvare).",
             "I **Buoni** si modificano dalla riga **Segnalatore**. Cambiando Commerciale, Partner commerciale, Segnalatore o Supervisore QNet aggiorna da sé le commissioni delle righe.",
             "Cambiando la **Società** la **Società sede** viene svuotata nello stesso salvataggio.",
-            "Le righe **Offerta** restano nella categoria madre dei prodotti già scelti: il catalogo mostra solo i suoi prodotti (anche con **Tutto il catalogo**) e una scritta sopra le righe lo ricorda. Per un prodotto di un'altra categoria madre crea una nuova offerta. Un'offerta senza righe non ha questo limite.",
+            "Le righe **Offerta** restano nella categoria madre dei prodotti già scelti: il catalogo mostra solo i suoi prodotti (anche con **Tutto il catalogo**) e una scritta sopra le righe lo ricorda. Per un prodotto di un'altra categoria madre crea una nuova offerta. Un'offerta senza righe non ha questo limite. Fa eccezione un'offerta con righe del vecchio catalogo (categorie **[OLD]**): accetta anche i prodotti delle categorie madri delle linee di prodotto della richiesta. Per passare un'offerta vecchia al catalogo nuovo, anche con il contratto firmato, porta prima la linea di prodotto dell'opportunità sulla categoria nuova (per esempio da [OLD] ISO a ISO), poi cambia il prodotto direttamente sulla riga: l'offerta resta la stessa, con lo stesso codice.",
           ],
         },
         {
@@ -205,7 +205,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare.",
+          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare. La colonna **Funzione aziendale** mostra le funzioni aziendali delle linee prodotto dell'opportunità: si filtra (anche per **(Vuoti)**) ma non si ordina né si modifica. **Società**, **Società sede**, **Sede operativa** e **Funzione aziendale** sono visibili di default, sia con tutte le categorie sia nelle viste per categoria.",
         },
         {
           type: 'paragraph',
@@ -369,9 +369,9 @@ const guide: HelpGuide = {
       title: "Quali offerte vedi",
       blocks: [
         { type: 'paragraph', text: "Cosa vedi dipende dal tuo ruolo. Serve sempre il permesso **Visualizza**; i livelli si sommano:" },
-        { type: 'table', headers: ["Permesso", "Offerte visibili"], rows: [["**Visualizza**", "Quelle di cui sei **Supervisore** o **Gestore account**."], ["**Visualizza per sede**", "Le tue e quelle della tua **Sede operativa** (fisica o remota). Un'offerta senza sede operativa conta solo per il suo team."], ["**Visualizza per competenza**", "Le tue e quelle con almeno un prodotto dei ricavi in una categoria del tuo ambito di assegnazione, in qualunque sede. Con **Ambito su tutte le categorie** tutte."], ["**Visualizza tutti**", "Tutte."]] },
+        { type: 'table', headers: ["Permesso", "Offerte visibili"], rows: [["**Visualizza**", "Quelle di cui sei **Supervisore** o **Gestore account**."], ["**Visualizza per sede**", "Le tue e quelle della tua **Sede operativa** (fisica o remota). Un'offerta senza sede operativa conta solo per il suo team."], ["**Visualizza per competenza**", "Le tue e quelle con almeno un prodotto dei ricavi in una categoria del tuo ambito di assegnazione, in qualunque sede. Con **Ambito su tutte le categorie** tutte."], ["**Visualizza team**", "Le tue e quelle in cui un tuo sottoposto in organigramma (anche indiretto o disattivato) è **Supervisore** o **Gestore account**. Solo lettura."], ["**Visualizza tutti**", "Tutte."]] },
         { type: 'paragraph', text: "Il filtro vale per elenco, scheda, filtri, esportazioni, statistiche e dashboard, selettori e documenti. Aprire il link di un'offerta che non puoi vedere mostra un errore di accesso. Vedere un'offerta non permette di modificarla o eliminarla: servono i permessi **Modifica** ed **Elimina**, e si modifica solo ciò che si vede." },
-        { type: 'note', text: "Se crei un'offerta senza far parte del suo team, non la vedrai più a meno di avere **Visualizza tutti**, **Visualizza per sede** (con la sede operativa giusta) o **Visualizza per competenza** (con la categoria giusta nel tuo ambito)." },
+        { type: 'note', text: "Se crei un'offerta senza far parte del suo team, non la vedrai più a meno di avere **Visualizza tutti**, **Visualizza per sede** (con la sede operativa giusta), **Visualizza per competenza** (con la categoria giusta nel tuo ambito) o **Visualizza team** (se ne fa parte un tuo sottoposto)." },
       ],
     },
     ...quoteTreeSections,

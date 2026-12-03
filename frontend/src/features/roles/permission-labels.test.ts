@@ -54,3 +54,14 @@ describe('abilityLabel — viewCompetence (spec 0340 AC-018)', () => {
     expect(abilityLabel('quotes.viewCompetence', i18n)).toBe(expected)
   })
 })
+
+describe('abilityLabel — viewTeam (spec 0446 AC-009)', () => {
+  it.each([
+    ['it', 'Visualizza team'],
+    ['en', 'View team'],
+  ])('labels work-orders.viewTeam in %s', async (lang, expected) => {
+    await i18n.changeLanguage(lang)
+
+    expect(abilityLabel('work-orders.viewTeam', i18n)).toBe(expected)
+  })
+})

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0446-org-chart-team-record-visibility" status="approved" owner="nicola" date="2026-12-03">
+
+  <goal>
+    Un permesso per modulo, "Visualizza team" (`viewTeam`), che apre in lettura le richieste, gli iscritti, le
+    opportunita', le offerte e le commesse in cui e' nel team un sottoposto dell'utente in organigramma.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-03: "Aggiungere permesso di vedere gestione richieste/gestione iscritti/opportunita/offerte/
+    commesse del team". Decisioni prese in autonomia (memoria "autonomia sulle decisioni"), dichiarate qui.
+
+    D-1 "Team" = i sottoposti dell'attore in organigramma, diretti e indiretti a ogni livello, disattivati compresi
+        (`TimeEntrySubordinateResolver::allDescendantIds()`, la stessa catena del livello team dei Task, spec 0214 D-4):
+        le pratiche di chi ha lasciato restano visibili al responsabile.
+    D-2 E' un permesso (non derivato come i Task, spec 0309 D-1): la richiesta lo chiede esplicitamente e questi moduli
+        governano la visibilita' per permessi (viewAll / viewSite / viewCompetence). Abilita' `viewTeam` su
+        `opportunities`, `quotes`, `work-orders`, `request-management`, `enrollee-management`. Nessuna migrazione:
+        `permissions:sync` crea i permessi dalle policy. Nessun ruolo seed lo riceve: si assegna dal form Ruoli.
+    D-3 Il record e' del team quando un sottoposto e' nel suo livello "proprio", lo stesso che vale per l'attore:
+        Opportunita' = Supervisore o Gestore account; Offerta = Supervisore o Gestore account; Commessa = Responsabile o
+        Partecipante; Gestione Richieste / Iscritti = Operatore, Supervisore o Gestore account dell'Offerta.
+    D-4 Livello in UNIONE con proprio / sede / competenza, assorbito da `viewAll`, riga e non azione: ogni scrittura
+        continua a chiedere il proprio permesso. Il permesso base `view` resta obbligatorio. Iscritti mantiene il filtro stati.
+    D-5 Note: chi vede la riga legge il thread (spec 0373 D-5). Gestione Richieste/Iscritti: `assertInScope`, l'azione Note
+        della griglia Offerte e i menzionabili (responsabili con `{modulo}.viewTeam` di un membro del team di un'Offerta);
+        Opportunita': menzionabili dal lato Opportunita' (spec 0408 D-17) con `opportunities.viewTeam`.
+    D-6 Cache Gestione Richieste: l'impronta dello scope (`scopeFingerprint`) include i sottoposti quando l'attore ha
+        `viewTeam`, altrimenti un aggregato condiviso farebbe vedere righe fuori scope.
+    D-7 Contratti fuori scope (non richiesti): `QuoteVisibilityScope` e' parametrico, basterebbe dichiarare l'abilita'
+        in `ContractPolicy`.
+  </context>
+
+  <scope>
+    <in>
+      <item>`App\Services\OrgChart\ActorSubordinates`: sottoposti dell'attore memoizzati per istanza (WeakMap), condivisi
+        col livello team dei Task (`TaskVisibilityScope`), che smette di avere la propria memoizzazione.</item>
+      <item>Policy: `viewTeam` in Opportunity, Quote, WorkOrder, RequestManagement (Iscritti eredita tramite `RequestModule`).</item>
+      <item>Scope: `OpportunityVisibilityScope`, `QuoteVisibilityScope`, `WorkOrderVisibilityScope`, `RequestManagementScope`
+        (query, record, impronta cache).</item>
+      <item>Note: `QuoteRowActions::allowsNotes`, `RequestManagementNotable::mentionableUsersQuery`.</item>
+      <item>Messaggi di diniego IT/EN, etichetta permesso IT/EN, guide in-app IT/EN, manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Contratti (D-7). Menzionabili e lettori delle Commesse (`WorkOrderNotable::readersQuery`): come per la
+        competenza (spec 0340), restano invariati.</item>
+      <item>Assegnazione del permesso ai ruoli seed.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    Nessun cambio di shape: stessi endpoint, cambia solo l'insieme di righe. Nuovi permessi:
+    opportunities.viewTeam, quotes.viewTeam, work-orders.viewTeam, request-management.viewTeam, enrollee-management.viewTeam.
+    Etichetta i18n `permissions.abilities.viewTeam` = "Visualizza team" / "View team".
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Con `{modulo}.view` + `viewTeam`, un record in cui un sottoposto (anche indiretto, anche
+      disattivato) e' nel team compare in griglia e il dettaglio risponde 200, in tutti e 5 i moduli.</criterion>
+    <criterion id="AC-002">Senza `viewTeam`, lo stesso record non compare e il dettaglio risponde 403.</criterion>
+    <criterion id="AC-003">Con `viewTeam` un record senza sottoposti nel team resta fuori; un responsabile del responsabile
+      non conta (solo verso il basso).</criterion>
+    <criterion id="AC-004">Il livello e' in unione dentro un filtro di griglia e non concede scritture (update 403).</criterion>
+    <criterion id="AC-005">Gestione Iscritti: il livello team non mostra le offerte fuori dagli stati del modulo.</criterion>
+    <criterion id="AC-006">Record e query concordano (`isVisibleTo` con relazioni caricate e non).</criterion>
+    <criterion id="AC-007">L'impronta dello scope di Gestione Richieste cambia quando l'attore ha `viewTeam`.</criterion>
+    <criterion id="AC-008">I responsabili con `request-management.viewTeam` di un membro del team di un'Offerta sono
+      menzionabili nelle note dell'Opportunita'; senza il permesso no.</criterion>
+    <criterion id="AC-009">I 5 permessi sono nel catalogo (`abilities()` delle policy) e hanno etichetta IT/EN.</criterion>
+  </acceptance>
+</spec>

@@ -93,6 +93,10 @@ export const workOrders = {
     chat_unread_count: 'Unread',
     renewal_number: 'Period',
     participants: 'Participants',
+    company: 'Company',
+    companySite: 'Company site',
+    operationalSite: 'Operational site',
+    businessFunction: 'Business function',
   },
   advancedFilters: {
     supervisors: 'Supervisors',

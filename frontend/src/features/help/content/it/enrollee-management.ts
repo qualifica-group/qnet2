@@ -34,7 +34,7 @@ const guide: HelpGuide = {
             ],
             [
               'Chi vede cosa',
-              'Senza altri permessi vedi solo le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza sede fisica** aggiunge quelle della tua sede fisica (non delle sedi remote); **Visualizza per sede** quelle di tutte le tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza tutti** tutte. Resta comunque il filtro sugli stati del modulo.',
+              'Senza altri permessi vedi solo le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza sede fisica** aggiunge quelle della tua sede fisica (non delle sedi remote); **Visualizza per sede** quelle di tutte le tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza team** quelle del cui Team fa parte un tuo sottoposto in organigramma (anche indiretto o disattivato); **Visualizza tutti** tutte. Resta comunque il filtro sugli stati del modulo.',
             ],
             [
               'Notifiche di trasferimento',
