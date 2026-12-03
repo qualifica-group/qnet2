@@ -63,7 +63,7 @@
 
 - Problema: "Aggiorna le regole dalla checklist" (spec 0432) ricopia solo le regole; nome voce, obbligatorieta', min/max_files, gruppi (struttura ad albero) e voci aggiunte/tolte restano quelli della creazione. Decisione utente: opzione 1, estendere DocumentiOk (niente riparazioni locali in QNet, niente "Ricrea richiesta").
 - Contratto proposto: stesso endpoint `POST /requests/{external_id}/refresh-rules` con corpo opzionale `{ scope: "rules"|"full" }` (default "rules" = oggi); meta + `added_items`/`removed_items`/`kept_items`. Accoppiamento per external_id; mai rimossi file del cliente.
-- Lato QNet (dopo il rilascio DocumentiOk): job invia `scope: "full"`, testo conferma/guide, avviso su `kept_items`. Aperta Q-1 (DocumentiOk). Q-2 decisa (utente 2026-12-03): anche le voci con documenti approvati prendono nome e gruppo nuovi.
+- Lato QNet (dopo il rilascio DocumentiOk): job invia `scope: "full"`, testo conferma/guide, avviso su `kept_items`. Q-1 risolta da DocumentiOk (2026-12-03: il portale mostra la nuova struttura al prossimo caricamento, con avviso). Q-2 decisa (utente 2026-12-03): anche le voci con documenti approvati prendono nome e gruppo nuovi.
 
 ## Albero dei documenti da checklist nel tab Documenti commessa (spec 0449, 2026-12-02) — COMMITTATO
 

@@ -123,8 +123,12 @@
       senza corpo resta valida: la retrocompatibilita' di D-1 evita un rilascio coordinato).
   </constraints>
 
-  <open_questions>
-    - Q-1 (DocumentiOk): il portale cliente aperto durante l'aggiornamento si ricarica da solo o al prossimo accesso?
-  </open_questions>
+  <resolved_questions>
+    - Q-1 (risposta DocumentiOk 2026-12-03): il portale aperto non si aggiorna da solo (salvo durante una validazione):
+      al prossimo caricamento il cliente vede la nuova struttura con l'avviso "La richiesta e' stata aggiornata: l'elenco
+      dei documenti e' cambiato". Caricare o rimuovere un file su una voce appena tolta rilegge la richiesta e mostra
+      "Questo documento non e' piu' richiesto". Una voce con file non viene mai rimossa.
+    - Q-2 (utente 2026-12-03): si', vedi D-2.
+  </resolved_questions>
 
 </spec>

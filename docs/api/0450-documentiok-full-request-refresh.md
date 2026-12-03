@@ -115,6 +115,8 @@ Tutti con `scope: "full"` su una richiesta aperta, salvo dove indicato.
 
 Non serve un rilascio coordinato: finché l'estensione non è pubblicata, QNet continua a chiamare l'endpoint senza corpo. Quando ci confermate il rilascio e la specifica OpenAPI aggiornata, QNet invierà `{ "scope": "full" }` sia per la singola richiesta sia per l'aggiornamento in blocco delle richieste aperte, e avviserà l'utente quando `kept_items` non è vuoto.
 
-## 6. Domanda aperta
+## 6. Comportamento del portale (risposta di DocumentiOK, 3 dicembre 2026)
 
-- Se il cliente ha il portale aperto mentre la richiesta si aggiorna, vede la nuova struttura subito (ricarica automatica) o solo al prossimo accesso?
+- Il portale aperto non si aggiorna da solo, salvo mentre un documento è in validazione: al prossimo caricamento il cliente vede la nuova struttura con l'avviso "La richiesta è stata aggiornata: l'elenco dei documenti è cambiato".
+- Se il cliente carica o rimuove un file su una voce appena tolta, il portale rilegge la richiesta e mostra "Questo documento non è più richiesto" con il nuovo elenco.
+- Nessun file si perde: una voce con file non viene mai rimossa.
