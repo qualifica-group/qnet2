@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\DB;
  * Aziendale" the Commessa detail already shows. Every method works on a
  * `quotes` query; the grids that reach the offer through a FK wrap it
  * (QuoteOrganizationColumns). Not sortable: one row holds many values.
+ * The function of a line is computed from its category (spec 0446): it is
+ * not a relation, so filter and values go through the category
+ * (ProductLineBusinessFunctionFilter), never `whereHas('...businessFunction')`.
  */
 final class QuoteBusinessFunctionColumn
 {
@@ -24,13 +27,15 @@ final class QuoteBusinessFunctionColumn
 
     public const string COLUMN_ID = 'business_function';
 
-    /** The quote relation project() reads; also the filter's `whereHas` path. */
-    public const string RELATION = 'opportunity.productLines.businessFunction';
+    /** The quote relation project() reads (each line's function is computed from its category). */
+    public const string RELATION = 'opportunity.productLines';
 
     /** Caps the WHERE IN cardinality of the set filter (defence in depth). */
     private const int MAX_FILTER_VALUES = 200;
 
     private const string SEPARATOR = ', ';
+
+    public function __construct(private readonly ProductLineBusinessFunctionFilter $functionFilter) {}
 
     /** Needs RELATION eager-loaded on the quote. */
     public static function project(?Quote $quote): ?string
@@ -53,23 +58,8 @@ final class QuoteBusinessFunctionColumn
             is_array($filter['values'] ?? null) ? $filter['values'] : [],
             static fn (mixed $value): bool => is_string($value) && $value !== '',
         )), 0, self::MAX_FILTER_VALUES);
-        $matchesBlank = $this->matchesBlankEntry($filter);
 
-        if ($values === [] && ! $matchesBlank) {
-            return;
-        }
-
-        $quotes->where(static function (Builder $group) use ($values, $matchesBlank): void {
-            if ($values !== []) {
-                $group->whereHas(self::RELATION, static function (Builder $functions) use ($values): void {
-                    $functions->whereIn('name', $values);
-                });
-            }
-
-            if ($matchesBlank) {
-                $group->orWhereDoesntHave(self::RELATION);
-            }
-        });
+        $this->functionFilter->whereFunctionNames($quotes, self::RELATION, $values, $this->matchesBlankEntry($filter));
     }
 
     /**
@@ -81,19 +71,12 @@ final class QuoteBusinessFunctionColumn
      */
     public function distinctValues(Builder $quotes, ?string $search, int $limit): array
     {
-        $values = DB::table('opportunity_product_lines')
-            ->join('business_functions', 'business_functions.id', '=', 'opportunity_product_lines.business_function_id')
-            ->whereIn('opportunity_product_lines.opportunity_id', (clone $quotes)->select('quotes.opportunity_id'))
-            ->when($search !== null && $search !== '', static function ($builder) use ($search): void {
-                $builder->where('business_functions.name', 'like', '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%');
-            })
-            ->distinct()
-            ->orderBy('business_functions.name')
-            ->limit($limit)
-            ->pluck('business_functions.name')
-            ->map(static fn (mixed $name): string => (string) $name)
-            ->all();
+        $values = $this->functionFilter->distinctNames(
+            $search,
+            $limit,
+            DB::table('opportunity_product_lines')->whereIn('opportunity_id', (clone $quotes)->select('quotes.opportunity_id')),
+        );
 
-        return $this->withBlankEntry($values, $search, static fn (): bool => (clone $quotes)->whereDoesntHave(self::RELATION)->exists());
+        return $this->withBlankEntry($values, $search, fn (): bool => $this->functionFilter->hasRecordWithoutFunction($quotes, self::RELATION));
     }
 }

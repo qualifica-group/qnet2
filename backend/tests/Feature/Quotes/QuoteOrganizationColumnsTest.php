@@ -54,7 +54,10 @@ function organizationQuote(string $company, string $site, string $line1, array $
     foreach ($functions as $function) {
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create(['name' => $function])->id,
+            // Spec 0446: the line's function is its category's.
+            'product_category_id' => ProductCategory::factory()->create([
+                'business_function_id' => BusinessFunction::factory()->create(['name' => $function])->id,
+            ])->id,
         ]);
     }
 

@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Fix prod: colonna "Funzione aziendale" (0447) dopo il calcolo al volo (0446) (2026-12-03) — VERDE, NON COMMITTATO
+
+- Bug prod: `POST /api/tables/project-work-orders/rows` -> 500 `Call to undefined relationship [businessFunction] on model [OpportunityProductLine]`. Causa: la 0447 (merge su staging) faceva eager load e `whereHas` su `opportunity.productLines.businessFunction`, che con la 0446 non e' piu' una relazione ma un attributo calcolato dalla categoria (`HasEffectiveBusinessFunction`). Colpiva Offerte, Contratti e Commesse.
+- Fix in `app/Tables/Shared/QuoteBusinessFunctionColumn.php`: `RELATION` = `opportunity.productLines` (la proiezione legge l'attributo), filtro e valori distinti via `ProductLineBusinessFunctionFilter` (`whereFunctionNames`, `distinctNames`, `hasRecordWithoutFunction`), come Opportunita'/Progetti.
+- Fixture di `tests/Feature/Quotes/QuoteOrganizationColumnsTest.php` adeguata allo schema 0446 (funzione sulla categoria, non sulla riga): asserzioni invariate. Col codice vecchio 7/11 rossi con la stessa `RelationNotFoundException`, col fix 11/11.
+- Cartelle verdi: Contracts, Opportunities, Projects, Campaigns; Quotes verde tranne `QuoteDocumentPdfTest` (ambiente PDF, noto); WorkOrders verde tranne `WorkOrderAttributeLocksTest` (pre-esistente: manca `RefreshDatabase`, fallisce anche da solo). Verifica su DB locale (copia prod): proiezione, valori distinti e filtro OK. Pint pulito. Manuale: nessun impatto.
+
 ## Offerta del vecchio catalogo passa alle madri della richiesta (spec 0448, 2026-12-03) — VERDE, COMMITTATO
 
 - Caso offerta 28421 (QUO-105117): linea di prodotto portata da [OLD] ISO a ISO, ma la riga [OLD] restava bloccata (0437 D-7) e con il contratto non si puo' svuotare l'offerta (`quotes.contract_requires_product`).
