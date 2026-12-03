@@ -8,6 +8,7 @@ use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\Assignment\ActorCompetenceReach;
 use App\Services\Assignment\CompetenceReach;
+use App\Services\OrgChart\ActorSubordinates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -39,6 +40,8 @@ final class OpportunityVisibilityScope
     public const VIEW_ALL_PERMISSION = 'opportunities.viewAll';
 
     public const VIEW_COMPETENCE_PERMISSION = 'opportunities.viewCompetence';
+
+    public const VIEW_TEAM_PERMISSION = 'opportunities.viewTeam';
 
     /**
      * The opportunities where the actor is in the team (Supervisore or Gestore
@@ -80,8 +83,15 @@ final class OpportunityVisibilityScope
             return $query;
         }
 
-        return $query->where(function (Builder $scoped) use ($user, $reach): void {
+        $subordinateIds = self::subordinateIdsOf($user);
+
+        return $query->where(function (Builder $scoped) use ($user, $reach, $subordinateIds): void {
             self::whereMember($scoped, $user);
+
+            if ($subordinateIds !== []) {
+                $scoped->orWhereIn('opportunities.supervisor_id', $subordinateIds)
+                    ->orWhereHas('managers', fn (Builder $managers) => $managers->whereIn('users.id', $subordinateIds));
+            }
 
             if (! $reach->isEmpty()) {
                 $scoped->orWhereIn('opportunities.id', self::competenceOpportunityIds($reach));
@@ -117,6 +127,17 @@ final class OpportunityVisibilityScope
             : CompetenceReach::none();
     }
 
+    /**
+     * The actor's sottoposti when they hold `opportunities.viewTeam`, none
+     * otherwise (spec 0446): an empty list drops the branch.
+     *
+     * @return list<int>
+     */
+    private static function subordinateIdsOf(User $user): array
+    {
+        return $user->can(self::VIEW_TEAM_PERMISSION) ? ActorSubordinates::idsOf($user) : [];
+    }
+
     public static function isVisibleTo(User $user, Opportunity $opportunity): bool
     {
         if ($user->can(self::VIEW_ALL_PERMISSION)) {
@@ -129,6 +150,12 @@ final class OpportunityVisibilityScope
 
         if ($opportunity->relationLoaded('managers')) {
             if ($opportunity->managers->contains('id', $user->id)) {
+                return true;
+            }
+
+            $subordinateIds = self::subordinateIdsOf($user);
+
+            if ($subordinateIds !== [] && array_intersect($subordinateIds, [$opportunity->supervisor_id, ...$opportunity->managers->modelKeys()]) !== []) {
                 return true;
             }
 

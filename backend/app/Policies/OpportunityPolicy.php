@@ -62,6 +62,16 @@ class OpportunityPolicy extends BasePolicy
         return $user->can($this->permission('viewCompetence'));
     }
 
+    /**
+     * Resource-level gate for the team visibility level (spec 0446): the actor
+     * also sees the opportunities of their sottoposti in the org chart. A ROW
+     * gate, it grants no action.
+     */
+    public function viewTeam(User $user): bool
+    {
+        return $user->can($this->permission('viewTeam'));
+    }
+
     public function update(User $user, Model $model): bool|Response
     {
         return $this->withinPerimeter($user->can($this->permission('update')), fn (): bool => $this->isVisible($user, $model), 'opportunity_out_of_scope');
@@ -82,6 +92,6 @@ class OpportunityPolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return [...parent::abilities(), 'viewAll', 'viewCompetence', 'viewDocuments', AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
+        return [...parent::abilities(), 'viewAll', 'viewCompetence', 'viewTeam', 'viewDocuments', AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
     }
 }

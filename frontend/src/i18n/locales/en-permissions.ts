@@ -39,6 +39,8 @@ export const permissions = {
     viewPrimarySite: 'View physical site',
     // Spec 0340: records inside the actor's assignment scope, in any site.
     viewCompetence: 'View by competence',
+    // Spec 0446: records with one of the actor's org chart reports on their team.
+    viewTeam: 'View team',
     viewDocuments: 'View documents',
     // Beyond BasePolicy's CRUD: the supervisory act of assigning the GA2
     // Operator at creation (user directive 2026-07-29).

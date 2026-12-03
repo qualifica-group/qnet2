@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Permesso "Visualizza team" su Opportunita', Offerte, Commesse, Gestione Richieste, Gestione Iscritti (spec 0446, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
+
+- Richiesta utente: "aggiungere permesso di vedere gestione richieste/gestione iscritti/opportunita/offerte/commesse del team". Decisioni prese in autonomia, in spec 0446 (D-1..D-7).
+- Nuova abilita' `viewTeam` (policy Opportunity, Quote, WorkOrder, RequestManagement; Iscritti la eredita da `RequestModule::abilities()`). Nessuna migrazione: i permessi li crea `permissions:sync` al deploy. Nessun ruolo seed lo riceve (si assegna dal form Ruoli). Contratti esclusi (D-7).
+- Regola: il record e' visibile se un sottoposto in organigramma (diretto/indiretto, disattivati inclusi = `allDescendantIds`) e' nel livello "proprio" del record (Opportunita'/Offerta: Supervisore o Gestore account; Commessa: Responsabile o Partecipante; Richieste/Iscritti: Operatore, Supervisore o Gestore account). Unione con gli altri livelli, solo riga, mai azioni.
+- Nuovo `App\Services\OrgChart\ActorSubordinates::idsOf()` (WeakMap per attore): sostituisce `TaskVisibilityScope::actorTeamIds()` (rimosso; `TaskAdvancedFilterCatalog` aggiornato). Nei quattro scope il ramo si chiama `subordinateIdsOf()`; `RequestManagementScope::isOnSubordinatesTeamOf()` + `whereOnTeam()` privato; `scopeFingerprint` aggiunge `:team:<sha1 sottoposti>` per chi ha `viewTeam`.
+- Note: azione Note in griglia Offerte (`QuoteRowActions::allowsNotes`) e menzionabili di `RequestManagementNotable` (ramo modulo e ramo Opportunita', helper `grantTier`/`managerIdsOf`/`orWhereGranted`). `WorkOrderNotable::readersQuery` invariato, come per la competenza.
+- Messaggi di diniego IT/EN aggiornati (opportunita', offerta, commessa, richiesta). Etichetta `permissions.abilities.viewTeam` = "Visualizza team" / "View team".
+- Test: nuovo `tests/Feature/Authorization/OrgChartTeamRecordVisibilityTest.php` (25); REQUIREMENT CHANGED `EnrolleeManagementPermissionsSyncTest` (20 abilita'), `WorkOrderSecurityTest` AC-051 (22 permessi). Suite Authorization, Opportunities, Quotes, WorkOrders, RequestManagement, EnrolleeManagement, Tasks, Notes, Contracts: unici rossi preesistenti (PermissionCatalogue AC-004 duplicati request-management, rosso anche senza la modifica; QuoteDocumentPdf/LibreOffice, SupplierCommissionDirection, WorkOrderAttributeLocks, QuoteLineWorkOrderMigration, `managers is not sortable`). Vitest roles/help/i18n 508/508, ESLint, Pint, `tsc -b --force` puliti. Non provato nel browser.
+- Manuale: guide in-app IT/EN (opportunities, quotes, work-orders, request-management, enrollee-management, roles) e manuale Claude Docs (tabelle permessi Ruoli/Opportunita'/Offerte/Commesse, avvisi "se crei...", paragrafi Gestione Richieste/Iscritti).
+
 ## Formalab: colonna Segnalatore nel prospetto discenti (spec 0427 D-9, 2026-12-03) — VERDE MIRATO, NON COMMITTATO
 
 - Richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la stessa cosa per segnalatore". Il prospetto legacy (`ProspettoContabileDiscenti`) non ha il segnalatore: solo il partner (testo libero).

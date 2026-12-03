@@ -69,6 +69,16 @@ class RequestManagementPolicy extends BasePolicy
     }
 
     /**
+     * Resource-level gate for the team tier (spec 0446): the actor also sees
+     * the requests on whose team one of their sottoposti in the org chart is.
+     * UNION with the other tiers; a ROW gate that grants no action.
+     */
+    public function viewTeam(User $user): bool
+    {
+        return $user->can($this->permission('viewTeam'));
+    }
+
+    /**
      * Resource-level gate for the documents surface of this module (row
      * action + dialog). The per-attachment boundary stays with
      * AttachmentPolicy (`attachments.*`) on each attachment endpoint.
@@ -149,6 +159,6 @@ class RequestManagementPolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return [...parent::abilities(), 'viewAll', 'viewSite', 'viewCompetence', 'viewDocuments', 'assignOperator', 'assignManagerGa1', 'transferContact', QuoteRegistryTransferService::ABILITY, 'appendTeamMember', AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
+        return [...parent::abilities(), 'viewAll', 'viewSite', 'viewCompetence', 'viewTeam', 'viewDocuments', 'assignOperator', 'assignManagerGa1', 'transferContact', QuoteRegistryTransferService::ABILITY, 'appendTeamMember', AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
     }
 }

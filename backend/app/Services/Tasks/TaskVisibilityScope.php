@@ -6,12 +6,11 @@ namespace App\Services\Tasks;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Services\OrgChart\ActorSubordinates;
 use App\Services\RoleAssignmentGuard;
-use App\Services\TimeEntries\TimeEntrySubordinateResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
-use WeakMap;
 
 /**
  * THE single implementation of the Task visibility-by-membership rule (spec
@@ -31,11 +30,11 @@ use WeakMap;
  * the org chart, the base `tasks.view` stays required): the actor also sees every Task
  * with at least one ASSEGNATARIO among their sottoposti, direct or indirect
  * at any depth, deactivated users and deactivated intermediate managers
- * included (TimeEntrySubordinateResolver::allDescendantIds()). Requester,
+ * included (ActorSubordinates::idsOf()). Requester,
  * creator or watcher being a sottoposto is not enough. Like `viewSite` it is a
  * UNION with membership and `viewSite`, absorbed by `viewAll`, read-only.
- * The chain is resolved at most once per actor instance (memoized below), as
- * isVisibleTo() runs once per grid row.
+ * The chain is resolved at most once per actor instance (memoized by
+ * ActorSubordinates), as isVisibleTo() runs once per grid row.
  *
  * Spec 0379 adds the commessa tier (TaskWorkOrderTier): whoever sees a
  * Commessa sees its Tasks, even with no role on them (the migrated Tasks
@@ -80,9 +79,6 @@ final class TaskVisibilityScope
 
     public const string VIEW_SITE_PERMISSION = 'tasks.viewSite';
 
-    /** @var WeakMap<User, array<int, int>>|null */
-    private static ?WeakMap $teamIdsByActor = null;
-
     /**
      * @template TModel of Task
      *
@@ -101,7 +97,7 @@ final class TaskVisibilityScope
 
         $hasViewAll = $user->can(self::VIEW_ALL_PERMISSION);
         $siteIds = $hasViewAll ? [] : self::actorSiteIds($user);
-        $teamIds = $hasViewAll ? [] : self::actorTeamIds($user);
+        $teamIds = $hasViewAll ? [] : ActorSubordinates::idsOf($user);
         $everyWorkOrder = ! $hasViewAll && TaskWorkOrderTier::seesEveryWorkOrder($user);
         $someWorkOrders = ! $hasViewAll && ! $everyWorkOrder && TaskWorkOrderTier::applies($user);
 
@@ -226,26 +222,9 @@ final class TaskVisibilityScope
             ->employment?->operationalSites->pluck('id')->all() ?? [];
     }
 
-    /**
-     * The team tier (specs 0214, 0309): the actor's sottoposti ids (empty when
-     * they have none, so the tier drops out of the predicate). Memoized
-     * per actor instance: the rule is asked once per grid row and the chain
-     * is a single projection query plus a BFS. A WeakMap (not a static array
-     * by id) so the cache dies with the instance and can never leak across
-     * requests or tests.
-     *
-     * @return array<int, int>
-     */
-    public static function actorTeamIds(User $user): array
-    {
-        self::$teamIdsByActor ??= new WeakMap;
-
-        return self::$teamIdsByActor[$user] ??= (new TimeEntrySubordinateResolver)->allDescendantIds($user->id);
-    }
-
     private static function hasTeamAssigneeInMemory(User $user, Task $task): bool
     {
-        $teamIds = self::actorTeamIds($user);
+        $teamIds = ActorSubordinates::idsOf($user);
 
         return $teamIds !== [] && array_intersect($teamIds, $task->assignees->modelKeys()) !== [];
     }
