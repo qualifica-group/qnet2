@@ -32,8 +32,8 @@ vi.mock('@/features/request-management/report-api', () => ({
 
 /** The two branches most tests load; both applied by default (AC-050 seeding lives in the panel). */
 const DEFAULT_CATEGORIES: RequestReportCategory[] = [
-  { key: 'gol', label: 'GOL', depth: 0, parent_key: null },
-  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null },
+  { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
+  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
 ]
 
 beforeAll(async () => {
@@ -255,7 +255,7 @@ describe('RequestReportFiltersDialog', () => {
   })
 
   it('blocks apply with an accessible group error when every branch is unchecked (AC-051/AC-054)', async () => {
-    fetchRequestManagementReportCategoriesMock.mockResolvedValue([{ key: 'gol', label: 'GOL', depth: 0, parent_key: null }])
+    fetchRequestManagementReportCategoriesMock.mockResolvedValue([{ key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' }])
     const { onApply } = renderDialog(vi.fn(), requestReportDefaultValues(['gol']))
     const gol = await waitForCategories()
 
@@ -308,10 +308,10 @@ describe('RequestReportFiltersDialog', () => {
 
   it('cycles a category on click: itself, then with its subcategories, then nothing (directive 2026-09-18)', async () => {
     fetchRequestManagementReportCategoriesMock.mockResolvedValue([
-      { key: 'gol', label: 'GOL', depth: 0, parent_key: null },
+      { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
       { key: 'campania', label: 'GOL - Campania', depth: 1, parent_key: 'gol' },
       { key: 'lombardia', label: 'GOL - Lombardia', depth: 1, parent_key: 'gol' },
-      { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null },
+      { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
     ])
     const { onApply } = renderDialog(vi.fn(), requestReportDefaultValues(['consulenza']))
     await waitForCategories()

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\RequestManagement;
 
 use App\Enums\ExportFormat;
 use App\Enums\ExportStatus;
+use App\Enums\RequestManagementReportLayout;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\RequestManagement\RequestReportRequest;
 use App\Http\Resources\RequestManagementReportRunResource;
@@ -148,13 +149,14 @@ class RequestManagementReportController extends BaseApiController
             $operatorKeys = $request->operatorKeys();
             $siteKeys = $request->siteKeys();
             $format = ExportFormat::from((string) $request->validated('format'));
+            $layout = $request->layout();
 
             $run = ExportRun::create([
                 'resource' => $this->resource($module),
                 'user_id' => $actor->id,
                 'status' => ExportStatus::Processing,
                 'format' => $format,
-                'original_filename' => $this->fileName($module, $dateFrom, $dateTo, $format),
+                'original_filename' => $this->fileName($module, $dateFrom, $dateTo, $format, $layout),
                 'state' => [
                     'date_from' => $dateFrom,
                     'date_to' => $dateTo,
@@ -168,6 +170,8 @@ class RequestManagementReportController extends BaseApiController
                     // Same shape, same reason, for the Sede selection (spec
                     // 0112 D-4/AC-014).
                     ...($siteKeys === null ? [] : ['site_keys' => $siteKeys]),
+                    // Same optional-key shape (user request 2026-12-04): absent = per category.
+                    ...($layout === RequestManagementReportLayout::Category ? [] : ['layout' => $layout->value]),
                 ],
             ]);
 
@@ -230,8 +234,9 @@ class RequestManagementReportController extends BaseApiController
     /**
      * `{resource}-{from}_{to}`, or the open-bound variants of spec 0169 D-4:
      * `-from-{from}`, `-to-{to}`, and the bare resource when neither is set.
+     * The per-person file adds `-by-person` after the resource.
      */
-    private function fileName(RequestModule $module, ?string $dateFrom, ?string $dateTo, ExportFormat $format): string
+    private function fileName(RequestModule $module, ?string $dateFrom, ?string $dateTo, ExportFormat $format, RequestManagementReportLayout $layout): string
     {
         $period = match (true) {
             $dateFrom !== null && $dateTo !== null => "-{$dateFrom}_{$dateTo}",
@@ -240,7 +245,9 @@ class RequestManagementReportController extends BaseApiController
             default => '',
         };
 
-        return "{$this->resource($module)}{$period}.{$format->extension()}";
+        $suffix = $layout === RequestManagementReportLayout::Person ? '-by-person' : '';
+
+        return "{$this->resource($module)}{$suffix}{$period}.{$format->extension()}";
     }
 
     /**

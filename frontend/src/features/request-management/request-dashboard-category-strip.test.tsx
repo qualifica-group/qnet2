@@ -31,11 +31,11 @@ const STATISTICS_BASE_PATH = '/request-management/report'
 
 /** "Yisu" is a subcategory of "GOL": the "parent categories" switch hides it. */
 const BRANCHES: RequestReportCategory[] = [
-  { key: '1', label: 'GOL', depth: 0, parent_key: null },
-  { key: '2', label: 'DIL', depth: 0, parent_key: null },
-  { key: '3', label: 'APL', depth: 0, parent_key: null },
-  { key: '4', label: 'Yisu', depth: 1, parent_key: '1' },
-  { key: '5', label: 'Consulenza', depth: 0, parent_key: null },
+  { key: '1', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
+  { key: '2', label: 'DIL', depth: 0, parent_key: null, path_label: 'DIL' },
+  { key: '3', label: 'APL', depth: 0, parent_key: null, path_label: 'APL' },
+  { key: '4', label: 'Yisu', depth: 1, parent_key: '1', path_label: 'GOL - Yisu' },
+  { key: '5', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
 ]
 
 const CATEGORIES: RequestDashboardCategory[] = BRANCHES.map(({ key, label }) => ({ key, label, summary: [], charts: [] }))

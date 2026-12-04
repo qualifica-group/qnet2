@@ -81,6 +81,27 @@ export function buildLeaderboard(
   return { columns, rows: [...rows.values()] }
 }
 
+/** `aria-sort` of a sortable heading: only the column the table is sorted on is not `none`. */
+export function ariaSort(sort: LeaderboardSort, key: string): 'ascending' | 'descending' | 'none' {
+  if (sort.key !== key) {
+    return 'none'
+  }
+
+  return sort.direction === 'asc' ? 'ascending' : 'descending'
+}
+
+/**
+ * The order after clicking a heading: the same column flips direction, a new
+ * one starts descending (highest first) — except the name, which starts A to Z.
+ */
+export function nextLeaderboardSort(current: LeaderboardSort, key: string): LeaderboardSort {
+  if (current.key === key) {
+    return { key, direction: current.direction === 'desc' ? 'asc' : 'desc' }
+  }
+
+  return { key, direction: key === LEADERBOARD_LABEL_SORT ? 'asc' : 'desc' }
+}
+
 /** The opening order: first indicator, highest first (the order the old charts used, AC-007). */
 export function defaultLeaderboardSort(leaderboard: Leaderboard): LeaderboardSort {
   return { key: leaderboard.columns[0]?.key ?? LEADERBOARD_LABEL_SORT, direction: 'desc' }

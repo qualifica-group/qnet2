@@ -65,6 +65,11 @@ export const INDICATOR_COLORS: Partial<Record<string, string>> = {
 
 export const FALLBACK_INDICATOR_COLOR = 'var(--primary)'
 
+/** The indicator's own color, or the fallback for one without an entry. */
+export function indicatorColor(indicatorKey: string): string {
+  return INDICATOR_COLORS[indicatorKey] ?? FALLBACK_INDICATOR_COLOR
+}
+
 /** Share of the indicator color in a value's tinted pill: soft enough for foreground text to keep AA. */
 const VALUE_TINT_PERCENT = 18
 

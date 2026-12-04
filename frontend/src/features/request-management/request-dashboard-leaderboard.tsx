@@ -1,53 +1,28 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDown, ArrowUp, ArrowUpDown, Trophy } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { UserAvatar } from '@/components/user-avatar'
-import { toPercentage } from '@/components/ui/stat-chart-tokens'
-import {
-  FALLBACK_INDICATOR_COLOR,
-  INDICATOR_COLORS,
-  indicatorTint,
-} from '@/features/request-management/dashboard-indicator-meta'
 import {
   defaultLeaderboardSort,
   LEADERBOARD_LABEL_SORT,
   type Leaderboard,
   type LeaderboardSort,
+  nextLeaderboardSort,
   sortLeaderboard,
 } from '@/features/request-management/dashboard-leaderboard'
+import {
+  IndicatorDot,
+  OperatorRowHeader,
+  OperatorValueCell,
+  SortableHeader,
+  STICKY_COLUMN_HEADER_CLASS,
+  TABLE_ROW_CLASS,
+} from '@/features/request-management/request-dashboard-table-cells'
 import { cn } from '@/lib/utils'
-import { DashboardStatusBreakdown } from '@/features/request-management/request-dashboard-status-breakdown'
 
 /** Places that get a podium badge (D-3). */
 const PODIUM_SIZE = 3
 const PODIUM_CLASS = ['bg-warning/15 text-warning', 'bg-muted text-foreground', 'bg-chart-1/15 text-chart-1'] as const
-
-const ROW_CLASS = 'group border-b last:border-b-0 hover:bg-muted/40'
-/**
- * The sticky name cell needs an OPAQUE fill to cover the columns scrolling
- * under it, so the row's translucent hover tint cannot show through it: on
- * hover it takes the same tint pre-mixed over the card, matching the row.
- */
-const STICKY_ROW_HEADER_CLASS =
-  'sticky left-0 z-10 bg-card px-2 py-1.5 text-left font-medium group-hover:bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]'
-
-const HEADER_BUTTON_CLASS =
-  'inline-flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-[2px] focus-visible:ring-ring/50'
-
-function ariaSort(sort: LeaderboardSort, key: string): 'ascending' | 'descending' | 'none' {
-  if (sort.key !== key) {
-    return 'none'
-  }
-
-  return sort.direction === 'asc' ? 'ascending' : 'descending'
-}
-
-function SortIcon({ sort, columnKey }: { sort: LeaderboardSort; columnKey: string }) {
-  const Icon = sort.key !== columnKey ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown
-
-  return <Icon aria-hidden="true" className={cn('size-3 shrink-0', sort.key !== columnKey && 'opacity-40')} />
-}
 
 /** Rank cell: a podium badge for the top three of a by-value ranking (never for a 0), a plain number otherwise. */
 function RankBadge({ rank, podium }: { rank: number | null; podium: boolean }) {
@@ -87,13 +62,7 @@ export function DashboardLeaderboard({ leaderboard }: DashboardLeaderboardProps)
   const [sort, setSort] = useState<LeaderboardSort>(() => defaultLeaderboardSort(leaderboard))
   const rows = sortLeaderboard(leaderboard.rows, sort)
   const podium = sort.key !== LEADERBOARD_LABEL_SORT && sort.direction === 'desc'
-
-  const toggleSort = (key: string) =>
-    setSort((current) =>
-      current.key === key
-        ? { key, direction: current.direction === 'desc' ? 'asc' : 'desc' }
-        : { key, direction: key === LEADERBOARD_LABEL_SORT ? 'asc' : 'desc' },
-    )
+  const toggleSort = (key: string) => setSort((current) => nextLeaderboardSort(current, key))
 
   return (
     <Card className="min-w-0 gap-3 py-3">
@@ -109,98 +78,54 @@ export function DashboardLeaderboard({ leaderboard }: DashboardLeaderboardProps)
               <th scope="col" className="w-10 px-3 py-1.5 text-left font-medium">
                 {t('requestManagement.dashboard.leaderboard.rank')}
               </th>
-              <th
-                scope="col"
-                aria-sort={ariaSort(sort, LEADERBOARD_LABEL_SORT)}
-                className="sticky left-0 z-10 bg-card px-2 py-1.5 text-left font-medium"
+              <SortableHeader
+                sort={sort}
+                columnKey={LEADERBOARD_LABEL_SORT}
+                onSort={toggleSort}
+                className={STICKY_COLUMN_HEADER_CLASS}
               >
-                <button type="button" className={HEADER_BUTTON_CLASS} onClick={() => toggleSort(LEADERBOARD_LABEL_SORT)}>
-                  {t('requestManagement.dashboard.leaderboard.operator')}
-                  <SortIcon sort={sort} columnKey={LEADERBOARD_LABEL_SORT} />
-                </button>
-              </th>
+                {t('requestManagement.dashboard.leaderboard.operator')}
+              </SortableHeader>
               {leaderboard.columns.map((column) => (
-                <th
+                <SortableHeader
                   key={column.key}
-                  scope="col"
-                  aria-sort={ariaSort(sort, column.key)}
+                  sort={sort}
+                  columnKey={column.key}
+                  onSort={toggleSort}
+                  title={column.label}
                   className="min-w-24 px-2 py-1.5 text-right font-medium"
+                  buttonClassName={cn('ml-auto', sort.key === column.key && 'text-foreground')}
                 >
-                  <button
-                    type="button"
-                    title={column.label}
-                    className={cn(HEADER_BUTTON_CLASS, 'ml-auto', sort.key === column.key && 'text-foreground')}
-                    onClick={() => toggleSort(column.key)}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: INDICATOR_COLORS[column.key] ?? FALLBACK_INDICATOR_COLOR }}
-                    />
-                    <span className="line-clamp-2 text-right">{column.label}</span>
-                    <SortIcon sort={sort} columnKey={column.key} />
-                  </button>
-                </th>
+                  <IndicatorDot indicatorKey={column.key} />
+                  <span className="line-clamp-2 text-right">{column.label}</span>
+                </SortableHeader>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => {
-              // "Non assegnato" always sorts last, so the index IS the rank of every other row.
-              return (
-                <tr key={row.label} className={ROW_CLASS}>
-                  <td className="px-3 py-1.5">
-                    <RankBadge
-                      rank={row.unassigned ? null : index + 1}
-                      podium={podium && (row.values[sort.key] ?? 0) > 0}
-                    />
-                  </td>
-                  <th scope="row" className={STICKY_ROW_HEADER_CLASS}>
-                    <span className="flex min-w-36 items-center gap-2">
-                      <UserAvatar name={row.label} size="sm" />
-                      <span className={cn('truncate', row.unassigned && 'text-muted-foreground italic')}>
-                        {row.label}
-                      </span>
-                    </span>
-                  </th>
-                  {leaderboard.columns.map((column) => {
-                    const value = row.values[column.key] ?? 0
-                    const color = INDICATOR_COLORS[column.key] ?? FALLBACK_INDICATOR_COLOR
-                    const breakdown = row.breakdowns[column.key]
-                    const pill = (
-                      <span
-                        className={cn(
-                          'inline-block min-w-7 rounded-md px-1.5 py-0.5 text-center tabular-nums',
-                          value > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground',
-                        )}
-                        style={value > 0 ? { backgroundColor: indicatorTint(color) } : undefined}
-                      >
-                        {value.toLocaleString()}
-                      </span>
-                    )
-
-                    return (
-                      <td key={column.key} className="px-2 py-1.5 text-right">
-                        {/* Tinted pill, foreground text: a zero stays plain and muted so the eye lands on real numbers. */}
-                        {breakdown ? (
-                          <DashboardStatusBreakdown label={`${row.label} - ${column.label}`} lines={breakdown}>
-                            {pill}
-                          </DashboardStatusBreakdown>
-                        ) : (
-                          pill
-                        )}
-                        <span aria-hidden="true" className="mt-1 ml-auto block h-1 w-full max-w-24 overflow-hidden rounded-full bg-muted">
-                          <span
-                            className={cn('block h-full rounded-full', sort.key === column.key ? null : 'opacity-60')}
-                            style={{ width: `${toPercentage(value, column.max)}%`, backgroundColor: color }}
-                          />
-                        </span>
-                      </td>
-                    )
-                  })}
-                </tr>
-              )
-            })}
+            {rows.map((row, index) => (
+              <tr key={row.label} className={TABLE_ROW_CLASS}>
+                <td className="px-3 py-1.5">
+                  {/* "Non assegnato" always sorts last, so the index IS the rank of every other row. */}
+                  <RankBadge
+                    rank={row.unassigned ? null : index + 1}
+                    podium={podium && (row.values[sort.key] ?? 0) > 0}
+                  />
+                </td>
+                <OperatorRowHeader row={row} />
+                {leaderboard.columns.map((column) => (
+                  <OperatorValueCell
+                    key={column.key}
+                    label={`${row.label} - ${column.label}`}
+                    value={row.values[column.key] ?? 0}
+                    max={column.max}
+                    indicatorKey={column.key}
+                    breakdown={row.breakdowns[column.key]}
+                    active={sort.key === column.key}
+                  />
+                ))}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

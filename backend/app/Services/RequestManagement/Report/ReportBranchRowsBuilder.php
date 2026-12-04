@@ -164,6 +164,6 @@ final class ReportBranchRowsBuilder
             }
         }
 
-        return new ReportRow($label, $values, $breakdowns);
+        return new ReportRow($label, $values, $breakdowns, $operatorId, $isTotal);
     }
 }

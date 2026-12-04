@@ -106,7 +106,8 @@ export interface DashboardKpiCardProps {
  * counting up to its value, the change against the previous period and, in
  * the overview, which categories it comes from; hovering the number of a
  * "Potenziali" tile opens its split by status (task 427193). Unhandled-work indicators
- * carry the amber accent: they are the numbers to bring down.
+ * carry the amber accent: they are the numbers to bring down. Compact on
+ * purpose (user request 2026-12-04): more tiles fit on one line.
  */
 export function DashboardKpiCard({ item, trend, shares }: DashboardKpiCardProps) {
   const displayed = useCountUp(item.value)
@@ -114,29 +115,29 @@ export function DashboardKpiCard({ item, trend, shares }: DashboardKpiCardProps)
   const attention = isInverseIndicator(item.key)
   const breakdown = item.breakdown ?? NO_BREAKDOWN
   const value = (
-    <span className="text-2xl font-semibold tracking-tight tabular-nums">
+    <span className="text-lg leading-tight font-semibold tracking-tight tabular-nums">
       <span aria-hidden="true">{formatCount(displayed)}</span>
       <span className="sr-only">{formatCount(item.value)}</span>
     </span>
   )
 
   return (
-    <Card className="group relative gap-2 overflow-hidden px-3 py-3 transition-shadow hover:shadow-md">
+    <Card className="group relative gap-1 overflow-hidden px-2.5 py-2 transition-shadow hover:shadow-md">
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute -top-8 -right-8 size-24 rounded-full blur-2xl transition-opacity group-hover:opacity-100',
+          'pointer-events-none absolute -top-6 -right-6 size-16 rounded-full blur-2xl transition-opacity group-hover:opacity-100',
           attention ? 'bg-warning/15 opacity-80' : 'bg-primary/10 opacity-60',
         )}
       />
-      <div className="relative flex min-w-0 items-center gap-2">
+      <div className="relative flex min-w-0 items-center gap-1.5">
         <span
           className={cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-lg',
+            'flex size-5 shrink-0 items-center justify-center rounded-md',
             attention ? 'bg-warning/15 text-warning' : 'bg-primary/10 text-primary',
           )}
         >
-          <Icon aria-hidden="true" className="size-3.5" />
+          <Icon aria-hidden="true" className="size-3" />
         </span>
         <span className="min-w-0 truncate text-xs font-medium text-muted-foreground" title={item.label}>
           {item.label}

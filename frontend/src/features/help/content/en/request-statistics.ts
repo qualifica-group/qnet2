@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'request-statistics',
   title: 'Request Management Statistics',
   summary:
-    'Request Management Statistics shows how work on requests is going over a chosen period, with indicators and comparison with the previous period, a category map, the operator ranking and CSV/Excel export.',
+    'Request Management Statistics shows how work on requests is going over a chosen period, with indicators and comparison with the previous period, a category map, the operator ranking, a by-person view and CSV/Excel export.',
   sections: [
     {
       id: 'statistics-access',
@@ -43,7 +43,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'The browser remembers the last filters applied and the last tab opened.',
+          text: 'The browser remembers the last filters applied, the chosen view and the last tab opened.',
         },
         {
           type: 'table',
@@ -57,6 +57,10 @@ const guide: HelpGuide = {
             [
               'Applied filters',
               'A box for Period, Categories, Sites, Operators, Rows: colored if it narrows the data, neutral if it means "everything".',
+            ],
+            [
+              'View',
+              'At the top, beside the periods: **By category** (the default) shows the tabs described below; **By person** shows a single table with one row per operator (see "Statistics by person"). The view also decides the shape of the **Generate report** file.',
             ],
             ['Tabs', '**Overview**, then the selected categories that fit on the row, favorites first; the others are in the **More (N)** menu (the star when they all fit on the row), with the search, the favorites and the **Parent categories** filter. The open category always stays visible on the row.'],
           ],
@@ -80,6 +84,10 @@ const guide: HelpGuide = {
             [
               'Operator ranking',
               'One row per GA2 operator and one column per indicator, with a bar proportional to the highest value of the column. It opens sorted on the first column, highest first; click a heading to sort, click again to reverse. Each indicator has its own color (dot in the heading, bar and non-zero values); zeros stay gray. The top three get the podium when their value is above zero; Unassigned always stays last, with no rank.',
+            ],
+            [
+              'Statistics by person',
+              'In the **By person** view: one row per GA2 operator and, for every selected category, as many columns as its configured columns (the category name on top, the column name below, for example APL › Calls Made and APL - Apprenticeship › Calls Made). A subcategory is preceded by the names of its parent categories (APL - Specialist guidance); when its name already contains them (GOL - Campania) they are not repeated. It opens in alphabetical order; click a heading to sort, click again to reverse. A 0 means the operator has no values in that category; the split by status works as in the Operator ranking. Unassigned stays last. With Rows = Total only the view is empty. With many categories the table scrolls horizontally and the operator name stays pinned on the left.',
             ],
           ],
         },
@@ -314,10 +322,14 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Check the filters in **Applied filters**.',
-            'Click **Generate report** and pick **CSV** or **Excel (XLSX)**.',
+            'Click **Generate report** and pick **CSV** or **Excel (XLSX)**. The top of the menu shows the view the file will be created with.',
             'Wait for the "Generating…" message: stay on the page.',
             'When done, "Report generated: the download started automatically." appears.',
           ],
+        },
+        {
+          type: 'paragraph',
+          text: '**By-person file.** With the **By person** view the file has one row per GA2 operator (alphabetical, then Unassigned and finally TOTAL) and one column per category and column pair, headed for example "APL - Calls Made" or, for a subcategory, "APL - Specialist guidance - Calls Made". A 0 means the operator has no values in that category. Rows to include applies here too: with Operators only there is no TOTAL, with Total only there is only TOTAL. The file name contains -by-person (for example request-management-report-by-person-2026-09-14_2026-09-18.xlsx).',
         },
         {
           type: 'paragraph',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\RequestManagement\Report;
 
 use App\Enums\ExportFormat;
+use App\Enums\RequestManagementReportLayout;
 use App\Enums\RequestManagementReportRowMode;
 use App\Exports\ExportWriterFactory;
 use App\Models\User;
@@ -45,6 +46,7 @@ final class RequestManagementReportGenerator
         private readonly ReportBranchResolver $branches,
         private readonly ReportBranchRowsBuilder $rowsBuilder,
         private readonly ReportSheetBuilder $sheetBuilder,
+        private readonly ReportPersonSheetBuilder $personSheetBuilder,
         private readonly ExportWriterFactory $writers,
     ) {}
 
@@ -62,31 +64,51 @@ final class RequestManagementReportGenerator
         ?ReportOperatorFilter $operators = null,
         ?ReportSiteFilter $sites = null,
         RequestModule $module = RequestModule::Requests,
+        RequestManagementReportLayout $layout = RequestManagementReportLayout::Category,
     ): int {
         // Step 1: every selected branch's already-computed rows — the reusable core.
         $branchRows = $this->rows($actor, $dateFrom, $dateTo, $categoryKeys, $rowMode, $operators, $sites, $module);
 
-        // Step 2: this export's own column set (spec 0141 D-4) — the union,
-        // in catalog order, of every selected branch's configured columns —
-        // then open the format's own writer, translated header row first.
-        $columns = $this->exportColumns($branchRows);
+        // Step 2: the same rows in the requested layout (user request 2026-12-04).
+        $sheet = $layout === RequestManagementReportLayout::Person
+            ? $this->personSheetBuilder->build($branchRows)
+            : $this->categorySheet($branchRows);
+
+        // Step 3: the format's own writer, translated header row first.
         $writer = $this->writers->make($format);
         $writer->open($absolutePath);
-        $writer->writeHeaders($this->sheetBuilder->headers($columns));
+        $writer->writeHeaders($sheet['headers']);
 
-        // Step 3: one selected branch at a time — TOTALE/GA2/"Non assegnato" rows, as $rowMode allowed.
-        $rowCount = 0;
-
-        foreach ($branchRows as $branchRow) {
-            foreach ($branchRow['rows'] as $row) {
-                $writer->writeRow($this->sheetBuilder->row($branchRow['branch']->label, $row, $columns));
-                $rowCount++;
-            }
+        foreach ($sheet['rows'] as $cells) {
+            $writer->writeRow($cells);
         }
 
         $writer->close();
 
-        return $rowCount;
+        return count($sheet['rows']);
+    }
+
+    /**
+     * The original layout (spec 0106): this export's own column set (spec
+     * 0141 D-4) — the union, in catalog order, of every selected branch's
+     * configured columns — then one selected branch at a time, its
+     * TOTALE/GA2/"Non assegnato" rows as $rowMode allowed.
+     *
+     * @param  array<int, array{branch: ReportBranch, rows: array<int, ReportRow>}>  $branchRows
+     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>}
+     */
+    private function categorySheet(array $branchRows): array
+    {
+        $columns = $this->exportColumns($branchRows);
+        $rows = [];
+
+        foreach ($branchRows as $branchRow) {
+            foreach ($branchRow['rows'] as $row) {
+                $rows[] = $this->sheetBuilder->row($branchRow['branch']->label, $row, $columns);
+            }
+        }
+
+        return ['headers' => $this->sheetBuilder->headers($columns), 'rows' => $rows];
     }
 
     /**

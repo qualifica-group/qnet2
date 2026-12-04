@@ -41,7 +41,7 @@ vi.mock('@/features/request-management/dashboard-api', () => ({
   fetchRequestManagementDashboard: (...args: unknown[]) => fetchRequestManagementDashboardMock(...args),
 }))
 
-const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null }]
+const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' }]
 
 /** Composed addresses, exactly as the backend serves them (D-8): never i18n keys. */
 const SITES: RequestReportSite[] = [

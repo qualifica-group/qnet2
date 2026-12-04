@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'request-statistics',
   title: 'Statistiche Gestione Richieste',
   summary:
-    'Statistiche Gestione Richieste mostra l\'andamento del lavoro sulle richieste in un periodo scelto, con indicatori e confronto sul periodo precedente, mappa per categoria, classifica operatori ed esportazione CSV/Excel.',
+    'Statistiche Gestione Richieste mostra l\'andamento del lavoro sulle richieste in un periodo scelto, con indicatori e confronto sul periodo precedente, mappa per categoria, classifica operatori, vista per persona ed esportazione CSV/Excel.',
   sections: [
     {
       id: 'statistics-access',
@@ -43,7 +43,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "Il browser ricorda gli ultimi filtri applicati e l'ultima scheda aperta.",
+          text: "Il browser ricorda gli ultimi filtri applicati, la vista scelta e l'ultima scheda aperta.",
         },
         {
           type: 'table',
@@ -57,6 +57,10 @@ const guide: HelpGuide = {
             [
               'Filtri applicati',
               'Un riquadro per Periodo, Categorie, Sedi, Operatori, Righe: colorato se restringe i dati, neutro se vale "tutto".',
+            ],
+            [
+              'Vista',
+              'In alto, accanto ai periodi: **Per categoria** (valore iniziale) mostra le schede descritte sotto; **Per persona** mostra un\'unica tabella con una riga per operatore (vedi "Statistiche per persona"). La vista decide anche la forma del file di **Genera report**.',
             ],
             ['Schede', "**Panoramica**, poi le categorie selezionate che stanno nella riga, prima le preferite; le altre sono nel menu **Altre (N)** (la stella quando stanno tutte nella riga), con la ricerca, le preferite e il filtro **Categorie madri**. La categoria aperta resta sempre visibile nella riga."],
           ],
@@ -80,6 +84,10 @@ const guide: HelpGuide = {
             [
               'Classifica operatori',
               "Una riga per operatore GA2 e una colonna per indicatore, con una barra proporzionale al valore più alto della colonna. Si apre ordinata sulla prima colonna, dal valore più alto; clicca un'intestazione per ordinare, un secondo clic inverte l'ordine. Ogni indicatore ha un suo colore (pallino nell'intestazione, barra e valori diversi da zero); gli zeri restano grigi. I primi tre hanno il podio, se il valore è maggiore di zero; Non assegnato resta sempre in fondo, senza posizione.",
+            ],
+            [
+              'Statistiche per persona',
+              "Nella vista **Per persona**: una riga per operatore GA2 e, per ogni categoria selezionata, tante colonne quante sono le sue colonne configurate (in alto il nome della categoria, sotto quello della colonna, per esempio APL › N. Telefonate Effettuate e APL - Apprendistato › N. Telefonate Effettuate). Una sottocategoria porta davanti il nome delle sue categorie madri (APL - Orientamento specialistico); se il nome la contiene già (GOL - Campania) non viene ripetuto. Si apre in ordine alfabetico; clicca un'intestazione per ordinare, un secondo clic inverte l'ordine. Uno 0 indica che l'operatore non ha valori in quella categoria; il dettaglio per stato funziona come nella Classifica operatori. Non assegnato resta in fondo. Con Righe = Solo totale la vista è vuota. Con molte categorie la tabella scorre in orizzontale e il nome dell'operatore resta fisso a sinistra.",
             ],
           ],
         },
@@ -314,10 +322,14 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Controlla i filtri in **Filtri applicati**.',
-            'Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**.',
+            'Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**. In cima al menu è indicata la vista con cui verrà creato il file.',
             'Attendi il messaggio "Generazione in corso…": resta sulla pagina.',
             'Al termine compare "Report generato: il download è partito automaticamente."',
           ],
+        },
+        {
+          type: 'paragraph',
+          text: '**File per persona.** Con la vista **Per persona** il file ha una riga per operatore GA2 (in ordine alfabetico, poi Non assegnato e infine TOTALE) e una colonna per ogni coppia categoria e colonna, intestata per esempio "APL - N. Telefonate Effettuate" o, per una sottocategoria, "APL - Orientamento specialistico - N. Telefonate Effettuate". Uno 0 indica che l\'operatore non ha valori in quella categoria. Righe da includere vale anche qui: con Solo operatori manca TOTALE, con Solo totale c\'è solo TOTALE. Il nome del file contiene -by-person (per esempio request-management-report-by-person-2026-09-14_2026-09-18.xlsx).',
         },
         {
           type: 'paragraph',

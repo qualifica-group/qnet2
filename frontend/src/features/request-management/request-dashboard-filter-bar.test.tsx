@@ -16,6 +16,7 @@ import type {
   RequestReportRun,
   RequestReportSite,
 } from '@/features/request-management/report-api'
+import type { RequestReportLayout } from '@/features/request-management/report-layout'
 
 /**
  * Spec 0106 AC-040/AC-041, AC-045..AC-046: the report action, which the user
@@ -41,8 +42,8 @@ vi.mock('@/features/request-management/report-api', () => ({
 }))
 
 const CATEGORIES: RequestReportCategory[] = [
-  { key: 'gol', label: 'GOL', depth: 0, parent_key: null },
-  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null },
+  { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
+  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
 ]
 const SITES: RequestReportSite[] = [
   { key: '3', label: 'Via Roma 1 - Frattamaggiore' },
@@ -108,9 +109,10 @@ function generate(format: 'CSV' | 'Excel (XLSX)') {
   fireEvent.click(screen.getByRole('menuitem', { name: format }))
 }
 
-function renderBar(filtersReady = true, filters = APPLIED_FILTERS) {
+function renderBar(filtersReady = true, filters = APPLIED_FILTERS, view: RequestReportLayout = 'category') {
   const onEdit = vi.fn()
   const onApplyPeriod = vi.fn()
+  const onViewChange = vi.fn()
   render(
     <RequestDashboardFilterBar
       filters={filters}
@@ -121,10 +123,12 @@ function renderBar(filtersReady = true, filters = APPLIED_FILTERS) {
       filtersReady={filtersReady}
       onEdit={onEdit}
       onApplyPeriod={onApplyPeriod}
+      view={view}
+      onViewChange={onViewChange}
     />,
     { wrapper: wrapper() },
   )
-  return { onEdit, onApplyPeriod }
+  return { onEdit, onApplyPeriod, onViewChange }
 }
 
 describe('RequestDashboardFilterBar', () => {
@@ -204,6 +208,33 @@ describe('RequestDashboardFilterBar', () => {
     const list = within(screen.getByRole('list', { name: 'Applied filters' }))
     expect(list.queryByText('Sites')).not.toBeInTheDocument()
     expect(list.queryByText('Operators')).not.toBeInTheDocument()
+  })
+
+  it('shows the view toggle beside the periods and reports the pick (user request 2026-12-04)', () => {
+    const { onViewChange } = renderBar()
+
+    const views = screen.getByRole('group', { name: 'Statistics view' })
+    expect(within(views).getByRole('button', { name: 'By category' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(views).getByRole('button', { name: 'By person' }))
+    expect(onViewChange).toHaveBeenCalledWith('person')
+  })
+
+  it('generates the by-person file in the by-person view (user request 2026-12-04)', async () => {
+    createRequestManagementReportMock.mockResolvedValue(run({ status: 'processing' }))
+
+    renderBar(true, APPLIED_FILTERS, 'person')
+    generate('Excel (XLSX)')
+
+    await waitFor(() =>
+      expect(createRequestManagementReportMock).toHaveBeenCalledWith('/request-management', {
+        date_from: '2026-09-01',
+        date_to: '2026-09-30',
+        category_keys: ['gol', 'consulenza'],
+        row_mode: 'all',
+        format: 'xlsx',
+        layout: 'person',
+      }),
+    )
   })
 
   it('runs the full create -> poll -> download cycle on the applied filters (AC-045/AC-045-ter)', async () => {

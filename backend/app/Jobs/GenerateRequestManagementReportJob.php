@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Enums\ExportStatus;
+use App\Enums\RequestManagementReportLayout;
 use App\Enums\RequestManagementReportRowMode;
 use App\Jobs\Concerns\GeneratesExportRun;
 use App\Models\ExportRun;
@@ -78,7 +79,7 @@ class GenerateRequestManagementReportJob implements ShouldQueue
      */
     private function freezeContext(ExportRun $run): User
     {
-        /** @var array{date_from?: string|null, date_to?: string|null, locale: string, category_keys: array<int, string>, row_mode: string, operator_keys?: array<int, string>, site_keys?: array<int, string>, module?: string} $state */
+        /** @var array{date_from?: string|null, date_to?: string|null, locale: string, category_keys: array<int, string>, row_mode: string, operator_keys?: array<int, string>, site_keys?: array<int, string>, module?: string, layout?: string} $state */
         $state = $run->state;
 
         /** @var User $actor */
@@ -96,7 +97,7 @@ class GenerateRequestManagementReportJob implements ShouldQueue
      */
     private function write(ExportRun $run, User $actor, RequestManagementReportGenerator $generator): void
     {
-        /** @var array{date_from?: string|null, date_to?: string|null, locale: string, category_keys: array<int, string>, row_mode: string, operator_keys?: array<int, string>, site_keys?: array<int, string>, module?: string} $state */
+        /** @var array{date_from?: string|null, date_to?: string|null, locale: string, category_keys: array<int, string>, row_mode: string, operator_keys?: array<int, string>, site_keys?: array<int, string>, module?: string, layout?: string} $state */
         $state = $run->state;
 
         $disk = Storage::disk((string) config('exports.disk'));
@@ -129,6 +130,8 @@ class GenerateRequestManagementReportJob implements ShouldQueue
             ReportOperatorFilter::fromKeysOrAll($state['operator_keys'] ?? null),
             ReportSiteFilter::fromKeysOrAll($state['site_keys'] ?? null),
             RequestModule::from($state['module'] ?? RequestModule::Requests->value),
+            // User request 2026-12-04: absent = the original per-category file.
+            RequestManagementReportLayout::from($state['layout'] ?? RequestManagementReportLayout::Category->value),
         );
 
         $run->update([
