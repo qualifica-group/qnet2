@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import type { FilterViewVisibility } from '@/features/table/types'
+import type { FilterViewRecipient, FilterViewVisibility } from '@/features/table/types'
 import type { RequestReportRowMode } from '@/features/request-management/report-api'
 
 /**
@@ -24,21 +24,25 @@ export interface ReportFilterView {
   owned: boolean
   /** Only for another user's shared filter: who shared it. */
   owner_name: string | null
+  /** Spec 0455 D-7: the recipients of a `users` filter, only for its owner. */
+  recipients: FilterViewRecipient[]
 }
 
 export interface ReportFilterViewInput {
   name: string
   visibility: FilterViewVisibility
+  /** Spec 0455: required with `visibility: 'users'`. */
+  recipient_ids?: number[]
   filters: ReportFilterViewFilters
 }
 
-/** The actor's own filters first, then the others' shared ones, each by name. */
+/** The actor's own filters first, then the others' visible ones, each by name. */
 export async function fetchReportFilterViews(basePath: string): Promise<ReportFilterView[]> {
   const { data } = await apiClient.get<ApiResponse<ReportFilterView[]>>(`${basePath}/report/filter-views`)
   return data.data
 }
 
-/** Saves a filter owned by the actor; `shared` needs `table-filter-views.publish`. */
+/** Saves a filter owned by the actor; `shared`/`users` need `table-filter-views.publish`. */
 export async function createReportFilterView(basePath: string, input: ReportFilterViewInput): Promise<ReportFilterView> {
   const { data } = await apiClient.post<ApiResponse<ReportFilterView>>(`${basePath}/report/filter-views`, input)
   return data.data

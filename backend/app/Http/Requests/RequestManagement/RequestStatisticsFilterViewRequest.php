@@ -6,6 +6,7 @@ namespace App\Http\Requests\RequestManagement;
 
 use App\Enums\FilterViewVisibility;
 use App\Enums\RequestManagementReportRowMode;
+use App\Http\Requests\Concerns\ValidatesFilterViewRecipients;
 use App\RequestManagement\RequestModule;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
 use App\Services\RequestManagement\Report\ReportOperatorAvailabilityResolver;
@@ -18,12 +19,15 @@ use Illuminate\Validation\Rule;
  * a name unique per user, the visibility, and the report selection validated
  * against the SAME allow-lists as the report itself (D-7, RequestReportRequest).
  * `operator_keys`/`site_keys` null or absent mean "every one" (D-2).
+ * `recipient_ids` for a filter shared with specific people (spec 0455).
  *
  * Authorization stays in the controller (statistics gate, publish permission
- * for `shared`).
+ * for `shared`/`users`).
  */
 class RequestStatisticsFilterViewRequest extends FormRequest
 {
+    use ValidatesFilterViewRecipients;
+
     public const int NAME_MAX_LENGTH = 80;
 
     public function authorize(): bool
@@ -37,6 +41,7 @@ class RequestStatisticsFilterViewRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->recipientRules(),
             'name' => [
                 'required',
                 'string',

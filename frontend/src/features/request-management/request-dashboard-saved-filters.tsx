@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { Bookmark, BookmarkPlus, Check, Lock, Trash2, Users } from 'lucide-react'
+import { Bookmark, BookmarkPlus, Check, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useConfirm } from '@/components/confirm-dialog-context'
@@ -15,8 +15,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAbilities } from '@/features/auth/use-abilities'
+import { FILTER_VIEW_VISIBILITY_ICONS } from '@/features/table/filter-view-visibility'
 import { FilterViewVisibilityPicker } from '@/features/table/filter-view-visibility-picker'
-import type { FilterViewVisibility } from '@/features/table/types'
+import { SharedWithHint } from '@/features/table/shared-with-hint'
+import { useFilterViewSharing } from '@/features/table/use-filter-view-sharing'
 import type { ReportFilterView, ReportFilterViewFilters } from '@/features/request-management/report-filter-views-api'
 import { isSameReportFilterView } from '@/features/request-management/report-filter-views'
 import { useReportFilterViewMutations, useReportFilterViews } from '@/features/request-management/use-report-filter-views'
@@ -39,10 +41,10 @@ interface SavedFilterRowProps {
   onDelete: (view: ReportFilterView) => void
 }
 
-/** One saved filter: lock/people glyph for private/shared, name applies it, owner-only trash. */
+/** One saved filter: visibility glyph, name applies it, owner-only trash. */
 function SavedFilterRow({ view, active, onApply, onDelete }: SavedFilterRowProps) {
   const { t } = useTranslation()
-  const VisibilityIcon = view.visibility === 'shared' ? Users : Lock
+  const VisibilityIcon = FILTER_VIEW_VISIBILITY_ICONS[view.visibility]
 
   return (
     <div className="group/row flex items-center gap-1">
@@ -55,9 +57,7 @@ function SavedFilterRow({ view, active, onApply, onDelete }: SavedFilterRowProps
         <span className="truncate">{view.name}</span>
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {active ? <Check aria-label={t('table.viewActive')} className="size-3.5 text-primary" /> : null}
-          {view.owner_name ? (
-            <span className="truncate text-xs text-muted-foreground">{t('table.sharedBy', { name: view.owner_name })}</span>
-          ) : null}
+          <SharedWithHint view={view} />
         </span>
       </DropdownMenuItem>
 
@@ -87,7 +87,8 @@ export interface DashboardSavedFiltersProps {
  * "Filtri salvati" of the statistics (spec 0454), the twin of the tables'
  * `FilterViewsControl`: lists my filters and the ones shared with me, applies
  * one with a click, deletes my own, and saves the applied selection under a
- * name, private or shared (shared only with `table-filter-views.publish`).
+ * name, private, shared with everyone or with chosen people (spec 0455;
+ * sharing only with `table-filter-views.publish`).
  */
 export function DashboardSavedFilters({ current, canSave, onApply }: DashboardSavedFiltersProps) {
   const { t, i18n } = useTranslation()
@@ -98,17 +99,17 @@ export function DashboardSavedFilters({ current, canSave, onApply }: DashboardSa
 
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
-  const [visibility, setVisibility] = useState<FilterViewVisibility>('private')
+  const sharing = useFilterViewSharing()
 
   const owned = views.filter((view) => view.owned)
   const shared = views.filter((view) => !view.owned)
-  const saveEnabled = canSave && name.trim().length > 0 && !create.isPending
+  const saveEnabled = canSave && name.trim().length > 0 && sharing.isComplete && !create.isPending
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
     if (!next) {
       setName('')
-      setVisibility('private')
+      sharing.reset()
     }
   }
 
@@ -130,7 +131,7 @@ export function DashboardSavedFilters({ current, canSave, onApply }: DashboardSa
       return
     }
     try {
-      await create.mutateAsync({ name: name.trim(), visibility, filters: current })
+      await create.mutateAsync({ name: name.trim(), ...sharing.payload, filters: current })
       toast.success(t('table.viewSaved'))
       handleOpenChange(false)
     } catch (error) {
@@ -223,7 +224,7 @@ export function DashboardSavedFilters({ current, canSave, onApply }: DashboardSa
             maxLength={VIEW_NAME_MAX_LENGTH}
             className="h-8"
           />
-          <FilterViewVisibilityPicker value={visibility} onChange={setVisibility} canPublish={can(PUBLISH_PERMISSION)} />
+          <FilterViewVisibilityPicker sharing={sharing} canPublish={can(PUBLISH_PERMISSION)} />
           <Button type="button" size="sm" className="w-full" disabled={!saveEnabled} onClick={() => void handleSave()}>
             <BookmarkPlus aria-hidden="true" />
             {t('table.saveView')}

@@ -6,14 +6,14 @@ namespace App\Models;
 
 use App\Enums\FilterViewVisibility;
 use App\Models\Abstracts\BaseModel;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\SharesWithRecipients;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A saved filter of "Statistiche Gestione Richieste" (spec 0454): the report
- * selection under a name, private (owner only) or shared (every statistics
- * user). Backed by ReportFilterViewPolicy, like its table sibling
- * TableFilterView.
+ * selection under a name, private (owner only), shared (every statistics
+ * user) or shared with chosen recipients (spec 0455). Backed by
+ * ReportFilterViewPolicy, like its table sibling TableFilterView.
  *
  * @property int $user_id
  * @property string $name
@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ReportFilterView extends BaseModel
 {
+    use SharesWithRecipients;
+
     /** @var list<string> */
     protected $fillable = ['user_id', 'name', 'filters', 'visibility'];
 
@@ -31,19 +33,6 @@ class ReportFilterView extends BaseModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * The actor's own filters plus the other users' shared ones (D-4).
-     *
-     * @param  Builder<ReportFilterView>  $query
-     */
-    public function scopeVisibleTo(Builder $query, User $actor): void
-    {
-        $query->where(function (Builder $query) use ($actor): void {
-            $query->where('user_id', $actor->id)
-                ->orWhere('visibility', FilterViewVisibility::Shared->value);
-        });
     }
 
     protected function casts(): array

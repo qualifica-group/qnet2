@@ -23,6 +23,15 @@ vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => canPublish, isLoading: false }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+// Spec 0455: the people picker's for-select source.
+vi.mock('@/features/for-select/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/for-select/api')>()),
+  fetchForSelect: vi.fn().mockResolvedValue({
+    items: [{ id: 7, label: 'Mario Rossi' }],
+    export_link: null,
+    pagination: { total: 1, offset: 0, limit: 25, total_pages: 1, has_more: false },
+  }),
+}))
 
 const CURRENT: ReportFilterViewFilters = { category_keys: ['gol'], row_mode: 'all', operator_keys: ['11'], site_keys: null }
 
@@ -33,6 +42,7 @@ const MINE: ReportFilterView = {
   visibility: 'private',
   owned: true,
   owner_name: null,
+  recipients: [],
 }
 const SHARED: ReportFilterView = {
   id: 2,
@@ -41,6 +51,7 @@ const SHARED: ReportFilterView = {
   visibility: 'shared',
   owned: false,
   owner_name: 'Jane Doe',
+  recipients: [],
 }
 
 function renderMenu(views: ReportFilterView[], canSave = true) {
@@ -113,7 +124,7 @@ describe('DashboardSavedFilters', () => {
     expect(save).toBeDisabled()
 
     fireEvent.change(screen.getByRole('textbox', { name: 'View name' }), { target: { value: ' Weekly ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Shared' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }))
     fireEvent.click(save)
 
     await waitFor(() =>
@@ -125,14 +136,38 @@ describe('DashboardSavedFilters', () => {
     )
   })
 
-  it('hides the Shared option without the publish permission', async () => {
+  it('shares with chosen people, sending recipient_ids (spec 0455 AC-006)', async () => {
+    createReportFilterView.mockResolvedValue({ ...MINE, name: 'Per Mario', visibility: 'users' })
+    renderMenu([])
+
+    await openMenu()
+    fireEvent.change(await screen.findByRole('textbox', { name: 'View name' }), { target: { value: 'Per Mario' } })
+    fireEvent.click(screen.getByRole('button', { name: 'People' }))
+    expect(screen.getByRole('button', { name: 'Save view' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recipients' }))
+    fireEvent.click(await screen.findByRole('option', { name: /Mario Rossi/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
+
+    await waitFor(() =>
+      expect(createReportFilterView).toHaveBeenCalledWith(REQUEST_MODULE.apiBasePath, {
+        name: 'Per Mario',
+        visibility: 'users',
+        recipient_ids: [7],
+        filters: CURRENT,
+      }),
+    )
+  })
+
+  it('hides the sharing options without the publish permission', async () => {
     canPublish = false
     renderMenu([])
 
     await openMenu()
 
     expect(await screen.findByRole('button', { name: 'Save view' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Shared' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Everyone' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'People' })).toBeNull()
   })
 
   it('keeps saving disabled while the applied filters are not ready', async () => {

@@ -158,6 +158,7 @@ describe('useTableCustomFilters', () => {
       visibility: 'private',
       owned: true,
       owner_name: null,
+      recipients: [],
       rules: RULES,
       is_favorite: false,
     }

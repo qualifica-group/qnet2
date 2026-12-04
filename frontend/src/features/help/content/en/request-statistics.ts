@@ -201,7 +201,7 @@ const guide: HelpGuide = {
           items: [
             'Apply the filters you want to save (**Filters** panel: categories, sites, operators, rows).',
             'Open **Saved filters** and type a name at the bottom of the menu (at most 80 characters, different from your other filters).',
-            'Pick **Private** (only you) or **Shared** (every statistics user) and press **Save view**.',
+            'Pick **Private** (only you), **Everyone** (every statistics user) or **People** (only the colleagues you pick in **Recipients**) and press **Save view**.',
           ],
         },
         {
@@ -210,7 +210,8 @@ const guide: HelpGuide = {
           rows: [
             ['Apply a filter', 'Click its name. Categories, sites, operators and rows change; the period and the view stay as chosen. The filter equal to the applied selection shows a check mark.'],
             ['Delete a filter', 'Bin next to the name (only on your own filters), then confirm. To change one, apply it, change the filters, save it under a new name and delete the old one.'],
-            ["Other users' filters", 'In the **Shared** group, with the name of who shared them. They can be applied, not deleted.'],
+            ["Other users' filters", 'In the **Shared** group, with the name of who shared them: those shared with everyone and those shared with you in particular. They can be applied, not deleted.'],
+            ['Recipients', 'Next to your own filter shared with people you see how many they are; hover to read the names. To change them, save the filter again with the right people and delete the old one.'],
           ],
         },
         {
@@ -219,7 +220,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'Sharing a filter needs the **Saved filters - Publish shared filters** permission, the same as in the tables: without it the Shared option does not appear.',
+          text: 'Sharing a filter needs the **Saved filters - Publish shared filters** permission, the same as in the tables: without it the Everyone and People options do not appear.',
         },
       ],
     },

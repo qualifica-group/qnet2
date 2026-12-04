@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\FilterViewVisibility;
 use App\Models\ReportFilterView;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,9 +36,14 @@ class ReportFilterViewResource extends JsonResource
             'visibility' => $this->visibility->value,
             'owned' => $owned,
             // Display name only, and only for another user's shared filter.
-            'owner_name' => (! $owned && $this->visibility === FilterViewVisibility::Shared)
+            'owner_name' => (! $owned && $this->visibility->isPublished())
                 ? $this->user->name
                 : null,
+            // Spec 0455 D-7: the people a `users` filter is shared with, only
+            // to its owner (a recipient never learns who else received it).
+            'recipients' => ($owned && $this->visibility === FilterViewVisibility::Users)
+                ? $this->recipients->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all()
+                : [],
         ];
     }
 }

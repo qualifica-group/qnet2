@@ -42,6 +42,7 @@ const CUSTOM_FILTER_VIEW: TableFilterView = {
   visibility: 'private',
   owned: true,
   owner_name: null,
+  recipients: [],
   rules: { and: [{ field: 'name', operator: 'contains', value: 'acme' }], or: [] },
   is_favorite: false,
 }
@@ -180,6 +181,19 @@ describe('RuleBuilderDialog', () => {
         visibility: 'private',
         rules: CUSTOM_FILTER_VIEW.rules,
       }),
+    )
+  })
+
+  it('keeps the recipients of an edited view shared with people (spec 0455)', async () => {
+    const sharedView = { ...CUSTOM_FILTER_VIEW, visibility: 'users' as const, recipients: [{ id: 7, name: 'Mario Rossi' }] }
+    updateFilterView.mockResolvedValue(sharedView)
+    renderDialog({ editingView: sharedView })
+
+    expect(await screen.findByText('Mario Rossi')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateFilterView).toHaveBeenCalledWith('users', 9, expect.objectContaining({ visibility: 'users', recipient_ids: [7] })),
     )
   })
 

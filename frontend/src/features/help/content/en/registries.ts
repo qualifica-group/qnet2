@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: 'If you often use the same filters, save them with Save view in Saved filters. A view can be Private or Shared; to start over use Clear filters.',
+          text: 'If you often use the same filters, save them with Save view in Saved filters. A view can be Private, shared with Everyone or only with the People you choose; to start over use Clear filters.',
         },
       ],
     },

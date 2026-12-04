@@ -236,9 +236,10 @@ export function AsyncPaginatedMultiSelect({
   // Disconnect the observer when the whole control unmounts.
   useEffect(() => () => observerRef.current?.disconnect(), [])
 
-  // When the control lives inside a modal sheet/dialog, portal the popup back
-  // into that content node so wheel/touch scrolling stays inside the modal's
-  // allowed scroll tree instead of being blocked as "outside" content.
+  // When the control lives inside a modal sheet/dialog/dropdown menu, portal
+  // the popup back into that content node so wheel/touch scrolling stays
+  // inside the modal's allowed scroll tree instead of being blocked as
+  // "outside" content (dropdown: the saved filters' people picker, spec 0455).
   const setTrigger = useCallback((node: HTMLButtonElement | null) => {
     if (!node) {
       setPortalContainer(null)
@@ -246,7 +247,7 @@ export function AsyncPaginatedMultiSelect({
     }
 
     const modalContent = node.closest(
-      '[data-slot="sheet-content"], [data-slot="dialog-content"]',
+      '[data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="dropdown-menu-content"]',
     )
 
     setPortalContainer(

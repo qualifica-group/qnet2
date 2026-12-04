@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\FilterViewVisibility;
 use App\Models\Abstracts\BaseModel;
+use App\Models\Concerns\SharesWithRecipients;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * A user's named, saved AG Grid filter set for one table domain (spec 0007),
- * either private (owner only) or shared (every user who can view the table).
+ * private (owner only), shared (every user who can view the table) or shared
+ * with chosen recipients (spec 0455, SharesWithRecipients).
  *
  * Unlike UserTableFilter (the single "currently applied" filter state), a user
  * may save MANY named views per domain. Shared views are a real cross-user
@@ -28,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 class TableFilterView extends BaseModel
 {
+    use SharesWithRecipients;
+
     /** @var list<string> */
     protected $fillable = ['user_id', 'domain', 'name', 'filters', 'visibility', 'advanced_filters', 'rules'];
 

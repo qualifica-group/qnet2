@@ -201,7 +201,7 @@ const guide: HelpGuide = {
           items: [
             'Applica i filtri che vuoi salvare (pannello **Filtri**: categorie, sedi, operatori, righe).',
             'Apri **Filtri salvati** e scrivi un nome in fondo al menu (massimo 80 caratteri, diverso dagli altri tuoi filtri).',
-            'Scegli **Privata** (solo tu) o **Condivisa** (tutti gli utenti delle statistiche) e premi **Salva vista**.',
+            'Scegli **Privata** (solo tu), **Tutti** (tutti gli utenti delle statistiche) o **Persone** (solo i colleghi che scegli in **Destinatari**) e premi **Salva vista**.',
           ],
         },
         {
@@ -210,7 +210,8 @@ const guide: HelpGuide = {
           rows: [
             ['Applicare un filtro', 'Clic sul nome. Cambiano categorie, sedi, operatori e righe; il periodo e la vista restano quelli scelti. Il filtro uguale alla selezione applicata ha il segno di spunta.'],
             ['Eliminare un filtro', "Cestino accanto al nome (solo sui tuoi filtri), poi conferma. Per modificarne uno, applicalo, cambia i filtri, salvalo con un nuovo nome ed elimina il vecchio."],
-            ['Filtri degli altri', 'Nel gruppo **Condivise**, con il nome di chi li ha condivisi. Si applicano ma non si eliminano.'],
+            ['Filtri degli altri', 'Nel gruppo **Condivise**, con il nome di chi li ha condivisi: quelli condivisi con tutti e quelli condivisi proprio con te. Si applicano ma non si eliminano.'],
+            ['Destinatari', 'Accanto a un tuo filtro condiviso con persone compare quante sono; passa il mouse per vedere i nomi. Per cambiarli salva di nuovo il filtro con le persone giuste ed elimina il vecchio.'],
           ],
         },
         {
@@ -219,7 +220,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Per condividere un filtro serve il permesso **Filtri salvati - Pubblica filtri condivisi**, lo stesso delle tabelle: senza, l'opzione Condivisa non compare.",
+          text: "Per condividere un filtro serve il permesso **Filtri salvati - Pubblica filtri condivisi**, lo stesso delle tabelle: senza, le opzioni Tutti e Persone non compaiono.",
         },
       ],
     },

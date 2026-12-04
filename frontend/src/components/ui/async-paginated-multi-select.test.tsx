@@ -73,6 +73,7 @@ function renderSelect(props: Partial<Parameters<typeof AsyncPaginatedMultiSelect
 
 function renderSelectInSheet(
   props: Partial<Parameters<typeof AsyncPaginatedMultiSelect>[0]> = {},
+  slot = 'sheet-content',
 ) {
   const onChange = vi.fn()
   let sheetContent: HTMLDivElement | null = null
@@ -80,7 +81,7 @@ function renderSelectInSheet(
   function SheetWrapper({ children }: { children: ReactNode }) {
     return (
       <div
-        data-slot="sheet-content"
+        data-slot={slot}
         ref={(node) => {
           sheetContent = node
         }}
@@ -344,6 +345,18 @@ describe('AsyncPaginatedMultiSelect', () => {
 
     const listbox = await screen.findByRole('listbox')
     expect(getSheetContent()).not.toBeNull()
+    expect(getSheetContent()?.contains(listbox)).toBe(true)
+  })
+
+  it('portals the popup inside a dropdown menu content too (spec 0455 saved filters)', async () => {
+    useForSelectMock.mockReturnValue(
+      queryState({ data: pagesOf([{ id: 1, label: 'Jane Doe' }]) }),
+    )
+
+    const { getSheetContent } = renderSelectInSheet({}, 'dropdown-menu-content')
+    open()
+
+    const listbox = await screen.findByRole('listbox')
     expect(getSheetContent()?.contains(listbox)).toBe(true)
   })
 

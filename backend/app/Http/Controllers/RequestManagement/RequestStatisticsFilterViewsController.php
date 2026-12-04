@@ -14,15 +14,16 @@ use App\RequestManagement\RequestModule;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 /**
  * Saved filters of "Statistiche Gestione Richieste" (spec 0454), the
  * statistics twin of the tables' TableFilterViewController: list (own +
- * others' shared), save, delete. Every action needs
+ * the others' visible to the actor), save, delete. Every action needs
  * `request-statistics.view`; delete is owner-only (ReportFilterViewPolicy);
- * `shared` needs `table-filter-views.publish`.
+ * `shared`/`users` need `table-filter-views.publish` (spec 0455).
  */
 class RequestStatisticsFilterViewsController extends BaseApiController
 {
@@ -36,9 +37,9 @@ class RequestStatisticsFilterViewsController extends BaseApiController
             /** @var User $actor */
             $actor = $request->user();
 
-            // Own filters first, then the others' shared ones, each by name (D-4).
+            // Own filters first, then the others' visible ones, each by name (D-4).
             $views = ReportFilterView::query()
-                ->with('user')
+                ->with(['user', 'recipients:id,name'])
                 ->visibleTo($actor)
                 ->orderBy('name')
                 ->get()
@@ -57,14 +58,19 @@ class RequestStatisticsFilterViewsController extends BaseApiController
             $this->authorizeStatistics($request);
             $this->authorizePublish($request->visibilityInput());
 
-            $view = ReportFilterView::query()->create([
-                'user_id' => $request->user()->id,
-                'name' => $request->nameInput(),
-                'filters' => $request->filtersInput(),
-                'visibility' => $request->visibilityInput(),
-            ]);
+            $view = DB::transaction(function () use ($request): ReportFilterView {
+                $view = ReportFilterView::query()->create([
+                    'user_id' => $request->user()->id,
+                    'name' => $request->nameInput(),
+                    'filters' => $request->filtersInput(),
+                    'visibility' => $request->visibilityInput(),
+                ]);
+                $view->syncRecipients($request->recipientIdsInput());
 
-            return $this->created(new ReportFilterViewResource($view->load('user')));
+                return $view;
+            });
+
+            return $this->created(new ReportFilterViewResource($view->load(['user', 'recipients:id,name'])));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -92,7 +98,7 @@ class RequestStatisticsFilterViewsController extends BaseApiController
     /** Making a filter visible to other users is the only gated visibility (D-4). */
     private function authorizePublish(FilterViewVisibility $visibility): void
     {
-        if ($visibility === FilterViewVisibility::Shared) {
+        if ($visibility->isPublished()) {
             $this->authorize('publish', ReportFilterView::class);
         }
     }

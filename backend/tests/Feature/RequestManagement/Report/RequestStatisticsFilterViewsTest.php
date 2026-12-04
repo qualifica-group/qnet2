@@ -192,3 +192,55 @@ it('lets only the owner delete a filter (AC-005)', function () {
     $this->deleteJson($url)->assertNoContent();
     expect(ReportFilterView::query()->count())->toBe(0);
 });
+
+it('shows a filter shared with people to the owner and its recipients only (spec 0455 AC-005)', function () {
+    $owner = statisticsFilterViewsActor([ReportFilterViewPolicy::PUBLISH_PERMISSION], 'Owner');
+    $recipient = statisticsFilterViewsActor([], 'Recipient');
+    $outsider = statisticsFilterViewsActor([], 'Outsider');
+
+    Sanctum::actingAs($owner);
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, [
+        ...statisticsFilterViewsPayload($this->category, [], 'Per Mario', 'users'),
+        'recipient_ids' => [$recipient->id],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.visibility', 'users')
+        ->assertJsonPath('data.recipients', [['id' => $recipient->id, 'name' => 'Recipient']]);
+
+    Sanctum::actingAs($recipient);
+    $this->getJson(STATISTICS_FILTER_VIEWS_URL)->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.owner_name', 'Owner')
+        ->assertJsonPath('data.0.recipients', []);
+
+    Sanctum::actingAs($outsider);
+    $this->getJson(STATISTICS_FILTER_VIEWS_URL)->assertOk()->assertJsonCount(0, 'data');
+});
+
+it('gates sharing with people on the publish permission and validates the recipients (spec 0455 AC-004)', function () {
+    $actor = statisticsFilterViewsActor();
+    $publisher = statisticsFilterViewsActor([ReportFilterViewPolicy::PUBLISH_PERMISSION], 'Publisher');
+    $payload = statisticsFilterViewsPayload($this->category, [], 'Per Mario', 'users');
+
+    Sanctum::actingAs($actor);
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, [...$payload, 'recipient_ids' => [$publisher->id]])->assertForbidden();
+
+    Sanctum::actingAs($publisher);
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, $payload)->assertJsonValidationErrors('recipient_ids');
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, [...$payload, 'recipient_ids' => [$publisher->id]])->assertJsonValidationErrors('recipient_ids.0');
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, [...$payload, 'recipient_ids' => [999_999]])->assertJsonValidationErrors('recipient_ids.0');
+    expect(ReportFilterView::query()->count())->toBe(0);
+});
+
+it('drops the recipients of a filter shared with everybody (spec 0455 D-6)', function () {
+    $publisher = statisticsFilterViewsActor([ReportFilterViewPolicy::PUBLISH_PERMISSION], 'Publisher');
+    $other = statisticsFilterViewsActor([], 'Other');
+    Sanctum::actingAs($publisher);
+
+    $this->postJson(STATISTICS_FILTER_VIEWS_URL, [
+        ...statisticsFilterViewsPayload($this->category, [], 'Tutti', 'shared'),
+        'recipient_ids' => [$other->id],
+    ])->assertCreated()->assertJsonPath('data.recipients', []);
+
+    expect(ReportFilterView::query()->sole()->recipients()->count())->toBe(0);
+});
