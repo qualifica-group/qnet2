@@ -69,10 +69,3 @@ export const FALLBACK_INDICATOR_COLOR = 'var(--primary)'
 export function indicatorColor(indicatorKey: string): string {
   return INDICATOR_COLORS[indicatorKey] ?? FALLBACK_INDICATOR_COLOR
 }
-
-/** Share of the indicator color in a value's tinted pill: soft enough for foreground text to keep AA. */
-const VALUE_TINT_PERCENT = 18
-
-export function indicatorTint(color: string): string {
-  return `color-mix(in oklab, ${color} ${VALUE_TINT_PERCENT}%, transparent)`
-}

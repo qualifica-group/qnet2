@@ -17,6 +17,7 @@ import {
   STICKY_COLUMN_HEADER_CLASS,
   TABLE_ROW_CLASS,
 } from '@/features/request-management/request-dashboard-table-cells'
+import { useStatisticsCellFormat } from '@/features/request-management/use-request-statistics-format-rules'
 import { cn } from '@/lib/utils'
 
 /** A roster opens A to Z: it is a list of people, not a ranking. */
@@ -39,6 +40,7 @@ export interface DashboardPersonTableProps {
 export function DashboardPersonTable({ table }: DashboardPersonTableProps) {
   const { t } = useTranslation()
   const [sort, setSort] = useState<LeaderboardSort>(DEFAULT_SORT)
+  const formatOf = useStatisticsCellFormat()
   const rows = sortLeaderboard(table.rows, sort)
   const toggleSort = (key: string) => setSort((current) => nextLeaderboardSort(current, key))
   const title = t('requestManagement.dashboard.person.title')
@@ -109,9 +111,9 @@ export function DashboardPersonTable({ table }: DashboardPersonTableProps) {
                       label={`${row.label} - ${group.label} - ${column.label}`}
                       value={row.values[column.key] ?? 0}
                       max={column.max}
-                      indicatorKey={column.indicatorKey}
                       breakdown={row.breakdowns[column.key]}
                       active={sort.key === column.key}
+                      format={formatOf(group.key, column.indicatorKey, row.values[column.key] ?? 0)}
                       className={index === 0 ? GROUP_START_CLASS : undefined}
                     />
                   )),

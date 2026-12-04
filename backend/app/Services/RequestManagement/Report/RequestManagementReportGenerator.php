@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\RequestManagement\Report;
 
 use App\Enums\ExportFormat;
+use App\Enums\ReportFormatColor;
 use App\Enums\RequestManagementReportLayout;
 use App\Enums\RequestManagementReportRowMode;
+use App\Exports\ExportWriter;
 use App\Exports\ExportWriterFactory;
+use App\Exports\FillableExportWriter;
 use App\Models\User;
 use App\RequestManagement\RequestModule;
 
@@ -74,18 +77,37 @@ final class RequestManagementReportGenerator
             ? $this->personSheetBuilder->build($branchRows)
             : $this->categorySheet($branchRows);
 
-        // Step 3: the format's own writer, translated header row first.
+        // Step 3: the format's own writer, translated header row first; the
+        // conditional formatting colors only where the format has styles (spec 0453).
         $writer = $this->writers->make($format);
         $writer->open($absolutePath);
         $writer->writeHeaders($sheet['headers']);
 
-        foreach ($sheet['rows'] as $cells) {
-            $writer->writeRow($cells);
+        foreach ($sheet['rows'] as $index => $cells) {
+            $this->writeRow($writer, $cells, $sheet['fills'][$index] ?? []);
         }
 
         $writer->close();
 
         return count($sheet['rows']);
+    }
+
+    /**
+     * @param  array<int, string>  $cells
+     * @param  array<int, ReportFormatColor>  $fills
+     */
+    private function writeRow(ExportWriter $writer, array $cells, array $fills): void
+    {
+        if ($fills === [] || ! $writer instanceof FillableExportWriter) {
+            $writer->writeRow($cells);
+
+            return;
+        }
+
+        $writer->writeFilledRow($cells, array_map(
+            static fn (ReportFormatColor $color): array => ['fill' => $color->fill(), 'text' => $color->text()],
+            $fills,
+        ));
     }
 
     /**
@@ -95,20 +117,22 @@ final class RequestManagementReportGenerator
      * TOTALE/GA2/"Non assegnato" rows as $rowMode allowed.
      *
      * @param  array<int, array{branch: ReportBranch, rows: array<int, ReportRow>}>  $branchRows
-     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>}
+     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>, fills: array<int, array<int, ReportFormatColor>>}
      */
     private function categorySheet(array $branchRows): array
     {
         $columns = $this->exportColumns($branchRows);
         $rows = [];
+        $fills = [];
 
         foreach ($branchRows as $branchRow) {
             foreach ($branchRow['rows'] as $row) {
                 $rows[] = $this->sheetBuilder->row($branchRow['branch']->label, $row, $columns);
+                $fills[] = $this->sheetBuilder->fills($branchRow['branch']->key, $row, $columns);
             }
         }
 
-        return ['headers' => $this->sheetBuilder->headers($columns), 'rows' => $rows];
+        return ['headers' => $this->sheetBuilder->headers($columns), 'rows' => $rows, 'fills' => $fills];
     }
 
     /**

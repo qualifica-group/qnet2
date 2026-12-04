@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\RequestManagement\Report;
 
+use App\Enums\ReportFormatColor;
+
 /**
  * The "per persona" report file (user request 2026-12-04), the file twin of
  * the statistics page's "Per persona" view: ONE row per GA2 and, for every
@@ -16,6 +18,9 @@ namespace App\Services\RequestManagement\Report;
  * Rows: the named operators by name, then "Non assegnato", then TOTALE — each
  * only when `row_mode` emitted it. An operator with no row in a branch has no
  * requests there: its cells for that branch read 0, as on the page.
+ *
+ * `fills` carries the conditional formatting colors (spec 0453 D-5) of the
+ * operator and "Non assegnato" rows; TOTALE is never colored.
  */
 final class ReportPersonSheetBuilder
 {
@@ -23,9 +28,11 @@ final class ReportPersonSheetBuilder
 
     private const string UNASSIGNED_KEY = 'unassigned';
 
+    public function __construct(private readonly ReportFormatRuleSet $formatRules) {}
+
     /**
      * @param  array<int, array{branch: ReportBranch, rows: array<int, ReportRow>}>  $branchRows
-     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>}
+     * @return array{headers: array<int, string>, rows: array<int, array<int, string>>, fills: array<int, array<int, ReportFormatColor>>}
      */
     public function build(array $branchRows): array
     {
@@ -37,7 +44,7 @@ final class ReportPersonSheetBuilder
 
         // Step 3: the cells, 0 where the person has no row in that branch.
         return [
-            'headers' => [__('request-management-report.headers.ga2'), ...array_values($columns)],
+            'headers' => [__('request-management-report.headers.ga2'), ...array_map(static fn (array $column): string => $column['header'], array_values($columns))],
             'rows' => array_map(
                 static fn (array $person): array => [
                     $person['label'],
@@ -45,15 +52,40 @@ final class ReportPersonSheetBuilder
                 ],
                 $people,
             ),
+            // Step 4: the conditional formatting of every person but TOTALE.
+            'fills' => array_map(fn (array $person): array => $this->fills($person, $columns), $people),
         ];
     }
 
     /**
-     * Column id ("{branch}:{indicator}") => translated header, for every
-     * indicator configured for its branch (spec 0141 D-3).
+     * @param  array{label: string, total: bool, values: array<string, int>}  $person
+     * @param  array<string, array{branch: string, indicator: string, header: string}>  $columns
+     * @return array<int, ReportFormatColor> cell index => color
+     */
+    private function fills(array $person, array $columns): array
+    {
+        if ($person['total']) {
+            return [];
+        }
+
+        $fills = [];
+        foreach (array_keys($columns) as $index => $id) {
+            $color = $this->formatRules->colorFor($columns[$id]['branch'], $columns[$id]['indicator'], $person['values'][$id] ?? 0);
+            if ($color !== null) {
+                $fills[$index + 1] = $color; // the GA2 cell comes first
+            }
+        }
+
+        return $fills;
+    }
+
+    /**
+     * Column id ("{branch}:{indicator}") => its branch, indicator and
+     * translated header, for every indicator configured for its branch
+     * (spec 0141 D-3).
      *
      * @param  array<int, array{branch: ReportBranch, rows: array<int, ReportRow>}>  $branchRows
-     * @return array<string, string>
+     * @return array<string, array{branch: string, indicator: string, header: string}>
      */
     private function columns(array $branchRows): array
     {
@@ -66,7 +98,11 @@ final class ReportPersonSheetBuilder
                 $categoryIds = $branch->categoryIdsFor($indicator);
 
                 if ($categoryIds !== null && $categoryIds !== []) {
-                    $columns[$this->columnId($branch, $indicator)] = $branch->pathLabel.' - '.__("request-management-report.headers.{$indicator}");
+                    $columns[$this->columnId($branch, $indicator)] = [
+                        'branch' => $branch->key,
+                        'indicator' => $indicator,
+                        'header' => $branch->pathLabel.' - '.__("request-management-report.headers.{$indicator}"),
+                    ];
                 }
             }
         }
@@ -76,7 +112,7 @@ final class ReportPersonSheetBuilder
 
     /**
      * @param  array<int, array{branch: ReportBranch, rows: array<int, ReportRow>}>  $branchRows
-     * @return array<int, array{label: string, values: array<string, int>}>
+     * @return array<int, array{label: string, total: bool, values: array<string, int>}>
      */
     private function people(array $branchRows): array
     {
@@ -85,7 +121,7 @@ final class ReportPersonSheetBuilder
         foreach ($branchRows as $branchRow) {
             foreach ($branchRow['rows'] as $row) {
                 $key = $this->personKey($row);
-                $people[$key] ??= ['label' => $row->label, 'values' => []];
+                $people[$key] ??= ['label' => $row->label, 'total' => $row->isTotal, 'values' => []];
 
                 foreach ($row->values as $indicator => $value) {
                     if ($value !== null) {
@@ -102,8 +138,8 @@ final class ReportPersonSheetBuilder
      * Named operators by name (then id, for two people with the same name),
      * "Non assegnato" after them, TOTALE last.
      *
-     * @param  array<string, array{label: string, values: array<string, int>}>  $people
-     * @return array<int, array{label: string, values: array<string, int>}>
+     * @param  array<string, array{label: string, total: bool, values: array<string, int>}>  $people
+     * @return array<int, array{label: string, total: bool, values: array<string, int>}>
      */
     private function ordered(array $people): array
     {

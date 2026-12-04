@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { RequestDashboard } from '@/features/request-management/request-dashboard'
@@ -31,6 +31,15 @@ const fetchRequestManagementDashboardMock = vi.fn()
 vi.mock('@/features/request-management/dashboard-api', () => ({
   fetchRequestManagementDashboard: (...args: unknown[]) => fetchRequestManagementDashboardMock(...args),
 }))
+
+const fetchFormatRulesMock = vi.fn()
+vi.mock('@/features/request-management/format-rules-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/request-management/format-rules-api')>()),
+  fetchFormatRules: (...args: unknown[]) => fetchFormatRulesMock(...args),
+}))
+
+const RED = { key: 'red', fill: '#F8A3A3', text: '#7F1D1D' }
+const GRAY = { key: 'gray', fill: '#D4D4D8', text: '#27272A' }
 
 function operatorChart(categoryKey: string, points: Array<{ label: string; value: number }>) {
   return {
@@ -67,6 +76,7 @@ beforeEach(() => {
   window.localStorage.clear()
   fetchRequestManagementReportCategoriesMock.mockReset().mockResolvedValue(DASHBOARD_CATEGORIES)
   fetchRequestManagementDashboardMock.mockReset().mockResolvedValue(TWO_CATEGORIES_WITH_OPERATORS)
+  fetchFormatRulesMock.mockReset().mockResolvedValue({ rules: [], columns: [], categories: [], colors: [RED, GRAY], max_rules: 200 })
 })
 
 function renderDashboard() {
@@ -127,5 +137,30 @@ describe('RequestDashboard by-person view', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'By person' }))
 
     expect(await screen.findByText(/No operator to show/)).toBeInTheDocument()
+  })
+
+  it('colors each category column with its own conditional formatting rules (spec 0453 AC-008)', async () => {
+    fetchFormatRulesMock.mockResolvedValue({
+      rules: [
+        { column_key: 'phone_calls', operator: 'eq', value: 0, value_to: null, color: 'gray', category_keys: ['consulenza'] },
+        { column_key: 'phone_calls', operator: 'gt', value: 5, value_to: null, color: 'red', category_keys: [] },
+      ],
+      columns: [],
+      categories: [],
+      colors: [RED, GRAY],
+      max_rules: 200,
+    })
+    renderDashboard()
+    fireEvent.click(await screen.findByRole('button', { name: 'By person' }))
+
+    const table = await screen.findByRole('table', { name: 'Statistics by person' })
+    const cellsOf = (name: RegExp) =>
+      within(within(table).getByRole('rowheader', { name }).closest('tr') as HTMLElement).getAllByRole('cell')
+    const pill = (cell: HTMLElement) => within(cell).getByText(/^\d+$/)
+
+    await waitFor(() => expect(pill(cellsOf(/Zoe Bianchi/)[0])).toHaveStyle({ backgroundColor: RED.fill }))
+    expect(pill(cellsOf(/Zoe Bianchi/)[1])).toHaveStyle({ backgroundColor: GRAY.fill })
+    expect(pill(cellsOf(/Ada Rossi/)[0])).not.toHaveStyle({ color: RED.text })
+    expect(pill(cellsOf(/Ada Rossi/)[1])).not.toHaveStyle({ color: GRAY.text })
   })
 })

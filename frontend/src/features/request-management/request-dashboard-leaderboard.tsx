@@ -18,6 +18,7 @@ import {
   STICKY_COLUMN_HEADER_CLASS,
   TABLE_ROW_CLASS,
 } from '@/features/request-management/request-dashboard-table-cells'
+import { useStatisticsCellFormat } from '@/features/request-management/use-request-statistics-format-rules'
 import { cn } from '@/lib/utils'
 
 /** Places that get a podium badge (D-3). */
@@ -48,6 +49,8 @@ function RankBadge({ rank, podium }: { rank: number | null; podium: boolean }) {
 
 export interface DashboardLeaderboardProps {
   leaderboard: Leaderboard
+  /** The category the ranking belongs to: its conditional formatting rules color the cells (spec 0453). */
+  categoryKey: string
 }
 
 /**
@@ -57,8 +60,9 @@ export interface DashboardLeaderboardProps {
  * sorts (descending first, again to flip) and exposes `aria-sort`. "Non
  * assegnato" is listed last and never ranked.
  */
-export function DashboardLeaderboard({ leaderboard }: DashboardLeaderboardProps) {
+export function DashboardLeaderboard({ leaderboard, categoryKey }: DashboardLeaderboardProps) {
   const { t } = useTranslation()
+  const formatOf = useStatisticsCellFormat()
   const [sort, setSort] = useState<LeaderboardSort>(() => defaultLeaderboardSort(leaderboard))
   const rows = sortLeaderboard(leaderboard.rows, sort)
   const podium = sort.key !== LEADERBOARD_LABEL_SORT && sort.direction === 'desc'
@@ -119,9 +123,9 @@ export function DashboardLeaderboard({ leaderboard }: DashboardLeaderboardProps)
                     label={`${row.label} - ${column.label}`}
                     value={row.values[column.key] ?? 0}
                     max={column.max}
-                    indicatorKey={column.key}
                     breakdown={row.breakdowns[column.key]}
                     active={sort.key === column.key}
+                    format={formatOf(categoryKey, column.key, row.values[column.key] ?? 0)}
                   />
                 ))}
               </tr>

@@ -3,7 +3,8 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { UserAvatar } from '@/components/user-avatar'
 import { toPercentage } from '@/components/ui/stat-chart-tokens'
 import type { RequestDashboardChartPoint } from '@/features/request-management/dashboard-api'
-import { indicatorColor, indicatorTint } from '@/features/request-management/dashboard-indicator-meta'
+import type { FormatColor } from '@/features/request-management/format-rules-api'
+import { indicatorColor } from '@/features/request-management/dashboard-indicator-meta'
 import { ariaSort, type LeaderboardRow, type LeaderboardSort } from '@/features/request-management/dashboard-leaderboard'
 import { DashboardStatusBreakdown } from '@/features/request-management/request-dashboard-status-breakdown'
 import { cn } from '@/lib/utils'
@@ -106,27 +107,27 @@ export interface OperatorValueCellProps {
   value: number
   /** Highest value of the column: the inline bar is proportional to it. */
   max: number
-  indicatorKey: string
   breakdown: RequestDashboardChartPoint[] | undefined
   /** The column the table is sorted on keeps its bar at full strength. */
   active: boolean
+  /** The conditional formatting color of this value (spec 0453): the only color of pill and bar. */
+  format?: FormatColor | null
   className?: string
 }
 
 /**
- * One operator's value: a tinted pill (a zero stays plain and muted so the eye
- * lands on real numbers), its split by status on hover when computed, and a
- * bar against the column's maximum.
+ * One operator's value: a pill (a zero stays muted so the eye lands on real
+ * numbers), its split by status on hover when computed, and a neutral bar
+ * against the column's maximum. Only a formatting rule colors pill and bar.
  */
-export function OperatorValueCell({ label, value, max, indicatorKey, breakdown, active, className }: OperatorValueCellProps) {
-  const color = indicatorColor(indicatorKey)
+export function OperatorValueCell({ label, value, max, breakdown, active, format, className }: OperatorValueCellProps) {
   const pill = (
     <span
       className={cn(
         'inline-block min-w-7 rounded-md px-1.5 py-0.5 text-center tabular-nums',
-        value > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground',
+        value > 0 || format ? 'font-semibold text-foreground' : 'text-muted-foreground',
       )}
-      style={value > 0 ? { backgroundColor: indicatorTint(color) } : undefined}
+      style={format ? { backgroundColor: format.fill, color: format.text } : undefined}
     >
       {value.toLocaleString()}
     </span>
@@ -143,8 +144,8 @@ export function OperatorValueCell({ label, value, max, indicatorKey, breakdown, 
       )}
       <span aria-hidden="true" className="mt-1 ml-auto block h-1 w-full max-w-24 overflow-hidden rounded-full bg-muted">
         <span
-          className={cn('block h-full rounded-full', active ? null : 'opacity-60')}
-          style={{ width: `${toPercentage(value, max)}%`, backgroundColor: color }}
+          className={cn('block h-full rounded-full', format ? null : 'bg-muted-foreground', active ? null : 'opacity-60')}
+          style={{ width: `${toPercentage(value, max)}%`, backgroundColor: format?.fill }}
         />
       </span>
     </td>

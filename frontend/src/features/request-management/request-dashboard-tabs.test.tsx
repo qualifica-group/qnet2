@@ -33,6 +33,11 @@ vi.mock('@/features/request-management/report-api', () => ({
 
 // The filter bar renders the CSV action behind `<Can>`; without this the real
 // hook would reach for the auth context this test does not mount.
+vi.mock('@/features/request-management/format-rules-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/request-management/format-rules-api')>()),
+  fetchFormatRules: () => Promise.resolve({ rules: [], columns: [], categories: [], colors: [], max_rules: 200 }),
+}))
+
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => true, isLoading: false }),
 }))

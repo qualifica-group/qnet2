@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0453-request-statistics-conditional-formatting" status="approved" owner="nicola" date="2026-12-04">
+
+  <goal>
+    In Statistiche Gestione Richieste chi configura definisce regole di formattazione condizionale come in Excel ("Se Richiami non gestiti e' superiore a 5 applica rosso"), per tutte le categorie o per categorie scelte. Le regole colorano le celle operatore della pagina (Classifica operatori di ogni categoria e vista Per persona) e le celle dell'Excel scaricato (forma per categoria e per persona).
+  </goal>
+
+  <context>
+    D-1 Direttiva utente 2026-12-04: la configurazione sta nel pannello "Colonne e stati" (spec 0391 D-7), come seconda scheda "Formattazione condizionale" accanto a "Stati delle colonne"; un solo "Salva" salva tutte le schede modificate. Deve essere "a prova di fesso": regola letta come una frase, colori a scelta da una palette fissa, valori validati sul campo, anteprima "abcde".
+    D-2 Regola = colonna (`column_key`, una chiave di `config('request-management-report.indicator_columns')`) + confronto (`ReportFormatOperator`: gt, gte, lt, lte, eq, neq, between) + valore intero >= 0 (`value`, e `value_to` >= `value` solo per between, estremi inclusi) + colore (`ReportFormatColor`) + ambito (`category_keys`: chiavi di ramo del report; vuoto = tutte le categorie). L'ambito vale esattamente per le categorie scelte: una sottocategoria si sceglie a parte (il selettore gerarchico la aggiunge col secondo clic sulla madre).
+    D-3 Priorita' come Excel: per una cella vince la PRIMA regola dall'alto che corrisponde (categoria, colonna, valore); nessuna regola = nessun colore. Una regola nuova si aggiunge in cima; si sposta con frecce su/giu', si duplica, si elimina. Massimo 200 regole.
+    D-4 Palette fissa (`ReportFormatColor`: red, orange, yellow, green, blue, gray), riempimento chiaro + testo scuro, uguale in pagina (tema chiaro e scuro) e nell'Excel. La fonte dei codici colore e' il backend (enum), esposta dal GET: il frontend non duplica i valori.
+    D-5 Dove si applica: celle operatore e "Non assegnato" della pagina (`OperatorValueCell`), righe operatore e "Non assegnato" dell'Excel. La riga TOTALE dell'Excel non si colora (le soglie sono per persona). Il CSV non ha colori. Le celle vuote (colonna non configurata per la categoria) non si colorano. Il colore dell'Excel e' calcolato alla generazione sui numeri del file.
+    D-5b Direttiva utente 2026-12-04: in pagina la regola colora il valore E la barra sotto la cella (stesso `fill`). Senza regola valori e barre sono neutri (barra `bg-muted-foreground`): il colore per indicatore resta solo nel pallino dell'intestazione.
+    D-6 Configurazione unica condivisa (non per utente), globale come gli stati delle colonne; solo Gestione Richieste ha le statistiche. Lettura con `request-statistics.view`, salvataggio con `request-statistics.update` (spec 0391 D-5).
+    D-7 Una categoria non piu' presente tra i rami del report sparisce dalle regole alla lettura; una regola limitata a sole categorie sparite non corrisponde a nulla e non viene restituita (al salvataggio successivo e' tolta).
+    D-8 Il menu Colonna di una regola offre solo le colonne attive nelle categorie scelte (tutte le colonne del catalogo con "Tutte le categorie"); il server rifiuta (422) una colonna non attiva in nessuna delle categorie scelte.
+  </context>
+
+  <scope>
+    <in>
+      <item>Migrazione: tabella `report_format_rules` (position, column_key, operator, value, value_to, color, category_keys json).</item>
+      <item>Backend: enum `ReportFormatOperator`, `ReportFormatColor`; model `ReportFormatRule`; `ReportFormatRuleSet` (lettura una volta, valutazione, sostituzione); `ReportFormatRuleCatalog` (GET); controller `RequestStatisticsFormatRulesController` + FormRequest; rotte; Excel colorato (`FillableExportWriter`, `XlsxExportWriter`, `RequestManagementReportGenerator`, `ReportSheetBuilder`, `ReportPersonSheetBuilder`).</item>
+      <item>Frontend: api, valutatore, hook, scheda "Formattazione condizionale" nel pannello, celle colorate; i18n IT/EN; guida `request-statistics` IT/EN; manuale.</item>
+    </in>
+    <out>
+      <item>KPI, grafici, mappa di calore, ripartizione per stato: invariati.</item>
+      <item>Grassetto, icone, colore del solo testo, regole tra colonne o su percentuali.</item>
+      <item>Formattazione condizionale nativa di Excel (openspout non la scrive): riempimento statico.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/request-management/report/format-rules">
+      <request>nessun parametro</request>
+      <response status="200">{ success, message, data: {
+        rules: [{ column_key: string, operator: "gt"|"gte"|"lt"|"lte"|"eq"|"neq"|"between", value: int, value_to: int|null, color: string, category_keys: string[] }] (ordine di priorita'),
+        columns: [{ key: string, label: string }] (ordine del catalogo, etichette delle intestazioni del report),
+        categories: [{ key: string, label: string, path_label: string, depth: int, parent_key: string|null, columns: string[] }] (rami del report in ordine d'albero, colonne attive in ordine del catalogo),
+        colors: [{ key: string, fill: string (#RRGGBB), text: string (#RRGGBB) }] (ordine dell'enum),
+        max_rules: int } }</response>
+      <errors>401; 403 senza `request-statistics.view`</errors>
+    </endpoint>
+    <endpoint method="PUT" path="/api/request-management/report/format-rules">
+      <request>{ rules: [{ column_key, operator, value, value_to (obbligatorio e >= value con between, ignorato altrimenti), color, category_keys: string[] (distinte, rami esistenti) }] (lista anche vuota, max 200) }</request>
+      <response status="200">come GET</response>
+      <errors>401; 403 senza `request-statistics.update`; 422 colonna/confronto/colore sconosciuti, valore non intero o negativo, between senza value_to o con value_to minore, categoria inesistente o ripetuta, colonna non attiva nelle categorie scelte, oltre 200 regole</errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">GET restituisce regole, colonne, categorie con colonne attive, palette e limite; senza `request-statistics.view` 403, ospite 401. (Pest RequestStatisticsFormatRulesEndpointTest)</criterion>
+    <criterion id="AC-002">PUT sostituisce l'elenco nell'ordine inviato e la rilettura lo restituisce; value_to e' null se il confronto non e' between. (Pest)</criterion>
+    <criterion id="AC-003">PUT senza `request-statistics.update` risponde 403 e nulla e' scritto. (Pest)</criterion>
+    <criterion id="AC-004">PUT con i dati non validi di data_contract risponde 422. (Pest)</criterion>
+    <criterion id="AC-005">Le categorie sparite escono dalle regole alla lettura; una regola con sole categorie sparite non e' restituita e non colora. (Pest)</criterion>
+    <criterion id="AC-006">Valutazione: ogni confronto (between con estremi inclusi), ambito tutte/categorie scelte, prima regola che corrisponde vince. (Pest ReportFormatRuleSetTest, Vitest format-rules)</criterion>
+    <criterion id="AC-007">L'Excel per categoria e per persona colora le celle operatore/"Non assegnato" che corrispondono, non la riga TOTALE ne' le celle vuote; il CSV resta identico. (Pest RequestStatisticsFormatRulesExportTest)</criterion>
+    <criterion id="AC-008">In pagina la cella operatore prende il colore della regola nella Classifica operatori e nella vista Per persona (chiave di categoria della colonna). (Vitest)</criterion>
+    <criterion id="AC-009">La scheda "Formattazione condizionale": aggiunta in cima, frase con colonna/confronto/valore/colore/ambito, colonne limitate alle categorie scelte, errore sul campo che blocca il salvataggio, sposta/duplica/elimina, "Salva" invia la lista. (Vitest request-statistics-format-rules-section)</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    Nessuna nuova dipendenza. Autorizzazione server-side su entrambi i verbi; payload via `$request->safe()`; colonne, categorie, confronti e colori da allow-list. Una sola lettura delle regole per report. UI compatta, componenti di `components/ui/`. Deploy: solo `migrate`.
+  </constraints>
+
+</spec>

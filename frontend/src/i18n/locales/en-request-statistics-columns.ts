@@ -3,7 +3,13 @@
 export const requestStatisticsColumns = {
   open: 'Columns and statuses',
   title: 'Columns and statuses',
-  description:
+  description: 'Choose which statuses each column counts and how the cells are colored.',
+  sectionsLabel: 'Section',
+  sections: {
+    statuses: 'Column statuses',
+    formatting: 'Conditional formatting',
+  },
+  statusesNote:
     'Choose which working statuses each column counts. The "selected period" column uses the same choice and counts only the requests created in the period.',
   columnsLabel: 'Columns',
   columns: {
@@ -24,7 +30,7 @@ export const requestStatisticsColumns = {
   selectNone: 'None',
   loadError: 'Unable to load the column configuration.',
   saveError: 'Unable to save the column configuration.',
-  saved: 'Column configuration saved.',
+  saved: 'Configuration saved.',
   actions: {
     reset: 'Reset',
     cancel: 'Cancel',

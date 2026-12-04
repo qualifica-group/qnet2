@@ -83,7 +83,7 @@ const guide: HelpGuide = {
             ],
             [
               'Operator ranking',
-              'One row per GA2 operator and one column per indicator, with a bar proportional to the highest value of the column. It opens sorted on the first column, highest first; click a heading to sort, click again to reverse. Each indicator has its own color (dot in the heading, bar and non-zero values); zeros stay gray. The top three get the podium when their value is above zero; Unassigned always stays last, with no rank.',
+              'One row per GA2 operator and one column per indicator, with a bar proportional to the highest value of the column. It opens sorted on the first column, highest first; click a heading to sort, click again to reverse. Each indicator has its own color, marked by the dot in the heading. Values and bars are neutral: they take a color only from **Conditional formatting**; zeros stay gray. The top three get the podium when their value is above zero; Unassigned always stays last, with no rank.',
             ],
             [
               'Statistics by person',
@@ -303,14 +303,43 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Click **Columns and statuses** (the columns icon at the top right of the page). It needs the **Request Management Statistics › Edit** permission.',
-            'Pick the column from the tabs at the top: the number in brackets is how many statuses are already chosen.',
+            'In the **Column statuses** section pick the column from the tabs: the number in brackets is how many statuses are already chosen.',
             'Tick the statuses the column must count. Statuses are grouped by workflow (with the categories it applies to); **Default statuses** are the ones of requests without a workflow. **All** and **None** act on a single workflow; the search filters by workflow, category or status.',
-            'Repeat for the other columns and press **Save**: the choice of every column is saved together and the page numbers refresh. **Reset** drops the unsaved changes.',
+            'Repeat for the other columns and press **Save**: the choice of every column is saved together (with the Conditional formatting changes, if any) and the page numbers refresh. **Reset** drops the unsaved changes.',
           ],
         },
         {
           type: 'note',
           text: 'A status not chosen counts in no column. To count something new, create the status in the workflow\'s **Offer status configurator** and then choose it here. A column with no status chosen is 0; which columns a category shows is still decided in Report columns of Product Categories.',
+        },
+      ],
+    },
+    {
+      id: 'statistics-conditional-formatting',
+      title: 'Conditional formatting',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'As in Excel, you can color the operator cells when the value meets a condition, for example "If Unhandled callbacks is greater than 5 apply red". The color shows in the **Operator ranking** of every category, in the **By person** view and in the downloaded **Excel (XLSX)** file. On the page both the value and the bar under it take the color; without a rule values and bars stay neutral. The rules apply to every user.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Click **Columns and statuses** and switch to the **Conditional formatting** section. It needs the **Request Management Statistics › Edit** permission.',
+            'Click **Add rule**: the new rule appears at the top and reads as a sentence.',
+            'Pick the **column**, the **condition** (greater than, greater than or equal to, less than, less than or equal to, equal to, not equal to, between) and the **value**, a whole number from 0 up. With "between" also enter the maximum value: both bounds are included.',
+            'Pick the **color** among the ones offered: the **abcde** box shows the preview.',
+            'Keep **All categories** or choose one or more categories. With chosen categories the column menu offers only the columns active in them. A subcategory is chosen on its own: a second click on the parent category adds its subcategories too.',
+            'Use the arrows to move a rule, **Duplicate** to copy it, the bin to delete it, then press **Save**.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Each cell takes the first matching rule from the top: rules higher up take priority over the ones below. A rule with a missing or wrong value is marked in red and blocks saving until you fix it.',
+        },
+        {
+          type: 'note',
+          text: 'In the Excel file the color is worked out when you generate the file, on the file\'s numbers. The TOTAL row and empty cells are not colored; the CSV file has no colors. A category no longer in the report drops out of the rules; a rule that applied only to dropped categories is removed.',
         },
       ],
     },
@@ -330,6 +359,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: '**By-person file.** With the **By person** view the file has one row per GA2 operator (alphabetical, then Unassigned and finally TOTAL) and one column per category and column pair, headed for example "APL - Calls Made" or, for a subcategory, "APL - Specialist guidance - Calls Made". A 0 means the operator has no values in that category. Rows to include applies here too: with Operators only there is no TOTAL, with Total only there is only TOTAL. The file name contains -by-person (for example request-management-report-by-person-2026-09-14_2026-09-18.xlsx).',
+        },
+        {
+          type: 'paragraph',
+          text: '**Colors.** In the Excel file the cells of the operators and of Unassigned take the colors of the **Conditional formatting**, both in the by-category and in the by-person file.',
         },
         {
           type: 'paragraph',
