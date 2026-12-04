@@ -42,6 +42,8 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import type { RequestReportLayout } from '@/features/request-management/report-layout'
+import type { ReportFilterViewFilters } from '@/features/request-management/report-filter-views-api'
+import { applyReportFilterView } from '@/features/request-management/report-filter-views'
 
 /** Hoisted so an unloaded operator/site list keeps a STABLE identity across renders. */
 const EMPTY_KEYS: string[] = []
@@ -227,6 +229,15 @@ export function RequestDashboard() {
 
   // A preset changes the dates only: every other filter stays as applied.
   const applyPeriod = (range: DashboardDateRange) => setFilters((current) => ({ ...current, ...range }))
+  // A saved filter replaces the selection, never the period (spec 0454 D-3).
+  const applySavedFilter = (saved: ReportFilterViewFilters) =>
+    setFilters((current) =>
+      applyReportFilterView(current, saved, {
+        categories: categories ?? EMPTY_CATEGORIES,
+        operators: operators ?? EMPTY_OPERATORS,
+        sites: sites ?? EMPTY_SITES,
+      }),
+    )
 
   return (
     <section aria-label={t('requestManagement.dashboard.regionLabel')} className="flex flex-col gap-4">
@@ -241,6 +252,7 @@ export function RequestDashboard() {
         onApplyPeriod={applyPeriod}
         view={view}
         onViewChange={setView}
+        onApplySavedFilter={applySavedFilter}
       />
 
       {categoriesQuery.isError ? (

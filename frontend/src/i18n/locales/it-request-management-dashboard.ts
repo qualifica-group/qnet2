@@ -87,4 +87,7 @@ export const requestManagementDashboard = {
     empty:
       'Nessun operatore da mostrare: con Righe = Solo totale, o senza richieste assegnate, la vista per persona resta vuota.',
   },
+  savedFilters: {
+    periodHint: 'Salva operatori, categorie, sedi e righe applicati. Il periodo non si salva: resta quello scelto nella barra.',
+  },
 }

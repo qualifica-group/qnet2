@@ -13,6 +13,11 @@ import { DASHBOARD_CATEGORIES, dashboardData } from '@/features/request-manageme
  */
 
 const fetchRequestManagementReportCategoriesMock = vi.fn()
+// The saved-filters menu has its own test (spec 0454) and needs the confirm provider.
+vi.mock('@/features/request-management/request-dashboard-saved-filters', () => ({
+  DashboardSavedFilters: () => null,
+}))
+
 vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportCategories: (...args: unknown[]) =>
     fetchRequestManagementReportCategoriesMock(...args),

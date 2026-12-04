@@ -53,7 +53,7 @@ const guide: HelpGuide = {
               'Periodo',
               'In alto a sinistra: **Oggi**, **Ieri**, **Ultimi 7 giorni** (oggi compreso), **Questo mese** (dal giorno 1 a oggi), **Mese scorso** e **Tutto** (nessun limite di date) si applicano con un clic e cambiano solo le date. **Personalizzato** apre il pannello Filtri per scegliere date qualsiasi ed è evidenziato quando le date applicate non corrispondono a nessuna scelta rapida.',
             ],
-            ['Genera report e Filtri', 'In alto a destra: il file CSV/Excel e il pannello con tutti gli altri filtri.'],
+            ['Genera report, Filtri salvati e Filtri', 'In alto a destra: il file CSV/Excel, i filtri salvati con un nome e il pannello con tutti gli altri filtri.'],
             [
               'Filtri applicati',
               'Un riquadro per Periodo, Categorie, Sedi, Operatori, Righe: colorato se restringe i dati, neutro se vale "tutto".',
@@ -185,6 +185,41 @@ const guide: HelpGuide = {
         {
           type: 'warning',
           text: 'Con Solo totale i filtri Sedi e Operatori non si applicano: il totale comprende tutti. Le scelte restano memorizzate per quando cambi modalità.',
+        },
+      ],
+    },
+    {
+      id: 'statistics-saved-filters',
+      title: 'Filtri salvati',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "Come nelle tabelle, una selezione di filtri si salva con un nome e si richiama con un clic: ad esempio un filtro \"Mario\" con l'operatore Mario e solo le categorie da guardare per lui. Il menu **Filtri salvati** è in alto a destra, accanto a Genera report; il numero accanto indica quanti filtri hai a disposizione.",
+        },
+        {
+          type: 'steps',
+          items: [
+            'Applica i filtri che vuoi salvare (pannello **Filtri**: categorie, sedi, operatori, righe).',
+            'Apri **Filtri salvati** e scrivi un nome in fondo al menu (massimo 80 caratteri, diverso dagli altri tuoi filtri).',
+            'Scegli **Privata** (solo tu) o **Condivisa** (tutti gli utenti delle statistiche) e premi **Salva vista**.',
+          ],
+        },
+        {
+          type: 'table',
+          headers: ['Azione', 'Come'],
+          rows: [
+            ['Applicare un filtro', 'Clic sul nome. Cambiano categorie, sedi, operatori e righe; il periodo e la vista restano quelli scelti. Il filtro uguale alla selezione applicata ha il segno di spunta.'],
+            ['Eliminare un filtro', "Cestino accanto al nome (solo sui tuoi filtri), poi conferma. Per modificarne uno, applicalo, cambia i filtri, salvalo con un nuovo nome ed elimina il vecchio."],
+            ['Filtri degli altri', 'Nel gruppo **Condivise**, con il nome di chi li ha condivisi. Si applicano ma non si eliminano.'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Il periodo non si salva: un filtro vale per qualsiasi periodo. Se nel filtro "tutti gli operatori" o "tutte le sedi" erano selezionati, comprende anche quelli aggiunti dopo. Operatori, sedi o categorie che non vedi con i tuoi permessi vengono ignorati; se non ne resta nessuno si usano tutti.',
+        },
+        {
+          type: 'warning',
+          text: "Per condividere un filtro serve il permesso **Filtri salvati - Pubblica filtri condivisi**, lo stesso delle tabelle: senza, l'opzione Condivisa non compare.",
         },
       ],
     },

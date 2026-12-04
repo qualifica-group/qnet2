@@ -26,7 +26,10 @@ import type {
   RequestReportOperator,
   RequestReportSite,
 } from '@/features/request-management/report-api'
+import type { ReportFilterViewFilters } from '@/features/request-management/report-filter-views-api'
+import { toReportFilterViewFilters } from '@/features/request-management/report-filter-views'
 import { RequestDashboardAppliedFilters } from '@/features/request-management/request-dashboard-applied-filters'
+import { DashboardSavedFilters } from '@/features/request-management/request-dashboard-saved-filters'
 import { DashboardPeriodPresets } from '@/features/request-management/request-dashboard-period-presets'
 import { DashboardViewToggle } from '@/features/request-management/request-dashboard-view-toggle'
 import type { RequestReportFormValues } from '@/features/request-management/request-report-schema'
@@ -96,6 +99,8 @@ export interface RequestDashboardFilterBarProps {
   /** "Per categoria" / "Per persona": what the page shows AND the shape of the generated file. */
   view: RequestReportLayout
   onViewChange: (view: RequestReportLayout) => void
+  /** Applies a saved filter (spec 0454): selection replaced, period kept. */
+  onApplySavedFilter: (filters: ReportFilterViewFilters) => void
 }
 
 /**
@@ -120,6 +125,7 @@ export function RequestDashboardFilterBar({
   onApplyPeriod,
   view,
   onViewChange,
+  onApplySavedFilter,
 }: RequestDashboardFilterBarProps) {
   const { t } = useTranslation()
   const report = useRequestReport()
@@ -169,6 +175,12 @@ export function RequestDashboardFilterBar({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <DashboardSavedFilters
+            current={toReportFilterViewFilters(payload)}
+            canSave={filtersReady}
+            onApply={onApplySavedFilter}
+          />
 
           {/* Icon-only (user directive 2026-09-22): the label stays as the accessible name and hover hint. */}
           <Button

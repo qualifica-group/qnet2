@@ -8,6 +8,7 @@ use App\Http\Controllers\RequestManagement\RequestManagementDashboardController;
 use App\Http\Controllers\RequestManagement\RequestManagementReportController;
 use App\Http\Controllers\RequestManagement\RequestStatisticsCategoryPreferencesController;
 use App\Http\Controllers\RequestManagement\RequestStatisticsColumnStatusesController;
+use App\Http\Controllers\RequestManagement\RequestStatisticsFilterViewsController;
 use App\Http\Controllers\RequestManagement\RequestStatisticsFormatRulesController;
 use App\RequestManagement\RequestModule;
 use Illuminate\Support\Facades\Route;
@@ -131,6 +132,15 @@ foreach (RequestModule::cases() as $module) {
         Route::get("{$module->value}/report/format-rules", [RequestStatisticsFormatRulesController::class, 'show'])
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         Route::put("{$module->value}/report/format-rules", [RequestStatisticsFormatRulesController::class, 'update'])
+            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
+        // Spec 0454: the saved statistics filters. Same "declared before
+        // report/{exportRun}" rule as the literal segments above.
+        Route::get("{$module->value}/report/filter-views", [RequestStatisticsFilterViewsController::class, 'index'])
+            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
+        Route::post("{$module->value}/report/filter-views", [RequestStatisticsFilterViewsController::class, 'store'])
+            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
+        Route::delete("{$module->value}/report/filter-views/{reportFilterView}", [RequestStatisticsFilterViewsController::class, 'destroy'])
+            ->whereNumber('reportFilterView')
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         // ->whereNumber() on top of the declaration order (rev-2 routing_trap):
         // the order alone works until the file gets reorganised, the constraint

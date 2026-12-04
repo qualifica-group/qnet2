@@ -31,6 +31,11 @@ import { defaultReportRange } from '@/features/request-management/request-report
 const fetchRequestManagementReportCategoriesMock = vi.fn()
 const fetchRequestManagementReportOperatorsMock = vi.fn()
 const fetchRequestManagementReportSitesMock = vi.fn()
+// The saved-filters menu has its own test (spec 0454) and needs the confirm provider.
+vi.mock('@/features/request-management/request-dashboard-saved-filters', () => ({
+  DashboardSavedFilters: () => null,
+}))
+
 vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportCategories: (...args: unknown[]) =>
     fetchRequestManagementReportCategoriesMock(...args),

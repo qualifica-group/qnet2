@@ -53,7 +53,7 @@ const guide: HelpGuide = {
               'Period',
               'Top left: **Today**, **Yesterday**, **Last 7 days** (today included), **This month** (from the 1st to today), **Last month** and **All time** (no date limit) apply with one click and change the dates only. **Custom** opens the Filters panel to pick any dates, and is highlighted when the applied dates match no quick choice.',
             ],
-            ['Generate report and Filters', 'Top right: the CSV/Excel file and the panel with every other filter.'],
+            ['Generate report, Saved filters and Filters', 'Top right: the CSV/Excel file, the filters saved under a name and the panel with every other filter.'],
             [
               'Applied filters',
               'A box for Period, Categories, Sites, Operators, Rows: colored if it narrows the data, neutral if it means "everything".',
@@ -185,6 +185,41 @@ const guide: HelpGuide = {
         {
           type: 'warning',
           text: 'With Total only the Sites and Operators filters do not apply: the total includes everyone. The choices stay saved for when you switch mode.',
+        },
+      ],
+    },
+    {
+      id: 'statistics-saved-filters',
+      title: 'Saved filters',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'As in the tables, a filter selection is saved under a name and applied again with one click: for example a "Mario" filter with operator Mario and only the categories to look at for him. The **Saved filters** menu is top right, next to Generate report; the number next to it is how many filters you can use.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Apply the filters you want to save (**Filters** panel: categories, sites, operators, rows).',
+            'Open **Saved filters** and type a name at the bottom of the menu (at most 80 characters, different from your other filters).',
+            'Pick **Private** (only you) or **Shared** (every statistics user) and press **Save view**.',
+          ],
+        },
+        {
+          type: 'table',
+          headers: ['Action', 'How'],
+          rows: [
+            ['Apply a filter', 'Click its name. Categories, sites, operators and rows change; the period and the view stay as chosen. The filter equal to the applied selection shows a check mark.'],
+            ['Delete a filter', 'Bin next to the name (only on your own filters), then confirm. To change one, apply it, change the filters, save it under a new name and delete the old one.'],
+            ["Other users' filters", 'In the **Shared** group, with the name of who shared them. They can be applied, not deleted.'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'The period is not saved: a filter works for any period. If "every operator" or "every site" was selected, the filter also includes the ones added later. Operators, sites or categories you cannot see with your permissions are ignored; if none is left, all are used.',
+        },
+        {
+          type: 'warning',
+          text: 'Sharing a filter needs the **Saved filters - Publish shared filters** permission, the same as in the tables: without it the Shared option does not appear.',
         },
       ],
     },

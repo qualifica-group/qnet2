@@ -85,4 +85,7 @@ export const requestManagementDashboard = {
     title: 'Statistics by person',
     empty: 'No operator to show: with Rows = Total only, or without assigned requests, the by-person view is empty.',
   },
+  savedFilters: {
+    periodHint: 'Saves the applied operators, categories, sites and rows. The period is not saved: it stays the one picked in the bar.',
+  },
 }

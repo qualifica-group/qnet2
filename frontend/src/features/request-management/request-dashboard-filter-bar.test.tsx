@@ -41,6 +41,11 @@ vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportCategories: vi.fn(),
 }))
 
+// The saved-filters menu has its own test (spec 0454); here it is out of the way.
+vi.mock('@/features/request-management/request-dashboard-saved-filters', () => ({
+  DashboardSavedFilters: () => null,
+}))
+
 const CATEGORIES: RequestReportCategory[] = [
   { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
   { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
@@ -125,6 +130,7 @@ function renderBar(filtersReady = true, filters = APPLIED_FILTERS, view: Request
       onApplyPeriod={onApplyPeriod}
       view={view}
       onViewChange={onViewChange}
+      onApplySavedFilter={vi.fn()}
     />,
     { wrapper: wrapper() },
   )
