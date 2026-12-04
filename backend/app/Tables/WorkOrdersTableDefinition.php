@@ -25,6 +25,7 @@ use App\Tables\WorkOrders\WorkOrderColumnCatalog;
 use App\Tables\WorkOrders\WorkOrderDerivedColumns;
 use App\Tables\WorkOrders\WorkOrderLastNoteColumns;
 use App\Tables\WorkOrders\WorkOrderLinePaymentStatusColumn;
+use App\Tables\WorkOrders\WorkOrderOfferReferentColumns;
 use App\Tables\WorkOrders\WorkOrderProformaStatusColumn;
 use App\Tables\WorkOrders\WorkOrderRenewalColumn;
 use App\Tables\WorkOrders\WorkOrderWorkflowStatusColumn;
@@ -132,6 +133,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
         // `completion_recorded_on` (spec 0321) without one query per row.
         $query = $this->statusResolver->withProgress(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), Auth::user())->with([
             'quote.opportunity.registry',
+            ...WorkOrderOfferReferentColumns::EAGER_LOADS,
             'quote.contract',
             'supervisors.avatar',
             'participants.avatar',
@@ -341,6 +343,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'registry' => $sourceQuotes === null
                 ? $this->registrySummary($row->quote?->opportunity?->registry)
                 : $this->joinDistinct($sourceQuotes->map(static fn ($quote) => $quote->opportunity?->registry?->name)->sort()),
+            ...WorkOrderOfferReferentColumns::project($row->quote),
             'type' => $row->type?->value,
             'start_date' => $row->start_date,
             'supervisors' => $row->supervisors->map(fn (User $user): array => $this->userSummary($user))->all(),

@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commesse: colonne "Commerciale", "Partner commerciale", "Segnalatore" (richiesta utente 2026-12-04) — VERDE MIRATO, COMMITTATO
+
+- Richiesta: nella griglia Commesse mancava il commerciale, serviva per contare le pratiche in lavorazione di un commerciale; poi "aggiungi anche segnalatore e partner commerciale". Nessuna di queste colonne era mai esistita (Offerte e Contratti invece si').
+- BE: nuovo `Tables/WorkOrders/WorkOrderOfferReferentColumns` (id `commercial`/`commercial_partner`/`reporter`, gli stessi delle Offerte; FK `quotes.commercial_id`/`commercial_partner_id`/`reporter_id` dell'offerta principale, `{id,name}`): filtro set e valori distinti delegati a `QuoteRelationColumns` dentro `whereHas('quote')` (anche `(Vuoti)`), sort con subquery su `referents.name`. Colonne visibili, sola lettura, subito dopo `registry` (`WorkOrderColumnCatalog`), smistate da `WorkOrderDerivedColumns` via `handles()`; eager `quote.commercial`/`quote.commercialPartner`/`quote.reporter`. Valgono anche per `project-work-orders` (eredita). In locale 0 commesse con `quote_id` null.
+- i18n `workOrders.columns.{commercial,commercial_partner,reporter}` IT/EN. Guida in-app `work-orders` (sezione colonne) IT/EN; Claude Docs paragrafo "Colonne Commerciale, Partner commerciale e Segnalatore delle Commesse" (rev 1165).
+- Test: nuovo `WorkOrderOfferReferentColumnsTest` (13, dataset sulle 3 colonne), `WorkOrderTableTest` elenco colonne REQUIREMENT CHANGED; `tests/Feature/WorkOrders` 666/671 (i 5 rossi preesistenti `WorkOrderAttributeLocksTest`, `QuoteLineWorkOrderMigrationTest`), Projects 100/100, CategoryTabs 118/118, Table 320/322 (2 rossi preesistenti `TableBulkDeleteTest`, `TableDefinitionContractTest` latestNote). Pint pulito; Vitest help 167/167; ESLint e `tsc -b --force` puliti.
+- Da verificare a mano: `/work-orders?parent_category=76`, le tre colonne e il filtro.
+
 ## Statistiche: formattazione condizionale delle celle, pagina + Excel (spec 0453, richiesta utente 2026-12-04) — VERDE MIRATO, COMMITTATO
 
 - Pannello "Colonne e stati" con due sezioni (`SegmentedControl`): "Stati delle colonne" (spec 0391, spostata in `request-statistics-column-statuses-section.tsx`) e "Formattazione condizionale" (`request-statistics-format-rules-section.tsx`). Un solo "Salva" (`request-statistics-column-statuses-sheet.tsx`) salva le sezioni modificate; regole con errori bloccano tutto e portano alla sezione. `useRequestStatisticsColumnStatuses(open)` non ha piu' `onSaved` ne' toast di successo (li gestisce il pannello); `save()` ora e' async.

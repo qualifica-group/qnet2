@@ -122,6 +122,7 @@ final class WorkOrderColumnCatalog
                 'filterType' => 'set',
                 'searchable' => true,
             ],
+            ...WorkOrderOfferReferentColumns::columns(),
             [
                 'id' => 'type',
                 'label' => 'workOrders.columns.type',
@@ -315,6 +316,7 @@ final class WorkOrderColumnCatalog
             ['columnId' => 'contract_expiry_date', 'type' => 'date'],
             ['columnId' => 'renewal_number', 'type' => 'number'],
             ['columnId' => 'registry', 'type' => 'set'],
+            ...WorkOrderOfferReferentColumns::filters(),
             ['columnId' => 'type', 'type' => 'set'],
             ['columnId' => 'callback_date', 'type' => 'date'],
             ['columnId' => 'is_force_closed', 'type' => 'set'],
