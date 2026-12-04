@@ -68,3 +68,27 @@ export function resolveParentCategoryChange(
   const route = parentCategoryRoute(listRoute, others[0])
   return findMenuEntry(menu, route) === null ? { kind: 'list', parentCategoryIds: others } : { kind: 'page', route }
 }
+
+/**
+ * On "Tutte", the menu page of the one parent category the filter is set to (user request 2026-12-04): that page
+ * shows the category's own columns. Null when the category did not change (another filter was applied), when none,
+ * "Tutte" or several are picked, or when the category has no menu entry: "Tutte" then filters as usual.
+ */
+export function resolveListParentCategoryPick(
+  value: AdvancedFilterValue,
+  previous: AdvancedFilterValue,
+  listRoute: string,
+  menu: NavigationItem[] | undefined,
+): string | null {
+  const picked = toIds(value)
+  if (picked.length !== 1 || picked[0] === ALL_ROOTS_ID) {
+    return null
+  }
+  const before = toIds(previous)
+  if (before.length === 1 && before[0] === picked[0]) {
+    return null
+  }
+
+  const route = parentCategoryRoute(listRoute, picked[0])
+  return findMenuEntry(menu, route) === null ? null : route
+}

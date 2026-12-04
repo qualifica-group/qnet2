@@ -88,6 +88,13 @@ export interface PageAdvancedFilter {
 }
 
 /**
+ * Takes over an Apply whose filters lead to another page (on "Tutte", one parent category that has its menu page):
+ * given the active values about to be applied and those applied so far, returns true when it leaves, so nothing is
+ * applied, saved or reloaded here.
+ */
+export type AdvancedFiltersRedirect = (next: AdvancedFilterValues, previous: AdvancedFilterValues) => boolean
+
+/**
  * One advanced filter as declared by the backend catalog for a domain
  * (`GET /tables/{domain}/columns` -> `advancedFilters[]`). FE-facing only:
  * the backend's internal `target`/`operator` are never emitted here.

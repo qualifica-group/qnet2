@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Pagine "Tutte" di Commesse/Offerte/Opportunita': una sola Categoria madre applicata apre la sua pagina di menu (richiesta utente 2026-12-04) — VERDE MIRATO, COMMITTATO
+
+- Richiesta utente: su /work-orders ("Tutte"), scegliendo una sola categoria madre si va alla sua voce di menu (se esiste), con le sue colonne. Vale anche per Offerte e Opportunita' (stesso `useParentCategoryPage`).
+- Solo frontend. Nuovo tipo `AdvancedFiltersRedirect(next, previous) => boolean` (`advanced-filters/types.ts`), prop `advancedFiltersRedirect` di `TableView` -> controller -> grid-state -> `useTableAdvancedFilters` -> `useAdvancedFilters({ redirect })`: chiamato in `apply()` (anche live, Commesse) con i valori attivi; true = niente apply/save/refresh, il draft torna all'applicato (ferma anche il timer live).
+- Regola: `resolveListParentCategoryPick` (`parent-category-change.ts`): una sola id > 0, diversa dalla categoria gia' applicata, con voce di menu -> rotta; altrimenti null (Tutte filtra come prima; piu' categorie restano possibili). `useParentCategoryPage` su "Tutte" restituisce `advancedFiltersRedirect`: salva gli altri filtri attivi + la Categoria madre precedente di "Tutte" (scope condiviso), poi `navigate` alla pagina.
+- Test: Vitest `parent-category-change` +4, `use-parent-category-page` +3 (1 REQUIREMENT CHANGED: shape con `advancedFiltersRedirect`), `use-advanced-filters` +2. Verificato: vitest table/help/work-orders/quotes/opportunities 1877/1877, `tsc -b --force` 0 errori, ESLint pulito. Non provato nel browser.
+- Manuale: guide in-app IT/EN `parts/parent-category-menu.ts`; Claude Docs, i tre paragrafi "Pagine per categoria madre" (rev 1161). PDF derivato da rigenerare.
+- Da verificare a mano: /work-orders, filtro Categoria madre = ISO -> si apre "Commesse · ISO" con le colonne ISO; due categorie -> resta su Tutte; categoria senza voce di menu -> resta su Tutte filtrata.
+
 ## Statistiche Gestione Richieste: KPI compatti + vista "Per persona" + export per persona (richiesta utente 2026-12-04) — VERDE, COMMITTATO
 
 - `/request-statistics`: KPI piu' piccoli (`DashboardKpiCard`: numero `text-lg`, icona `size-5`, padding `px-2.5 py-2`; `KPI_GRID_CLASS` 2/3/5/7 colonne). Selettore "Per categoria / Per persona" (`DashboardViewToggle`) nella barra in alto accanto ai periodi, ricordato per modulo in localStorage (`{module}.dashboard-view`, `useRequestDashboardView` in `use-request-dashboard-tab.ts`).

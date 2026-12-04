@@ -6,6 +6,7 @@ import {
 import type { TableConfigScope } from '@/features/table/use-table-config'
 import type {
   AdvancedFilterDescriptor,
+  AdvancedFiltersRedirect,
   AdvancedFilterValues,
   PageAdvancedFilter,
 } from '@/features/table/advanced-filters/types'
@@ -30,6 +31,8 @@ interface UseTableAdvancedFiltersArgs {
   pageFilter?: PageAdvancedFilter
   /** Forwarded verbatim to `useAdvancedFilters`: no Apply button, the draft applies by itself. */
   liveApply?: boolean
+  /** Forwarded verbatim to `useAdvancedFilters`. */
+  redirect?: AdvancedFiltersRedirect
 }
 
 export interface TableAdvancedFiltersState {
@@ -72,6 +75,7 @@ export function useTableAdvancedFilters({
   hidden,
   pageFilter,
   liveApply,
+  redirect,
 }: UseTableAdvancedFiltersArgs): TableAdvancedFiltersState {
   const resolvedDescriptors = useMemo(
     () => (descriptors ?? []).filter((descriptor) => !hidden?.includes(descriptor.name)),
@@ -91,6 +95,7 @@ export function useTableAdvancedFilters({
     override,
     onOverrideCleared,
     liveApply,
+    redirect,
   })
 
   return { descriptors: resolvedDescriptors, filters: pageFilter ? withPageFilter(filters, pageFilter) : filters }

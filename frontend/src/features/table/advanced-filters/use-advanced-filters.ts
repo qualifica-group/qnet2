@@ -3,6 +3,7 @@ import { useSaveTableFilters } from '@/features/table/use-table-filters'
 import type { TableConfigScope } from '@/features/table/use-table-config'
 import type {
   AdvancedFilterDescriptor,
+  AdvancedFiltersRedirect,
   AdvancedFilterValue,
   AdvancedFilterValues,
 } from '@/features/table/advanced-filters/types'
@@ -136,6 +137,8 @@ interface UseAdvancedFiltersArgs {
    * button (the pinned filters of the Commesse page, user request 2026-11-27).
    */
   liveApply?: boolean
+  /** Asked on every Apply (live ones too): when it leaves for another page, the draft goes back to the applied state. */
+  redirect?: AdvancedFiltersRedirect
 }
 
 export interface UseAdvancedFiltersResult {
@@ -197,6 +200,7 @@ export function useAdvancedFilters({
   override,
   onOverrideCleared,
   liveApply = false,
+  redirect,
 }: UseAdvancedFiltersArgs): UseAdvancedFiltersResult {
   const saveFilters = useSaveTableFilters(domain, scope)
 
@@ -346,9 +350,14 @@ export function useAdvancedFilters({
     if (!canApply) {
       return
     }
+    const active = computeActiveValues(descriptors, draft)
+    // Leaving for another page: back to the applied state, which also stops the live timer from retrying.
+    if (redirect?.(active, computeActiveValues(descriptors, appliedRef.current))) {
+      setDraft(appliedRef.current)
+      return
+    }
     setApplied(draft)
     appliedRef.current = draft
-    const active = computeActiveValues(descriptors, draft)
     ownSaveEchoRef.current = JSON.stringify({ ...defaults, ...active })
     persist(active)
     onApplied()
@@ -356,7 +365,7 @@ export function useAdvancedFilters({
     // 0151 D-2): drop it (e.g. the caller strips `status`/`assignment` from
     // the URL) now that the user has explicitly applied filters.
     onOverrideCleared?.()
-  }, [canApply, draft, defaults, descriptors, persist, onApplied, onOverrideCleared])
+  }, [canApply, draft, defaults, descriptors, redirect, persist, onApplied, onOverrideCleared])
 
   // Live mode: a debounced timer (an external system) commits the draft once
   // the user stops changing it, so typing in a text field reloads the grid once.

@@ -92,6 +92,7 @@ export function QuotesTable() {
         domain={QUOTES_DOMAIN}
         scope={page.scope}
         pageAdvancedFilter={page.pageAdvancedFilter}
+        advancedFiltersRedirect={page.advancedFiltersRedirect}
         renderers={quoteColumnRenderers}
         onAction={handleAction}
         resolveActionHref={quoteActionHref}
