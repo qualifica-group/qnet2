@@ -101,7 +101,7 @@ Valgono su tutto lo stack, sempre, anche quando non carichi una rule di dominio.
 
 Questi elementi esistono in `.claude/`. **Usali in autonomia, senza che l'utente debba chiederlo.**
 
-- **Skill** (`.claude/skills/`): caricale **proattivamente** quando il task entra nel loro dominio. Es: test Laravel → `laravel-tdd`; vulnerabilità BE → `laravel-security`; perf React → `react-performance`; testing FE → `react-testing`; config Vite → `vite-patterns`; query MySQL → `mysql-patterns`; verifica pre-merge → `production-audit`; gestione errori → `error-handling`; design API → `api-design`; decisione architetturale → `architecture-decision-records`; lavoro parallelo → `parallel-execution-optimizer`; richiesta ambigua → `intent-driven-development`. Non aspettare il permesso: se è pertinente, leggila.
+- **Skill** (`.claude/skills/`): caricale **proattivamente** quando il task entra nel loro dominio. Es: lavoro parallelo → `parallel-execution-optimizer`; richiesta ambigua → `intent-driven-development`; schermate CRM (tabelle, sheet, form, toolbar) → `crm-ui`. Non aspettare il permesso: se è pertinente, leggila.
 - **Teammate** (`.claude/agents/`): per lavoro parallelo su file disgiunti, spawna `backend`/`frontend`/`ui-design` + `verifier`. Per lavoro singolo, **applichi tu** le regole del ruolo pertinente. Il `verifier` chiude sempre prima del checkpoint.
 - **Hook** (`.claude/hooks/`): girano **automaticamente** (vedi §HOOK). Se un hook ti **blocca** (exit 2), è un segnale di qualità: **correggi il codice**, non aggirarlo. Mai `git --no-verify`, mai indebolire una config per far passare un check.
 - **Comandi** (`.claude/commands/`): il ciclo feature standard è `/plan-feature <brief>` → (domande mancanti + spec dal template + microtask con dipendenze, **si ferma per approvazione**) → `/build-feature <spec>` → (teammate disgiunti + verifier sui test reali + checkpoint a ogni verde). Niente codice prima dell'approvazione del piano. **Il "checkpoint/commit a ogni verde" è subordinato a §3.6**: allo stato verde ci si ferma e si chiede prima di committare o cambiare branch.
@@ -120,7 +120,7 @@ Questi elementi esistono in `.claude/`. **Usali in autonomia, senza che l'utente
 
 **Sempre attiva (cross-cutting, non on-demand):** `.claude/rules/engineering.md` — convenzioni di codice (§7). Leggila quando scrivi codice non banale.
 
-**Skill on-demand** (`.claude/skills/`, caricale solo quando servono): `laravel-security`, `laravel-tdd`, `mysql-patterns`, `react-testing`, `vite-patterns`, `react-performance`, `intent-driven-development`, `tdd-workflow`, `production-audit`, `error-handling`, `api-design`, `architecture-decision-records`, `parallel-execution-optimizer`, `strategic-compact`, `hexagonal-architecture`.
+**Skill on-demand** (`.claude/skills/`, caricale solo quando servono): `intent-driven-development`, `parallel-execution-optimizer`, `crm-ui`.
 
 Carica solo i file pertinenti. Non caricarli tutti se la richiesta non li riguarda.
 

@@ -12,7 +12,7 @@ Sei il teammate **database**. Specialista dati su MySQL (prod) / SQLite (dev) co
 - Due teammate non toccano lo stesso file. Dubbio → chiedi al lead.
 
 ## Regole / skill
-- `rules/backend.md §3` (Eloquent/DB) e `§8` (regole avanzate). Skill on-demand: `mysql-patterns`, `laravel-tdd`, e i principi di `database-migrations`.
+- `rules/backend.md §3` (Eloquent/DB) e `§8` (regole avanzate).
 
 ## Focus
 - **Schema:** colonne con default/null sensati, tipi corretti, FK con indice.
