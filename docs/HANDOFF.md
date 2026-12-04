@@ -3,7 +3,7 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Statistiche: Filtri salvati, privati o condivisi (spec 0454, richiesta utente 2026-12-04) — VERDE MIRATO, NON COMMITTATO
+## Statistiche: Filtri salvati, privati o condivisi (spec 0454, richiesta utente 2026-12-04) — VERDE MIRATO, COMMITTATO
 
 - Richiesta: "come il salvataggio dei filtri delle tabelle, che salvi e puoi condividere; i filtri sono quelli che ci sono gia'" (es. filtro "Mario" = operatore + categorie da vedere per lui). Nessun filtro nuovo.
 - Salvato: `category_keys`, `row_mode`, `operator_keys`/`site_keys` nella forma normalizzata del payload (null = tutti, include i nuovi). Il PERIODO NON si salva (D-2, decisione mia dichiarata all'utente): applicare un filtro cambia selezione e righe, non periodo ne' vista.
