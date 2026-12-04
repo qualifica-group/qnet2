@@ -94,6 +94,7 @@ export function OpportunitiesTable() {
         domain={OPPORTUNITIES_DOMAIN}
         scope={page.scope}
         pageAdvancedFilter={page.pageAdvancedFilter}
+        advancedFiltersRedirect={page.advancedFiltersRedirect}
         renderers={opportunityColumnRenderers}
         onAction={handleAction}
         isBusy={isBusy}

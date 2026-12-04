@@ -103,6 +103,38 @@ describe('useAdvancedFilters', () => {
     expect(onApplied).toHaveBeenCalledTimes(1)
   })
 
+  it('apply() hands the active values to the redirect and, when it leaves, neither applies, saves nor refreshes', () => {
+    const descriptors = [descriptor({ name: 'parent_category', type: 'select', multiple: true })]
+    const onApplied = vi.fn()
+    const redirect = vi.fn(() => true)
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: { parent_category: [3, 5] }, onApplied, redirect }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', [5]))
+    act(() => result.current.apply())
+
+    expect(redirect).toHaveBeenCalledWith({ parent_category: [5] }, { parent_category: [3, 5] })
+    expect(mutateMock).not.toHaveBeenCalled()
+    expect(onApplied).not.toHaveBeenCalled()
+    expect(result.current.getApplied()).toEqual({ parent_category: [3, 5] })
+    expect(result.current.draft.parent_category).toEqual([3, 5])
+  })
+
+  it('apply() applies as usual when the redirect stays', () => {
+    const descriptors = [descriptor({ name: 'parent_category', type: 'select', multiple: true })]
+    const onApplied = vi.fn()
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied, redirect: () => false }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', [3, 5]))
+    act(() => result.current.apply())
+
+    expect(mutateMock).toHaveBeenCalledWith({ advancedFilters: { parent_category: [3, 5] } })
+    expect(onApplied).toHaveBeenCalledTimes(1)
+  })
+
   it('reset() reverts to defaults, persists an empty map once, and refreshes once', () => {
     const descriptors = [descriptor({ name: 'status', type: 'text', defaultValue: 'active' })]
     const onApplied = vi.fn()

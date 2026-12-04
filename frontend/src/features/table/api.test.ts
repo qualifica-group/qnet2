@@ -4,6 +4,7 @@ import {
   fetchTableColumnValues,
   fetchTableConfig,
   resetTableFilters,
+  resetTablePreferences,
   saveTableFilters,
   saveTablePreferences,
 } from '@/features/table/api'
@@ -182,6 +183,28 @@ describe('resetTableFilters', () => {
     await resetTableFilters('users')
 
     expect(deleteMock).toHaveBeenCalledWith('/tables/users/filters')
+  })
+
+  it('resets only the category tab it names (spec 0452)', async () => {
+    deleteMock.mockResolvedValue({ data: null })
+
+    await resetTableFilters('request-management', { branchId: 7 })
+
+    expect(deleteMock).toHaveBeenCalledWith('/tables/request-management/filters', {
+      params: { product_category_branch_id: 7 },
+    })
+  })
+})
+
+describe('resetTablePreferences', () => {
+  it('resets only the category tab it names (spec 0452)', async () => {
+    deleteMock.mockResolvedValue({ data: null })
+
+    await resetTablePreferences('request-management', 12)
+
+    expect(deleteMock).toHaveBeenCalledWith('/tables/request-management/preferences', {
+      params: { product_category_id: 12 },
+    })
   })
 })
 

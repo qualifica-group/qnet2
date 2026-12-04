@@ -59,9 +59,9 @@ export async function fetchTableRows(
 /**
  * The category tab the config endpoints carry (spec 0064), omitted
  * entirely when there is none so every other domain's body is unchanged. It
- * never affects what is stored — the layout and the filters are saved
- * per-domain — only the SHAPE of the config they return, which the caller
- * writes straight into its per-tab cache entry.
+ * selects the SHAPE of the config they return, which the caller writes
+ * straight into its per-tab cache entry; on the grid with category tabs it is
+ * also the tab the layout and the filters are saved for (spec 0452).
  */
 function categoryTabBody(tab?: TableConfigTab): {
   product_category_id?: number
@@ -72,6 +72,11 @@ function categoryTabBody(tab?: TableConfigTab): {
   if (typeof tab === 'number') return { product_category_id: tab }
   // A number, not `true`: the config GET sends it in the query string and Laravel's `boolean` rejects "true".
   return 'branchId' in tab ? { product_category_branch_id: tab.branchId } : { attribute_columns_from_filters: 1 }
+}
+
+/** Extra `delete` arguments for a reset: the tab as query parameters, none without one. */
+function resetRequestArgs(tab?: TableConfigTab): [] | [AxiosRequestConfig] {
+  return tab == null ? [] : [{ params: categoryTabBody(tab) }]
 }
 
 /**
@@ -119,10 +124,10 @@ export async function saveTablePreferences(
 /**
  * Resets the current user's column layout for a domain to the PHP default by
  * deleting the saved row (explicit user action; nothing else clears it). See
- * 0003.
+ * 0003. `tab` limits the reset to that category tab (spec 0452).
  */
-export async function resetTablePreferences(domain: string): Promise<void> {
-  await apiClient.delete(`/tables/${domain}/preferences`)
+export async function resetTablePreferences(domain: string, tab?: TableConfigTab): Promise<void> {
+  await apiClient.delete(`/tables/${domain}/preferences`, ...resetRequestArgs(tab))
 }
 
 /** Body accepted by `PATCH /tables/{domain}/rows/{row}` (spec 0053, `note` added by spec 0054 D-5). */
@@ -200,10 +205,11 @@ export async function saveTableFilters(
 
 /**
  * Resets the current user's saved filters for a domain by deleting the saved row
- * (explicit user action; nothing else clears it).
+ * (explicit user action; nothing else clears it). `tab` limits the reset to
+ * that category tab (spec 0452).
  */
-export async function resetTableFilters(domain: string): Promise<void> {
-  await apiClient.delete(`/tables/${domain}/filters`)
+export async function resetTableFilters(domain: string, tab?: TableConfigTab): Promise<void> {
+  await apiClient.delete(`/tables/${domain}/filters`, ...resetRequestArgs(tab))
 }
 
 /**

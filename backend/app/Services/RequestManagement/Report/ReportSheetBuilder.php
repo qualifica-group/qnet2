@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\RequestManagement\Report;
 
+use App\Enums\ReportFormatColor;
+
 /**
  * Translates a ReportBranch/ReportRow pair into the CSV's variable-width
  * shape (spec 0106 data_contract, spec 0141 D-4): the header row (translated
@@ -18,9 +20,17 @@ namespace App\Services\RequestManagement\Report;
  * 3): they live in `config('request-management-report.indicator_columns')`,
  * the same neutral source ReportBranchRowsBuilder reads — this class is
  * just one more reader, never the source of truth other layers depend on.
+ *
+ * fills() gives the conditional formatting colors of a row (spec 0453 D-5):
+ * operator and "Non assegnato" rows only, never TOTALE or an empty cell.
  */
 final class ReportSheetBuilder
 {
+    /** Cells before the indicator columns: Categoria, GA2. */
+    private const int LEADING_CELLS = 2;
+
+    public function __construct(private readonly ReportFormatRuleSet $formatRules) {}
+
     /**
      * @param  array<int, string>  $columns  the export's own resolved column set (catalog order)
      * @return array<int, string>
@@ -50,6 +60,28 @@ final class ReportSheetBuilder
         }
 
         return $cells;
+    }
+
+    /**
+     * @param  array<int, string>  $columns  the export's own resolved column set (catalog order)
+     * @return array<int, ReportFormatColor> cell index => color
+     */
+    public function fills(string $branchKey, ReportRow $row, array $columns): array
+    {
+        if ($row->isTotal) {
+            return [];
+        }
+
+        $fills = [];
+        foreach (array_values($columns) as $index => $key) {
+            $value = $row->values[$key] ?? null;
+            $color = $value === null ? null : $this->formatRules->colorFor($branchKey, $key, $value);
+            if ($color !== null) {
+                $fills[self::LEADING_CELLS + $index] = $color;
+            }
+        }
+
+        return $fills;
     }
 
     /**

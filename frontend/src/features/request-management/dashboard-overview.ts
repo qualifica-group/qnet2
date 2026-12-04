@@ -2,7 +2,7 @@ import { CHART_SERIES_COLORS, OTHERS_SERIES_COLOR, toPercentage } from '@/compon
 import type { RequestDashboardCategory } from '@/features/request-management/dashboard-api'
 
 /** Shared by the overview and the category tabs, so KPIs line up at every breakpoint. */
-export const KPI_GRID_CLASS = 'grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 2xl:grid-cols-6'
+export const KPI_GRID_CLASS = 'grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-7'
 
 /** Key of the share segment the categories beyond the fixed palette fold into (spec 0152 D-2/D-4). */
 export const OTHERS_SHARE_KEY = '__others__'

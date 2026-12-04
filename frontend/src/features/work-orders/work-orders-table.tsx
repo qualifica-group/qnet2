@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react'
 import { PageHeader } from '@/components/page-header'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import { ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE, type TableConfigScope } from '@/features/table/use-table-config'
-import type { PageAdvancedFilter } from '@/features/table/advanced-filters/types'
+import type { AdvancedFiltersRedirect, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-row-actions'
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
@@ -20,6 +20,8 @@ interface WorkOrdersGridProps {
   pinnedFilters?: boolean
   /** The "Categoria madre" filter of a parent category menu page, showing the page's category (spec 0439). */
   pageAdvancedFilter?: PageAdvancedFilter
+  /** On "Tutte": applying one parent category with a menu page opens that page (user request 2026-12-04). */
+  advancedFiltersRedirect?: AdvancedFiltersRedirect
 }
 
 /**
@@ -33,6 +35,7 @@ export function WorkOrdersGrid({
   showWorkPhaseTabs = false,
   pinnedFilters = false,
   pageAdvancedFilter,
+  advancedFiltersRedirect,
 }: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
@@ -65,6 +68,7 @@ export function WorkOrdersGrid({
         scope={scope}
         pinnedFilters={pinnedFilters}
         pageAdvancedFilter={pageAdvancedFilter}
+        advancedFiltersRedirect={advancedFiltersRedirect}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
         onAggregatesChange={workPhaseTabs.onAggregatesChange}
         renderers={renderers}
@@ -92,6 +96,7 @@ export function WorkOrdersTable() {
       domain={WORK_ORDERS_DOMAIN}
       scope={page.scope}
       pageAdvancedFilter={page.pageAdvancedFilter}
+      advancedFiltersRedirect={page.advancedFiltersRedirect}
       showWorkPhaseTabs
       pinnedFilters
     />

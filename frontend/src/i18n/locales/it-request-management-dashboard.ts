@@ -17,6 +17,12 @@ export const requestManagementDashboard = {
     all: 'Tutto',
     custom: 'Personalizzato',
   },
+  // Richiesta utente 2026-12-04: vista per categoria o per persona.
+  views: {
+    label: 'Vista delle statistiche',
+    category: 'Per categoria',
+    person: 'Per persona',
+  },
   tabsLabel: 'Sezioni delle statistiche',
   overviewTab: 'Panoramica',
   // Chip dei filtri applicati sopra i grafici (direttiva utente 2026-09-18).
@@ -75,5 +81,10 @@ export const requestManagementDashboard = {
     title: 'Classifica operatori',
     rank: 'Pos.',
     operator: 'Operatore',
+  },
+  person: {
+    title: 'Statistiche per persona',
+    empty:
+      'Nessun operatore da mostrare: con Righe = Solo totale, o senza richieste assegnate, la vista per persona resta vuota.',
   },
 }

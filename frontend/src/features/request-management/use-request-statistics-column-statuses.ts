@@ -22,9 +22,10 @@ import { apiErrorMessage } from '@/lib/forbidden-message'
  * The "Colonne e stati" configurator (spec 0391): loads the configuration
  * while the sheet is `open`, keeps the edits in a draft until "Salva", then
  * saves every column at once and refreshes the dashboard, whose numbers
- * depend on it.
+ * depend on it. The sheet owns the success message and closing, since one
+ * "Salva" may save its other section too (spec 0453 D-1).
  */
-export function useRequestStatisticsColumnStatuses(open: boolean, onSaved: () => void) {
+export function useRequestStatisticsColumnStatuses(open: boolean) {
   const { t, i18n } = useTranslation()
   const module = useRequestModule()
   const queryClient = useQueryClient()
@@ -44,9 +45,7 @@ export function useRequestStatisticsColumnStatuses(open: boolean, onSaved: () =>
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKey, saved)
       void queryClient.invalidateQueries({ queryKey: requestManagementKeys.dashboardAll(module.key) })
-      toast.success(t('requestStatisticsColumns.saved'))
       setDraft(null)
-      onSaved()
     },
     onError: (error) => {
       toast.error(apiErrorMessage(error, t('requestStatisticsColumns.saveError'), i18n))
@@ -73,9 +72,9 @@ export function useRequestStatisticsColumnStatuses(open: boolean, onSaved: () =>
   }
 
   // Step 3: "Salva" sends the choice of every column.
-  const save = () => {
+  const save = async (): Promise<void> => {
     if (selection) {
-      mutation.mutate(selection)
+      await mutation.mutateAsync(selection)
     }
   }
 

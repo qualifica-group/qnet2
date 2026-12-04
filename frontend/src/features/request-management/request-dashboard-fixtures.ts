@@ -8,8 +8,8 @@ import type { RequestReportCategory } from '@/features/request-management/report
  */
 
 export const DASHBOARD_CATEGORIES: RequestReportCategory[] = [
-  { key: 'gol', label: 'GOL', depth: 0, parent_key: null },
-  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null },
+  { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
+  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
 ]
 
 export function dashboardData(overrides: Partial<RequestDashboardData> = {}): RequestDashboardData {

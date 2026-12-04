@@ -794,4 +794,38 @@
     </scope_delta>
   </revision>
 
+  <revision id="rev-4" date="2026-12-04" reason="Richiesta utente: export della vista Per persona delle statistiche.">
+    <decision id="D-18">
+      Il file ha due forme, scelte dal campo opzionale `layout` di `POST {module}/report`:
+      `category` (assente = questa, il file originale) e `person`. `person` rimodella le STESSE righe
+      di `ReportBranchRowsBuilder` (nessun nuovo calcolo, `ReportPersonSheetBuilder`): una riga per
+      GA2 (per nome, poi "Non assegnato", poi TOTALE, ciascuna solo se `row_mode` la emette) e una
+      colonna per ogni coppia categoria selezionata x colonna configurata per quella categoria,
+      intestata "{categoria} - {colonna}" nella lingua del run. Un GA2 senza riga in una categoria
+      vale 0 per le colonne di quella categoria, come la vista Per persona della pagina.
+    </decision>
+    <decision id="D-19">
+      Nella forma `person` (file e pagina) una categoria e' indicata col nome preceduto da quello delle
+      sue categorie madri, risalendo l'albero reale di `product_categories` (anche una madre fuori dal
+      report): "APL - Orientamento specialistico". Un nome che comincia gia' con quello della madre
+      seguito da uno spazio ("GOL - Campania") non la ripete. Calcolato una volta in
+      `ReportBranchResolver` (`ReportBranch::$pathLabel`, separatore " - "); il file per categoria e
+      le altre viste restano col nome semplice.
+    </decision>
+    <data_contract_delta>
+      `GET {module}/report/categories`: ogni voce aggiunge `path_label: string` (D-19), usato dalla
+      vista Per persona per le intestazioni di categoria.
+      Request: `layout?: 'category' | 'person'` (`Rule::enum`, valore sconosciuto -> 422).
+      `ExportRun.state.layout` e' scritto SOLO per `person` (assente = `category`, la forma di ogni run
+      precedente). Nome file: `{resource}-by-person{periodo}.{ext}` per `person`, invariato altrimenti.
+      Response invariata. Il frontend invia `layout` solo con la vista Per persona.
+    </data_contract_delta>
+    <acceptance_addendum>
+      <criterion id="AC-061">Con `layout = person` la prima colonna e' GA2, le altre "{categoria} - {colonna}" per categoria nell'ordine del report; un GA2 compare in UNA riga con i valori di ogni categoria, 0 dove non ha righe; TOTALE e' l'ultima riga.</criterion>
+      <criterion id="AC-062">`row_mode = operators_only` toglie TOTALE; "Non assegnato" segue i GA2 con nome.</criterion>
+      <criterion id="AC-063">Un run senza `layout` produce il file per categoria invariato; `layout` sconosciuto -> 422.</criterion>
+      <criterion id="AC-064">Con `layout = person` la colonna di una sottocategoria e' intestata "{madri} - {categoria} - {colonna}" (es. "APL - Orientamento specialistico - N. Telefonate Effettuate"); `path_label` dell'elenco categorie porta lo stesso nome, senza ripetere una madre gia' contenuta nel nome.</criterion>
+    </acceptance_addendum>
+  </revision>
+
 </spec>

@@ -68,7 +68,7 @@ export function useTableLayoutPersistence({
   const { t, i18n } = useTranslation()
 
   const savePreferences = useSaveTablePreferences(domain, scope)
-  const resetPreferences = useResetTablePreferences(domain)
+  const resetPreferences = useResetTablePreferences(domain, scope)
   const saveFilters = useSaveTableFilters(domain, scope)
   const resetFilters = useResetTableFilters(domain, scope)
 

@@ -6,7 +6,8 @@ use App\Models\Abstracts\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A user's saved column layout for one table domain (ADR-0004).
+ * A user's saved column layout for one table domain (ADR-0004), per category
+ * tab on the grids that have them (`scope`, spec 0452: `CategoryTabStateScope`).
  *
  * `preferences` is a SPARSE delta over the domain's PHP default schema (only the
  * properties the user changed: visible / width / order), computed server-side so
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class UserTablePreference extends BaseModel
 {
     /** @var list<string> */
-    protected $fillable = ['user_id', 'domain', 'preferences'];
+    protected $fillable = ['user_id', 'domain', 'scope', 'preferences'];
 
     /**
      * @return BelongsTo<User, $this>

@@ -32,8 +32,10 @@ final class ReportCategoryAvailabilityResolver
     /**
      * `depth`/`parent_key` (user directive 2026-09-18) feed the separate
      * "Sottocategorie" picker; the list keeps the resolver's tree order.
+     * `path_label` (user request 2026-12-04) names a subcategory after its
+     * parents, for the "Per persona" view.
      *
-     * @return array<int, array{key: string, label: string, depth: int, parent_key: string|null}>
+     * @return array<int, array{key: string, label: string, depth: int, parent_key: string|null, path_label: string}>
      */
     public function available(?User $actor, RequestModule $module = RequestModule::Requests): array
     {
@@ -53,6 +55,7 @@ final class ReportCategoryAvailabilityResolver
                         'label' => $branch->label,
                         'depth' => $branch->depth,
                         'parent_key' => $branch->parentKey,
+                        'path_label' => $branch->pathLabel,
                     ];
 
                     break;

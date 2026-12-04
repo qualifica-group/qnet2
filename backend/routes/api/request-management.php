@@ -8,6 +8,7 @@ use App\Http\Controllers\RequestManagement\RequestManagementDashboardController;
 use App\Http\Controllers\RequestManagement\RequestManagementReportController;
 use App\Http\Controllers\RequestManagement\RequestStatisticsCategoryPreferencesController;
 use App\Http\Controllers\RequestManagement\RequestStatisticsColumnStatusesController;
+use App\Http\Controllers\RequestManagement\RequestStatisticsFormatRulesController;
 use App\RequestManagement\RequestModule;
 use Illuminate\Support\Facades\Route;
 
@@ -124,6 +125,12 @@ foreach (RequestModule::cases() as $module) {
         Route::get("{$module->value}/report/column-statuses", [RequestStatisticsColumnStatusesController::class, 'show'])
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         Route::put("{$module->value}/report/column-statuses", [RequestStatisticsColumnStatusesController::class, 'update'])
+            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
+        // Spec 0453: the conditional formatting rules. Same "declared before
+        // report/{exportRun}" rule as the literal segments above.
+        Route::get("{$module->value}/report/format-rules", [RequestStatisticsFormatRulesController::class, 'show'])
+            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
+        Route::put("{$module->value}/report/format-rules", [RequestStatisticsFormatRulesController::class, 'update'])
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         // ->whereNumber() on top of the declaration order (rev-2 routing_trap):
         // the order alone works until the file gets reorganised, the constraint

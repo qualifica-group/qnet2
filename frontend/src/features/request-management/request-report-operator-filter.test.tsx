@@ -39,7 +39,7 @@ vi.mock('@/features/request-management/dashboard-api', () => ({
   fetchRequestManagementDashboard: (...args: unknown[]) => fetchRequestManagementDashboardMock(...args),
 }))
 
-const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null }]
+const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' }]
 
 /** Two named GA2 plus "Non assegnato", exactly as the backend serves it (D-6). */
 const OPERATORS: RequestReportOperator[] = [

@@ -3,7 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLoadedNavigation } from '@/features/navigation/use-navigation'
-import type { AdvancedFilterValue, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
+import type {
+  AdvancedFiltersRedirect,
+  AdvancedFilterValue,
+  AdvancedFilterValues,
+  PageAdvancedFilter,
+} from '@/features/table/advanced-filters/types'
 import type { TableConfig } from '@/features/table/types'
 import { tableKeys, type TableConfigScope } from '@/features/table/use-table-config'
 import { useSaveTableFilters } from '@/features/table/use-table-filters'
@@ -12,6 +17,7 @@ import {
   PARENT_CATEGORY_PARAM,
   findMenuEntry,
   parentCategoryRoute,
+  resolveListParentCategoryPick,
   resolveParentCategoryChange,
 } from '@/features/table/parent-category-page/parent-category-change'
 import { useBreadcrumbTitle } from '@/routes/breadcrumb-title'
@@ -32,6 +38,8 @@ export interface ParentCategoryPage {
   scope: TableConfigScope | undefined
   /** The "Categoria madre" filter showing the page's category; a change leaves the page. */
   pageAdvancedFilter: PageAdvancedFilter | undefined
+  /** On "Tutte": applying one parent category that has a menu page opens that page. */
+  advancedFiltersRedirect: AdvancedFiltersRedirect | undefined
 }
 
 /**
@@ -42,6 +50,8 @@ export interface ParentCategoryPage {
  * the chosen category's menu page or "Tutte" (`resolveParentCategoryChange`),
  * the latter with the choice saved as its filter. The title becomes
  * "<list> · <category>", the category name taken from the menu entry.
+ * On "Tutte", applying the filter on one category with a menu page opens
+ * that page instead (`resolveListParentCategoryPick`).
  */
 export function useParentCategoryPage(
   listRoute: string,
@@ -93,6 +103,26 @@ export function useParentCategoryPage(
     [categoryId, listRoute, menu, navigate, queryClient, domain, scope, saveFilters],
   )
 
+  const handleListApply = useCallback<AdvancedFiltersRedirect>(
+    (next, previous) => {
+      // Step 1: one newly picked category with its menu page
+      const route = resolveListParentCategoryPick(next[PARENT_CATEGORY_FILTER] ?? null, previous[PARENT_CATEGORY_FILTER] ?? null, listRoute, menu)
+      if (route === null) {
+        return false
+      }
+      // Step 2: the menu page reads the same saved filters, so the other ones go along; "Tutte" keeps its category
+      const kept = previous[PARENT_CATEGORY_FILTER]
+      const others = { ...next }
+      delete others[PARENT_CATEGORY_FILTER]
+      saveFilters(
+        { advancedFilters: kept === undefined ? others : { ...others, [PARENT_CATEGORY_FILTER]: kept } },
+        { onSuccess: () => navigate(route) },
+      )
+      return true
+    },
+    [listRoute, menu, navigate, saveFilters],
+  )
+
   const pageAdvancedFilter = useMemo(
     () => (categoryId === null ? undefined : { name: PARENT_CATEGORY_FILTER, value: [categoryId], onChange: handleChange }),
     [categoryId, handleChange],
@@ -102,5 +132,6 @@ export function useParentCategoryPage(
     tableKey: categoryId === null ? 'all' : `parent-category-${categoryId}`,
     scope,
     pageAdvancedFilter,
+    advancedFiltersRedirect: categoryId === null ? handleListApply : undefined,
   }
 }

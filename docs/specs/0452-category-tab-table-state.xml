@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0452-category-tab-table-state" status="implemented" owner="utente" date="2026-12-03">
+
+  <goal>
+    In Gestione Richieste e Gestione Iscritti le modifiche fatte in una tab di categoria (colonne, ordinamento,
+    filtri) restano solo in quella tab; "Tutte" ha le proprie.
+  </goal>
+
+  <context>
+    - Richiesta utente 2026-12-03: "le modifiche fatte in un tab di categoria (colonne, ordinamento, filtri) devono
+      restare solo in quel tab. Oggi invece si applicano a tutti i tab". Supera la D-4 della spec 0064.
+    - Prima: `user_table_preferences` e `user_table_filters` unique (user_id, domain), una riga per modulo letta e
+      scritta da ogni tab. Le tab passano gia' `product_category_id` / `product_category_branch_id` a config e
+      salvataggi (solo per la forma del config restituito).
+    - Ordinamento e pagina: gia' per tab (`table-position-store.ts`, in memoria, chiave con categoria/radice);
+      ricerca e filtro personalizzato gia' per tab (`table-local-filters-storage.ts`).
+    - Le pagine "categoria madre" del menu (spec 0439, Offerte/Commesse/Opportunita') usano gli stessi parametri ma
+      condividono di proposito i filtri salvati con la pagina "Tutte": non sono tab.
+  </context>
+
+  <decisions>
+    <decision id="D-1">Colonna `scope` string(40) default '' su entrambe le tabelle, unique (user_id, domain, scope).
+      Chiave calcolata server-side da `App\Tables\CategoryTabs\CategoryTabStateScope`: "category:{id}", "root:{id}",
+      '' per "Tutte" e per ogni griglia che non e' `RequestManagementScopedTableDefinition`.</decision>
+    <decision id="D-2">Tab isolate in entrambe le direzioni: nessuna eredita' da "Tutte". Le righe gia' salvate
+      restano a "Tutte" (scope ''); una tab mai personalizzata parte dai default.</decision>
+    <decision id="D-3">DELETE preferences/filters accettano `product_category_id` | `product_category_branch_id`
+      (query, `TableStateResetRequest`) e azzerano solo quella tab.</decision>
+    <decision id="D-4">L'allow-list dei filtri salvabili resta l'unione degli `attr.*` (spec 0064 D-4 parte
+      validazione): invariata.</decision>
+  </decisions>
+
+  <contract>
+    GET /api/tables/{domain}/columns, POST .../preferences, POST .../filters: shape invariata; con la tab il layout e
+    i filtri letti/scritti sono quelli della tab. DELETE .../preferences|filters?product_category_id=X |
+    ?product_category_branch_id=R: 204, 422 categoria inesistente o entrambi i parametri, 403 senza viewAny.
+  </contract>
+
+  <acceptance>
+    <criterion id="AC-001">Layout salvato in una tab categoria: non cambia l'altra tab ne' "Tutte". (Pest)</criterion>
+    <criterion id="AC-002">Layout salvato in "Tutte": le tab categoria e radice restano ai default. (Pest)</criterion>
+    <criterion id="AC-003">Filtri salvati in una tab radice: non compaiono nella tab della stessa categoria ne' in "Tutte". (Pest)</criterion>
+    <criterion id="AC-004">Reset con la tab: azzera solo quella tab. (Pest + Vitest)</criterion>
+    <criterion id="AC-005">Griglia senza tab (quotes) con `product_category_branch_id`: layout unico per dominio. (Pest)</criterion>
+  </acceptance>
+</spec>

@@ -10,8 +10,7 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
 // Column-layout persistence of the `attr.<code>` flexible columns across the
-// category tabs. The layout is ONE per-domain row while each tab only shows
-// (and so only saves) its own category's attribute columns: a save must never
+// category tabs. Each tab keeps its own layout (spec 0452): a save must never
 // discard what another tab customized, and the default baseline an attribute
 // column is diffed against must match the shape the tab actually shows.
 

@@ -26,8 +26,9 @@ const SAVED_CONFIG = {
 } as unknown as TableConfig
 const OTHER_DOMAIN_KEY = tableKeys.config('users')
 
-// The filters are stored once per domain while the config is cached per
-// category tab: a save or reset from one tab must DROP every other tab's entry.
+// Some scopes of a domain share one saved filter state (the parent category
+// menu pages) while the config is cached per scope: a save or reset from one
+// scope must DROP every other entry.
 // A merely stale entry is still served on the next mount, and the grid would
 // query with the previous filters before the fresh config arrives.
 describe('table filters cache', () => {
@@ -78,6 +79,7 @@ describe('table filters cache', () => {
 
     await act(() => result.current.mutateAsync())
 
+    expect(resetTableFilters).toHaveBeenCalledWith(DOMAIN, 12)
     expect(isCached(tableKeys.config(DOMAIN, TAB))).toBe(true)
     expect(isCached(tableKeys.config(DOMAIN, OTHER_TAB))).toBe(false)
     expect(isCached(tableKeys.config(DOMAIN))).toBe(false)

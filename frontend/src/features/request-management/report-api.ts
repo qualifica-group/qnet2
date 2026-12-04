@@ -2,6 +2,7 @@ import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
 import type { ExportFormat } from '@/features/exports/types'
 import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
+import type { RequestReportLayout } from '@/features/request-management/report-layout'
 
 /**
  * The report's own async cycle (spec 0106 D-8), a module-owned sibling of the
@@ -32,6 +33,11 @@ export interface RequestReportCategory {
   depth: number
   /** The parent branch's key; null for a depth-0 category. */
   parent_key: string | null
+  /**
+   * The name preceded by its parent categories' ("APL - Orientamento
+   * specialistico"; user request 2026-12-04), for the "Per persona" view.
+   */
+  path_label: string
 }
 
 /**
@@ -101,6 +107,8 @@ export interface RequestReportFilterPayload {
 export interface CreateRequestReportPayload extends RequestReportFilterPayload {
   /** File the run produces (user directive 2026-09-08): `csv` or `xlsx`. */
   format: ExportFormat
+  /** OMITTED = `category`, the original file; sent only for `person`. */
+  layout?: RequestReportLayout
 }
 
 /** Creates the run and dispatches the backend job (`POST {basePath}/report`). */

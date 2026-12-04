@@ -67,7 +67,7 @@ export function DashboardCategoryPanel({ category, previous, unassignedLabel }: 
           ) : null}
           {leaderboard ? (
             // Keyed by category: a new tab starts from its own default order, not the last one's.
-            <DashboardLeaderboard key={category.key} leaderboard={leaderboard} />
+            <DashboardLeaderboard key={category.key} leaderboard={leaderboard} categoryKey={category.key} />
           ) : null}
         </div>
       )}

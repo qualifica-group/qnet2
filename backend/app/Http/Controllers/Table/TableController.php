@@ -10,6 +10,7 @@ use App\Http\Requests\Table\TableColumnsRequest;
 use App\Http\Requests\Table\TableFilterStateRequest;
 use App\Http\Requests\Table\TablePreferencesRequest;
 use App\Http\Requests\Table\TableRowsRequest;
+use App\Http\Requests\Table\TableStateResetRequest;
 use App\Http\Requests\Table\TableValuesRequest;
 use App\Http\Requests\Table\UpdateTableCellRequest;
 use App\Http\Resources\TableRowResource;
@@ -21,6 +22,7 @@ use App\Services\TableLargeValueColumnsService;
 use App\Services\TablePreferenceService;
 use App\Services\TableService;
 use App\Support\Cache\AggregateCache;
+use App\Tables\CategoryTabs\CategoryTabStateScope;
 use App\Tables\CategoryTabs\FilterScopedAttributeColumns;
 use App\Tables\TableDefinition;
 use App\Tables\TableRegistry;
@@ -28,7 +30,6 @@ use App\Tables\WorkOrders\QuoteScopedTableDefinition;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
@@ -75,14 +76,15 @@ class TableController extends BaseApiController
             /** @var User $actor */
             $actor = $request->user();
             $this->authorizeViewAny($definition->authorizeViewAny($actor));
+            $scope = CategoryTabStateScope::for($definition, $request->productCategoryId(), $request->productCategoryBranchId());
             $this->scopeToProductCategory($definition, $request->productCategoryId(), $request->productCategoryBranchId());
             $largeIds = $this->largeColumns->ids($definition, $actor, [$request->productCategoryId(), $request->productCategoryBranchId()]);
             $this->scopeToOpportunity($definition, $request->opportunityId());
             $this->scopeToQuote($definition, $request->quoteId());
             $this->scopeToRegistry($definition, $request->registryId());
-            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters());
+            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters(), $scope);
 
-            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds));
+            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds, $scope));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -93,12 +95,11 @@ class TableController extends BaseApiController
      * layout for {domain}. Self-scoped (always auth user; the client never sends
      * a user_id). Returns the freshly merged config. See ADR-0004.
      *
-     * `product_category_id` (spec 0064) does NOT change what is stored — the
-     * layout is saved per-domain, and `defaultColumnLayout()` stays the
-     * unscoped union either way — it selects the SHAPE of the RETURNED config,
-     * so the client refreshes its per-tab cache entry with a config that still
-     * carries that category's `attr.*` columns. Without it the response is the
-     * "Tutte" shape and the open tab loses them until the next reload.
+     * `product_category_id`/`product_category_branch_id` name the category tab
+     * the layout is saved for (spec 0452, `CategoryTabStateScope`) and select
+     * the SHAPE of the RETURNED config, so the client refreshes its per-tab
+     * cache entry with a config that still carries that tab's `attr.*` columns.
+     * `defaultColumnLayout()` stays the unscoped union either way.
      */
     public function savePreferences(TablePreferencesRequest $request, string $domain): JsonResponse
     {
@@ -109,12 +110,13 @@ class TableController extends BaseApiController
             $actor = $request->user();
             $this->authorizeViewAny($definition->authorizeViewAny($actor));
 
-            $this->preferences->save($definition, $actor, $request->columnsState());
+            $scope = CategoryTabStateScope::for($definition, $request->productCategoryId(), $request->productCategoryBranchId());
+            $this->preferences->save($definition, $actor, $request->columnsState(), $scope);
             $this->scopeToProductCategory($definition, $request->productCategoryId(), $request->productCategoryBranchId());
             $largeIds = $this->largeColumns->ids($definition, $actor, [$request->productCategoryId(), $request->productCategoryBranchId()]);
-            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters());
+            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters(), $scope);
 
-            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds), 'Preferences saved');
+            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds, $scope), 'Preferences saved');
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -123,9 +125,10 @@ class TableController extends BaseApiController
     /**
      * DELETE /api/tables/{domain}/preferences — reset the current user's layout
      * for {domain} to the PHP default (explicit user action; nothing else clears
-     * preferences). See ADR-0004.
+     * preferences); on a grid with category tabs, only the tab the query names
+     * (spec 0452). See ADR-0004.
      */
-    public function resetPreferences(Request $request, string $domain): JsonResponse
+    public function resetPreferences(TableStateResetRequest $request, string $domain): JsonResponse
     {
         try {
             $definition = $this->registry->resolve($domain); // 404 if unknown
@@ -134,7 +137,7 @@ class TableController extends BaseApiController
             $actor = $request->user();
             $this->authorizeViewAny($definition->authorizeViewAny($actor));
 
-            $this->preferences->reset($definition, $actor);
+            $this->preferences->reset($definition, $actor, CategoryTabStateScope::for($definition, $request->productCategoryId(), $request->productCategoryBranchId()));
 
             return $this->noContent();
         } catch (Throwable $exception) {
@@ -148,10 +151,10 @@ class TableController extends BaseApiController
      * auth user). An empty model clears the saved state. Returns the merged config.
      *
      * The two category scopes are independent and BOTH apply here (spec 0064):
-     * the union widens the persistable allow-list (D-4), while
-     * `product_category_id` selects the SHAPE of the RETURNED config, so the
-     * client's per-tab cache entry keeps that category's `attr.*` columns
-     * instead of collapsing to the "Tutte" shape on every filter change.
+     * the union widens the persistable allow-list (D-4), while the tab
+     * (`product_category_id`/`product_category_branch_id`) is where the filters
+     * are saved (spec 0452) and selects the SHAPE of the RETURNED config, so the
+     * client's per-tab cache entry keeps that tab's `attr.*` columns.
      */
     public function saveFilters(TableFilterStateRequest $request, string $domain): JsonResponse
     {
@@ -163,12 +166,13 @@ class TableController extends BaseApiController
             $this->authorizeViewAny($definition->authorizeViewAny($actor));
             $this->scopeToAllProductCategories($definition);
 
-            $this->filters->save($definition, $actor, $request->filterModel(), $request->advancedFilters());
+            $scope = CategoryTabStateScope::for($definition, $request->productCategoryId(), $request->productCategoryBranchId());
+            $this->filters->save($definition, $actor, $scope, $request->filterModel(), $request->advancedFilters());
             $this->scopeToProductCategory($definition, $request->productCategoryId(), $request->productCategoryBranchId());
             $largeIds = $this->largeColumns->ids($definition, $actor, [$request->productCategoryId(), $request->productCategoryBranchId()]);
-            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters());
+            $this->scopeAttributeColumnsForConfig($definition, $actor, $request->attributeColumnsFromFilters(), $scope);
 
-            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds), 'Filters saved');
+            return $this->ok($this->resolvedConfig($definition, $actor, $largeIds, $scope), 'Filters saved');
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
@@ -176,9 +180,10 @@ class TableController extends BaseApiController
 
     /**
      * DELETE /api/tables/{domain}/filters — reset the current user's saved filters
-     * for {domain} (explicit user action; nothing else clears them).
+     * for {domain} (explicit user action; nothing else clears them); on a grid
+     * with category tabs, only the tab the query names (spec 0452).
      */
-    public function resetFilters(Request $request, string $domain): JsonResponse
+    public function resetFilters(TableStateResetRequest $request, string $domain): JsonResponse
     {
         try {
             $definition = $this->registry->resolve($domain); // 404 if unknown
@@ -187,7 +192,7 @@ class TableController extends BaseApiController
             $actor = $request->user();
             $this->authorizeViewAny($definition->authorizeViewAny($actor));
 
-            $this->filters->reset($definition, $actor);
+            $this->filters->reset($definition, $actor, CategoryTabStateScope::for($definition, $request->productCategoryId(), $request->productCategoryBranchId()));
 
             return $this->noContent();
         } catch (Throwable $exception) {
@@ -198,20 +203,21 @@ class TableController extends BaseApiController
     /**
      * Resolve the definition's default config and merge the actor's preferences
      * (column layout), saved filter state and the columns with too many values
-     * for a checklist.
+     * for a checklist. `$scope` is the category tab the saved state belongs to.
      *
      * @param  list<string>  $largeIds
      * @return array<string, mixed>
      */
-    private function resolvedConfig(TableDefinition $definition, User $actor, array $largeIds): array
+    private function resolvedConfig(TableDefinition $definition, User $actor, array $largeIds, string $scope): array
     {
         $config = $this->preferences->applyTo(
             $definition->resolveConfig($actor),
             $definition,
             $actor,
+            $scope,
         );
 
-        return $this->largeColumns->markColumns($this->filters->applyTo($config, $definition, $actor), $largeIds);
+        return $this->largeColumns->markColumns($this->filters->applyTo($config, $definition, $actor, $scope), $largeIds);
     }
 
     /**
@@ -398,11 +404,11 @@ class TableController extends BaseApiController
      * defaults). Without the flag the config carries none. Called AFTER any
      * write so the config reflects what was just saved.
      */
-    private function scopeAttributeColumnsForConfig(TableDefinition $definition, User $actor, bool $fromFilters): void
+    private function scopeAttributeColumnsForConfig(TableDefinition $definition, User $actor, bool $fromFilters, string $scope): void
     {
         if ($definition instanceof FilterScopedAttributeColumns) {
             $definition->scopeAttributeColumnsForConfig(
-                $fromFilters ? $this->filters->effectiveAdvancedFilters($definition, $actor) : [],
+                $fromFilters ? $this->filters->effectiveAdvancedFilters($definition, $actor, $scope) : [],
             );
         }
     }
