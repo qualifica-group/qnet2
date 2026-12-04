@@ -5,8 +5,6 @@ import { Check, Loader2, Pencil, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TABS_LIST_CLASS, TABS_TRIGGER_CLASS } from '@/components/ui/tabs'
-import { InlineSavedNotice } from '@/components/record-form/inline-editor-footer'
-import { useInlineSavedNotice } from '@/components/record-form/use-inline-pick-commit'
 import { useResourcePermissions } from '@/features/authorization/permissions'
 import { useOutsidePointerDismiss } from '@/hooks/use-outside-pointer-dismiss'
 import { cn } from '@/lib/utils'
@@ -41,7 +39,7 @@ export function WorkOrderTitleTab({ editor, ...props }: WorkOrderTitleTabProps) 
 interface TitleTabFrameProps {
   title: string
   onSelect: () => void
-  /** After the title, inside the tab frame: the saved notice and the pencil. */
+  /** After the title, inside the tab frame: the pencil. */
   trailing?: ReactNode
 }
 
@@ -67,7 +65,6 @@ function EditableTitleTab({ title, onSelect, editor }: Required<WorkOrderTitleTa
   const { inline } = editor
   const permission = useResourcePermissions().field(TITLE_FIELD)
   const isEditing = inline.editingField === TITLE_FIELD
-  const savedNotice = useInlineSavedNotice(isEditing, inline.isSaving)
   // Never mid-save, so the PATCH in flight keeps its editor and its error.
   const outsidePointer = useOutsidePointerDismiss(isEditing && !inline.isSaving, inline.dismiss)
 
@@ -87,22 +84,19 @@ function EditableTitleTab({ title, onSelect, editor }: Required<WorkOrderTitleTa
       title={title}
       onSelect={onSelect}
       trailing={
-        <>
-          {savedNotice ? <InlineSavedNotice /> : null}
-          {editable ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="shrink-0 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100"
-              aria-label={t('common.inlineEdit.edit', { field: label })}
-              disabled={inline.isSaving}
-              onClick={() => inline.start(TITLE_FIELD)}
-            >
-              <Pencil className="size-3.5" aria-hidden="true" />
-            </Button>
-          ) : null}
-        </>
+        editable ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="shrink-0 text-muted-foreground pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100"
+            aria-label={t('common.inlineEdit.edit', { field: label })}
+            disabled={inline.isSaving}
+            onClick={() => inline.start(TITLE_FIELD)}
+          >
+            <Pencil className="size-3.5" aria-hidden="true" />
+          </Button>
+        ) : null
       }
     />
   )

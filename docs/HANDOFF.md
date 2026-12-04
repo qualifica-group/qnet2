@@ -3,7 +3,7 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Statistiche Gestione Richieste: KPI compatti + vista "Per persona" + export per persona (richiesta utente 2026-12-04) — VERDE, NON COMMITTATO
+## Statistiche Gestione Richieste: KPI compatti + vista "Per persona" + export per persona (richiesta utente 2026-12-04) — VERDE, COMMITTATO
 
 - `/request-statistics`: KPI piu' piccoli (`DashboardKpiCard`: numero `text-lg`, icona `size-5`, padding `px-2.5 py-2`; `KPI_GRID_CLASS` 2/3/5/7 colonne). Selettore "Per categoria / Per persona" (`DashboardViewToggle`) nella barra in alto accanto ai periodi, ricordato per modulo in localStorage (`{module}.dashboard-view`, `useRequestDashboardView` in `use-request-dashboard-tab.ts`).
 - "Per persona" = una riga per operatore, per ogni categoria tante colonne quante le sue (intestazione a due livelli categoria/colonna; nome accessibile "Categoria - Colonna"). Solo frontend: `buildPersonTable` (`dashboard-person-table.ts`) unisce le `buildLeaderboard` di ogni categoria, chiavi colonna `personColumnKey(categoria, indicatore)` = `cat::ind`; operatore assente in una categoria = 0. Nessuna colonna per categorie senza grafici operatore (Righe = Solo totale) -> avviso. Apertura A-Z, ordinamento `sortLeaderboard`/`nextLeaderboardSort`.
@@ -21,6 +21,7 @@
 - Solo frontend: nuovo `features/work-orders/work-order-title-tab.tsx` (`WorkOrderTitleTab`, spostato da `work-order-detail-tabs.tsx`); `WorkOrderDetailTabs` riceve `editor?: WorkOrderDetailEditor` da `WorkOrderDetailView`. Condivide l'editor unico (`useWorkOrderInlineEdit`, campo `title`): PATCH del solo titolo; vuoto = `null` = titolo automatico (spec 0215 D-2, `WorkOrderTitleWriter`). Matita gated da field permission `title` (`WorkOrdersAuthorization`: editabile per chi scrive la commessa).
 - Test: `work-order-title-tab.test.tsx` (6). Verificato: vitest `src/features/work-orders` 433/433, help 167/167, `tsc -b --force` 0 errori, ESLint pulito. Guida in-app IT/EN `work-orders.ts` aggiornata (scheda "Modificare una commessa").
 - Manuale Claude Docs "Manuale Utente QNet" aggiornato (paragrafo **Commessa.**, dopo "cliccandolo si torna su Info", rev 1152). PDF derivato da rigenerare.
+- Fix 2026-12-04: il commit `e06eee635` importava `InlineSavedNotice`/`useInlineSavedNotice` da `components/record-form/inline-editor-footer` e `use-inline-pick-commit`, moduli mai committati (assenti da storia, stash e worktree) -> `tsc -b` rosso su main. Rimosso l'avviso "salvato" dal tab del titolo; matita/modifica/salvataggio invariati. Verificato: `tsc -b --force` 0 errori, ESLint pulito, vitest `src/features/work-orders` 433/433. Se l'avviso "salvato" serve, va progettato a parte (nessuna chiave i18n esistente).
 
 ## Colonne, ordinamento e filtri per tab categoria (spec 0452, richiesta utente 2026-12-03) — VERDE, COMMITTATO
 
