@@ -1,4 +1,4 @@
-import { Building, Building2, MapPin } from 'lucide-react'
+import { Briefcase, Building, Building2, Handshake, MapPin, UserRound } from 'lucide-react'
 import { BooleanBadgeCell, CodeBadgeCell, CurrencyCell, DateCell, RelationCell, StatusBadgeCell } from '@/features/table/rich-cells'
 import { UserStackCell } from '@/features/table/user-cell'
 import { DateTimeCell } from '@/features/table/cell-renderers'
@@ -30,7 +30,9 @@ import { WorkOrderProformaCell, type ProformaTarget } from '@/features/work-orde
  * of `{id,name,avatar_url}` and reuse the SAME `UserStackCell` the Offerta's and Opportunita's own
  * `managers` columns render with — no second avatar-stack cell.
  * `registry` (the Anagrafica, `{id, name}` through the quote's opportunity)
- * renders as the same `RelationCell` the Contratti grid uses.
+ * renders as the same `RelationCell` the Contratti grid uses, like the offer's
+ * `commercial`/`commercial_partner`/`reporter` (`{id, name}` Referents), with the
+ * Contratti grid's own icons.
  * `work_order_workflow_status` ("Stato lavorazione", spec 0322) is a
  * `{id, name, color}` relation: the shared `StatusBadgeCell`, like the
  * Offerte's `quote_workflow_status`.
@@ -53,6 +55,9 @@ export function buildWorkOrderColumnRenderers(
   return {
     code: (params) => <CodeBadgeCell {...params} />,
     registry: (params) => <RegistryCell {...params} />,
+    commercial: (params) => <RelationCell {...params} icon={Briefcase} />,
+    commercial_partner: (params) => <RelationCell {...params} icon={Handshake} />,
+    reporter: (params) => <RelationCell {...params} icon={UserRound} />,
     work_order_workflow_status: (params) => <StatusBadgeCell {...params} />,
     is_force_closed: (params) => <BooleanBadgeCell {...params} />,
     callback_date: (params) => <DateCell {...params} />,

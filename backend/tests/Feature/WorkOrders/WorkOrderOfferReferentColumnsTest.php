@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\Referent;
 use App\Models\WorkOrder;
@@ -58,6 +59,17 @@ it('declares the three read-only referent columns right after the registry, set-
             'filterType' => 'set',
         ])->and($column['editable'] ?? false)->toBeFalse();
     });
+});
+
+it('keeps the three columns visible on a parent category page', function () {
+    Sanctum::actingAs(workOrderUserWith(['viewAny']));
+    categoryTabSaveFilters('work-orders', workOrderCategoryFilters(ProductCategory::factory()->create()))->assertOk();
+
+    $columns = collect(categoryTabConfigColumns('work-orders'))->keyBy('id');
+
+    foreach (['commercial', 'commercial_partner', 'reporter'] as $id) {
+        expect($columns[$id]['visible'])->toBeTrue();
+    }
 });
 
 it('projects the offer referent as {id, name}, null when the offer has none', function (string $column, string $foreignKey) {
