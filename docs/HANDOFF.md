@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Costi effettivi orfani del legacy (2026-12-09) — VERDE, NON COMMITTATO
+
+- Segnalazione utente: COM-15077 (id 8455) aveva costi effettivi assenti nel legacy. Causa: il legacy mostra i costi di una commessa solo per i suoi servizi; la migrazione (spec 0189 G-23) importava i costi dell'offerta senza servizio, o su un servizio che nessuna commessa ha, sulla prima commessa come "non attribuiti" (COM-15077: stima 210 h x 20 e la stessa cifra ripartita per docente, totale raddoppiato di 4.200).
+- Legacy (`../qnet`, non committato): `LegacyWorkOrderCosts::owner()` non assegna piu' quei costi (non inviati); docblock del `WorkOrderMigrationController`. Verificato con tinker: 7.639 costi inviati, 0 non attribuiti; 15077 -> 7 costi.
+- qnet-2: `LegacyOrphanWorkOrderCostsCleanupSeeder` (`php artisan db:seed --class=LegacyOrphanWorkOrderCostsCleanupSeeder --force`, da lanciare in produzione dopo il deploy). Criteri: commessa con `old_id`, costo senza `quote_line_id`, prodotto `old_source` expense_reports/user_levels, nessuna activity "created" (la migrazione scriveva senza log). Sul dump di produzione del 2026-12-09 16:33: 143 costi, 42 commesse, 237.164,75 di imponibile, tutti abbinati a un costo orfano legacy (3 con nome docente completato a mano: eliminati anche quelli). Caso aperto: COM-15080 (8458) il 2026-12-09 ha usato "sincronizza dall'offerta" (spec 0436), che ha ricreato l'orfano come costo utente #8116 (350 x 20) dalla riga COSTO generica dell'offerta: il seeder non lo prende; decisione utente pendente. Righe COSTO delle offerte non toccate. Ri-esecuzione: nessuna modifica.
+- Test: `tests/Feature/Seeding/LegacyOrphanWorkOrderCostsCleanupSeederTest.php` (3) + fixture G-23 di `WorkOrdersSourceCostsAndPaymentsImportTest` aggiornata (REQUIREMENT CHANGED: il legacy manda sempre la riga). Spec 0189 G-23 e contratto `costs` aggiornati.
+- Report: `~/Downloads/costi-effettivi-orfani-eliminati-2026-12-09.xlsx`. Manuale: nessun impatto.
+
 ## One-shot eliminazione categoria "Consulenza" (2026-12-09) — COMMITTATO
 
 - Richiesta cliente: eliminare la categoria madre "Consulenza" (id 23) e rendere "Presa Appuntamenti" (24) e "Segnalazione Commerciale" (365) categorie madri autonome.
