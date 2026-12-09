@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## One-shot ambito Gare ai commerciali di Frattamaggiore HQ (2026-12-09) — COMMITTATO
+
+- `QualificaFrattamaggioreTenderScopeSeeder` (`php artisan db:seed --class=QualificaFrattamaggioreTenderScopeSeeder --force`): utenti attivi con ruolo `reparto-commerciale`/`reparto-commerciale-senior` e sede "FRATTAMAGGIORE 1 (HQ)" (Via Sepano, Lotto 28; principale o remota) ricevono la riga di ambito funzione Gare, tutte le categorie (nuove + [OLD]) al 10%; le righe esistenti scalate in proporzione a 90% (resti maggiori, totale 100, minimo 1). Profilo senza righe: Gare 100%. Idempotente (salta chi ha gia' (Gare, tutte) o "Ambito su tutte le categorie").
+- Decisioni utente: chi = ruoli reparto-commerciale(-senior) (esclusi Martina Mosca e Umberto Santamaria); riga = funzione Gare "Tutte"; 10% con riscalatura proporzionale.
+- Anteprima sulla copia locale (transazione annullata): 20 commerciali, ogni set a 100%. Test: `tests/Feature/Seeding/QualificaFrattamaggioreTenderScopeSeederTest.php` (4 verdi).
+- Attenzione: `QualificaAssignmentScopeResetSeeder` (anche via `QualificaRoleResetSeeder`) ricostruisce gli ambiti dal roster e cancellerebbe queste righe.
+- Da fare: eseguirlo in produzione dopo il deploy.
+
 ## Performance produzione: statistiche Task, visibilita' commesse, last_used_at token (2026-12-09) — COMMITTATO
 
 - Diagnosi su api-app (produzione, stesso server contabo dello staging, MySQL 8.4): `GET /api/stats/tasks` andava oltre i 60 s di PHP-FPM (1.109 timeout nginx in 45 giorni); `update personal_access_tokens set last_used_at` era la query lenta piu' frequente (2.806 da ~2,2 s).
