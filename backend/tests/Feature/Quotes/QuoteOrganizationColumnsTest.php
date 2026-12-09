@@ -26,7 +26,7 @@ uses(RefreshDatabase::class);
 
 const ORGANIZATION_COLUMN_IDS = ['company', 'company_site', 'operational_site', 'business_function'];
 
-function organizationActor(): User
+function quoteOrganizationActor(): User
 {
     $user = workOrderUserWith(['viewAny']);
 
@@ -105,7 +105,7 @@ function organizationGridRows(string $domain, array $body = []): array
 dataset('quote grids', ['contracts', 'work-orders']);
 
 it('declares the four columns visible by default, in the all view and in a category view', function (string $domain) {
-    Sanctum::actingAs(organizationActor());
+    Sanctum::actingAs(quoteOrganizationActor());
     $root = ProductCategory::factory()->create();
 
     foreach (['', "?product_category_branch_id={$root->id}"] as $query) {
@@ -120,7 +120,7 @@ it('declares the four columns visible by default, in the all view and in a categ
 })->with('quote grids');
 
 it('projects the offer company, sites and business functions on each row', function (string $domain) {
-    Sanctum::actingAs(organizationActor());
+    Sanctum::actingAs(quoteOrganizationActor());
     $ids = organizationRows($domain);
 
     $rows = collect(organizationGridRows($domain))->keyBy('id');
@@ -137,7 +137,7 @@ it('projects the offer company, sites and business functions on each row', funct
 })->with('quote grids');
 
 it('filters the four columns by value and by the blank entry', function (string $domain) {
-    Sanctum::actingAs(organizationActor());
+    Sanctum::actingAs(quoteOrganizationActor());
     $ids = organizationRows($domain);
     $filters = ['company' => 'Alfa SpA', 'company_site' => 'Sede Roma', 'operational_site' => 'Via Alfa 1', 'business_function' => 'Consulenza'];
 
@@ -151,7 +151,7 @@ it('filters the four columns by value and by the blank entry', function (string 
 })->with('quote grids');
 
 it('sorts by company, company site and operational site', function (string $domain) {
-    Sanctum::actingAs(organizationActor());
+    Sanctum::actingAs(quoteOrganizationActor());
     $zeta = organizationQuote('Zeta Srl', 'Sede Zeta', 'Via Zeta 9', []);
     $alpha = organizationQuote('Alfa SpA', 'Sede Alfa', 'Via Alfa 1', []);
     $model = $domain === 'contracts' ? Contract::class : WorkOrder::class;
@@ -166,7 +166,7 @@ it('sorts by company, company site and operational site', function (string $doma
 })->with('quote grids');
 
 it('offers the distinct values of the filtered rows plus the blank entry', function (string $domain) {
-    Sanctum::actingAs(organizationActor());
+    Sanctum::actingAs(quoteOrganizationActor());
     organizationRows($domain);
     // A quote no row references: its values must not leak into the list.
     organizationQuote('Fuori SpA', 'Sede Fuori', 'Via Fuori 3', ['Esterna']);
