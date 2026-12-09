@@ -48,6 +48,12 @@ final class WorkOrderChatMessageBroadcast implements ShouldBroadcast, ShouldDisp
         return self::BROADCAST_AS;
     }
 
+    /** Dedicated queue (config chat.broadcast_queue), worked by its own fast worker. */
+    public function broadcastQueue(): string
+    {
+        return (string) config('chat.broadcast_queue');
+    }
+
     /**
      * @return array{action: string, message: array<string, mixed>}
      */

@@ -73,7 +73,10 @@
          dalla regola chat; nessuna query sui messaggi che non parta da una commessa;
       c. il nome del canale e' generato in UN solo punto (`WorkOrderChatChannel::name()`), restituito
          dal backend al frontend, che non lo ricostruisce;
-      d. il broadcast passa solo da eventi `ShouldBroadcast` in coda, dopo il commit;
+      d. il broadcast passa solo da eventi `ShouldBroadcast` in coda, dopo il commit; coda dedicata
+         `chat` (config `chat.broadcast_queue`, env `CHAT_BROADCAST_QUEUE`) con un worker proprio a
+         sleep breve, cosi' i job lenti della coda `default` non ritardano i messaggi (decisione
+         utente 2026-12-09);
       e. nessuno stato globale non prefissato (cache, contatori): tutto parte dalla commessa.
     - D-10 (confermata in approvazione 2026-11-04): il super-admin scrive come un membro del team e
       PUO' moderare: modifica o cancella (cancellazione logica, come D-5) anche i messaggi altrui, senza

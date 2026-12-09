@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Reverb (chat realtime) attivo sullo staging api-new (2026-12-09) — SOLO SERVER, nessun codice
+
+- Server Ploi contabo (77.237.239.198:56969): backend `~/api-new.qualifica.cloud/backend`, frontend `~/new.qualifica.cloud/frontend` (dist servito da nginx). Utente `ploi` senza sudo; root via `qlfadm` (alias SSH `qualifica-contabo`).
+- `backend/.env`: `BROADCAST_DRIVER=log` (nome vecchio, ignorato) -> `BROADCAST_CONNECTION=reverb` + `REVERB_*` (host pubblico `api-new.qualifica.cloud:443 https`, server interno `127.0.0.1:8080`). `frontend/.env`: `VITE_REVERB_*` con la stessa app key. Backup `.env.bak-20261209-102653` accanto ai file.
+- Fuori dal pannello Ploi: nginx `/etc/nginx/ploi/api-new.qualifica.cloud/server/reverb.conf` (`/app/` websocket, `/apps/` publish) e supervisor `/etc/supervisor/conf.d/reverb-api-new.conf` (`reverb:start`, utente ploi, log `~/.ploi/reverb-api-new.log`).
+- Verificato: handshake WebSocket 101 via nginx, publish da Laravel OK, `broadcasting/auth` 401 senza token, build frontend con key e host nel bundle.
+- Deploy (obbligatorio): nello script Ploi di api-new, dopo `config:cache`, `php artisan reverb:restart`. Produzione: stessa procedura con chiavi proprie (porta interna diversa se sullo stesso server).
+- Coda dedicata `chat` (codice, COMMITTATO): `WorkOrderChatMessageBroadcast::broadcastQueue()` legge `config('chat.broadcast_queue')` (env `CHAT_BROADCAST_QUEUE`, default `chat`); `.env.example`; `composer dev` ascolta `chat,default,mail`; spec 0359 D-9.d. Test `ChatWriteTest` "dedicated chat queue" (Queue::fake + assertPushedOn). Pest WorkOrderChat 67 verdi, Pint pulito. Manuale: nessun impatto.
+- **Staging (decisione utente 2026-12-09): resta sulla coda `default`** -> `CHAT_BROADCAST_QUEUE=default` gia' nel `.env` di api-new (config ricaricata). Nessun worker `chat` sullo staging.
+- **Deploy coda chat in produzione (obbligatorio, PRIMA del codice):** worker Ploi `queue:work database --queue=chat --sleep=1 --tries=3 --timeout=30`, 1 processo; `CHAT_BROADCAST_QUEUE` assente o `chat`. Senza worker i messaggi restano in coda e non arrivano in tempo reale (non si perdono).
+
 ## Commesse di Progetto identica a Commesse (richiesta utente 2026-12-09) — VERDE MIRATO, COMMITTATO (dd36da0ff)
 
 - Richiesta: filtri, azioni, categorie e colonne come Commesse; unica differenza il pulsante "Nuova commessa di progetto" (resta).

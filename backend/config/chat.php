@@ -16,4 +16,11 @@ return [
     */
     'edit_window_minutes' => (int) env('CHAT_EDIT_WINDOW_MINUTES', 15),
 
+    /*
+    | Queue of the realtime chat broadcasts: a dedicated worker with a short
+    | sleep keeps the delivery under a second, and slow jobs of the shared
+    | "default" queue (reports, emails, syncs) never hold a message back.
+    */
+    'broadcast_queue' => env('CHAT_BROADCAST_QUEUE', 'chat'),
+
 ];
