@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## One-shot eliminazione categoria "Consulenza" (2026-12-09) — COMMITTATO
+
+- Richiesta cliente: eliminare la categoria madre "Consulenza" (id 23) e rendere "Presa Appuntamenti" (24) e "Segnalazione Commerciale" (365) categorie madri autonome.
+- `QualificaConsultingCategorySplitSeeder` (`php artisan db:seed --class=QualificaConsultingCategorySplitSeeder --force`), una transazione: (1) i figli ricevono come valori propri quelli ereditati da Consulenza (Visibile nei report, Colonne report, etichette Gestori Account); (2) le offerte legate a Consulenza (`quotes.root_product_category_id`) passano al figlio che ha le righe della richiesta (righe su piu' figli o nessuno → null + warning), con riga di activity log; (3) il workflow offerte "Consulenza" (id 15, criterio `product_category_branch_id:23`) passa a `business_function_id:26` (funzione "Consulenza", usata SOLO dai due figli) via `QuoteWorkflowService::update`: stessi stati, stessi id, quindi colonne statistiche invariate; (4) `BulkMoveCategories` porta i figli in cima all'albero; (5) nei menu delle categorie madri e nelle schede preferite i figli prendono il posto di Consulenza; (6) `ProductCategoryService::delete` (InUseGuard) elimina Consulenza. Si ferma con eccezione (rollback) se Consulenza ha attributi propri o se la funzione dei figli non e' esclusiva. Ri-esecuzione: nessuna modifica.
+- Prova sulla copia locale (transazione annullata): Consulenza eliminata, 27 offerte → 365, workflow 15 = `business_function_id:26`, nessuna delle 57 offerte delle due categorie cambia workflow risolto, 5 preferenze aggiornate, menu opportunita'/offerte/commesse con i due figli al posto di Consulenza. Test: `tests/Feature/Seeding/QualificaConsultingCategorySplitSeederTest.php` (7 verdi).
+- Nota: nel pannello "Stati colonne" delle statistiche il workflow "Consulenza" non mostra piu' categorie (le elenca solo dai criteri di categoria). Il seeder e' 316 righe (soft limit 300), accettato perche' one-shot.
+- Da fare: deploy, esecuzione in produzione, risposta al cliente.
+
 ## One-shot ambito Gare ai commerciali di Frattamaggiore HQ (2026-12-09) — COMMITTATO
 
 - `QualificaFrattamaggioreTenderScopeSeeder` (`php artisan db:seed --class=QualificaFrattamaggioreTenderScopeSeeder --force`): utenti attivi con ruolo `reparto-commerciale`/`reparto-commerciale-senior` e sede "FRATTAMAGGIORE 1 (HQ)" (Via Sepano, Lotto 28; principale o remota) ricevono la riga di ambito funzione Gare, tutte le categorie (nuove + [OLD]) al 10%; le righe esistenti scalate in proporzione a 90% (resti maggiori, totale 100, minimo 1). Profilo senza righe: Gare 100%. Idempotente (salta chi ha gia' (Gare, tutte) o "Ambito su tutte le categorie").
