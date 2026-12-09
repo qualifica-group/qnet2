@@ -10,9 +10,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reads "who is online" from personal_access_tokens (spec 0187): the Sanctum
- * guard touches last_used_at on every authenticated request, and the frontend
- * heartbeat keeps it fresh. The online person is COALESCE(impersonated_by,
+ * Reads "who is online" from personal_access_tokens (spec 0187): every
+ * authenticated request touches last_used_at (TouchTokenLastUsedAt, at most
+ * once per interval), and the frontend heartbeat keeps it fresh. The online person is COALESCE(impersonated_by,
  * tokenable_id): an impersonation token is issued on the target but the real
  * person using it is the actor. Two queries in total (tokens, then users).
  */

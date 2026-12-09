@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Performance produzione: statistiche Task, visibilita' commesse, last_used_at token (2026-12-09) — COMMITTATO
+
+- Diagnosi su api-app (produzione, stesso server contabo dello staging, MySQL 8.4): `GET /api/stats/tasks` andava oltre i 60 s di PHP-FPM (1.109 timeout nginx in 45 giorni); `update personal_access_tokens set last_used_at` era la query lenta piu' frequente (2.806 da ~2,2 s).
+- Causa radice: `WorkOrderSourceQuotes::withRevenueCategory` (livello competenza della visibilita' commesse) come `IN (... UNION ...)` era eseguita da MySQL come subquery DIPENDENTE per ogni commessa (utente 30: >188 s, interrotta dallo statement timeout di 25 s). Ora la UNION e' in una tabella derivata `competent_work_orders` (materializzata una volta): 0,5 s. Vale per tutti i chiamanti (visibilita' commesse, verdetto competenza, filtri avanzati commesse).
+- `config/tasks.php` `work_order_tier_inline_ids_limit` 5000 -> 20000 (lista id 0,9 s vs subquery 3,4 s per 8k commesse, misurato in produzione).
+- Pannello statistiche Task: nuovo `App\Stats\Tasks\TaskRootAggregates` = UNA query raggruppata (stato x priorita' x mese) al posto di 7 query con la visibilita'; restano 2 query con visibilita' (aggregato + minuti effettivi). `Aggregates::trendStart()/trendPoints()` estratti, `monthExpression()` pubblico. Risposte identiche al baseline su utenti reali (copia locale) salvo l'ordine di elementi a pari valore (gia' arbitrario). Produzione: ~3-5 s invece di >60 s.
+- `last_used_at`: `config/sanctum.php` `last_used_at => false` + listener `App\Listeners\TouchTokenLastUsedAt` (auto-discovery su `TokenAuthenticated`) che scrive al massimo ogni `sanctum.last_used_at_interval_seconds` (env `SANCTUM_LAST_USED_AT_INTERVAL_SECONDS`, default 30). Presenza online (finestra 2 min, heartbeat 60 s) invariata.
+- Test: `tests/Feature/Auth/TokenLastUsedAtTest.php` (4), `TasksStatsTest` +1. Verdi: Stats, Auth, CategoryTabs, Tasks (1.171). Pint pulito. Fallimenti preesistenti NON di questa modifica: `TaskBoardEndpointsTest` AC-011 e `RequestManagementAllColumnsSortFilterTest` (falliscono anche senza queste modifiche, col working tree dell'altra sessione), `QuoteLineWorkOrderMigrationTest` e `WorkOrderAttributeLocksTest` (errori di schema SQLite, non riprovati senza queste modifiche), `SystemHealthTest` formalab (dipende da `FORMALAB_ENABLED` nel `.env` locale).
+- Non fatto (deciso dall'utente): pool PHP-FPM separato per la produzione (i deploy ricaricano il pool `www` condiviso e troncano le richieste in corso).
+- Manuale: nessun impatto.
+
 ## Commesse di Progetto: permessi propri di creazione e "Visualizza tutti" (2026-12-09) — COMMITTATO
 
 - Decisione utente: Commesse e Commesse di Progetto hanno permessi distinti; per ora ognuno vede solo le commesse di progetto di cui e' Responsabile/Partecipante; creano solo admin, reparto-hr (+ reparto-hr-senior, scelta mia) e super-admin.

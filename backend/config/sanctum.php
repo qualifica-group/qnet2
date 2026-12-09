@@ -54,6 +54,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Token last use
+    |--------------------------------------------------------------------------
+    |
+    | Sanctum's own write of `last_used_at` on every request is off: the
+    | listener App\Listeners\TouchTokenLastUsedAt refreshes it at most once
+    | per interval (it feeds the online-users read, spec 0187).
+    |
+    */
+
+    'last_used_at' => false,
+
+    'last_used_at_interval_seconds' => (int) env('SANCTUM_LAST_USED_AT_INTERVAL_SECONDS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------
     |
