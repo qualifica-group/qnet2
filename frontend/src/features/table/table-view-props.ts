@@ -1,6 +1,6 @@
 import type { ICellRendererParams } from 'ag-grid-community'
 import type { ReactNode } from 'react'
-import type { AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
+import type { AdvancedFiltersRedirect, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import type { BulkAction, TableSelection } from '@/features/table/use-bulk-actions-slot'
 import type { RowActionHandler, RowActionsOptions } from '@/features/table/row-actions'
 import type { CellCommitInterceptor } from '@/features/table/use-table-cell-edit'
@@ -130,6 +130,8 @@ export interface TableViewProps extends RowActionsOptions {
   hiddenAdvancedFilters?: readonly string[]
   /** A filter the page fixes (the parent category menu pages): shown, never sent nor saved; keep it stable. */
   pageAdvancedFilter?: PageAdvancedFilter
+  /** Takes over an Apply that leads to another page ("Tutte" to a parent category menu page); keep it stable. */
+  advancedFiltersRedirect?: AdvancedFiltersRedirect
   /**
    * The page's filters always in view (the legacy Commesse page): the advanced
    * filters sit straight on the page, with no frame or Reset/Apply, apply by

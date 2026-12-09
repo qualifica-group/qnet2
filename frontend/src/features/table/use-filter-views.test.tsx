@@ -35,6 +35,7 @@ const VIEW: TableFilterView = {
   visibility: 'shared',
   owned: true,
   owner_name: null,
+  recipients: [],
   rules: null,
   is_favorite: false,
 }

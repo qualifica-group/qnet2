@@ -24,9 +24,10 @@ import type { TableConfig } from '@/features/table/types'
  * entry is the scoped shape — otherwise the response's unscoped column set
  * would drop the tab's `attr.*` columns out of the live grid.
  *
- * The filters are stored ONCE per domain, so every OTHER scope's cached config
- * is now outdated too: they are dropped (see `removeOtherScopeConfigs`) so
- * switching tab never shows, or queries with, the previous filters.
+ * The filters are stored per category tab only on the grid with category tabs
+ * (spec 0452); the other scopes of a domain (e.g. the parent category menu
+ * pages) share them, so every OTHER scope's cached config is dropped (see
+ * `removeOtherScopeConfigs`) and never shows, or queries with, stale filters.
  */
 export function useSaveTableFilters(domain: string, scope?: TableConfigScope) {
   const queryClient = useQueryClient()
@@ -48,15 +49,16 @@ export function useSaveTableFilters(domain: string, scope?: TableConfigScope) {
 }
 
 /**
- * Resets the user's saved filters for a domain. The caller refetches the
- * config of its own `scope` and remounts the grid so the filters clear and the
- * SSRM re-queries unfiltered; every other scope's entry is dropped.
+ * Resets the user's saved filters for a domain (for the category tab of
+ * `scope`, spec 0452). The caller refetches the config of its own `scope` and
+ * remounts the grid so the filters clear and the SSRM re-queries unfiltered;
+ * every other scope's entry is dropped.
  */
 export function useResetTableFilters(domain: string, scope?: TableConfigScope) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => resetTableFilters(domain),
+    mutationFn: () => resetTableFilters(domain, tableConfigTab(scope)),
     onSuccess: () => removeOtherScopeConfigs(queryClient, domain, scope),
   })
 }

@@ -12,6 +12,7 @@ it('builds the contract body with items ordered by position and typed values', f
     $checklist = DocumentChecklist::factory()->create([
         'name' => 'Apertura', 'code' => 'APERTURA', 'description' => '', 'is_active' => false,
     ]);
+    // REQUIREMENT CHANGED (spec 0452, D-4): no `sections` nor `section_external_id`, `section` is the path of names.
     // REQUIREMENT CHANGED (spec 0427): the item points to a section row instead of holding free text.
     $section = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'Societa', 'description' => 'Atti', 'position' => 0]);
     $second = DocumentChecklistItem::factory()->for($checklist, 'checklist')->create([
@@ -33,15 +34,11 @@ it('builds the contract body with items ordered by position and typed values', f
         'category_external_id' => null,
         'description' => null,
         'is_active' => false,
-        'sections' => [
-            ['external_id' => (string) $section->id, 'name' => 'Societa', 'description' => 'Atti', 'sort_order' => 0],
-        ],
         'items' => [
             [
                 'external_id' => (string) $first->id,
                 'name' => 'Documento',
                 'description' => null,
-                'section_external_id' => null,
                 'section' => null,
                 'is_required' => true,
                 'allowed_file_types' => ['pdf'],
@@ -55,8 +52,7 @@ it('builds the contract body with items ordered by position and typed values', f
                 'external_id' => (string) $second->id,
                 'name' => 'Visura',
                 'description' => 'Recente',
-                'section_external_id' => (string) $section->id,
-                'section' => 'Societa',
+                'section' => ['Societa'],
                 'is_required' => false,
                 'allowed_file_types' => ['pdf', 'jpg'],
                 'max_file_size_kb' => 2048,
@@ -73,4 +69,21 @@ it('builds an empty items array for a checklist without items', function () {
     $checklist = DocumentChecklist::factory()->create();
 
     expect(app(DocumentChecklistPayloadBuilder::class)->build($checklist->fresh(['items', 'sections']))['items'])->toBe([]);
+});
+
+it('AC-007: sends the group path from the first level, null without group, and no sections keys', function () {
+    $checklist = DocumentChecklist::factory()->create();
+    $a = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'A', 'position' => 0]);
+    $b = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'B', 'position' => 1, 'parent_id' => $a->id]);
+    $c = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'C', 'position' => 2, 'parent_id' => $b->id]);
+    $d = DocumentChecklistSection::factory()->for($checklist, 'checklist')->create(['name' => 'D', 'position' => 3]);
+    foreach ([[0, $c->id], [1, $d->id], [2, null]] as [$position, $sectionId]) {
+        DocumentChecklistItem::factory()->for($checklist, 'checklist')->create(['position' => $position, 'section_id' => $sectionId]);
+    }
+
+    $payload = app(DocumentChecklistPayloadBuilder::class)->build($checklist->fresh(['items', 'sections']));
+
+    expect(array_column($payload['items'], 'section'))->toBe([['A', 'B', 'C'], ['D'], null])
+        ->and($payload)->not->toHaveKey('sections')
+        ->and($payload['items'][0])->not->toHaveKey('section_external_id');
 });

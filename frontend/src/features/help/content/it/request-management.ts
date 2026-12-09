@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'In alto trovi una scheda per ogni categoria prodotto, più **Tutte**: scegline una per vedere solo le richieste di quella categoria. Le schede che non entrano nella riga finiscono in **Altre (N)**, a destra: aprilo, scrivi parte del nome per filtrare l\'elenco e scegli la categoria col clic o con le frecce e **Invio**. La categoria scelta resta sempre visibile tra le schede.',
+          text: 'In alto trovi una scheda per ogni categoria prodotto, più **Tutte**: scegline una per vedere solo le richieste di quella categoria. Le schede che non entrano nella riga finiscono in **Altre (N)**, a destra: aprilo, scrivi parte del nome per filtrare l\'elenco e scegli la categoria col clic o con le frecce e **Invio**. La categoria scelta resta sempre visibile tra le schede. Ogni scheda, **Tutte** compresa, ricorda le proprie colonne (quali mostri, larghezza e posizione), il proprio ordinamento e i propri filtri: quello che cambi in una scheda resta in quella scheda e non tocca le altre. Anche **Ripristina layout** e **Azzera filtri** agiscono solo sulla scheda in cui ti trovi.',
         },
         {
           type: 'paragraph',

@@ -24,6 +24,7 @@ function savedView(rules: FilterRules): TableFilterView {
     visibility: 'private',
     owned: true,
     owner_name: null,
+    recipients: [],
     rules,
     is_favorite: false,
   }

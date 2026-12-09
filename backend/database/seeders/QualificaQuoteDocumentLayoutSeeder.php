@@ -34,11 +34,18 @@ use Illuminate\Support\Facades\DB;
  */
 class QualificaQuoteDocumentLayoutSeeder extends Seeder
 {
+    /** @var array<int, string>|null catalogue keys to seed; null seeds the whole catalogue */
+    public const ?array ONLY_LAYOUTS = null;
+
     public function __construct(private readonly QuoteLayoutAssets $assets) {}
 
     public function run(): void
     {
-        foreach (QuoteDocumentLayoutCatalogue::LAYOUTS as $key => [$name, $sourceFile]) {
+        $layouts = static::ONLY_LAYOUTS === null
+            ? QuoteDocumentLayoutCatalogue::LAYOUTS
+            : array_intersect_key(QuoteDocumentLayoutCatalogue::LAYOUTS, array_flip(static::ONLY_LAYOUTS));
+
+        foreach ($layouts as $key => [$name, $sourceFile]) {
             $code = QuoteDocumentLayoutCatalogue::CODE_PREFIX.$key;
 
             if ($this->alreadyPresent($code, $name)) {

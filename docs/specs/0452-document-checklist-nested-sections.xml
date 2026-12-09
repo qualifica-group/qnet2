@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0452-document-checklist-nested-sections" status="approved" owner="utente" date="2026-12-02">
+
+  <goal>
+    I gruppi di documenti delle checklist QNet possono avere sottogruppi fino a 4 livelli, come in DocumentiOk: la voce
+    può stare in un gruppo di qualsiasi livello e arriva a DocumentiOk con il percorso del suo gruppo. Nel dettaglio di
+    una richiesta documenti le voci si vedono nella stessa gerarchia.
+  </goal>
+
+  <context>
+    - Estende la spec 0427 (gruppi piatti) e supera la sua D-1. Contratto DocumentiOk "Gruppi di voci su più livelli",
+      fornito dall'utente il 2026-12-02: in `PUT /api/v1/checklists/{external_id}` il campo `items[].section` può
+      essere assente (gruppo invariato), `null`/`""` (nessun gruppo), una stringa (gruppo di primo livello) o un array
+      (percorso dal primo livello, 1-4 nomi non vuoti, max 255 ciascuno). I gruppi mancanti vengono creati; nomi unici
+      tra fratelli (case-insensitive); max 50 gruppi per checklist; 422 su `items.N.section`. I gruppi DocumentiOk NON
+      hanno `external_id`: i campi `sections[]` e `items[].section_external_id` inviati oggi da QNet sono ignorati.
+      L'ordine dei gruppi in DocumentiOk nasce dall'ordine in cui compaiono per la prima volta nelle voci.
+    - Richieste DocumentiOk (`GET /api/v1/requests/{external_id}`): `sections` piatto in ordine albero con `index`,
+      `name`, `description`, `parent_index` (null al primo livello), `depth` (1-4); `items[].section_index` è il
+      gruppo diretto. Le richieste già create non cambiano.
+    - Backend reale: tabella `document_checklist_sections` (`document_checklist_id`, `name`, `description`,
+      `position`; migrazione `2026_12_24_100000_create_document_checklist_sections_table.php`), FK
+      `document_checklist_items.section_id` `nullOnDelete`. Model `DocumentChecklistSection`
+      (`#[Fillable(['document_checklist_id','name','description','position'])]`, relazioni `checklist`, `items`).
+      `DocumentChecklistService::replaceSections()` (upsert per id + delete dei mancanti, ritorna gli id in ordine
+      payload) e `replaceItems()` (`section_index` -> id). `SaveDocumentChecklistRequest::sectionRules()`,
+      `uniqueSectionName()`, `existingSectionIndex()`; `SaveDocumentChecklistData` (DTO con `sections`, `attributes($position)`).
+      `DocumentChecklistResource` (`sections[{id,name,description}]`, `items[].section_index`).
+      `DocumentChecklistPayloadBuilder::build()/buildSection()/buildItem()`. `config('documenti-ok.max_sections')` = 20.
+      Il 422 di DocumentiOk è già gestito: `PushesToDocumentiOk::onUnprocessable()` -> `failSync()` con i messaggi di
+      `errors` nel sync log e in `sync_error`.
+    - Richieste: `DocumentRequestRemoteWriter` salva `data.sections` grezzo nello snapshot (conserva già
+      `parent_index`/`depth`); `DocumentRequestResource` espone solo `sections[{name,description}]`.
+    - Frontend reale: `features/document-checklists/` — `checklist-sections-editor.tsx` (148 righe, `SectionRow`),
+      `use-checklist-sections.ts` (`useFieldArray` su `sections`, voci legate al gruppo da `section_key` = `key`
+      client), `checklist-item-section-select.tsx`, `document-checklist-schema.ts` (`CHECKLIST_MAX_SECTIONS`, nome
+      unico nella checklist), `document-checklist-form-values.ts` (`sectionToFormValues`, `sectionToPayload`,
+      `itemToPayload` key -> index), `types.ts`. `features/document-requests/document-request-items.tsx`
+      (`groupItems`: un riquadro per gruppo, voci senza gruppo in fondo) e `types.ts` (`DocumentRequestSection`).
+    - Guide: `help/content/{it,en}/document-checklists.ts` sezione `groups` (oggi "fino a 20 gruppi").
+  </context>
+
+  <decisions>
+    <decision id="D-1">
+      Gerarchia in QNet: colonna `document_checklist_sections.parent_id` (FK alla stessa tabella, null = primo livello,
+      `cascadeOnDelete`). Profondità massima 4 (`config('documenti-ok.max_section_depth')` = 4). I sottogruppi esistenti
+      non ci sono: tutti i gruppi attuali restano di primo livello, nessuna migrazione dati.
+    </decision>
+    <decision id="D-2">
+      Nel body QNet il padre si indica con `sections[].parent_index`, indice nello stesso array, come `section_index`
+      sulle voci (0427 D-3). L'array è in ordine albero (visita in profondità): il padre di un gruppo è il gruppo
+      precedente o uno dei suoi antenati. `position` salvata = indice nell'array, quindi la lettura per `position`
+      restituisce già l'ordine albero.
+    </decision>
+    <decision id="D-3">
+      Nomi unici tra i gruppi con lo stesso padre (case-insensitive), come DocumentiOk: "2024" sotto "Reddito" e "2024"
+      sotto "Immobile" sono ammessi. Limite 50 gruppi per checklist, sottogruppi compresi
+      (`documenti-ok.max_sections` da 20 a 50).
+    </decision>
+    <decision id="D-4">
+      Payload verso DocumentiOk (supera 0427 D-1): niente più `sections[]` né `items[].section_external_id`;
+      `items[].section` = array dei nomi dal primo livello al gruppo diretto della voce (anche per il primo livello:
+      `["Anagrafica"]`), `null` senza gruppo. QNet invia sempre `section` (mai assente): QNet è la fonte del gruppo.
+    </decision>
+    <decision id="D-5">
+      Editor: elenco in ordine albero, rientrato per livello; ogni gruppo ha la select "Gruppo padre" (opzioni:
+      "Nessuno (primo livello)" e i gruppi con il percorso, esclusi il gruppo stesso, i suoi discendenti e quelli per cui
+      il ramo supererebbe 4 livelli); "Sposta su/giù" scambia il gruppo con il fratello precedente/successivo; ogni riga
+      ha "Aggiungi sottogruppo" (disattivo al 4° livello o a 50 gruppi). Nessuna nuova dipendenza.
+    </decision>
+    <decision id="D-6">
+      Eliminare un gruppo elimina tutto il ramo (il gruppo e i suoi sottogruppi); le voci di tutto il ramo passano a
+      "Nessun gruppo". Lato server il PUT è una sostituzione completa: i gruppi assenti vengono eliminati.
+    </decision>
+    <decision id="D-7">
+      La select "Gruppo" della voce mostra il percorso completo ("Reddito › 2024 › Buste paga") in ordine albero.
+    </decision>
+    <decision id="D-8">
+      Richieste: `DocumentRequestResource.sections[]` aggiunge `parent_index` (int|null) e `depth` (int, 1 se
+      assente nello snapshot). Il dettaglio richiesta mostra i sottogruppi annidati dentro il gruppo padre; un gruppo
+      senza voci nel proprio ramo non compare.
+    </decision>
+    <decision id="D-9">
+      Limiti noti, documentati nella guida (non risolvibili da QNet con l'API attuale): rinominare un gruppo in QNet
+      crea in DocumentiOk un gruppo nuovo, il vecchio resta vuoto nel backoffice di DocumentiOk; nel portale l'ordine
+      dei gruppi segue l'ordine delle voci (il gruppo della prima voce viene prima); le richieste già create non cambiano.
+    </decision>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Migrazione `parent_id` su `document_checklist_sections` (reversibile), model `parent`/`children`, fillable.</item>
+      <item>POST/PUT/GET checklist con `sections[].parent_index` e `sections[].depth` in risposta; validazione server (ordine albero, profondità, nomi unici tra fratelli, max 50).</item>
+      <item>Payload DocumentiOk secondo D-4; rimozione di `buildSection` e dei campi non usati.</item>
+      <item>Form checklist: editor gerarchico (D-5, D-6), select della voce con percorso (D-7), schema Zod e mapper form/payload.</item>
+      <item>`DocumentRequestResource` con `parent_index`/`depth` e dettaglio richiesta annidato (D-8).</item>
+      <item>Guide in-app IT/EN `document-checklists` (sezioni `groups` e campo Gruppo) e descrizione API `document-checklists` in `ApiModuleDescriptions`; spec 0427 D-1 marcata superata; manuale Claude Docs (sezione Checklist documentali).</item>
+    </in>
+    <out>
+      <item>Drag and drop dei gruppi.</item>
+      <item>Riallineare l'ordine dei gruppi nel portale DocumentiOk (dipende dall'ordine delle voci, D-9).</item>
+      <item>Pulizia dei gruppi rimasti vuoti nel backoffice DocumentiOk dopo una rinomina.</item>
+      <item>Visualizzazione raggruppata delle voci nell'editor della checklist (resta per `position`, come 0427).</item>
+      <item>Modifica delle richieste già create o di `refresh-rules`.</item>
+      <item>Endpoint separati per i gruppi.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="POST|PUT" path="/api/document-checklists[/{id}]">
+      <request>
+        {
+          name, code, description, category_id, is_active,                       // invariati
+          sections: [ {                                                          // ordine albero; max 50
+            id: number|null,
+            name: string(1..255),                                                // unico tra fratelli, case-insensitive
+            description: string|null,
+            parent_index: number|null                                            // NUOVO: indice del padre in `sections`; null = primo livello
+          } ],
+          items: [ { ...invariati 0427, section_index: number|null } ]           // gruppo di qualsiasi livello
+        }
+      </request>
+      <response status="200|201">
+        data: { ...DocumentChecklist 0427,
+                sections: [ { id: number, name: string, description: string|null,
+                              parent_index: number|null, depth: 1|2|3|4 } ],    // ordinati per position = ordine albero
+                items: [ { ...0427, section_index: number|null } ] }
+      </response>
+      <errors>
+        422 `sections`: più di 50.
+        422 `sections.N.parent_index`: non intero, >= N, fuori dall'ordine albero (non è il gruppo precedente né un suo antenato), profondità oltre 4.
+        422 `sections.N.name`: vuoto, oltre 255, duplicato tra fratelli.
+        422 `sections.N.id`, `items.N.section_index`: invariati (0427).
+        403 senza permesso, 404 checklist inesistente: invariati.
+      </errors>
+    </endpoint>
+    <endpoint method="PUT" path="{documenti_ok.base_url}/checklists/{id}" direction="outbound">
+      <request>
+        { name, code, category_external_id, description, is_active,           // invariati
+          items: [ { external_id, name, description, is_required, allowed_file_types, max_file_size_kb,
+                     min_files, max_files, validation_prompt, validation_rules,   // invariati
+                     section: string[1..4] | null } ] }                          // percorso dal primo livello; null = nessun gruppo
+        // RIMOSSI: sections[], items[].section_external_id
+      </request>
+      <errors>422 su `items.N.section`: già registrato nel sync log come fallimento (`failSync`), nessuna modifica.</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/work-orders/{workOrder}/document-requests[/{id}]">
+      <response status="200">
+        data.sections: [ { name: string|null, description: string|null,
+                           parent_index: number|null,                            // NUOVO
+                           depth: number } ]                                     // NUOVO, 1 se assente nello snapshot
+        data.items[].section_index: invariato (gruppo diretto)
+      </response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un POST con sezioni [A(null), B(0), C(1), D(null)] e voci con section_index 2 e 3, allora 201, C ha parent_id = id di B e B di A, D è di primo livello; la risposta riporta sections in ordine con parent_index [null,0,1,null] e depth [1,2,3,1], items section_index [2,3].</criterion>
+    <criterion id="AC-002">Dato un POST con 5 livelli annidati (parent_index [null,0,1,2,3]), allora 422 su `sections.4.parent_index` e nessuna riga creata.</criterion>
+    <criterion id="AC-003">Dato un POST con parent_index >= proprio indice, o fuori ordine albero ([A, B(0), C(null), D(1)]), allora 422 su `sections.N.parent_index`.</criterion>
+    <criterion id="AC-004">Dato un POST con "2024" sotto "Reddito" e "2024" sotto "Immobile", allora 201; con "2024" e "2024 " / "2024" maiuscolo diverso sotto lo stesso padre, allora 422 su `sections.N.name`.</criterion>
+    <criterion id="AC-005">Dato un POST con 50 sezioni, allora 201; con 51, allora 422 su `sections`.</criterion>
+    <criterion id="AC-006">Dato una checklist con A > B > C e voci in B e C, quando il PUT invia solo A (B e C assenti) e le voci con section_index null, allora B e C sono eliminati e le voci hanno section_id null.</criterion>
+    <criterion id="AC-007">Dato una checklist con voce in A > B > C, una in D di primo livello e una senza gruppo, il payload DocumentiOk ha `section` ["A","B","C"], ["D"], null e non contiene le chiavi `sections` né `section_external_id`.</criterion>
+    <criterion id="AC-008">La migrazione aggiunge `parent_id` nullable con FK e indice; i gruppi esistenti restano con parent_id null; il rollback rimuove colonna e FK.</criterion>
+    <criterion id="AC-009">Dato uno snapshot di richiesta con sections [{name:A,parent_index:null,depth:1},{name:B,parent_index:0,depth:2}] e uno senza parent_index/depth, allora la risorsa restituisce parent_index/depth come nello snapshot, e null/1 per il secondo caso.</criterion>
+    <criterion id="AC-010">(Vitest schema) Lo schema rifiuta: nome duplicato tra fratelli (case-insensitive, trim), profondità oltre 4, più di 50 gruppi; accetta lo stesso nome sotto padri diversi.</criterion>
+    <criterion id="AC-011">(Vitest mapper) Una checklist API con gerarchia -> valori form -> payload restituisce le stesse sections con parent_index in ordine albero e gli stessi section_index; un form con gruppi in ordine qualsiasi viene serializzato in ordine albero (siblings nell'ordine del form) con parent_index e section_index coerenti.</criterion>
+    <criterion id="AC-012">(Vitest editor) "Aggiungi sottogruppo" crea un figlio rientrato sotto il gruppo; la select "Gruppo padre" non offre il gruppo stesso, i suoi discendenti né gruppi che porterebbero il ramo oltre 4 livelli; "Aggiungi sottogruppo" è disattivo su un gruppo di 4° livello.</criterion>
+    <criterion id="AC-013">(Vitest editor) Eliminando un gruppo con sottogruppi spariscono gruppo e discendenti e le voci di tutto il ramo passano a "Nessun gruppo"; Sposta su/giù scambia solo con il fratello e sposta il ramo intero.</criterion>
+    <criterion id="AC-014">(Vitest) La select "Gruppo" della voce elenca i gruppi in ordine albero con il percorso "A › B › C".</criterion>
+    <criterion id="AC-015">(Vitest) Il dettaglio richiesta con gruppi A > B e voci in A e in B mostra la regione di B dentro quella di A; un gruppo senza voci nel ramo non compare; le voci senza gruppo restano in fondo.</criterion>
+    <criterion id="AC-016">Guide IT/EN `document-checklists` aggiornate (sottogruppi fino a 4 livelli, 50 gruppi, eliminazione del ramo, limiti D-9) con gli stessi id di sezione; `help-content-parity.test.ts` verde.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna nuova dipendenza (niente librerie di albero o drag and drop).
+    - Authz invariata (`DocumentChecklistPolicy`, permessi document-checklists.* e document-requests.*): nessun endpoint nuovo.
+    - Migrazione nuova e reversibile; mai modificare `2026_12_24_100000_*`.
+    - Limiti in `config/documenti-ok.php` (`max_sections`, `max_section_depth`), rispecchiati nello schema Zod.
+    - File entro 300 righe: la logica dell'albero lato frontend va in un modulo puro testabile (`checklist-section-tree.ts`), non nell'editor.
+    - Test mirati: `XDEBUG_MODE=off ./vendor/bin/pest tests/Feature/DocumentChecklists tests/Feature/DocumentRequests`; Vitest sui file della feature; `npx tsc -b --force`; Pint; ESLint.
+  </constraints>
+
+</spec>

@@ -15,7 +15,6 @@ Sei il teammate **frontend**. Ingegnere React/TypeScript senior su questo stack.
 1. `CLAUDE.md` (core).
 2. `.claude/rules/frontend.md` (server vs client state, no useEffect-fetch, RHF+Zod, regole avanzate §10).
 3. `.claude/rules/react-hooks.md` e `react-security.md` (auto-attach su `**/*.tsx`).
-- Skill on-demand: `.claude/skills/react-testing`, `vite-patterns`, `react-performance`.
 
 ## Protocollo
 - **Contract-first:** consumi la stessa shape API congelata nella spec del teammate backend. Non inventare campi: se manca qualcosa, lo segnali, non lo immagini.

@@ -48,6 +48,14 @@ export const documentRequests = {
     reason: 'Reason',
     files: '{{count}} file(s)',
   },
+  tree: {
+    title: 'Checklist documents',
+    otherDocuments: 'Other documents',
+    ungrouped: 'No group',
+    createdAt: 'Created on',
+    notReceived: 'Not received',
+    loadError: 'Unable to load the checklist documents.',
+  },
   actions: {
     edit: 'Edit',
     remind: 'Remind',
@@ -108,6 +116,9 @@ export const documentRequests = {
     keep: 'Cancel',
     changedItems_one: '{{count}} item with new rules has an outcome to review.',
     changedItems_other: '{{count}} items with new rules have an outcome to review.',
+    keptItems_one: 'The item {{names}} is no longer in the checklist but stays in the request because the customer already uploaded files.',
+    keptItems_other:
+      'The {{count}} items {{names}} are no longer in the checklist but stay in the request because the customer already uploaded files.',
     revalidateAll: 'Revalidate changed items',
     revalidateAllTitle: 'Revalidate the changed items?',
     revalidateAllDescription_one:

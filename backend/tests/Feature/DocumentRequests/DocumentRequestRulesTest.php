@@ -287,19 +287,21 @@ describe('job', function () {
         documentRequestConnection();
     });
 
-    it('AC-002: refresh_rules posts without a body, replaces the snapshot and keeps the changed items', function (array $updated, array $expected) {
+    // REQUIREMENT CHANGED (spec 0450 AC-009): the call asks for the full refresh instead of sending no body.
+    it('AC-002: refresh_rules posts scope full, replaces the snapshot and keeps the changed items', function (array $updated, array $expected) {
         $remote = documentRequestRemote(['status' => 'in_progress']);
         $remote['items'][0]['description'] = 'Regole corrette';
         Http::fake(['*' => Http::response(['data' => $remote, 'meta' => ['updated_items' => $updated]], 200)]);
-        $request = rulesRequest(['delivery_status' => 'pending', 'pending_operation' => 'refresh_rules', 'rules_updated_item_ids' => [99]]);
+        $request = rulesRequest(['delivery_status' => 'pending', 'pending_operation' => 'refresh_rules', 'rules_updated_item_ids' => [99], 'rules_kept_item_ids' => [98]]);
 
         runRulesJob($request, DocumentRequestOperation::RefreshRules);
 
         Http::assertSent(fn (Request $sent) => $sent->method() === 'POST'
             && $sent->url() === DR_BASE_URL."/requests/{$request->id}/refresh-rules"
-            && $sent->data() === []);
+            && $sent->data() === ['scope' => 'full']);
         $request->refresh();
         expect($request->rules_updated_item_ids)->toBe($expected)
+            ->and($request->rules_kept_item_ids)->toBe([])
             ->and($request->snapshot['items'][0]['description'])->toBe('Regole corrette')
             ->and($request->delivery_status)->toBe(DocumentRequestDeliveryStatus::Delivered)
             ->and($request->pending_operation)->toBeNull();
@@ -307,6 +309,25 @@ describe('job', function () {
         'changed items' => [[11, 12], [11, 12]],
         'nothing to refresh' => [[], []],
     ]);
+
+    it('AC-009 (0450): the full refresh keeps the items DocumentiOk kept because they hold files, and the resource returns them', function () {
+        $remote = documentRequestRemote(['status' => 'in_progress']);
+        Http::fake(['*' => Http::response(['data' => $remote, 'meta' => [
+            'updated_items' => [11], 'added_items' => [20], 'removed_items' => [21], 'kept_items' => [12, 'x'],
+        ]], 200)]);
+        $request = rulesRequest(['delivery_status' => 'pending', 'pending_operation' => 'refresh_rules']);
+
+        runRulesJob($request, DocumentRequestOperation::RefreshRules);
+
+        $request->refresh();
+        expect($request->rules_updated_item_ids)->toBe([11])
+            ->and($request->rules_kept_item_ids)->toBe([12]);
+
+        Sanctum::actingAs(documentRequestUserWith(['view']));
+        $this->getJson('/api/document-requests/'.$request->id)
+            ->assertOk()
+            ->assertJsonPath('data.rules_kept_item_ids', [12]);
+    });
 
     it('AC-002: a 422 or a 409 of refresh_rules is final with the message', function (int $status, array $body, string $message) {
         Http::fake(['*' => Http::response($body, $status)]);

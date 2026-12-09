@@ -20,9 +20,15 @@ namespace App\Services\RequestManagement\Report;
  * `depth`/`parentKey` (user directive 2026-09-18): 0/null for a reportable
  * category, n and the parent branch's key for its n-th level subcategory —
  * the "Sottocategorie" picker lists the descendants of the chosen ones.
+ *
+ * `pathLabel` (user request 2026-12-04): the name preceded by its parent
+ * categories' ("APL - Orientamento specialistico"), for the places that show
+ * a subcategory away from its parent; defaults to `label`.
  */
 final class ReportBranch
 {
+    public readonly string $pathLabel;
+
     /**
      * @param  array<int, int>  $categoryIds
      * @param  array<string, array<int, int>>  $columnCategoryIds
@@ -34,15 +40,18 @@ final class ReportBranch
         public readonly array $columnCategoryIds,
         public readonly int $depth = 0,
         public readonly ?string $parentKey = null,
-    ) {}
+        ?string $pathLabel = null,
+    ) {
+        $this->pathLabel = $pathLabel ?? $label;
+    }
 
     /**
      * @param  array<int, int>  $categoryIds
      * @param  array<int, string>  $columns
      */
-    public static function withColumns(string $key, string $label, array $categoryIds, array $columns, int $depth = 0, ?string $parentKey = null): self
+    public static function withColumns(string $key, string $label, array $categoryIds, array $columns, int $depth = 0, ?string $parentKey = null, ?string $pathLabel = null): self
     {
-        return new self($key, $label, $categoryIds, array_fill_keys($columns, $categoryIds), $depth, $parentKey);
+        return new self($key, $label, $categoryIds, array_fill_keys($columns, $categoryIds), $depth, $parentKey, $pathLabel);
     }
 
     /**

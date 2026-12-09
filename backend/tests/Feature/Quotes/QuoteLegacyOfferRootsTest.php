@@ -44,7 +44,6 @@ beforeEach(function (): void {
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $function->id,
         'product_category_id' => $this->isoChild->id,
     ]);
 

@@ -23,5 +23,9 @@ final class ReportRow
         public readonly array $values,
         /** @var array<string, array<string, int>> column key => status name => count, for the columns that compute it (task 427193) */
         public readonly array $breakdowns = [],
+        /** The GA2 the row is about; null for TOTALE and for "Non assegnato". */
+        public readonly ?int $operatorId = null,
+        /** The branch aggregate row: what tells TOTALE from "Non assegnato" without reading the label. */
+        public readonly bool $isTotal = false,
     ) {}
 }

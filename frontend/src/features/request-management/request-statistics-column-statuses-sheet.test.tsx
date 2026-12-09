@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import type { ColumnStatusesConfig } from '@/features/request-management/column-statuses-api'
+import type { FormatRulesConfig } from '@/features/request-management/format-rules-api'
 import { RequestStatisticsColumnStatusesButton } from '@/features/request-management/request-statistics-column-statuses-sheet'
 
 /**
@@ -24,6 +25,28 @@ vi.mock('@/features/request-management/column-statuses-api', async (importOrigin
   fetchColumnStatuses: (...args: unknown[]) => fetchColumnStatusesMock(...args),
   saveColumnStatuses: (...args: unknown[]) => saveColumnStatusesMock(...args),
 }))
+
+const fetchFormatRulesMock = vi.fn()
+const saveFormatRulesMock = vi.fn()
+vi.mock('@/features/request-management/format-rules-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/request-management/format-rules-api')>()),
+  fetchFormatRules: (...args: unknown[]) => fetchFormatRulesMock(...args),
+  saveFormatRules: (...args: unknown[]) => saveFormatRulesMock(...args),
+}))
+
+const FORMAT_CONFIG: FormatRulesConfig = {
+  rules: [{ column_key: 'richiami', operator: 'gt', value: 5, value_to: null, color: 'red', category_keys: [] }],
+  columns: [
+    { key: 'telefonate', label: 'N. Telefonate Effettuate' },
+    { key: 'richiami', label: 'Richiami non gestiti' },
+  ],
+  categories: [{ key: '7', label: 'GOL', path_label: 'GOL', depth: 0, parent_key: null, columns: ['telefonate', 'richiami'] }],
+  colors: [
+    { key: 'red', fill: '#F8A3A3', text: '#7F1D1D' },
+    { key: 'green', fill: '#9FE0B4', text: '#14532D' },
+  ],
+  max_rules: 200,
+}
 
 const CONFIG: ColumnStatusesConfig = {
   columns: [
@@ -77,6 +100,8 @@ beforeEach(() => {
   canMock.mockReset().mockImplementation((permission) => permission === 'request-statistics.update')
   fetchColumnStatusesMock.mockReset().mockResolvedValue(CONFIG)
   saveColumnStatusesMock.mockReset().mockResolvedValue(CONFIG)
+  fetchFormatRulesMock.mockReset().mockResolvedValue(FORMAT_CONFIG)
+  saveFormatRulesMock.mockReset().mockResolvedValue(FORMAT_CONFIG)
 })
 
 describe('RequestStatisticsColumnStatusesButton (spec 0391)', () => {
@@ -131,5 +156,82 @@ describe('RequestStatisticsColumnStatusesButton (spec 0391)', () => {
       trattative_concluse: [],
       invio_presa_in_carico: [],
     })
+  })
+})
+
+async function openFormatting() {
+  const dialog = await openSheet()
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Conditional formatting' }))
+  await within(dialog).findByRole('listitem', { name: 'Rule 1' })
+  return dialog
+}
+
+describe('Conditional formatting section (spec 0453 AC-009)', () => {
+  it('reads each rule as a sentence with its color and the all-categories default', async () => {
+    renderButton()
+    const dialog = await openFormatting()
+    const rule = within(dialog).getByRole('listitem', { name: 'Rule 1' })
+
+    expect(within(rule).getByRole('combobox', { name: 'Rule 1 - Column' })).toHaveTextContent('Richiami non gestiti')
+    expect(within(rule).getByRole('combobox', { name: 'Rule 1 - Condition' })).toHaveTextContent('is greater than')
+    expect(within(rule).getByRole('textbox', { name: 'Rule 1 - Value' })).toHaveValue('5')
+    expect(within(rule).getByRole('radio', { name: 'Red' })).toBeChecked()
+    expect(within(rule).getByRole('button', { name: 'Rule 1 - Categories' })).toHaveTextContent('All categories')
+    expect(within(dialog).getByText('Rules higher up take priority over the ones below.')).toBeInTheDocument()
+  })
+
+  it('adds a new rule on top and will not save it until its value is filled in', async () => {
+    renderButton()
+    const dialog = await openFormatting()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }))
+    const added = within(dialog).getByRole('listitem', { name: 'Rule 1' })
+    expect(within(added).getByRole('textbox', { name: 'Rule 1 - Value' })).toHaveValue('')
+    expect(within(dialog).getByRole('textbox', { name: 'Rule 2 - Value' })).toHaveValue('5')
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(await within(added).findByRole('alert')).toHaveTextContent('Enter a whole number from 0 up.')
+    expect(within(added).getByRole('textbox', { name: 'Rule 1 - Value' })).toHaveAttribute('aria-invalid', 'true')
+    expect(saveFormatRulesMock).not.toHaveBeenCalled()
+
+    fireEvent.change(within(added).getByRole('textbox', { name: 'Rule 1 - Value' }), { target: { value: '0' } })
+    fireEvent.click(within(added).getByRole('radio', { name: 'Green' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(saveFormatRulesMock).toHaveBeenCalledTimes(1))
+    expect(saveFormatRulesMock.mock.calls[0][1]).toEqual([
+      { column_key: 'telefonate', operator: 'gt', value: 0, value_to: null, color: 'green', category_keys: [] },
+      FORMAT_CONFIG.rules[0],
+    ])
+    expect(saveColumnStatusesMock).not.toHaveBeenCalled()
+  })
+
+  it('flags a reversed range as soon as it is typed', async () => {
+    fetchFormatRulesMock.mockResolvedValue({
+      ...FORMAT_CONFIG,
+      rules: [{ ...FORMAT_CONFIG.rules[0], operator: 'between', value: 5, value_to: 8 }],
+    })
+    renderButton()
+    const dialog = await openFormatting()
+
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Rule 1 - Maximum value' }), { target: { value: '3' } })
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('The maximum value must be equal to or greater than the first value.')
+  })
+
+  it('moves, duplicates and deletes rules, the order being the one saved', async () => {
+    renderButton()
+    const dialog = await openFormatting()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add rule' }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Rule 1 - Value' }), { target: { value: '1' } })
+    fireEvent.click(within(within(dialog).getByRole('listitem', { name: 'Rule 1' })).getByRole('button', { name: 'Move down' }))
+    fireEvent.click(within(within(dialog).getByRole('listitem', { name: 'Rule 1' })).getByRole('button', { name: 'Duplicate' }))
+    fireEvent.click(within(within(dialog).getByRole('listitem', { name: 'Rule 2' })).getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(saveFormatRulesMock).toHaveBeenCalledTimes(1))
+    expect(saveFormatRulesMock.mock.calls[0][1].map((saved: { value: number }) => saved.value)).toEqual([5, 1])
   })
 })

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { RecordCard } from '@/components/detail/record-panel'
 import { RecordTabIcon } from '@/components/detail/record-tab-icon'
-import { TABS_LIST_CLASS, TABS_TRIGGER_CLASS, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { workOrderDetailQueryKey } from '@/features/work-orders/api'
 import {
@@ -12,6 +12,8 @@ import {
   type WorkOrderDetailTab,
 } from '@/features/work-orders/use-work-order-detail-tabs'
 import type { WorkOrderDetailWithPermissions } from '@/features/work-orders/types'
+import type { WorkOrderDetailEditor } from '@/features/work-orders/use-work-order-inline-edit'
+import { WorkOrderTitleTab } from '@/features/work-orders/work-order-title-tab'
 import { useWorkOrderActiveTab } from '@/features/work-orders/use-work-order-active-tab'
 import { WorkOrderChatTabButton } from '@/features/work-order-chat/work-order-chat-tab-button'
 
@@ -50,33 +52,6 @@ function WorkOrderDetailSubTabs({ tabs, footer }: { tabs: WorkOrderDetailTab[]; 
   )
 }
 
-interface WorkOrderTitleTabProps {
-  title: string
-  onSelect: () => void
-}
-
-/**
- * The legacy's last "tab": the work order title, set a little apart from the
- * strip (user directive 2026-11-16). Like the legacy button, it brings back
- * the Info tab. Not a Radix tab (it opens no panel of its own), so it borrows
- * the strip's classes to read the same.
- */
-function WorkOrderTitleTab({ title, onSelect }: WorkOrderTitleTabProps) {
-  return (
-    <div className={cn(TABS_LIST_CLASS, 'w-auto max-w-full sm:ml-4')}>
-      <button
-        type="button"
-        data-state="active"
-        title={title}
-        onClick={onSelect}
-        className={cn(TABS_TRIGGER_CLASS, 'max-w-xs min-w-0 shrink')}
-      >
-        <span className="truncate">{title}</span>
-      </button>
-    </div>
-  )
-}
-
 interface WorkOrderDetailTabsProps {
   workOrder: WorkOrderDetailWithPermissions
   /** The Info tab's body (the record sections). */
@@ -85,6 +60,8 @@ interface WorkOrderDetailTabsProps {
   initialTab?: string
   /** After a change made from a tab (the progress popup of Amministrazione): the host refreshes its lists. */
   onChanged?: () => void
+  /** The detail's in-place editor: with it, the title "tab" edits the title (pencil on hover). */
+  editor?: WorkOrderDetailEditor
 }
 
 /**
@@ -97,7 +74,7 @@ interface WorkOrderDetailTabsProps {
  * actions (the Task board's) are portaled into the slot on the right of the
  * strip, so the strip stays the only header row of the card.
  */
-export function WorkOrderDetailTabs({ workOrder, info, initialTab, onChanged }: WorkOrderDetailTabsProps) {
+export function WorkOrderDetailTabs({ workOrder, info, initialTab, onChanged, editor }: WorkOrderDetailTabsProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [actionsContainer, setActionsContainer] = useState<HTMLDivElement | null>(null)
@@ -121,7 +98,11 @@ export function WorkOrderDetailTabs({ workOrder, info, initialTab, onChanged }: 
             <TabTriggers tabs={tabs} />
           </TabsList>
           {workOrder.permissions.actions.view_chat ? <WorkOrderChatTabButton workOrder={workOrder} /> : null}
-          <WorkOrderTitleTab title={workOrder.title} onSelect={() => setActiveTab(WORK_ORDER_INFO_TAB)} />
+          <WorkOrderTitleTab
+            title={workOrder.title}
+            editor={editor}
+            onSelect={() => setActiveTab(WORK_ORDER_INFO_TAB)}
+          />
           <div ref={setActionsContainer} className="ml-auto flex items-center gap-1.5" />
         </div>
         <TabContents tabs={tabs} />

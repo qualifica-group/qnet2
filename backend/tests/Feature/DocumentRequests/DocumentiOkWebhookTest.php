@@ -27,15 +27,20 @@ uses(RefreshDatabase::class);
  * @param  array<string, mixed>  $data
  * @return array<string, mixed>
  */
-function webhookBody(string $event, DocumentRequest|string|null $request, array $data = [], string $occurredAt = '2026-12-02T10:00:00+00:00'): array
+function webhookBody(string $event, DocumentRequest|string|null $request, array $data = [], string $occurredAt = '2026-12-02T10:00:00+00:00', ?string $source = 'qnet2'): array
 {
     $externalId = $request instanceof DocumentRequest ? (string) $request->id : $request;
+    // REQUIREMENT CHANGED (spec 0451): DocumentiOk sends data.request.source; QNet's own requests carry "qnet2".
+    $remote = ['external_id' => $externalId, 'status' => 'in_progress'];
+    if ($source !== null) {
+        $remote['source'] = $source;
+    }
 
     return [
         'type' => $event,
         'occurred_at' => $occurredAt,
         'data' => [
-            'request' => ['external_id' => $externalId, 'status' => 'in_progress'],
+            'request' => $remote,
             ...$data,
         ],
     ];
@@ -329,6 +334,40 @@ it('AC-015: an event with a null or unknown external id is recorded as ignored a
     'unknown' => ['987654'],
     'not numeric' => ['abc'],
 ]);
+
+it('AC-002 (0451): an event of a request from another source with the same external id leaves the QNet request untouched', function (string $event, ?string $source) {
+    documentRequestConnection(DR_WEBHOOK_SECRET);
+    Queue::fake([SyncDocumentRequestJob::class]);
+    $request = webhookRequest();
+    $before = $request->fresh()->toArray();
+    $body = webhookBody($event, $request, [
+        'item' => ['id' => 11],
+        'validation' => ['item_status' => 'ko', 'reason_for_customer' => 'Altro gestionale'],
+    ], source: $source);
+
+    postDocumentiOkWebhook($this, $body, $event, 'evt-foreign')->assertStatus(202);
+
+    $stored = DocumentiOkWebhookEvent::query()->sole();
+    expect($stored->status)->toBe(DocumentiOkWebhookEventStatus::Ignored)
+        ->and($stored->document_request_id)->toBeNull()
+        ->and($request->fresh()->toArray())->toBe($before);
+    Queue::assertNothingPushed();
+})->with([
+    'webapp completed' => ['request.completed', 'webapp'],
+    'local validated' => ['document.validated', 'local'],
+    'api uploaded' => ['document.uploaded', 'api'],
+]);
+
+it('AC-003 (0451): an event without source, born before DocumentiOk sent it, is matched by external id as before', function () {
+    documentRequestConnection(DR_WEBHOOK_SECRET);
+    $request = webhookRequest();
+
+    postDocumentiOkWebhook($this, webhookBody('request.completed', $request, [], '2026-12-03T10:00:00+00:00', source: null), 'request.completed', 'evt-old-source')
+        ->assertStatus(202);
+
+    expect($request->fresh()->status)->toBe(DocumentRequestStatus::Completed)
+        ->and(DocumentiOkWebhookEvent::query()->sole()->status)->toBe(DocumentiOkWebhookEventStatus::Processed);
+});
 
 it('AC-015: ping and request.created are only recorded', function (string $event) {
     documentRequestConnection(DR_WEBHOOK_SECRET);

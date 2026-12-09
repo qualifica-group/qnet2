@@ -76,9 +76,10 @@ export function toColumnPreferences(
  * entry is the scoped shape — otherwise the response's unscoped column set
  * would drop the tab's `attr.*` columns out of the live grid.
  *
- * The layout is stored ONCE per domain, so every OTHER scope's cached config
- * is now stale too: they are invalidated (refetched on their next mount) so
- * switching tab never shows, and then re-saves, the previous layout.
+ * The layout is stored per category tab only on the grid with category tabs
+ * (spec 0452); the other scopes of a domain (e.g. the parent category menu
+ * pages) share one layout, so every OTHER scope's cached config is invalidated
+ * (refetched on its next mount) and never shows, then re-saves, a stale layout.
  */
 export function useSaveTablePreferences(domain: string, scope?: TableConfigScope) {
   const queryClient = useQueryClient()
@@ -100,14 +101,15 @@ export function useSaveTablePreferences(domain: string, scope?: TableConfigScope
 }
 
 /**
- * Resets the user's column layout for a domain to the PHP default. The caller
- * refetches the config and remounts the grid so the defaults take effect.
+ * Resets the user's column layout for a domain (for the category tab of
+ * `scope`, spec 0452) to the PHP default. The caller refetches the config and
+ * remounts the grid so the defaults take effect.
  */
-export function useResetTablePreferences(domain: string) {
+export function useResetTablePreferences(domain: string, scope?: TableConfigScope) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => resetTablePreferences(domain),
+    mutationFn: () => resetTablePreferences(domain, tableConfigTab(scope)),
     onSuccess: () => invalidateDomainConfigs(queryClient, domain),
   })
 }

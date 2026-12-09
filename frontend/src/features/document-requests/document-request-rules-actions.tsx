@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { ListRestart, Sparkles } from 'lucide-react'
 import { useConfirm } from '@/components/confirm-dialog-context'
 import { Button } from '@/components/ui/button'
-import { itemsToRevalidate, requestActions } from '@/features/document-requests/document-request-status'
+import { itemsToRevalidate, keptItems, requestActions } from '@/features/document-requests/document-request-status'
 import type { DocumentRequest } from '@/features/document-requests/types'
 import {
   actionErrorReason,
@@ -87,5 +87,21 @@ export function DocumentRequestRevalidateNotice({ request }: { request: Document
         {t('documentRequests.rules.revalidateAll')}
       </Button>
     </div>
+  )
+}
+
+/** After a full refresh: the items no longer in the checklist that stay in the request because they hold files (spec 0450). */
+export function DocumentRequestKeptItemsNotice({ request }: { request: DocumentRequest }) {
+  const { t } = useTranslation()
+  const items = keptItems(request)
+
+  if (items.length === 0) {
+    return null
+  }
+
+  return (
+    <p role="status" className="rounded-lg border border-border bg-surface px-3 py-2 text-xs">
+      {t('documentRequests.rules.keptItems', { count: items.length, names: items.map((item) => item.name).join(', ') })}
+    </p>
   )
 }

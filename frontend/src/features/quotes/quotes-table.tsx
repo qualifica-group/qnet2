@@ -96,6 +96,7 @@ function QuotesList({ page, viewTabs }: { page: ParentCategoryPage; viewTabs: Re
         domain={QUOTES_DOMAIN}
         scope={page.scope}
         pageAdvancedFilter={page.pageAdvancedFilter}
+        advancedFiltersRedirect={page.advancedFiltersRedirect}
         renderers={quoteColumnRenderers}
         onAction={handleAction}
         resolveActionHref={quoteActionHref}

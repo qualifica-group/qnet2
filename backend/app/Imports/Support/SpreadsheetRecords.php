@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Imports\Support;
 
 use DateTimeInterface;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 
@@ -18,6 +20,9 @@ use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 final class SpreadsheetRecords
 {
     private const array DELIMITERS = ["\t", ';', ','];
+
+    /** Decimal places kept from an xlsx float: well beyond the cents, below the binary noise. */
+    private const int FLOAT_DECIMALS = 10;
 
     /**
      * @return array<int, array<int, string>> non-blank trimmed records keyed by file line (header = 1)
@@ -106,11 +111,25 @@ final class SpreadsheetRecords
      */
     private function cellsToStrings(Row $row): array
     {
-        return array_map(static fn (mixed $value): string => trim(match (true) {
+        return array_map(static fn (Cell $cell): string => self::cellText($cell), array_values($row->cells));
+    }
+
+    /**
+     * The text of one xlsx cell. A formula cell (e.g. the consultant's total
+     * column `=J2+K2+L2`) gives the value Excel saved with it, never the formula
+     * text. Floats are rounded to FLOAT_DECIMALS places, so the binary noise of
+     * a sum (821.9799999999999) reads as the amount it stands for (821.98).
+     */
+    public static function cellText(Cell $cell): string
+    {
+        $value = $cell instanceof FormulaCell ? $cell->getComputedValue() : $cell->getValue();
+
+        return trim(match (true) {
             $value === null => '',
             $value instanceof DateTimeInterface => $value->format('d/m/Y'),
             is_bool($value) => $value ? '1' : '0',
+            is_float($value) => (string) round($value, self::FLOAT_DECIMALS),
             default => (string) $value,
-        }), array_values($row->toArray()));
+        });
     }
 }

@@ -37,7 +37,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Document groups** card groups the items: in the customer portal each group becomes a tab, and items without a group go under "Other documents". You can create up to **20 groups** with **New group**; each has a name (unique within the checklist) and a description, and shows how many items it holds. Reorder them with **Move up** / **Move down**. Deleting a group does not delete its items: they move to "No group".',
+          text: 'The **Document groups** card groups the items: in the customer portal each first-level group becomes a tab, subgroups are expandable sections inside the tab, and items without a group go under "Other documents". You can create up to **50 groups**, subgroups included, on at most **4 levels** (for example Income › 2024 › Payslips). **New group** adds a first-level group, **Add subgroup** on a row creates one inside that group; the **Parent group** of each group can be changed at any time to move it, with all its subgroups, elsewhere in the tree. Each group has a name, unique among the groups with the same parent, and a description, and shows how many items it holds. **Move up** / **Move down** swap it with the neighbouring group on the same level. Deleting a group also deletes its subgroups; the items are not deleted: they move to "No group".',
+        },
+        {
+          type: 'paragraph',
+          text: 'What to keep in mind about DocumentiOk: renaming a group creates a new group in DocumentiOk, and the one with the old name stays empty in the DocumentiOk back office until someone deletes it; in the portal the group order follows the item order (the group of the first item comes first); document requests already created do not change, the new groups apply to the ones created afterwards.',
         },
       ],
     },
@@ -55,7 +59,7 @@ const guide: HelpGuide = {
           rows: [
             ['Name, Description', 'What the document is called and what it must contain.'],
             ['Required', 'The document is indispensable.'],
-            ['Group', 'Chosen among the checklist groups; "No group" puts the item under "Other documents".'],
+            ['Group', 'Chosen among the checklist groups, at any level, shown with their path (for example Income › 2024); "No group" puts the item under "Other documents".'],
             ['Allowed file types', 'pdf, jpg, jpeg, png, webp, heic, docx, odt, txt; at least one is needed.'],
             ['Maximum size', 'Up to 20480 KB (default 10240).'],
             ['More documents', 'When on, the customer can upload up to 10 files for the item; each file is checked on its own with the same prompt and rules. When off, a single file.'],

@@ -84,6 +84,7 @@ import { agentSalesReport } from './it-agent-sales-report'
 import { requestManagement } from './it-request-management'
 import { categoryTabs } from './it-category-tabs'
 import { requestStatisticsColumns } from './it-request-statistics-columns'
+import { requestStatisticsFormatRules } from './it-request-statistics-format-rules'
 import { enrolleeManagement } from './it-enrollee-management'
 import { fieldChangeRequests } from './it-field-change-requests'
 import { notes } from './it-notes'
@@ -469,6 +470,7 @@ export const it: TranslationResources = {
   requestManagement,
   categoryTabs,
   requestStatisticsColumns,
+  requestStatisticsFormatRules,
   enrolleeManagement,
   // Messaggi di validazione condivisi della mappa dinamica `attribute_values`
   // (spec 0084): namespace neutro riusato da ogni contesto che la raccoglie

@@ -27,6 +27,7 @@ use App\Tables\WorkOrders\WorkOrderColumnCatalog;
 use App\Tables\WorkOrders\WorkOrderDerivedColumns;
 use App\Tables\WorkOrders\WorkOrderLastNoteColumns;
 use App\Tables\WorkOrders\WorkOrderLinePaymentStatusColumn;
+use App\Tables\WorkOrders\WorkOrderOfferReferentColumns;
 use App\Tables\WorkOrders\WorkOrderProformaStatusColumn;
 use App\Tables\WorkOrders\WorkOrderRenewalColumn;
 use App\Tables\WorkOrders\WorkOrderWorkflowStatusColumn;
@@ -141,6 +142,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'registry',
             'productLines',
             'products',
+            ...WorkOrderOfferReferentColumns::EAGER_LOADS,
             'quote.contract',
             'supervisors.avatar',
             'participants.avatar',
@@ -350,6 +352,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'registry' => $sourceQuotes === null
                 ? $this->registrySummary($this->references->registry($row))
                 : $this->joinDistinct($sourceQuotes->map(static fn ($quote) => $quote->opportunity?->registry?->name)->sort()),
+            ...WorkOrderOfferReferentColumns::project($row->quote),
             'type' => $row->type?->value,
             'start_date' => $row->start_date,
             'supervisors' => $row->supervisors->map(fn (User $user): array => $this->userSummary($user))->all(),

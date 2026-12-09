@@ -39,7 +39,7 @@ return [
     ],
     'POST /document-requests/{documentRequest}/refresh-rules' => [
         'summary' => 'Copy the current checklist rules into a document request',
-        'description' => 'Takes no body. DocumentiOk copies description, allowed file types, maximum size, validation prompt and validation rules of each item from the current checklist; outcomes already given do not change. Answers 422 on status unless the request is draft, sent or in_progress. Marks the request pending (pending_operation refresh_rules) and queues the call; the ids of the changed items come back in rules_updated_item_ids. Requires document-requests.update and view on the work order.',
+        'description' => 'Takes no body. QNet asks DocumentiOk for the full refresh (scope full, spec 0450): names, groups, required flag, min/max files and rules of the items from the current checklist, items added or removed (an item with files is kept); until DocumentiOk releases it only description, allowed file types, maximum size, validation prompt and validation rules are copied. Outcomes already given do not change. Answers 422 on status unless the request is draft, sent or in_progress. Marks the request pending (pending_operation refresh_rules) and queues the call; the ids of the changed items come back in rules_updated_item_ids, those kept because they hold files in rules_kept_item_ids. Requires document-requests.update and view on the work order.',
     ],
     'POST /document-requests/{documentRequest}/revalidate' => [
         'summary' => 'Validate items again with the AI',

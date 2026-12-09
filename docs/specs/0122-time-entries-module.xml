@@ -320,7 +320,8 @@
         Download `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
         `Content-Disposition: attachment; filename="segnatempo_{date_from}_{date_to}.xlsx"`.
         Foglio "Segnatempo": titolo "Rapporto segnatempo", nome utente, periodo; sezione
-        "Carico di lavoro per tipo" (Tipo | Tot. hh:mm | %); sezione "Carico di lavoro per commessa"
+        "Carico di lavoro per tipo" (Tipo | Tot. hh:mm | %); sezione "Registrazioni da task/commesse"
+        (Registrazioni | Da task/commesse | %, spec 0444 D-10); sezione "Carico di lavoro per commessa"
         (Cliente | Commessa | Tot. hh:mm | %), righe solo con commessa; sezione "Panoramica dei
         segnatempo" una riga per segnatempo (Data | Dalle | Alle | Durata hh:mm | Tipo | Titolo |
         Cliente | Opportunita' | Commessa | Task | Note).
@@ -334,8 +335,9 @@
         Download xlsx `report_segnatempo_{YYYY}{MM}.xlsx`. Un foglio per utente (nome max 31
         caratteri, senza \ / : * ? [ ]); riga 1 "Report mensile segnatempo - {Mese Anno}", riga 2
         "Collaboratore: {nome}", riga 4 intestazioni Data | Titolo attivita' | Tipo | Cliente |
-        Orario inizio | Orario fine | Durata (min) | Note; una riga per segnatempo ordinata per data
-        e orario; riga finale "TOTALE ORE {Mese Anno}" con "Xh MMmin". Nessun dato = foglio
+        Commessa | Orario inizio | Orario fine | Durata (min) | Note; una riga per segnatempo ordinata per data
+        e orario; riga "TOTALE ORE {Mese Anno}" con "Xh MMmin", poi Registrazioni, Registrazioni da
+        task/commesse e % da task/commesse (spec 0444 D-10). Nessun dato = foglio
         "Nessun dato" con messaggio.
       </response>
       <errors>403 senza time-entries.exportMonthly; 422 mese futuro o validazione.</errors>

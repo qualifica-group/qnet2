@@ -48,6 +48,18 @@ describe('workOrderColumnRenderers.registry', () => {
   })
 })
 
+describe('workOrderColumnRenderers offer referent columns', () => {
+  it.each([
+    ['commercial', { id: 1, name: 'Mario Rossi' }],
+    ['commercial_partner', { id: 2, name: 'Anna Bianchi' }],
+    ['reporter', { id: 3, name: 'Zeno Verdi' }],
+  ])('renders the offer %s name with a kind icon', (columnId, value) => {
+    const { container } = renderCell(columnId, value)
+    expect(screen.getByText(value.name)).toBeInTheDocument()
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+})
+
 describe('workOrderColumnRenderers organization columns (spec 0447)', () => {
   it.each([
     ['company', { id: 1, name: 'Alfa SpA' }, 'Alfa SpA'],

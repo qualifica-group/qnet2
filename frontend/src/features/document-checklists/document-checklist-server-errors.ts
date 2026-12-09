@@ -10,6 +10,7 @@ const SECTIONS_ROOT = 'sections'
 const SERVER_TO_FORM_FIELD: Record<string, string> = {
   id: 'server_id',
   section_index: 'section_key',
+  parent_index: 'parent_key',
   min_files: 'allow_multiple',
   max_files: 'allow_multiple',
 }

@@ -101,9 +101,9 @@ it('returns only the branches with at least one request in scope, key+label+dept
     // Spec 0131: branches are ordered by category name (ReportBranchResolver),
     // not by any config order any more.
     expect($response->json('data.categories'))->toBe([
-        ['key' => (string) $categories['apl']->id, 'label' => 'APL', 'depth' => 0, 'parent_key' => null],
-        ['key' => (string) $categories['consulenza']->id, 'label' => 'Consulenza', 'depth' => 0, 'parent_key' => null],
-        ['key' => (string) $categories['gol']->id, 'label' => 'GOL', 'depth' => 0, 'parent_key' => null],
+        ['key' => (string) $categories['apl']->id, 'label' => 'APL', 'depth' => 0, 'parent_key' => null, 'path_label' => 'APL'],
+        ['key' => (string) $categories['consulenza']->id, 'label' => 'Consulenza', 'depth' => 0, 'parent_key' => null, 'path_label' => 'Consulenza'],
+        ['key' => (string) $categories['gol']->id, 'label' => 'GOL', 'depth' => 0, 'parent_key' => null, 'path_label' => 'Formazione - GOL'],
     ]);
 });
 
@@ -132,7 +132,7 @@ it('respects the actor scope: an operator of only a Consulenza request sees only
 
     $response = $this->getJson('/api/request-management/report/categories')->assertOk();
 
-    expect($response->json('data.categories'))->toBe([['key' => (string) $categories['consulenza']->id, 'label' => 'Consulenza', 'depth' => 0, 'parent_key' => null]]);
+    expect($response->json('data.categories'))->toBe([['key' => (string) $categories['consulenza']->id, 'label' => 'Consulenza', 'depth' => 0, 'parent_key' => null, 'path_label' => 'Consulenza']]);
 });
 
 it('returns an empty list when the actor visibility reaches nothing (AC-027)', function () {
@@ -177,7 +177,7 @@ it('lists GOL and, under it, the descendant category the only request is classif
     $response = $this->getJson('/api/request-management/report/categories')->assertOk();
 
     expect($response->json('data.categories'))->toBe([
-        ['key' => (string) $categories['gol']->id, 'label' => 'GOL', 'depth' => 0, 'parent_key' => null],
-        ['key' => (string) $child->id, 'label' => 'GOL - Lombardia', 'depth' => 1, 'parent_key' => (string) $categories['gol']->id],
+        ['key' => (string) $categories['gol']->id, 'label' => 'GOL', 'depth' => 0, 'parent_key' => null, 'path_label' => 'Formazione - GOL'],
+        ['key' => (string) $child->id, 'label' => 'GOL - Lombardia', 'depth' => 1, 'parent_key' => (string) $categories['gol']->id, 'path_label' => 'Formazione - GOL - Lombardia'],
     ]);
 });

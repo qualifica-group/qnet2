@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import '@/i18n'
 import { ConfirmDialogProvider } from '@/components/confirm-dialog'
-import { buildRequest, httpError } from '@/features/document-requests/document-request-fixtures'
+import { buildItem, buildRequest, httpError } from '@/features/document-requests/document-request-fixtures'
 import { DocumentRequestsSection } from '@/features/document-requests/document-requests-section'
 import type { DocumentRequestList } from '@/features/document-requests/types'
 
@@ -54,6 +54,32 @@ describe('DocumentRequestsSection', () => {
     expect(within(ungrouped).getByText('Delega')).toBeInTheDocument()
     expect(within(ungrouped).getByText('Da caricare')).toBeInTheDocument()
     expect(within(card).getByText('cliente@example.com')).toBeInTheDocument()
+  })
+
+  // Spec 0452 AC-015.
+  it('nests subgroups inside the parent region, hides branches without items and keeps ungrouped items last', async () => {
+    const sections = [
+      { name: 'Reddito', description: null, parent_index: null, depth: 1 },
+      { name: '2024', description: null, parent_index: 0, depth: 2 },
+      { name: 'Vuoto', description: null, parent_index: null, depth: 1 },
+    ]
+    const items = [
+      buildItem({ id: 1, section_index: 0, name: 'Modello unico' }),
+      buildItem({ id: 2, section_index: 1, name: 'Busta paga' }),
+      buildItem({ id: 3, section_index: null, name: 'Delega' }),
+    ]
+    fetchListMock.mockResolvedValue({ requests: [buildRequest({ sections, items })], canCreate: true })
+    renderSection()
+
+    const card = await screen.findByRole('article', { name: 'Documenti societari - ACME' })
+    const parent = within(card).getByRole('region', { name: 'Reddito' })
+    const child = within(parent).getByRole('region', { name: '2024' })
+    expect(within(child).getByText('Busta paga')).toBeInTheDocument()
+    expect(within(parent).getByText('Modello unico')).toBeInTheDocument()
+    expect(within(card).queryByRole('region', { name: 'Vuoto' })).not.toBeInTheDocument()
+
+    const regions = within(card).getAllByRole('region')
+    expect(regions[regions.length - 1]).toBe(within(card).getByRole('region', { name: 'Altri documenti' }))
   })
 
   it('shows the queued send and the failed send with the DocumentiOk message (AC-017)', async () => {

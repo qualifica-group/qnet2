@@ -21,7 +21,7 @@ class DocumentChecklistPayloadBuilder
      */
     public function build(DocumentChecklist $checklist): array
     {
-        $sectionNames = $checklist->sections->pluck('name', 'id');
+        $sections = $checklist->sections->keyBy('id');
 
         return [
             'name' => $checklist->name,
@@ -29,47 +29,28 @@ class DocumentChecklistPayloadBuilder
             'category_external_id' => $checklist->category_id === null ? null : (string) $checklist->category_id,
             'description' => $this->nullIfBlank($checklist->description),
             'is_active' => (bool) $checklist->is_active,
-            'sections' => $checklist->sections
-                ->sortBy('position')
-                ->map(fn (DocumentChecklistSection $section): array => $this->buildSection($section))
-                ->values()
-                ->all(),
             'items' => $checklist->items
                 ->sortBy('position')
-                ->map(fn (DocumentChecklistItem $item): array => $this->buildItem($item, $sectionNames))
+                ->map(fn (DocumentChecklistItem $item): array => $this->buildItem($item, $sections))
                 ->values()
                 ->all(),
         ];
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    private function buildSection(DocumentChecklistSection $section): array
-    {
-        return [
-            'external_id' => (string) $section->id,
-            'name' => $section->name,
-            'description' => $this->nullIfBlank($section->description),
-            'sort_order' => (int) $section->position,
-        ];
-    }
-
-    /**
-     * `section` (the group name) is kept next to `section_external_id` for an
-     * DocumentiOk that does not read `sections` yet (spec 0427, D-1).
+     * `section` is the path of group names from the first level down to the item's group,
+     * null without group: DocumentiOk creates the missing groups (spec 0452, D-4).
      *
-     * @param  Collection<int, string>  $sectionNames  section name by id
+     * @param  Collection<int, DocumentChecklistSection>  $sections  sections by id
      * @return array<string, mixed>
      */
-    private function buildItem(DocumentChecklistItem $item, Collection $sectionNames): array
+    private function buildItem(DocumentChecklistItem $item, Collection $sections): array
     {
         return [
             'external_id' => (string) $item->id,
             'name' => $item->name,
             'description' => $this->nullIfBlank($item->description),
-            'section_external_id' => $item->section_id === null ? null : (string) $item->section_id,
-            'section' => $item->section_id === null ? null : $sectionNames->get($item->section_id),
+            'section' => $this->sectionPath($item->section_id, $sections),
             'is_required' => (bool) $item->is_required,
             'allowed_file_types' => array_values($item->allowed_file_types ?? []),
             'max_file_size_kb' => (int) $item->max_file_size_kb,
@@ -80,6 +61,22 @@ class DocumentChecklistPayloadBuilder
                 ? ['max_age_days' => (int) $item->max_age_days, 'date_field' => $item->date_field ?? self::DATE_FIELD]
                 : null,
         ];
+    }
+
+    /**
+     * @param  Collection<int, DocumentChecklistSection>  $sections
+     * @return array<int, string>|null
+     */
+    private function sectionPath(?int $sectionId, Collection $sections): ?array
+    {
+        $path = [];
+
+        while ($sectionId !== null && $section = $sections->get($sectionId)) {
+            array_unshift($path, $section->name);
+            $sectionId = $section->parent_id;
+        }
+
+        return $path === [] ? null : $path;
     }
 
     private function nullIfBlank(?string $value): ?string

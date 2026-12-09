@@ -67,13 +67,22 @@ interface DocumentRequestFilePreviewDialogProps {
   index: number | null
   onIndexChange: (index: number) => void
   onClose: () => void
+  /** Hides the item actions (approve, reject, revalidate): the checklist documents tree only views (spec 0449). */
+  readOnly?: boolean
 }
 
 /**
  * Preview of the files of one item, one at a time (spec 0437, D-4): the file with its status and reason, arrows to
  * the other files of the item, the download and the item actions the user is allowed.
  */
-export function DocumentRequestFilePreviewDialog({ request, item, index, onIndexChange, onClose }: DocumentRequestFilePreviewDialogProps) {
+export function DocumentRequestFilePreviewDialog({
+  request,
+  item,
+  index,
+  onIndexChange,
+  onClose,
+  readOnly = false,
+}: DocumentRequestFilePreviewDialogProps) {
   const { t } = useTranslation()
   const document = index === null ? undefined : item.documents[index]
 
@@ -97,7 +106,7 @@ export function DocumentRequestFilePreviewDialog({ request, item, index, onIndex
           <>
             <FileNavigation index={index} total={item.documents.length} onIndexChange={onIndexChange} />
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <DocumentRequestItemActions request={request} item={item} />
+              {readOnly ? null : <DocumentRequestItemActions request={request} item={item} />}
               <DownloadButton requestId={request.id} document={document} />
             </div>
           </>

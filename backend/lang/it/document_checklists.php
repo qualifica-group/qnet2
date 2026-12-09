@@ -12,7 +12,10 @@ return [
     'duplicate_file_types' => 'I tipi di file consentiti non possono essere ripetuti.',
 
     // Spec 0427.
-    'duplicate_section_name' => 'Due gruppi non possono avere lo stesso nome.',
+    'duplicate_section_name' => 'Due gruppi con lo stesso gruppo padre non possono avere lo stesso nome.',
+    // Spec 0442.
+    'section_parent_out_of_order' => 'Il gruppo padre deve precedere il gruppo ed essere il gruppo precedente o uno dei suoi antenati.',
+    'section_too_deep' => 'I gruppi possono avere al massimo :max livelli.',
     'section_index_out_of_range' => 'Il gruppo selezionato non esiste.',
     'date_field_needs_max_age' => 'Il campo data estratto si può indicare solo insieme all\'anzianità massima.',
 
@@ -27,6 +30,7 @@ return [
         'sections' => 'gruppi',
         'section_id' => 'gruppo',
         'section_name' => 'nome del gruppo',
+        'section_parent_index' => 'gruppo padre',
         'section_description' => 'descrizione del gruppo',
         'items' => 'voci',
         'item_id' => 'voce',

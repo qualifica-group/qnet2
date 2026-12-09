@@ -14,7 +14,9 @@ import type {
 import { DashboardCategoryPanel } from '@/features/request-management/request-dashboard-category-panel'
 import { DashboardCategoryStrip } from '@/features/request-management/request-dashboard-category-strip'
 import { RequestDashboardFilterBar } from '@/features/request-management/request-dashboard-filter-bar'
+import { buildPersonTable } from '@/features/request-management/dashboard-person-table'
 import { DashboardOverview } from '@/features/request-management/request-dashboard-overview'
+import { DashboardPersonTable } from '@/features/request-management/request-dashboard-person-table'
 import { DashboardNotice, DashboardSkeleton } from '@/features/request-management/request-dashboard-states'
 import { RequestReportFiltersDialog } from '@/features/request-management/request-report-filters-dialog'
 import {
@@ -23,7 +25,11 @@ import {
   toRequestReportFilterPayload,
 } from '@/features/request-management/request-report-schema'
 import { useRequestDashboard, useRequestDashboardPrevious } from '@/features/request-management/use-request-dashboard'
-import { OVERVIEW_TAB, useRequestDashboardTab } from '@/features/request-management/use-request-dashboard-tab'
+import {
+  OVERVIEW_TAB,
+  useRequestDashboardTab,
+  useRequestDashboardView,
+} from '@/features/request-management/use-request-dashboard-tab'
 import { useRequestReportCategories } from '@/features/request-management/use-request-report-categories'
 import { useRequestReportOperators } from '@/features/request-management/use-request-report-operators'
 import { useRequestReportSites } from '@/features/request-management/use-request-report-sites'
@@ -34,6 +40,10 @@ import {
   useRequestReportFilters,
 } from '@/features/request-management/use-request-report-filters'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { cn } from '@/lib/utils'
+import type { RequestReportLayout } from '@/features/request-management/report-layout'
+import type { ReportFilterViewFilters } from '@/features/request-management/report-filter-views-api'
+import { applyReportFilterView } from '@/features/request-management/report-filter-views'
 
 /** Hoisted so an unloaded operator/site list keeps a STABLE identity across renders. */
 const EMPTY_KEYS: string[] = []
@@ -68,6 +78,8 @@ interface DashboardResultsProps {
   branches: RequestReportCategory[]
   previous: RequestDashboardData | undefined
   unassignedLabel: string | undefined
+  /** "Per categoria" (tabs) or "Per persona" (one table), picked in the toolbar. */
+  view: RequestReportLayout
 }
 
 /**
@@ -75,14 +87,18 @@ interface DashboardResultsProps {
  * skeleton, a retryable error, and the results as tabs (spec 0192 D-1) —
  * the overview, then one tab per returned category. Since rev-3 nothing is
  * dropped for being 0, so every selected category gets its tab: an empty
- * week is an answer. A filter change keeps the previous numbers on screen,
- * dimmed, until the new ones land.
+ * week is an answer. The "Per persona" view (user request 2026-12-04) swaps
+ * the tabs for one table with a row per operator and every category's
+ * columns side by side. A filter change keeps the previous numbers on
+ * screen, dimmed, until the new ones land.
  */
-function DashboardResults({ query, branches, previous, unassignedLabel }: DashboardResultsProps) {
+function DashboardResults({ query, branches, previous, unassignedLabel, view }: DashboardResultsProps) {
   const { t, i18n } = useTranslation()
   const { data, error, isLoading, isError, isPlaceholderData, refetch } = query
   const categoryKeys = data ? data.categories.map((category) => category.key) : EMPTY_KEYS
   const { tab, setTab } = useRequestDashboardTab(categoryKeys)
+  const personTable = data && view === 'person' ? buildPersonTable(data.categories, branches, unassignedLabel) : null
+  const dimmed = isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'
 
   return (
     <div aria-busy={isLoading || isPlaceholderData} className="flex flex-col gap-3">
@@ -92,11 +108,21 @@ function DashboardResults({ query, branches, previous, unassignedLabel }: Dashbo
         <DashboardNotice tone="error" message={forbiddenMessage(error, i18n) ?? t(dashboardErrorKey(error))} onRetry={() => void refetch()} />
       ) : null}
 
-      {data ? (
+      {data && view === 'person' ? (
+        personTable ? (
+          <div className={dimmed}>
+            <DashboardPersonTable table={personTable} />
+          </div>
+        ) : (
+          <DashboardNotice tone="info" message={t('requestManagement.dashboard.person.empty')} />
+        )
+      ) : null}
+
+      {data && view === 'category' ? (
         <Tabs
           value={tab}
           onValueChange={setTab}
-          className={isPlaceholderData ? 'gap-3 opacity-60 transition-opacity' : 'gap-3 transition-opacity'}
+          className={cn('gap-3', dimmed)}
         >
           <DashboardCategoryStrip categories={data.categories} branches={branches} value={tab} onSelect={setTab} />
 
@@ -137,6 +163,7 @@ function DashboardResults({ query, branches, previous, unassignedLabel }: Dashbo
 export function RequestDashboard() {
   const { t } = useTranslation()
   const { filters, setFilters } = useRequestReportFilters()
+  const { view, setView } = useRequestDashboardView()
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const categoriesQuery = useRequestReportCategories(true)
@@ -202,6 +229,15 @@ export function RequestDashboard() {
 
   // A preset changes the dates only: every other filter stays as applied.
   const applyPeriod = (range: DashboardDateRange) => setFilters((current) => ({ ...current, ...range }))
+  // A saved filter replaces the selection, never the period (spec 0454 D-3).
+  const applySavedFilter = (saved: ReportFilterViewFilters) =>
+    setFilters((current) =>
+      applyReportFilterView(current, saved, {
+        categories: categories ?? EMPTY_CATEGORIES,
+        operators: operators ?? EMPTY_OPERATORS,
+        sites: sites ?? EMPTY_SITES,
+      }),
+    )
 
   return (
     <section aria-label={t('requestManagement.dashboard.regionLabel')} className="flex flex-col gap-4">
@@ -214,6 +250,9 @@ export function RequestDashboard() {
         filtersReady={filtersReady}
         onEdit={() => setFiltersOpen(true)}
         onApplyPeriod={applyPeriod}
+        view={view}
+        onViewChange={setView}
+        onApplySavedFilter={applySavedFilter}
       />
 
       {categoriesQuery.isError ? (
@@ -230,6 +269,7 @@ export function RequestDashboard() {
           branches={categories ?? EMPTY_CATEGORIES}
           previous={previousData}
           unassignedLabel={unassignedLabel}
+          view={view}
         />
       )}
 

@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/page-header'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import { ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE, type TableConfigScope } from '@/features/table/use-table-config'
 import type { TableRowScope } from '@/features/table/types'
-import type { PageAdvancedFilter } from '@/features/table/advanced-filters/types'
+import type { AdvancedFiltersRedirect, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { useWorkOrderRowActions } from '@/features/work-orders/use-work-order-row-actions'
 import { useWorkPhaseTabs } from '@/features/work-orders/use-work-phase-tabs'
@@ -36,6 +36,8 @@ interface WorkOrdersGridProps {
   pageAdvancedFilter?: PageAdvancedFilter
   /** The "Lista" / "Albero" tabs after the breadcrumb; only the "Commesse" page has them (spec 0445). */
   viewTabs?: ReactNode
+  /** On "Tutte": applying one parent category with a menu page opens that page (user request 2026-12-04). */
+  advancedFiltersRedirect?: AdvancedFiltersRedirect
 }
 
 /**
@@ -52,6 +54,7 @@ export function WorkOrdersGrid({
   createAction,
   pageAdvancedFilter,
   viewTabs,
+  advancedFiltersRedirect,
 }: WorkOrdersGridProps) {
   const tableRef = useRef<TableViewHandle>(null)
   const refreshGrid = useCallback(() => {
@@ -88,6 +91,7 @@ export function WorkOrdersGrid({
         rowScope={rowScope}
         pinnedFilters={pinnedFilters}
         pageAdvancedFilter={pageAdvancedFilter}
+        advancedFiltersRedirect={advancedFiltersRedirect}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
         onAggregatesChange={workPhaseTabs.onAggregatesChange}
         renderers={renderers}
@@ -128,6 +132,7 @@ export function WorkOrdersTable() {
       rowScope={PROCESSING_ROW_SCOPE}
       scope={page.scope}
       pageAdvancedFilter={page.pageAdvancedFilter}
+      advancedFiltersRedirect={page.advancedFiltersRedirect}
       showWorkPhaseTabs
       pinnedFilters
     />

@@ -193,12 +193,31 @@ it('exposes the snapshot as sections and items with a documents count, never the
 
     $response = $this->getJson("/api/document-requests/{$request->id}")->assertOk();
 
-    $response->assertJsonPath('data.sections', [['name' => 'Identita', 'description' => null]])
+    // REQUIREMENT CHANGED (spec 0452, D-8): sections also carry parent_index and depth (null/1 when absent in the snapshot).
+    $response->assertJsonPath('data.sections', [['name' => 'Identita', 'description' => null, 'parent_index' => null, 'depth' => 1]])
         ->assertJsonPath('data.items.0.name', 'Documento A')
         ->assertJsonPath('data.items.0.documents_count', 0)
         ->assertJsonPath('data.items.1.documents_count', 1)
         ->assertJsonPath('data.items.1.latest_validation', null);
     expect(json_encode($response->json()))->not->toContain('a.pdf');
+});
+
+it('AC-009 (0452): sections expose parent_index and depth from the snapshot, null and 1 when absent', function () {
+    $workOrder = documentRequestWorkOrder();
+    $request = documentRequestFor($workOrder, ['snapshot' => ['items' => [], 'sections' => [
+        ['index' => 0, 'name' => 'A', 'parent_index' => null, 'depth' => 1],
+        ['index' => 1, 'name' => 'B', 'parent_index' => 0, 'depth' => 2],
+    ]]]);
+    $legacy = documentRequestFor($workOrder, ['snapshot' => ['items' => [], 'sections' => [['name' => 'Old']]]]);
+    Sanctum::actingAs(documentRequestUserWith(['view']));
+
+    $this->getJson("/api/document-requests/{$request->id}")->assertOk()
+        ->assertJsonPath('data.sections', [
+            ['name' => 'A', 'description' => null, 'parent_index' => null, 'depth' => 1],
+            ['name' => 'B', 'description' => null, 'parent_index' => 0, 'depth' => 2],
+        ]);
+    $this->getJson("/api/document-requests/{$legacy->id}")->assertOk()
+        ->assertJsonPath('data.sections', [['name' => 'Old', 'description' => null, 'parent_index' => null, 'depth' => 1]]);
 });
 
 it('AC-005: the checklist for-select lists only active and synced checklists, filtered by category', function () {

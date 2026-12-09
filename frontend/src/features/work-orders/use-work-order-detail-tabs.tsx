@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Euro, FileCheck2, Info, ListChecks, MessagesSquare, NotebookPen, Paperclip, Receipt, ReceiptText } from 'lucide-react'
 import type { RecordCollaborationTab } from '@/components/detail/record-collaboration-card'
 import { activityLogTab } from '@/features/activity-log/activity-log-tab'
-import { DocumentsSection } from '@/features/attachments/documents-section'
 import { DocumentsTabCount } from '@/features/attachments/documents-tab-count'
 import { useAbilities } from '@/features/auth/use-abilities'
 import { NotesSection } from '@/features/notes/notes-section'
@@ -15,6 +14,7 @@ import { WorkOrderCostsSection } from '@/features/work-order-costs/work-order-co
 import { WorkOrderPagePanel } from '@/features/work-order-page/work-order-page-panel'
 import { WorkOrderInvoicesSection } from '@/features/work-order-invoices/work-order-invoices-section'
 import { WORK_ORDER_ATTACHABLE_ALIAS, WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
+import { WorkOrderDocumentsPanel } from '@/features/work-orders/work-order-documents-panel'
 import { workOrderModuleFor } from '@/features/work-orders/work-order-type-routing'
 import { WorkOrderProgressSection } from '@/features/work-orders/work-order-progress-section'
 import { WorkOrderTaskBoard } from '@/features/work-orders/task-board/work-order-task-board'
@@ -136,9 +136,8 @@ export function useWorkOrderDetailTabs({
       badge: <DocumentsTabCount resource={WORK_ORDER_ATTACHABLE_ALIAS} id={workOrder.id} />,
       padded: true,
       content: (
-        <DocumentsSection
-          resource={WORK_ORDER_ATTACHABLE_ALIAS}
-          id={workOrder.id}
+        <WorkOrderDocumentsPanel
+          workOrderId={workOrder.id}
           canUpload={can('attachments.create')}
           canDelete={can('attachments.delete')}
         />

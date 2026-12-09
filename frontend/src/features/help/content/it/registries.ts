@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: 'Se usi spesso gli stessi filtri, salvali con Salva vista in Filtri salvati. La vista può essere Privata o Condivisa; per ripartire da zero usa Azzera filtri.',
+          text: 'Se usi spesso gli stessi filtri, salvali con Salva vista in Filtri salvati. La vista può essere Privata, condivisa con Tutti o solo con le Persone che scegli; per ripartire da zero usa Azzera filtri.',
         },
       ],
     },

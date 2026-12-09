@@ -35,6 +35,9 @@ class DocumentiOkWebhookApplier
 
     private const string DOCUMENT_EVENT_PREFIX = 'document.';
 
+    /** data.request.source of the requests QNet created; any other source belongs to another system (spec 0451). */
+    private const string SOURCE_QNET = 'qnet2';
+
     public function __construct(private readonly DocumentRequestService $requests) {}
 
     /**
@@ -69,7 +72,14 @@ class DocumentiOkWebhookApplier
      */
     private function findRequest(array $data): ?DocumentRequest
     {
-        $externalId = is_array($data['request'] ?? null) ? ($data['request']['external_id'] ?? null) : null;
+        $remote = is_array($data['request'] ?? null) ? $data['request'] : [];
+        // external_id is unique only within one source: another system's request on a QNet work order may reuse ours.
+        // No source = an event born before DocumentiOk started sending it, matched as before (spec 0451, D-2).
+        $source = $remote['source'] ?? null;
+        if ($source !== null && $source !== self::SOURCE_QNET) {
+            return null;
+        }
+        $externalId = $remote['external_id'] ?? null;
 
         return is_scalar($externalId) && ctype_digit((string) $externalId)
             ? DocumentRequest::query()->find((int) $externalId)

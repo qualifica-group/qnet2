@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0455-saved-filters-shared-with-users" status="approved" owner="nicola" date="2026-12-04">
+
+  <goal>
+    Un filtro salvato condiviso si puo' condividere con tutti (come oggi) oppure solo con persone specifiche scelte dal proprietario. Vale per i filtri salvati delle tabelle (spec 0007/0158) e per quelli delle Statistiche Gestione Richieste (spec 0454).
+  </goal>
+
+  <context>
+    D-1 Richiesta utente 2026-12-04: "quando fai un filtro condiviso, puoi decidere se condividerlo per tutti o solo per persone specifiche". Piano approvato ("vai").
+    D-2 Terzo valore dell'enum `FilterViewVisibility`: `users` (persone specifiche), accanto a `private` e `shared` (tutti). Nessun valore esistente cambia.
+    D-3 Destinatari in tabelle pivot dedicate `table_filter_view_recipients` e `report_filter_view_recipients` (cascade su filtro e utente), relazione `recipients()` dal trait `SharesWithRecipients` comune ai due model.
+    D-4 Visibilita': il filtro e' visibile al proprietario, a tutti se `shared`, ai soli destinatari se `users`. Vale per l'elenco e per la guardia dei preferiti delle tabelle.
+    D-5 Permesso invariato: `table-filter-views.publish` serve sia per `shared` sia per `users`. Nessun permesso nuovo.
+    D-6 Validazione: con `users` `recipient_ids` e' obbligatorio (min 1, utenti esistenti, distinti, il proprietario non puo' essere destinatario). Con `private`/`shared` i destinatari si svuotano.
+    D-7 Riservatezza: l'elenco dei destinatari (`recipients: [{id, name}]`) esce solo al proprietario; il destinatario vede `owner_name` ("condiviso da X") come per un filtro condiviso con tutti.
+    D-8 Tabelle: il PUT esistente aggiorna anche i destinatari (sync). Statistiche: nessun PUT (si elimina e si risalva, come spec 0454).
+    D-9 Fuori scope: notifica ai destinatari; condivisione per ruolo o sede.
+  </context>
+
+  <scope>
+    <in>
+      <item>Migrazioni delle due tabelle pivot.</item>
+      <item>Backend: enum, trait `SharesWithRecipients` (relazione + scope `visibleTo`), FormRequest tabelle e statistiche, service/controller tabelle, controller statistiche, resource.</item>
+      <item>Frontend: selettore visibilita' a tre opzioni (Privata / Tutti / Persone) con multi-select utenti (`users/for-select`), nei punti di salvataggio di tabelle, filtro personalizzato e statistiche; icona e testo in elenco; i18n IT/EN; guide in-app; manuale.</item>
+    </in>
+    <out>
+      <item>Contenuto dei filtri, applicazione, preferiti: invariati.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <shape name="FilterViewVisibility">"private" | "shared" | "users"</shape>
+    <shape name="Recipient">{ id: int, name: string }</shape>
+    <shape name="TableFilterView (delta)">+ recipients: Recipient[] (valorizzato solo se owned e visibility = users, altrimenti [])</shape>
+    <shape name="ReportFilterView (delta)">+ recipients: Recipient[] (come sopra)</shape>
+    <endpoint method="POST|PUT" path="/api/tables/{domain}/filter-views[/{id}]">
+      <request>+ recipient_ids?: int[] (obbligatorio con visibility = users)</request>
+      <errors>403 con shared/users senza `table-filter-views.publish`; 422 recipient_ids mancanti/vuoti/inesistenti/duplicati o con il proprietario</errors>
+    </endpoint>
+    <endpoint method="POST" path="/api/request-management/report/filter-views">
+      <request>+ recipient_ids?: int[] (come sopra)</request>
+      <errors>come sopra</errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Tabelle: un filtro `users` compare nell'elenco del proprietario e dei destinatari, non degli altri; il destinatario vede owner_name e recipients vuoto, il proprietario vede recipients. (Pest)</criterion>
+    <criterion id="AC-002">Tabelle: un destinatario puo' mettere tra i preferiti un filtro `users`, un non destinatario riceve 404. (Pest)</criterion>
+    <criterion id="AC-003">Tabelle: PUT cambia i destinatari; passando a `shared`/`private` i destinatari si svuotano. (Pest)</criterion>
+    <criterion id="AC-004">Tabelle e statistiche: `users` senza `table-filter-views.publish` 403; recipient_ids mancante, vuoto, inesistente o col proprietario 422. (Pest)</criterion>
+    <criterion id="AC-005">Statistiche: un filtro `users` e' visibile solo a proprietario e destinatari. (Pest)</criterion>
+    <criterion id="AC-006">UI: il selettore offre Privata / Tutti / Persone (Tutti e Persone solo col permesso); con Persone il salvataggio richiede almeno una persona e invia recipient_ids. (Vitest)</criterion>
+  </acceptance_criteria>
+</spec>

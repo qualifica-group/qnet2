@@ -92,6 +92,7 @@ import { agentSalesReport } from './en-agent-sales-report'
 import { requestManagement } from './en-request-management'
 import { categoryTabs } from './en-category-tabs'
 import { requestStatisticsColumns } from './en-request-statistics-columns'
+import { requestStatisticsFormatRules } from './en-request-statistics-format-rules'
 import { enrolleeManagement } from './en-enrollee-management'
 import { notes } from './en-notes'
 import { richText } from './en-rich-text'
@@ -483,6 +484,7 @@ export const en = {
   requestManagement,
   categoryTabs,
   requestStatisticsColumns,
+  requestStatisticsFormatRules,
   enrolleeManagement,
   // Shared validation messages of the `attribute_values` dynamic map (spec
   // 0084): a neutral namespace reused by every context that collects it

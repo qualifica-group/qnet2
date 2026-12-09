@@ -76,6 +76,12 @@ export function itemsToRevalidate(request: DocumentRequest): DocumentRequestItem
   )
 }
 
+/** Items the last full refresh kept although no longer in the checklist, because the customer already uploaded files. */
+export function keptItems(request: DocumentRequest): DocumentRequestItem[] {
+  const kept = new Set(request.rules_kept_item_ids)
+  return request.items.filter((item) => kept.has(Number(item.id)))
+}
+
 export function hasPendingDelivery(requests: readonly DocumentRequest[] | undefined): boolean {
   return requests?.some((request) => request.delivery_status === 'pending') ?? false
 }

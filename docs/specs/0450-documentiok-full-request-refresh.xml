@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0450-documentiok-full-request-refresh" status="in-progress" owner="utente" date="2026-12-02">
+
+  <goal>
+    Quando una checklist viene corretta, "Aggiorna dalla checklist" porta nella richiesta di documenti gia' aperta
+    l'intera checklist attuale (voci, nomi, obbligatorieta', numero di file, gruppi e ordine), non solo le regole di
+    validazione, senza perdere i file gia' caricati dal cliente ne' gli esiti gia' dati.
+  </goal>
+
+  <context>
+    - Caso reale (2026-12-02, richiesta "Richiesta documenti per la Soa", 0 file su 7 voci): dopo la correzione della
+      checklist e "Aggiorna le regole", la richiesta tiene la voce "Bilanci" (nella checklist ora "Documenti di Bilancio",
+      con "Piu' documenti") e il gruppo "Documenti dei soci" dentro "Documenti del personale" (nella checklist ora
+      fratello, sotto "Documenti Personali").
+    - Oggi (spec 0432): QNet chiama POST {base_url}/requests/{external_id}/refresh-rules senza corpo; DocumentiOk ricopia
+      nella richiesta solo description, allowed_file_types, max_file_size_kb, validation_prompt, validation_rules delle
+      voci e risponde { data: richiesta, meta: { updated_items: number[] } }. Nome, is_required, min/max_files, gruppo
+      (section) e voci aggiunte/tolte restano quelli della creazione.
+    - La checklist che DocumentiOk conosce e' quella inviata da QNet con PUT (DocumentChecklistPayloadBuilder): per voce
+      external_id (= id voce QNet, stabile tra le correzioni), name, description, section (percorso array dal primo
+      livello, null senza gruppo, spec 0452), is_required, allowed_file_types, max_file_size_kb, min_files, max_files,
+      validation_prompt, validation_rules. QNet chiede l'aggiornamento solo con checklist sincronizzata (sync_status synced).
+    - La richiesta mostrata in QNet e' lo snapshot restituito da DocumentiOk (sections + items[].section_index,
+      documents[]): QNet non ricostruisce la struttura dalla checklist, deve coincidere con quella del portale cliente.
+    - Regola di progetto (backend.md §9 analoga): la forma dei dati la decide chi li possiede; QNet non ripara in locale
+      cio' che DocumentiOk non aggiorna.
+  </context>
+
+  <decisions>
+    <decision id="D-1">
+      Estensione retrocompatibile dello stesso endpoint: POST /requests/{external_id}/refresh-rules accetta il corpo
+      opzionale { scope: "rules" | "full" }. Senza corpo o con "rules" il comportamento resta quello di oggi; con "full"
+      si applica questa spec. QNet invia sempre "full".
+    </decision>
+    <decision id="D-2">
+      Accoppiamento voce richiesta / voce checklist per external_id. Per ogni voce (anche con documenti gia' approvati:
+      nome e gruppo si aggiornano comunque, decisione utente 2026-12-03, Q-2):
+      - presente in entrambe: si aggiornano name, description, section, ordine, is_required, min_files, max_files e le
+        regole di oggi; restano id della voce nella richiesta, documenti, versioni, status, status_reason, esiti manuali;
+      - solo nella checklist: viene aggiunta alla richiesta con status pending;
+      - solo nella richiesta e SENZA documenti: viene rimossa;
+      - solo nella richiesta e CON documenti: resta com'e' (non si perdono file del cliente) e finisce in meta.kept_items.
+    </decision>
+    <decision id="D-3">
+      max_files non scende sotto il numero di documenti correnti gia' caricati per quella voce: si tiene il maggiore tra
+      il nuovo max_files e quel numero. I file in eccesso non vengono mai rimossi.
+    </decision>
+    <decision id="D-4">
+      I gruppi della richiesta si ricostruiscono interamente dai percorsi section delle voci; un gruppo senza voci non
+      esiste. L'ordine di gruppi e voci e' quello della checklist; le voci tenute per D-2 (kept) vanno in fondo, nel
+      gruppo che avevano.
+    </decision>
+    <decision id="D-5">
+      Gli esiti non cambiano da soli: una voce con documenti la cui regola o min/max_files e' cambiata finisce in
+      meta.updated_items (come oggi) e la rivalidazione resta un'azione esplicita (revalidate).
+    </decision>
+    <decision id="D-7">
+      (decisione utente 2026-12-03) DocumentiOk ignora scope "full" fino al proprio rilascio, quindi QNet lo invia subito:
+      job, salvataggio di meta.kept_items in document_requests.rules_kept_item_ids (json, migrazione
+      2027_01_03_100000) e avviso delle voci tenute sono fatti; pulsante, conferma (documentRequests.rules.refresh*) e
+      guide IT/EN cambiano solo quando DocumentiOk conferma il rilascio, per non promettere un aggiornamento che ancora
+      non avviene.
+    </decision>
+    <decision id="D-6">
+      Il titolo della richiesta, la scadenza, il destinatario e il link cliente non cambiano; il portale cliente mostra
+      subito la nuova struttura. Nessuna email al cliente per l'aggiornamento.
+    </decision>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>DocumentiOk: modalita' "full" di refresh-rules secondo D-1..D-6, nella stessa transazione; contatori della
+        richiesta (items_count, items_uploaded_count, items_satisfied_count) ricalcolati.</item>
+      <item>DocumentiOk: risposta estesa con meta.added_items, meta.removed_items, meta.kept_items.</item>
+      <item>QNet: invio di { scope: "full" } da SyncDocumentRequestJob (operazione refresh_rules) per la singola richiesta e
+        per l'aggiornamento in blocco refresh-open-requests.</item>
+      <item>QNet: testo della conferma (documentRequests.rules.refresh*), etichetta "Aggiorna dalla checklist", guida
+        work-orders IT/EN e checklist IT/EN; avviso dopo l'aggiornamento se meta.kept_items non e' vuoto.</item>
+    </in>
+    <out>
+      <item>Riparazione o ricostruzione locale in QNet della struttura della richiesta.</item>
+      <item>Rivalidazione automatica dopo l'aggiornamento.</item>
+      <item>Rimozione di documenti gia' caricati; aggiornamento di richieste completate, scadute o annullate.</item>
+      <item>Notifica email al cliente; nuovo link cliente.</item>
+      <item>Azione QNet "Ricrea richiesta" (opzione 2 scartata).</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="POST" path="{documenti_ok.base_url}/requests/{external_id}/refresh-rules" direction="outbound" exists="si, da estendere">
+      <request>{ scope?: "rules" | "full" } — default "rules" (comportamento attuale)</request>
+      <response status="200">
+        { data: forma della richiesta (invariata: sections, items[] con section_index, documents[], contatori),
+          meta: {
+            updated_items: number[],   // voci esistenti con documenti la cui regola o min/max_files e' cambiata (come oggi)
+            added_items: number[],     // id nella richiesta delle voci aggiunte
+            removed_items: number[],   // id delle voci rimosse (erano senza documenti)
+            kept_items: number[]       // id delle voci non piu' in checklist ma tenute perche' con documenti
+          } }
+        Con scope "rules" meta contiene solo updated_items, come oggi.
+      </response>
+      <errors>
+        422 `status` richiesta chiusa (completed, expired, cancelled); 422 `checklist` checklist eliminata;
+        422 `scope` valore non ammesso; 409 richiesta non di QNet; 404 (invariati).
+      </errors>
+    </endpoint>
+    <endpoint method="POST" path="/api/document-requests/{documentRequest}/refresh-rules" exists="si">
+      <response status="200">Invariato (spec 0432). rules_updated_item_ids continua a salvare meta.updated_items; nuovo campo
+        rules_kept_item_ids: number[] = meta.kept_items dell'ultimo aggiornamento (vuoto senza).</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">(DocumentiOk) Dato una richiesta aperta senza documenti e una voce rinominata nella checklist, quando arriva refresh-rules con scope "full", allora la voce ha il nome nuovo, stesso id, e la risposta la riporta.</criterion>
+    <criterion id="AC-002">(DocumentiOk) Dato una voce spostata in un altro gruppo della checklist (es. "Documenti dei soci" da sotto "Documenti del personale" a sotto "Documenti Personali"), allora la richiesta ha la nuova struttura di sections e la voce punta al nuovo gruppo; un gruppo rimasto vuoto non compare.</criterion>
+    <criterion id="AC-003">(DocumentiOk) Dato is_required, min_files o max_files cambiati, allora la voce li riprende; con documenti gia' caricati max_files non scende sotto il loro numero e nessun file viene rimosso.</criterion>
+    <criterion id="AC-004">(DocumentiOk) Una voce nuova nella checklist compare nella richiesta con status pending ed e' in meta.added_items; i contatori sono ricalcolati.</criterion>
+    <criterion id="AC-005">(DocumentiOk) Una voce tolta dalla checklist e senza documenti sparisce dalla richiesta ed e' in meta.removed_items; con documenti resta, con i suoi file ed esito, ed e' in meta.kept_items.</criterion>
+    <criterion id="AC-006">(DocumentiOk) Status, status_reason, versioni dei documenti ed esiti manuali delle voci esistenti non cambiano; le voci con documenti e regole cambiate sono in meta.updated_items.</criterion>
+    <criterion id="AC-007">(DocumentiOk) Senza corpo o con scope "rules" la risposta e il comportamento sono identici a oggi; scope non ammesso -> 422 `scope`.</criterion>
+    <criterion id="AC-008">(DocumentiOk) Il portale cliente, riaperto con lo stesso link, mostra nomi, gruppi e voci aggiornati.</criterion>
+    <criterion id="AC-009">(QNet, Pest) SyncDocumentRequestJob con operazione refresh_rules invia { scope: "full" }, anche dall'aggiornamento in blocco; lo snapshot e' sostituito dalla risposta e rules_updated_item_ids = meta.updated_items.</criterion>
+    <criterion id="AC-010">(QNet, Vitest) La conferma spiega che la richiesta prende tutta la checklist attuale (voci, nomi, gruppi, numero di file e regole) e che file ed esiti gia' dati restano; se meta.kept_items non e' vuoto compare un avviso con il numero di voci tenute perche' hanno gia' file.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - DocumentiOk: aggiornamento atomico (tutto o niente); idempotente (due chiamate uguali danno lo stesso risultato).
+    - DocumentiOk: nessuna perdita di documenti caricati, in nessun caso.
+    - QNet: nessuna nuova dipendenza; nessun mapping o riparazione locale dello snapshot; authz invariata (spec 0432).
+    - Rilascio: QNet invia scope "full" solo dopo che DocumentiOk ha pubblicato l'estensione (fino ad allora la chiamata
+      senza corpo resta valida: la retrocompatibilita' di D-1 evita un rilascio coordinato).
+  </constraints>
+
+  <resolved_questions>
+    - Q-1 (risposta DocumentiOk 2026-12-03): il portale aperto non si aggiorna da solo (salvo durante una validazione):
+      al prossimo caricamento il cliente vede la nuova struttura con l'avviso "La richiesta e' stata aggiornata: l'elenco
+      dei documenti e' cambiato". Caricare o rimuovere un file su una voce appena tolta rilegge la richiesta e mostra
+      "Questo documento non e' piu' richiesto". Una voce con file non viene mai rimossa.
+    - Q-2 (utente 2026-12-03): si', vedi D-2.
+  </resolved_questions>
+
+</spec>

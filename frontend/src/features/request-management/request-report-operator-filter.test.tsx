@@ -19,6 +19,11 @@ const fetchRequestManagementReportCategoriesMock = vi.fn()
 const fetchRequestManagementReportOperatorsMock = vi.fn()
 const fetchRequestManagementReportSitesMock = vi.fn()
 const createRequestManagementReportMock = vi.fn()
+// The saved-filters menu has its own test (spec 0454) and needs the confirm provider.
+vi.mock('@/features/request-management/request-dashboard-saved-filters', () => ({
+  DashboardSavedFilters: () => null,
+}))
+
 vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportCategories: (...args: unknown[]) =>
     fetchRequestManagementReportCategoriesMock(...args),
@@ -39,7 +44,7 @@ vi.mock('@/features/request-management/dashboard-api', () => ({
   fetchRequestManagementDashboard: (...args: unknown[]) => fetchRequestManagementDashboardMock(...args),
 }))
 
-const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null }]
+const CATEGORIES: RequestReportCategory[] = [{ key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' }]
 
 /** Two named GA2 plus "Non assegnato", exactly as the backend serves it (D-6). */
 const OPERATORS: RequestReportOperator[] = [

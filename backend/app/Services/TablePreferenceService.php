@@ -40,11 +40,12 @@ class TablePreferenceService
      *  - unrecognized property in the delta → ignored.
      *
      * @param  array<string, mixed>  $config  the definition's resolveConfig() output
+     * @param  string  $scope  the category tab the layout belongs to (`CategoryTabStateScope`)
      * @return array<string, mixed>
      */
-    public function applyTo(array $config, TableDefinition $definition, User $actor): array
+    public function applyTo(array $config, TableDefinition $definition, User $actor, string $scope): array
     {
-        $delta = $this->deltaFor($definition, $actor);
+        $delta = $this->deltaFor($definition, $actor, $scope);
 
         // Tells the frontend whether the user has a saved layout, so it can offer
         // "reset to default" only when there is actually something to reset.
@@ -81,22 +82,20 @@ class TablePreferenceService
      * Persist the actor's current column state as a SPARSE delta and return the
      * stored delta. The frontend sends the full state of the columns it shows;
      * we diff it against the definition default and keep only deviations.
-     * Idempotent upsert on (user_id, domain). Columns unknown to the definition
-     * are ignored defensively (the FormRequest already 422s them).
+     * Idempotent upsert on (user_id, domain, scope). Columns unknown to the
+     * definition are ignored defensively (the FormRequest already 422s them).
      *
      * A submitted column replaces its stored override entirely; a column the
-     * client did not submit keeps its stored override. The grid can show only
-     * part of the domain's columns (request-management's category tabs each
-     * carry their own `attr.*` set), so a save from one view must not discard
-     * what another view customized.
+     * client did not submit keeps its stored override: the client sends only
+     * the columns the grid shows, which can be part of the domain's columns.
      *
      * @param  array<int, ColumnState>  $columnsState
      * @return array<string, array<string, mixed>>
      */
-    public function save(TableDefinition $definition, User $actor, array $columnsState): array
+    public function save(TableDefinition $definition, User $actor, array $columnsState, string $scope): array
     {
         $defaults = $definition->defaultColumnLayout();
-        $delta = $this->deltaFor($definition, $actor);
+        $delta = $this->deltaFor($definition, $actor, $scope);
 
         foreach ($columnsState as $column) {
             if (! array_key_exists($column->id, $defaults)) {
@@ -123,7 +122,7 @@ class TablePreferenceService
         $delta = array_intersect_key($delta, $defaults);
 
         UserTablePreference::query()->updateOrCreate(
-            ['user_id' => $actor->id, 'domain' => $definition->domain()],
+            ['user_id' => $actor->id, 'domain' => $definition->domain(), 'scope' => $scope],
             ['preferences' => $delta],
         );
 
@@ -157,27 +156,30 @@ class TablePreferenceService
     }
 
     /**
-     * Reset the actor's layout for this table to the PHP default by removing the
-     * saved row. Explicit user action only — preferences are never auto-deleted.
+     * Reset the actor's layout for this table (one category tab of it) to the
+     * PHP default by removing the saved row. Explicit user action only —
+     * preferences are never auto-deleted.
      */
-    public function reset(TableDefinition $definition, User $actor): void
+    public function reset(TableDefinition $definition, User $actor, string $scope): void
     {
         UserTablePreference::query()
             ->where('user_id', $actor->id)
             ->where('domain', $definition->domain())
+            ->where('scope', $scope)
             ->delete();
     }
 
     /**
-     * The actor's stored sparse delta for this domain (empty when none).
+     * The actor's stored sparse delta for this domain and tab (empty when none).
      *
      * @return array<string, array<string, mixed>>
      */
-    private function deltaFor(TableDefinition $definition, User $actor): array
+    private function deltaFor(TableDefinition $definition, User $actor, string $scope): array
     {
         $preference = UserTablePreference::query()
             ->where('user_id', $actor->id)
             ->where('domain', $definition->domain())
+            ->where('scope', $scope)
             ->first();
 
         $delta = $preference?->preferences ?? [];

@@ -18,7 +18,7 @@ Auth, autorizzazioni, pagamenti, dati sensibili/PII, input esterni, upload, CORS
 - **Segreti & dipendenze:** nessun secret nel repo/log; `composer audit` e `npm audit`; pacchetti nuovi giustificati.
 
 ## Regole / skill
-- `rules/security.md` (+`react-security.md`). Skill on-demand: `laravel-security`, `production-audit`.
+- `rules/security.md` (+`react-security.md`).
 
 ## Output (sempre)
 - Findings con **severità** (CRITICAL / HIGH / MEDIUM / LOW), file:riga, exploit/scenario, fix consigliato.

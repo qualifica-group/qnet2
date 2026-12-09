@@ -2,7 +2,9 @@
 
 namespace App\Exports;
 
+use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
 use RuntimeException;
 
@@ -11,9 +13,12 @@ use RuntimeException;
  * dependency): streams rows straight to the ZIP/XML output, never building
  * the spreadsheet in memory.
  */
-class XlsxExportWriter implements ExportWriter
+class XlsxExportWriter implements FillableExportWriter
 {
     private ?Writer $writer = null;
+
+    /** @var array<string, Style> one style per fill/text pair */
+    private array $styles = [];
 
     public function open(string $path): void
     {
@@ -32,10 +37,31 @@ class XlsxExportWriter implements ExportWriter
         $this->writer()->addRow(Row::fromValues($cells));
     }
 
+    public function writeFilledRow(array $cells, array $fills): void
+    {
+        $row = [];
+        foreach (array_values($cells) as $index => $value) {
+            $cell = Cell::fromValue($value);
+            $row[] = isset($fills[$index]) ? $cell->withStyle($this->style($fills[$index])) : $cell;
+        }
+
+        $this->writer()->addRow(new Row($row));
+    }
+
     public function close(): void
     {
         $this->writer?->close();
         $this->writer = null;
+    }
+
+    /**
+     * @param  array{fill: string, text: string}  $fill
+     */
+    private function style(array $fill): Style
+    {
+        return $this->styles["{$fill['fill']}:{$fill['text']}"] ??= (new Style)
+            ->withBackgroundColor($fill['fill'])
+            ->withFontColor($fill['text']);
     }
 
     private function writer(): Writer

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Table;
 
 use App\Enums\FilterViewVisibility;
+use App\Http\Requests\Concerns\ValidatesFilterViewRecipients;
 use App\Services\Table\AdvancedFilterApplier;
 use App\Services\Table\CustomFilterRuleValidator;
 use App\Tables\TableDefinition;
@@ -30,6 +31,8 @@ use Illuminate\Validation\Validator;
  */
 class TableFilterViewRequest extends FormRequest
 {
+    use ValidatesFilterViewRecipients;
+
     private ?TableDefinition $resolvedDefinition = null;
 
     public function authorize(): bool
@@ -43,6 +46,7 @@ class TableFilterViewRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->recipientRules(),
             'name' => [
                 'required',
                 'string',

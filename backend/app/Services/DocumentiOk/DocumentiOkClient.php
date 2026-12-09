@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\Http;
  */
 class DocumentiOkClient
 {
+    /** refresh-rules scope that brings names, groups, file counts and added or removed items too (spec 0450). */
+    private const string REFRESH_SCOPE_FULL = 'full';
+
     /**
      * @param  array<string, mixed>  $payload
      *
@@ -114,13 +117,14 @@ class DocumentiOkClient
     }
 
     /**
-     * Copies the current checklist rules into an open request (spec 0432).
+     * Brings the whole current checklist into an open request (spec 0432, full scope by spec 0450);
+     * DocumentiOk ignores the scope and refreshes only the rules until it releases the full refresh.
      *
      * @throws ConnectionException
      */
     public function refreshRequestRules(DocumentiOkSetting $setting, string $externalId): Response
     {
-        return $this->request($setting)->post($this->requestPath($externalId).'/refresh-rules');
+        return $this->request($setting)->post($this->requestPath($externalId).'/refresh-rules', ['scope' => self::REFRESH_SCOPE_FULL]);
     }
 
     /**

@@ -57,10 +57,16 @@ beforeEach(() => {
 })
 
 describe('useParentCategoryPage (spec 0439)', () => {
+  // REQUIREMENT CHANGED (2026-12-04): "Tutte" also gets the redirect to a parent category's menu page.
   it('keeps the plain list as it is without the param', () => {
     const { result } = renderAt('/work-orders')
 
-    expect(result.current.page).toEqual({ tableKey: 'all', scope: ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE, pageAdvancedFilter: undefined })
+    expect(result.current.page).toEqual({
+      tableKey: 'all',
+      scope: ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE,
+      pageAdvancedFilter: undefined,
+      advancedFiltersRedirect: expect.any(Function),
+    })
     expect(useBreadcrumbTitle).toHaveBeenLastCalledWith('/work-orders', null)
   })
 
@@ -120,5 +126,38 @@ describe('useParentCategoryPage (spec 0439)', () => {
     act(() => result.current.page.pageAdvancedFilter?.onChange([]))
 
     expect(saveFilters).toHaveBeenCalledWith({ advancedFilters: {} }, expect.anything())
+  })
+
+  it('opens the menu page of the one category applied on "Tutte", saving the other filters and keeping its own category', () => {
+    const { result } = renderAt('/work-orders')
+
+    let left = false
+    act(() => {
+      left = result.current.page.advancedFiltersRedirect?.({ parent_category: [5], status: ['open'] }, { parent_category: [3, 5] }) ?? false
+    })
+
+    expect(left).toBe(true)
+    expect(saveFilters).toHaveBeenCalledWith(
+      { advancedFilters: { status: ['open'], parent_category: [3, 5] } },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    )
+
+    act(() => saveFilters.mock.calls[0][1].onSuccess())
+
+    expect(result.current.location.search).toBe('?parent_category=5')
+  })
+
+  it('lets "Tutte" filter as usual on several categories or one with no menu page', () => {
+    const { result } = renderAt('/work-orders')
+
+    expect(result.current.page.advancedFiltersRedirect?.({ parent_category: [3, 5] }, {})).toBe(false)
+    expect(result.current.page.advancedFiltersRedirect?.({ parent_category: [9] }, {})).toBe(false)
+    expect(saveFilters).not.toHaveBeenCalled()
+  })
+
+  it('has no redirect on a category page', () => {
+    const { result } = renderAt('/work-orders?parent_category=3')
+
+    expect(result.current.page.advancedFiltersRedirect).toBeUndefined()
   })
 })

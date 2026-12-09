@@ -98,6 +98,7 @@ function OpportunitiesList({ page, viewTabs }: { page: ParentCategoryPage; viewT
         domain={OPPORTUNITIES_DOMAIN}
         scope={page.scope}
         pageAdvancedFilter={page.pageAdvancedFilter}
+        advancedFiltersRedirect={page.advancedFiltersRedirect}
         renderers={opportunityColumnRenderers}
         onAction={handleAction}
         isBusy={isBusy}
