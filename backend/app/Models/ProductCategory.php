@@ -7,6 +7,7 @@ use App\Enums\CategoryManagementMode;
 use App\Enums\CategoryUsageArea;
 use App\Enums\PersonalDataTypeEnum;
 use App\Models\Abstracts\BaseModel;
+use App\Models\Concerns\FlushesEffectiveBusinessFunctions;
 use App\Models\Concerns\LogsModelActivity;
 use App\Support\ManagerPositions;
 use Database\Factories\ProductCategoryFactory;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ProductCategory extends BaseModel
 {
     /** @use HasFactory<ProductCategoryFactory> */
-    use HasFactory, LogsModelActivity;
+    use FlushesEffectiveBusinessFunctions, HasFactory, LogsModelActivity;
 
     /**
      * Highest valid "Gestore Account" pivot position (spec 0080 amendment

@@ -22,8 +22,11 @@ interface UseQuoteLineCatalogArgs {
 
 /** The `category_ids` the list sends: the chip, the whole scope, or none (whole catalogue). */
 function categoryParam(scope: QuoteCatalogScope, chipCategoryId: number | null): number[] | null {
-  if (scope.kind === 'all' || scope.fullCatalog?.active) {
+  if (scope.kind === 'all') {
     return null
+  }
+  if (scope.fullCatalog?.active) {
+    return scope.fullCatalogCategoryIds ?? null
   }
   return chipCategoryId === null ? scope.categoryIds : [chipCategoryId]
 }

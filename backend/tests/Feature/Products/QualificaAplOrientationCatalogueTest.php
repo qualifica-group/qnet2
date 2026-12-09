@@ -15,7 +15,6 @@ use App\Models\QuoteWorkflowStatus;
 use App\Services\ProductCategories\AttributeLayoutService;
 use App\Services\ProductCategories\CategoryHierarchy;
 use App\Services\Quotes\QuoteWorkflowResolver;
-use Database\Seeders\QualificaCatalog\AplInternshipAttributeCatalogue;
 use Database\Seeders\QualificaCatalog\AplOrientationAttributeCatalogue;
 use Database\Seeders\QualificaCatalog\ApprenticeshipAttributeCatalogue;
 use Database\Seeders\QualificaCatalog\WorkflowStatusCatalogue;
@@ -54,9 +53,9 @@ it('gives the orientation practices their own Commessa fields, the offer keeping
         ->and(app(AttributeLayoutService::class)->resolveExact($category, AttributeContext::Quote, LayoutFormScope::All))->toBeNull()
         ->and($ownCodes)->toHaveCount(16);
 
-    // One "Data fine" attribute shared with the internships, not a copy.
-    expect(Attribute::query()->where('code', 'practice_end_date')->sole()->categories()->pluck('name')->sort()->values()->all())
-        ->toBe(collect([AplInternshipAttributeCatalogue::CATEGORY, AplOrientationAttributeCatalogue::CATEGORY])->sort()->values()->all());
+    // "Data fine" stays here alone: the internships dropped it (user directive 2026-11-30).
+    expect(Attribute::query()->where('code', 'practice_end_date')->sole()->categories()->pluck('name')->all())
+        ->toBe([AplOrientationAttributeCatalogue::CATEGORY]);
 
     expect(Attribute::query()->where('code', 'sfl_renewal_status')->sole()->options()->orderBy('sort_order')->pluck('label')->all())
         ->toBe(['Da rinnovare', 'Rinnovato'])
@@ -139,25 +138,14 @@ it('gives the orientation practices their own working states, winning over the A
     expect(app(QuoteWorkflowResolver::class)->resolve($quote->fresh())?->is($workflow))->toBeTrue();
 });
 
-it('turns a section an earlier revision seeded grey white, never one edited by hand', function (): void {
+it('never overwrites an APL offer form edited by hand', function (): void {
     test()->seed(QualificaCatalogSeeder::class);
 
     $layouts = app(AttributeLayoutService::class);
     $apprenticeship = ProductCategory::query()->where('name', ApprenticeshipAttributeCatalogue::CATEGORY)->sole();
-    $seeded = $layouts->resolveExact($apprenticeship, AttributeContext::Quote, LayoutFormScope::All);
-
-    // The blob the previous revision wrote: today's, its first section highlighted.
-    $grey = $seeded;
-    $grey['sections'][0]['variant'] = 'highlighted';
-    $layouts->upsert($apprenticeship, AttributeContext::Quote, LayoutFormScope::All, $grey);
-
-    test()->seed(QualificaQuoteLayoutSeeder::class);
-
-    expect($layouts->resolveExact($apprenticeship, AttributeContext::Quote, LayoutFormScope::All))->toBe($seeded);
-
-    // Grey AND renamed: a human's work, left exactly as it is.
-    $handEdited = $grey;
+    $handEdited = $layouts->resolveExact($apprenticeship, AttributeContext::Quote, LayoutFormScope::All);
     $handEdited['sections'][0]['title'] = 'Rinominata a mano';
+    $handEdited['sections'][0]['variant'] = 'highlighted';
     $layouts->upsert($apprenticeship, AttributeContext::Quote, LayoutFormScope::All, $handEdited);
 
     test()->seed(QualificaQuoteLayoutSeeder::class);

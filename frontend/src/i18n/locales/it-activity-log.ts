@@ -9,6 +9,9 @@ export const activityLog = {
   emptyFiltered: 'Nessuna attività corrisponde al filtro selezionato.',
   loadMore: 'Carica altro',
   systemCauser: 'Sistema',
+  via: {
+    mcp: 'Fatta con MCP AI',
+  },
   filter: {
     label: 'Filtra per tipo di operazione',
     all: 'Tutto',
@@ -24,6 +27,7 @@ export const activityLog = {
     registry_transferred: 'Trasferimento ad altra anagrafica',
     contract: {
       removed: 'Contratto eliminato (offerta non più vinta)',
+      removed_without_product: 'Contratto eliminato (offerta senza prodotti)',
     },
     impersonation: {
       started: 'Inizio impersonificazione',
@@ -151,6 +155,10 @@ export const activityLog = {
     company_name: 'Ragione sociale',
     sdi_code: 'Codice destinatario SDI',
     gender: 'Sesso',
+    tax_code: 'Codice fiscale',
+    birth_date: 'Data di nascita',
+    line1: 'Indirizzo',
+    line2: 'Indirizzo (riga 2)',
     postal_code: 'CAP',
     site_type: 'Tipo sede',
     email: 'Email',

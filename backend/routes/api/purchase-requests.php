@@ -5,6 +5,7 @@ use App\Http\Controllers\PurchaseRequests\PurchaseRequestController;
 use App\Http\Controllers\PurchaseRequests\PurchaseRequestForSelectController;
 use App\Http\Controllers\PurchaseRequests\PurchaseRequestLineStatusController;
 use App\Http\Controllers\PurchaseRequests\PurchaseRequestLineSupplierController;
+use App\Http\Controllers\PurchaseRequests\PurchaseRequestPdfController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,6 +27,7 @@ Route::get('purchase-requests/{purchaseRequest}', [PurchaseRequestController::cl
 Route::post('purchase-requests', [PurchaseRequestController::class, 'store']);
 Route::match(['put', 'patch'], 'purchase-requests/{purchaseRequest}', [PurchaseRequestController::class, 'update']);
 Route::delete('purchase-requests/{purchaseRequest}', [PurchaseRequestController::class, 'destroy']);
+Route::get('purchase-requests/{purchaseRequest}/pdf', PurchaseRequestPdfController::class);
 Route::get('purchase-requests/{purchaseRequest}/closure', [PurchaseRequestController::class, 'closure']);
 Route::post('purchase-requests/{purchaseRequest}/close', [PurchaseRequestController::class, 'close']);
 Route::post('purchase-requests/{purchaseRequest}/notify-manager', [PurchaseRequestController::class, 'notifyManager']);

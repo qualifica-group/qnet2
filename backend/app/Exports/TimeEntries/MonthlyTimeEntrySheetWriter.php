@@ -30,12 +30,26 @@ final class MonthlyTimeEntrySheetWriter
     /**
      * @var list<string>
      */
-    private const array HEADERS = ['Data', 'Titolo attività', 'Tipo', 'Cliente', 'Orario inizio', 'Orario fine', 'Durata (min)', 'Note'];
+    private const array HEADERS = ['Data', 'Titolo attività', 'Tipo', 'Cliente', 'Commessa', 'Orario inizio', 'Orario fine', 'Durata (min)', 'Note'];
+
+    /**
+     * Labels of the rows under the total (spec 0444 D-9), in the order of
+     * `TimeEntryExportFormatter::linkedEntryCounts()`.
+     *
+     * @var list<string>
+     */
+    private const array LINKED_LABELS = ['Registrazioni', 'Registrazioni da task/commesse', '% da task/commesse'];
+
+    private const string LAST_COLUMN = 'I';
+
+    private const string LABEL_LAST_COLUMN = 'G';
+
+    private const int VALUE_COLUMN = 8;
 
     /**
      * @var array<string, int>
      */
-    private const array COLUMN_WIDTHS = ['A' => 12, 'B' => 40, 'C' => 12, 'D' => 25, 'E' => 10, 'F' => 10, 'G' => 11, 'H' => 45];
+    private const array COLUMN_WIDTHS = ['A' => 12, 'B' => 40, 'C' => 12, 'D' => 25, 'E' => 28, 'F' => 10, 'G' => 10, 'H' => 11, 'I' => 45];
 
     public function __construct(private readonly TimeEntryExportFormatter $formatter) {}
 
@@ -80,37 +94,39 @@ final class MonthlyTimeEntrySheetWriter
     {
         $monthYearLabel = $this->formatter->monthYearLabel($month, $year);
 
-        $worksheet->mergeCells('A1:H1');
+        $lastColumn = self::LAST_COLUMN;
+
+        $worksheet->mergeCells("A1:{$lastColumn}1");
         $worksheet->setCellValue('A1', "Report mensile segnatempo - {$monthYearLabel}");
-        TimeEntryExportStyles::applyTitle($worksheet, 'A1:H1');
+        TimeEntryExportStyles::applyTitle($worksheet, "A1:{$lastColumn}1");
         $worksheet->getRowDimension(1)->setRowHeight(TimeEntryExportStyles::TITLE_ROW_HEIGHT);
 
-        $worksheet->mergeCells('A2:H2');
+        $worksheet->mergeCells("A2:{$lastColumn}2");
         $worksheet->setCellValue('A2', "Collaboratore: {$userName}");
-        TimeEntryExportStyles::applySubtitle($worksheet, 'A2:H2');
+        TimeEntryExportStyles::applySubtitle($worksheet, "A2:{$lastColumn}2");
         $worksheet->getRowDimension(2)->setRowHeight(TimeEntryExportStyles::SUBTITLE_ROW_HEIGHT);
 
         $headerRow = 4;
         foreach (self::HEADERS as $index => $label) {
             $worksheet->setCellValue([$index + 1, $headerRow], $label);
         }
-        TimeEntryExportStyles::applyTableHeader($worksheet, "A{$headerRow}:H{$headerRow}");
+        TimeEntryExportStyles::applyTableHeader($worksheet, "A{$headerRow}:{$lastColumn}{$headerRow}");
         $worksheet->getRowDimension($headerRow)->setRowHeight(TimeEntryExportStyles::HEADER_ROW_HEIGHT);
 
         [$lastDataRow, $firstDataRow, $totalMinutes] = $this->writeEntryRows($worksheet, $entries, $headerRow + 1);
 
         $totalRow = $lastDataRow + 1;
-        $worksheet->mergeCells("A{$totalRow}:F{$totalRow}");
-        $worksheet->setCellValue("A{$totalRow}", "TOTALE ORE {$monthYearLabel}");
-        $worksheet->setCellValue("G{$totalRow}", $this->formatter->minutesToHourMinuteLabel($totalMinutes));
-        TimeEntryExportStyles::applyTotalRow($worksheet, "A{$totalRow}:H{$totalRow}");
-        $worksheet->getRowDimension($totalRow)->setRowHeight(TimeEntryExportStyles::TOTAL_ROW_HEIGHT);
+        $this->writeTotalRow($worksheet, $totalRow, "TOTALE ORE {$monthYearLabel}", $this->formatter->minutesToHourMinuteLabel($totalMinutes));
+
+        foreach ($this->formatter->linkedEntryCounts($entries) as $index => $value) {
+            $this->writeTotalRow($worksheet, $totalRow + 1 + $index, self::LINKED_LABELS[$index], $value);
+        }
 
         $this->applyColumnWidths($worksheet);
         $worksheet->freezePane("A{$firstDataRow}");
 
         if ($lastDataRow >= $firstDataRow) {
-            $worksheet->setAutoFilter("A{$headerRow}:H{$lastDataRow}");
+            $worksheet->setAutoFilter("A{$headerRow}:{$lastColumn}{$lastDataRow}");
         }
     }
 
@@ -128,18 +144,28 @@ final class MonthlyTimeEntrySheetWriter
             $worksheet->setCellValue([2, $row], $entry->title);
             $worksheet->setCellValue([3, $row], $entry->taskType->name);
             $worksheet->setCellValue([4, $row], $this->formatter->textOrPlaceholder($entry->registry?->name));
-            $worksheet->setCellValue([5, $row], $this->formatter->timeLabel($entry->start_time));
-            $worksheet->setCellValue([6, $row], $this->formatter->timeLabel($entry->end_time));
-            $worksheet->setCellValue([7, $row], $entry->minutes);
-            $worksheet->setCellValue([8, $row], $this->formatter->textOrPlaceholder($entry->notes));
+            $worksheet->setCellValue([5, $row], $this->formatter->workOrderLabel($entry));
+            $worksheet->setCellValue([6, $row], $this->formatter->timeLabel($entry->start_time));
+            $worksheet->setCellValue([7, $row], $this->formatter->timeLabel($entry->end_time));
+            $worksheet->setCellValue([8, $row], $entry->minutes);
+            $worksheet->setCellValue([9, $row], $this->formatter->textOrPlaceholder($entry->notes));
 
-            TimeEntryExportStyles::applyBodyRow($worksheet, "A{$row}:H{$row}", $index % 2 === 0);
+            TimeEntryExportStyles::applyBodyRow($worksheet, "A{$row}:".self::LAST_COLUMN."{$row}", $index % 2 === 0);
 
             $totalMinutes += $entry->minutes;
             $row++;
         }
 
         return [$row - 1, $firstDataRow, $totalMinutes];
+    }
+
+    private function writeTotalRow(Worksheet $worksheet, int $row, string $label, string|int $value): void
+    {
+        $worksheet->mergeCells("A{$row}:".self::LABEL_LAST_COLUMN."{$row}");
+        $worksheet->setCellValue("A{$row}", $label);
+        $worksheet->setCellValue([self::VALUE_COLUMN, $row], $value);
+        TimeEntryExportStyles::applyTotalRow($worksheet, "A{$row}:".self::LAST_COLUMN."{$row}");
+        $worksheet->getRowDimension($row)->setRowHeight(TimeEntryExportStyles::TOTAL_ROW_HEIGHT);
     }
 
     private function applyColumnWidths(Worksheet $worksheet): void

@@ -82,7 +82,6 @@ it('AC-018: the inline cell editor refuses a second row on a single-mode root, s
     $opportunity->managers()->sync([$actor->id => ['position' => 2]]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $businessFunction->id,
         'product_category_id' => $root->id,
     ]);
     $quote = Quote::factory()->for($opportunity)->create(['operator_id' => $actor->id]);

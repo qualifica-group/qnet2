@@ -74,7 +74,6 @@ it('AC-020: single mode rejects a product outside the covered category, naming i
     $category = managementModeCategory(CategoryManagementMode::Single);
     $opportunity = Opportunity::factory()->create();
     $opportunity->productLines()->create([
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
 
@@ -101,7 +100,6 @@ it('AC-020: single mode leaves the quote transaction clean, no quote and no row 
     $category = managementModeCategory(CategoryManagementMode::Single);
     $opportunity = Opportunity::factory()->create();
     $opportunity->productLines()->create([
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
 
@@ -124,7 +122,6 @@ it('AC-021: multiple mode keeps auto-adding the missing coverage row, request su
     $category = managementModeCategory(CategoryManagementMode::Multiple);
     $opportunity = Opportunity::factory()->create();
     $opportunity->productLines()->create([
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
 
@@ -134,9 +131,9 @@ it('AC-021: multiple mode keeps auto-adding the missing coverage row, request su
     app(QuoteService::class)->create(managementModeQuoteData($opportunity->id, $product), managementModeActor());
 
     expect(Quote::count())->toBe(1);
+    // REQUIREMENT CHANGED (spec 0446): the row stores only the category; the function is computed on the fly.
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $otherCategory->business_function_id,
         'product_category_id' => $otherCategory->id,
     ]);
 });
@@ -149,6 +146,7 @@ it('AC-021: indeterminate mode (no existing product line yet) keeps auto-adding,
     $added = app(OpportunityProductLineCoverage::class)->ensure($opportunity, collect([$product]), 'products_of_interest');
 
     expect($added)->toHaveCount(1);
+    // REQUIREMENT CHANGED (spec 0446): the row stores only the category; the function is computed on the fly.
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunity->id,
         'product_category_id' => $category->id,

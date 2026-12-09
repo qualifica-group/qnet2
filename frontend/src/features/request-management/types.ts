@@ -249,8 +249,12 @@ export interface RequestWorkPanel extends RequestForecast, ContractedQuoteFlags 
   product_lines: RequestProductLine[]
   /** Spec 0411: the parent category the request (offer) is bound to, `null` for an unbound one. */
   root_product_category?: { id: number; name: string } | null
+  /** Spec 0432: the parent categories an unbound request with old-catalogue lines is locked to, `[]` otherwise. */
+  legacy_root_categories?: { id: number; name: string }[]
   /** Spec 0411: every offer the POST created, one per parent category (create response only). */
   created_quote_ids?: number[]
+  /** The already open opportunity the offers were added to, `null` when a new one was created (create response only). */
+  attached_opportunity?: { id: number; name: string } | null
   /**
    * The offer's own REVENUE lines (spec 0086 D-7); `[]` when the offer has
    * none yet. Replaces `products_of_interest`, which this module no longer
@@ -269,6 +273,8 @@ export interface RequestWorkPanel extends RequestForecast, ContractedQuoteFlags 
    * address yet — the section then starts blank and a save creates the first.
    */
   client_address: Address | null
+  /** The referents linked to the client (user request 2026-11-30), in link order. */
+  client_referents: RequestRelationRef[]
   referent_contacts: RequestContactsBlock
   /** Next follow-up call the operator scheduled, `"Y-m-d\TH:i"` local format or null (spec 0052 D-1/D-5). */
   next_callback_at: string | null

@@ -19,6 +19,13 @@ import type { ActivityLogEntry, ActivityLogPage } from '@/features/activity-log/
  * `ActivityLogChange` grew `old_display`/`new_display`, and the diff row no
  * longer shows a "— →" for `created`/`deleted` entries — the field-label
  * assertion also moved from the raw key to its (now translated) label.
+ *
+ * Requirement change (spec 0434): every entry carries `via` (`'mcp'` for a change
+ * made with an MCP link token, else null), so the fixture grew `via: null`.
+ *
+ * Requirement change (history used to recover data deleted by mistake):
+ * values are no longer truncated, and a deleted entry's last state is plain
+ * text instead of struck through.
  */
 
 const fetchActivityLogMock = vi.fn()
@@ -36,6 +43,7 @@ function entry(overrides: Partial<ActivityLogEntry> = {}): ActivityLogEntry {
     module: 'user',
     subject_id: 1,
     causer: { id: 9, name: 'Jane Doe' },
+    via: null,
     changes: [
       {
         field: 'email',
@@ -158,6 +166,16 @@ describe('ActivityLogSection', () => {
     await waitFor(() => expect(screen.getByText('Contract removed (offer no longer won)')).toBeInTheDocument())
   })
 
+  it('spec 0442 D-5: labels the removal of a contract born without a product', async () => {
+    fetchActivityLogMock.mockResolvedValue(
+      page({ items: [entry({ event: 'contract.removed_without_product', changes: [] })] }),
+    )
+
+    renderSection()
+
+    await waitFor(() => expect(screen.getByText('Contract removed (offer without products)')).toBeInTheDocument())
+  })
+
   it('shows the extracted text of a rich text field, never the markup (D-13/AC-025)', async () => {
     fetchActivityLogMock.mockResolvedValue(
       page({
@@ -218,7 +236,7 @@ describe('ActivityLogSection', () => {
     expect(screen.queryByText('—')).not.toBeInTheDocument()
   })
 
-  it('shows only the struck-through old value for a deleted entry', async () => {
+  it('shows only the old value of a deleted entry, as plain text to read back', async () => {
     fetchActivityLogMock.mockResolvedValue(
       page({
         items: [
@@ -233,7 +251,27 @@ describe('ActivityLogSection', () => {
     renderSection()
 
     const oldValue = await screen.findByText('Acme Inc.')
-    expect(oldValue).toHaveClass('line-through')
+    expect(oldValue).not.toHaveClass('line-through')
+  })
+
+  it('shows long values in full, wrapped instead of truncated', async () => {
+    const longText = 'Via Roma 1, scala B, interno 12 — citofonare a nome Rossi dopo le 9:00'
+    fetchActivityLogMock.mockResolvedValue(
+      page({
+        items: [
+          entry({
+            changes: [{ field: 'notes', old_value: longText, new_value: 'Breve', old_display: null, new_display: null }],
+          }),
+        ],
+      }),
+    )
+
+    renderSection()
+
+    const oldValue = await screen.findByText(longText)
+    expect(oldValue).toHaveClass('line-through', 'break-words')
+    expect(oldValue).not.toHaveClass('truncate')
+    expect(screen.getByText('Breve')).not.toHaveClass('truncate')
   })
 
   it('falls back to a humanized field key when no translation exists for the field', async () => {
@@ -252,6 +290,23 @@ describe('ActivityLogSection', () => {
     renderSection()
 
     await waitFor(() => expect(screen.getByText('Unmapped custom column')).toBeInTheDocument())
+  })
+
+  it('spec 0434: marks a change made with MCP AI next to its author, and only that one', async () => {
+    fetchActivityLogMock.mockResolvedValue(
+      page({
+        items: [
+          entry({ id: 1, causer: { id: 9, name: 'Jane Doe' }, via: 'mcp' }),
+          entry({ id: 2, causer: { id: 10, name: 'John Roe' } }),
+        ],
+      }),
+    )
+
+    renderSection()
+
+    await waitFor(() => expect(screen.getByText('John Roe')).toBeInTheDocument())
+    expect(screen.getAllByText('Made with MCP AI')).toHaveLength(1)
+    expect(screen.getByText('Jane Doe').closest('p')).toHaveTextContent('Made with MCP AI')
   })
 
   it('falls back to the system-causer label when causer is null', async () => {

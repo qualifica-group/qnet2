@@ -3,6 +3,7 @@
 use App\Enums\CategoryManagementMode;
 use App\Models\BusinessFunction;
 use App\Models\Campaign;
+use App\Models\CampaignProductLine;
 use App\Models\Country;
 use App\Models\PipelineStatus;
 use App\Models\ProductCategory;
@@ -103,11 +104,12 @@ it('create: standalone a submitted business_function_id is ignored, the EFFECTIV
     ])->assertCreated();
 
     $campaignId = $response->json('data.id');
+    // REQUIREMENT CHANGED (spec 0446): the row stores only the category; the function is computed on the fly from it.
     $this->assertDatabaseHas('campaign_product_lines', [
         'campaign_id' => $campaignId,
-        'business_function_id' => $ownFunction->id,
         'product_category_id' => $category->id,
     ]);
+    expect(CampaignProductLine::where('campaign_id', $campaignId)->firstOrFail()->businessFunction?->id)->toBe($ownFunction->id);
 });
 
 it('create: standalone a category with no EFFECTIVE business function -> 422 (spec 0132, AC-003)', function () {

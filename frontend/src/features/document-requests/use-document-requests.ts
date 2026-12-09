@@ -25,7 +25,7 @@ import type {
 
 type RequestError = AxiosError<ApiErrorResponse>
 
-/** The work order's requests; refetched on a short period while a call to ArchivioSmart is queued. */
+/** The work order's requests; refetched on a short period while a call to DocumentiOk is queued. */
 export function useDocumentRequests(workOrderId: number) {
   return useQuery<DocumentRequestList, RequestError>({
     queryKey: documentRequestKeys.list(workOrderId),

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0438-work-order-assignment-date-field" status="approved" owner="utente" date="2026-11-30">
+
+  <goal>
+    Richiesta utente 2026-11-30: la "Data di assegnazione" non e' piu' un campo flessibile ISO ma un campo proprio
+    della commessa, per tutte le categorie. I valori dei campi flessibili si spostano nel campo nuovo e le date che
+    il legacy ha (`orderisos.data_inizio_lavorazione`) ma qnet-2 no si recuperano (3.728 commesse migrate; 64
+    commesse cancellate nel legacy e 5 non migrate restano fuori). Le date diverse tra legacy e qnet-2 non si toccano.
+    La variabile email della data legge il campo nuovo.
+  </goal>
+
+  <context>
+    - Task 428419: `WorkOrderAssignmentDateStamper` scrive oggi nei campi flessibili `data_inizio_lavorazione`
+      (vecchio, [OLD] ISO, collegato) e `iso_assignment_date` (ISO) quando si aggiunge un Responsabile.
+    - Il legacy scrive `orderisos.data_inizio_lavorazione` a ogni tecnico aggiunto, qualunque categoria, ma la
+      esporta come campo flessibile solo per la card ISO: le commesse non ISO l'hanno persa (analisi 2026-11-30).
+    - Precedente: spec 0402 (Stato Pagamento da campo flessibile a colonna, `AttributeRemover`).
+    - Il seeder `QualificaIsoAssignmentDateSeeder` (ripiego "giorno dell'ultimo tecnico") non e' mai stato eseguito:
+      l'utente lo considera inaffidabile.
+  </context>
+
+  <decisions>
+    D-1 Colonna `work_orders.assignment_date` (date, nullable, indice). Etichetta "Data di assegnazione".
+    D-2 Campo `assignment_date` della risorsa `work-orders`: stesso tetto di permessi di `callback_date` (modificabile
+        da chi scrive la commessa, altrimenti sola lettura). Nel form di creazione, nel dettaglio (riga accanto a
+        "Data richiamo") e nell'elenco: colonna data visibile, ordinabile, filtrabile, esportabile, modificabile in
+        cella. Il dialogo "Programma" non lo mostra (come `callback_date`, spec 0095 D-11).
+    D-3 Automazione (task 428419, invariata nelle regole): quando un salvataggio aggiunge almeno un Responsabile la
+        data diventa oggi (fuso `work-orders.assignment_date_timezone`), su qualunque commessa, salvo che lo stesso
+        salvataggio abbia cambiato la data a mano; scrittura di sistema (`AssignmentNotifier::isMuted()`) esclusa.
+        Sparisce `work-orders.assignment_date_attribute_codes`.
+    D-4 Variabile email `{work_order.assignment_date}` (Y-m-d, vuota se manca) nel catalogo e nel resolver commessa.
+    D-5 Legacy (`../qnet`): `assignment_date` = `orderisos.data_inizio_lavorazione` della prima riga, senza ripiego,
+        per ogni commessa; `data_inizio_lavorazione` entra in `AttributeMigrationController::RETIRED_CODES` ed esce
+        dalla card ISO e dal layout, cosi' un nuovo import non ricrea il campo flessibile.
+    D-6 Import e riallineamento: `assignment_date` del legacy va nella colonna (creazione e riallineamento, colonna
+        anche nello snapshot del riallineamento).
+    D-7 Rev. 2026-11-30 (richiesta utente: i dati esistenti li sposta la migrazione, il seeder solo il recupero).
+        Scritture silenziose (niente storico, niente notifiche, `updated_at` invariato), rieseguibili senza effetti:
+        1. migrazione `2026_12_29_100100_move_assignment_date_attribute_to_work_orders`
+           (`WorkOrderAssignmentDateAttributeMover`): sposta i valori flessibili nella colonna dove e' vuota
+           (`iso_assignment_date`, poi `data_inizio_lavorazione`) ed elimina i due campi flessibili (valori,
+           categorie, layout, definizioni) con `AttributeRemover`; down() rimette le date in `data_inizio_lavorazione`;
+        2. seeder una tantum `QualificaWorkOrderAssignmentDateSeeder` (Rev. 2026-11-30 bis): prima ricostruisce la data
+           che l'automazione avrebbe scritto in qnet-2 sulle commesse con Responsabili e senza data (giorno, ora
+           dell'ufficio, dell'ultimo Responsabile aggiunto nel registro persone `PeopleChangeLog`, oppure giorno di
+           creazione per una commessa nata in qnet-2 con i Responsabili; 235 commesse in locale); poi recupera dal legacy (`assignment_date` di
+           `GET migration/work-orders`) la data delle commesse migrate con la colonna ancora vuota; non sovrascrive
+           mai una data presente; poi corregge le quattro date con anno impossibile (COM-0500 0024-10-14 -> 2024-10-14,
+           COM-10987 0025-03-24 -> 2025-03-24, COM-4474 0204-11-04 -> 2024-11-04, COM-7216 0206-05-07 -> 2026-05-07,
+           anno dal titolo, decisione utente 2026-11-30) solo se c'e' ancora il valore sbagliato. Il legacy invia le
+           stesse correzioni (`WorkOrderMigrationController::ASSIGNMENT_DATE_TYPOS`).
+    D-8 Una data di assegnazione prima di `work-orders.assignment_date_min` (1900-01-01) e' rifiutata (422) da
+        creazione, modifica e cella dell'elenco (decisione utente 2026-11-30).
+        Si cancella `QualificaIsoAssignmentDateSeeder`; i campi escono da `IsoWorkOrderCatalogue` e dalla mappa
+        di `QualificaLinkedAttributesSeeder`.
+  </decisions>
+
+  <data_contract>
+    <shape name="WorkOrderResource">aggiunge `assignment_date: ?string` (Y-m-d).</shape>
+    <endpoint method="POST" path="/api/work-orders">accetta `assignment_date: ?date` (sometimes, nullable).</endpoint>
+    <endpoint method="PATCH" path="/api/work-orders/{workOrder}">accetta `assignment_date: ?date` (sometimes,
+      nullable; null svuota).</endpoint>
+    <shape name="SSRM work-orders">colonna `assignment_date` (type date, filterType date, editable, nullable).</shape>
+    <shape name="GET migration/work-orders (legacy)">`assignment_date: ?date` = `orderisos.data_inizio_lavorazione`
+      (prima riga per id), null se vuota o zero; nessun ripiego.</shape>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Aggiungere un Responsabile (creazione, PATCH, cella dell'elenco) scrive la data di oggi
+      (giorno dell'ufficio) nella colonna, anche su una commessa non ISO; togliere un Responsabile o aggiungere solo
+      Partecipanti non la cambia; una data cambiata a mano nello stesso salvataggio resta; una scrittura di sistema
+      non la tocca.</criterion>
+    <criterion id="AC-002">POST/PATCH accettano, validano e svuotano `assignment_date`; senza permesso di scrittura
+      il campo e' in sola lettura.</criterion>
+    <criterion id="AC-003">L'elenco commesse espone, filtra, ordina e modifica in cella `assignment_date`.</criterion>
+    <criterion id="AC-004">`{work_order.assignment_date}` e' nel catalogo e si risolve alla data della commessa.</criterion>
+    <criterion id="AC-005">Import di una commessa nuova e riallineamento scrivono `assignment_date` del legacy.</criterion>
+    <criterion id="AC-006">Il seeder sposta i valori flessibili nella colonna senza sovrascrivere una data presente,
+      elimina i due campi flessibili, recupera dal legacy solo dove la colonna e' vuota, non scrive storico ne'
+      `updated_at`; rieseguito non cambia nulla.</criterion>
+    <criterion id="AC-007">FE: campo nel form di creazione e nel dettaglio, colonna nell'elenco; guide IT/EN
+      aggiornate.</criterion>
+  </acceptance>
+</spec>

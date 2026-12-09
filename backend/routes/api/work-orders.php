@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\QuoteOfferLines\QuoteOfferLineForSelectController;
+use App\Http\Controllers\Tree\TreeController;
+use App\Http\Controllers\Tree\TreeRecordsController;
 use App\Http\Controllers\WorkOrders\WorkOrderController;
 use App\Http\Controllers\WorkOrders\WorkOrderCopyQuoteAttributesController;
 use App\Http\Controllers\WorkOrders\WorkOrderForSelectController;
@@ -32,6 +34,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('work-orders/for-select', WorkOrderForSelectController::class);
 
 Route::get('work-orders/next-code', [WorkOrderController::class, 'nextCode']);
+
+// Specs 0445, 0447: the "Albero" of the Commesse page (authorized in the controller, WorkOrderPolicy::viewAny).
+Route::get('work-orders/tree', TreeController::class)->defaults('module', 'work-orders');
+Route::get('work-orders/tree/records', TreeRecordsController::class)->defaults('module', 'work-orders');
+// The same "Albero" on Commesse di Progetto (user request 2026-12-09, gated by project-work-orders.viewAny).
+Route::get('project-work-orders/tree', TreeController::class)->defaults('module', 'project-work-orders');
+Route::get('project-work-orders/tree/records', TreeRecordsController::class)->defaults('module', 'project-work-orders');
 
 // D-8: the selection-row endpoint feeding the WorkOrder form's multi-select,
 // scoped to ONE quote's own REVENUE lines. Own top-level slug (not nested

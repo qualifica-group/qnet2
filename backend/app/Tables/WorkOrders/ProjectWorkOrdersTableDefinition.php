@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Table definition for the `project-work-orders` domain (spec 0359, D-1):
- * the `work-orders` grid (same columns, actions, allow-lists and visibility
- * scope, all inherited) restricted to `type = project`, plus the read-only
+ * the `work-orders` grid (same columns, actions, allow-lists, visibility
+ * scope and the Commesse page filters with the parent category preset, all
+ * inherited: user request 2026-12-09) restricted to `type = project`, plus the read-only
  * `chat_unread_count` column. Its own module (user decision 2026-11-25): the
  * list needs `project-work-orders.viewAny`, the actions that open the record
  * `project-work-orders.view` (WorkOrderTypeAccess).
@@ -101,16 +102,6 @@ class ProjectWorkOrdersTableDefinition extends WorkOrdersTableDefinition
                 'hasFilterValues' => false,
             ],
         ];
-    }
-
-    /**
-     * The personal view belongs to the "Commesse" page alone.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    public function advancedFilters(): array
-    {
-        return WorkOrderAdvancedFilterCatalog::advancedFilters();
     }
 
     /**

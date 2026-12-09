@@ -20,7 +20,10 @@ use Spatie\Activitylog\Models\Activity;
  */
 final class AggregatedActivityService
 {
-    public function __construct(private readonly ForeignKeyLabelResolver $labelResolver) {}
+    public function __construct(
+        private readonly ForeignKeyLabelResolver $labelResolver,
+        private readonly DeletedChildActivitySubjects $deletedChildren,
+    ) {}
 
     /**
      * @param  array<int, string>  $relations  dot-path relations declared for this resource
@@ -55,7 +58,8 @@ final class AggregatedActivityService
 
     /**
      * The unique (morph alias => subject ids) pairs for the root plus every
-     * model reachable through the declared dot-path relations.
+     * model reachable through the declared dot-path relations, and the
+     * children those relations held before being deleted.
      *
      * @param  array<int, string>  $relationPaths
      * @return array<string, array<int, int>>
@@ -68,6 +72,10 @@ final class AggregatedActivityService
             foreach ($this->resolvePath($root, $path) as $related) {
                 $subjects[] = [$related->getMorphClass(), $related->getKey()];
             }
+
+            foreach ($this->deletedChildSubjects($root, $path) as $subject) {
+                $subjects[] = $subject;
+            }
         }
 
         $byAlias = [];
@@ -77,6 +85,28 @@ final class AggregatedActivityService
         }
 
         return array_map('array_values', $byAlias);
+    }
+
+    /**
+     * The deleted children of the path's last relation, as [alias, id] pairs,
+     * looked up from the owners the path's parents (already loaded) had.
+     *
+     * @return array<int, array{0: string, 1: int}>
+     */
+    private function deletedChildSubjects(Model $root, string $path): array
+    {
+        $segments = explode('.', $path);
+        $relationName = array_pop($segments);
+        $parents = $segments === [] ? [$root] : $this->resolvePath($root, implode('.', $segments));
+        $found = $this->deletedChildren->find($parents, $relationName);
+
+        if ($found === null) {
+            return [];
+        }
+
+        [$alias, $ids] = $found;
+
+        return array_map(fn (int $id): array => [$alias, $id], $ids);
     }
 
     /**

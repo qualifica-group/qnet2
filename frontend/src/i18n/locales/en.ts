@@ -16,6 +16,7 @@ import { operationalSites } from './en-operational-sites'
 import { imports } from './en-imports'
 import { activityLog } from './en-activity-log'
 import { attachments } from './en-attachments'
+import { filePreview } from './en-file-preview'
 import { exports } from './en-exports'
 import { table } from './en-table'
 import { identityDuplicates } from './en-identity-duplicates'
@@ -57,6 +58,7 @@ import { contractStatuses } from './en-contract-statuses'
 import { quoteSystemStatuses } from './en-quote-system-statuses'
 import { contracts } from './en-contracts'
 import { workOrders } from './en-work-orders'
+import { tree } from './en-tree'
 import { outboundEmails } from './en-outbound-emails'
 import { emailTemplates } from './en-email-templates'
 import { documentBundles } from './en-document-bundles'
@@ -90,6 +92,7 @@ import { agentSalesReport } from './en-agent-sales-report'
 import { requestManagement } from './en-request-management'
 import { categoryTabs } from './en-category-tabs'
 import { requestStatisticsColumns } from './en-request-statistics-columns'
+import { requestStatisticsFormatRules } from './en-request-statistics-format-rules'
 import { enrolleeManagement } from './en-enrollee-management'
 import { notes } from './en-notes'
 import { richText } from './en-rich-text'
@@ -457,6 +460,7 @@ export const en = {
   quoteSystemStatuses,
   contracts,
   workOrders,
+  tree,
   // Spec 0431: the generic create page of "Commesse di Progetto" (module namespace).
   projectWorkOrders: { forbidden: 'You are not allowed to create a project work order.' },
   outboundEmails,
@@ -480,6 +484,7 @@ export const en = {
   requestManagement,
   categoryTabs,
   requestStatisticsColumns,
+  requestStatisticsFormatRules,
   enrolleeManagement,
   // Shared validation messages of the `attribute_values` dynamic map (spec
   // 0084): a neutral namespace reused by every context that collects it
@@ -499,6 +504,7 @@ export const en = {
   richText,
   importRuns: { stats: moduleStats.importRuns },
   attachments,
+  filePreview,
   impersonation,
   documentLayouts,
   dashboard,

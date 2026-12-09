@@ -28,22 +28,27 @@ if (! function_exists('usageCountsViewer')) {
     }
 }
 
+// REQUIREMENT CHANGED (spec 0446): opportunities, projects and campaigns reach the function through their rows'
+// category, computed on the fly; the rows store no function.
 it('AC-005: counts every kind of association, distinct on the product lines', function () {
     $function = BusinessFunction::factory()->create(['name' => 'Formazione']);
     BusinessFunction::factory()->create(['name' => 'Empty']);
 
     $function->users()->sync(User::factory()->count(2)->create()->pluck('id'));
-    ProductCategory::factory()->count(3)->create(['business_function_id' => $function->id]);
+    $categories = ProductCategory::factory()->count(3)->create(['business_function_id' => $function->id]);
+    $cardLine = ['product_category_id' => $categories[0]->id];
     BusinessFunction::factory()->create(['parent_id' => $function->id]);
 
     // Two lines of one owner count once.
     $profile = EmploymentProfile::factory()->create();
     EmploymentProductLine::factory()->count(2)->create(['employment_profile_id' => $profile->id, 'business_function_id' => $function->id]);
     $opportunity = Opportunity::factory()->create();
-    OpportunityProductLine::factory()->count(2)->create(['opportunity_id' => $opportunity->id, 'business_function_id' => $function->id]);
-    OpportunityProductLine::factory()->create(['business_function_id' => $function->id]);
-    ProjectProductLine::factory()->create(['business_function_id' => $function->id]);
-    CampaignProductLine::factory()->count(2)->create(['business_function_id' => $function->id]);
+    OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, ...$cardLine]);
+    OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, ...$cardLine, 'product_category_id' => $categories[1]->id]);
+    OpportunityProductLine::factory()->create($cardLine);
+    ProjectProductLine::factory()->create($cardLine);
+    CampaignProductLine::factory()->create($cardLine);
+    CampaignProductLine::factory()->create($cardLine);
     PurchaseRequest::factory()->create(['business_function_id' => $function->id]);
 
     Sanctum::actingAs(usageCountsViewer());

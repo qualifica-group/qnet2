@@ -33,7 +33,12 @@ vi.mock('@/features/modules/use-module-open-mode', () => ({
 }))
 
 vi.mock('@/components/page-header', () => ({
-  PageHeader: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div>,
+  PageHeader: ({ actions, leading }: { actions?: ReactNode; leading?: ReactNode }) => (
+    <div>
+      {leading}
+      {actions}
+    </div>
+  ),
 }))
 
 // The "Responsabili e Partecipanti" dialog (spec 0405) reads the record.
@@ -57,18 +62,33 @@ const ROW: TableRow = { id: 1, actions: ['team'], title: 'Installazione impianto
 vi.mock('@/features/table/table-view', () => ({
   TableView: forwardRef<
     { refresh: () => void },
-    { domain: string; scope?: { attributeColumnsFromFilters?: boolean }; onAction?: (action: TableActionDefinition, row: TableRow) => void }
-  >(function TableViewStub({ domain, scope, onAction }, ref) {
+    {
+      domain: string
+      scope?: { attributeColumnsFromFilters?: boolean }
+      pinnedFilters?: boolean
+      onAction?: (action: TableActionDefinition, row: TableRow) => void
+    }
+  >(function TableViewStub({ domain, scope, pinnedFilters, onAction }, ref) {
     useImperativeHandle(ref, () => ({ refresh: () => {} }))
     return (
       <div role="region" aria-label={`table-${domain}`}>
         <p>{scope?.attributeColumnsFromFilters ? 'attr-columns-from-filters' : 'no-attr-columns'}</p>
+        <p>{pinnedFilters ? 'pinned-filters' : 'toggled-filters'}</p>
         <button type="button" onClick={() => onAction?.(TEAM_ACTION, ROW)}>
           team row
         </button>
       </div>
     )
   }),
+}))
+
+// The Albero (specs 0445, 0447) has its own suite: here only which view the page mounts.
+vi.mock('@/features/tree/tree-view', () => ({
+  TreeView: ({ parentCategoryId }: { parentCategoryId: number | null }) => (
+    <div role="region" aria-label="work-orders-tree">
+      {`parent:${parentCategoryId ?? 'none'}`}
+    </div>
+  ),
 }))
 
 function renderPage() {
@@ -82,11 +102,11 @@ function renderPage() {
   )
 }
 
-function renderTable() {
+function renderTable(initialEntry = '/work-orders') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <WorkOrdersTable />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -119,6 +139,8 @@ describe('WorkOrdersPage — permission gating (AC-070)', () => {
 
     expect(screen.getByRole('region', { name: 'table-work-orders' })).toBeInTheDocument()
     expect(screen.getByText('attr-columns-from-filters')).toBeInTheDocument()
+    // User request 2026-11-27: the legacy Commesse filters always in view.
+    expect(screen.getByText('pinned-filters')).toBeInTheDocument()
   })
 })
 
@@ -141,5 +163,30 @@ describe('WorkOrdersTable — legacy row actions (spec 0405)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'team row' }))
 
     expect(await screen.findByRole('heading', { name: 'Supervisors and Participants' })).toBeInTheDocument()
+  })
+})
+
+describe('WorkOrdersTable — Lista / Albero tabs (spec 0445, AC-011)', () => {
+  it('opens on the list and switches to the tree', () => {
+    renderTable()
+
+    expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('region', { name: 'table-work-orders' })).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Tree' }))
+
+    expect(screen.getByRole('region', { name: 'work-orders-tree' })).toHaveTextContent('parent:none')
+    expect(screen.queryByRole('region', { name: 'table-work-orders' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Tree' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens the tree from ?view=tree, back to the list from its tab', () => {
+    renderTable('/work-orders?view=tree')
+
+    expect(screen.getByRole('region', { name: 'work-orders-tree' })).toBeInTheDocument()
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'List' }))
+
+    expect(screen.getByRole('region', { name: 'table-work-orders' })).toBeInTheDocument()
   })
 })

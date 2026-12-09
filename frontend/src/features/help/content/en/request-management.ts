@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'At the top there is a tab for every product category, plus **All**: pick one to see only the requests of that category. The tabs that do not fit on the row move into **More (N)**, on the right: open it, type part of the name to filter the list and pick the category with a click or with the arrow keys and **Enter**. The chosen category always stays visible among the tabs.',
+          text: 'At the top there is a tab for every product category, plus **All**: pick one to see only the requests of that category. The tabs that do not fit on the row move into **More (N)**, on the right: open it, type part of the name to filter the list and pick the category with a click or with the arrow keys and **Enter**. The chosen category always stays visible among the tabs. Every tab, **All** included, remembers its own columns (which ones you show, their width and position), its own sort and its own filters: what you change in one tab stays in that tab and does not touch the others. **Reset layout** and **Reset filters** also act on the tab you are on only.',
         },
         {
           type: 'paragraph',
@@ -24,7 +24,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'What you see depends on your permissions. With no other permission you see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View by site** adds those of your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View all** every one. If you create a request outside your scope, you will no longer see it unless you have one of these permissions.',
+          text: 'What you see depends on your permissions. With no other permission you see the requests whose **Team** you belong to: as operator, Supervisor or Account Manager. **View by site** adds those of your sites; **View by competence** those with a product in a category of your assignment scope, in any site (with **Scope on all categories**, every one); **View team** those whose Team includes one of your reports in the org chart (indirect or deactivated too); **View all** every one. If you create a request outside your scope, you will no longer see it unless you have one of these permissions.',
         },
         {
           type: 'paragraph',
@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "The **Search** box finds requests by the client's first name, last name, tax code, VAT number, or primary phone or email. It starts from the third character and matches words that **begin** with what you type: \"ros\" finds Rossi, \"ssi\" does not. With several words (for example \"mario rossi\") all of them must match. One- and two-letter words are ignored. With very generic terms the list may be incomplete: add a word to narrow it down.",
+          text: "The **Search** box finds requests by the client's first name, last name, tax code, VAT number, or primary phone or email. First name, last name, tax code and VAT number also find the requests where that person is linked in a registry-type flexible field (for example **Anagrafica Utente** of Orientamento specialistico), even when the request's client is someone else. It starts from the third character and matches words that **begin** with what you type: \"ros\" finds Rossi, \"ssi\" does not. With several words (for example \"mario rossi\") all of them must match. One- and two-letter words are ignored. With very generic terms the list may be incomplete: add a word to narrow it down.",
         },
         {
           type: 'paragraph',
@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Transferred', 'Whether the contact was transferred from another site.'],
             ['Working status', "The quote's working status."],
             ['Estimated value, Success probability, Expected close date', "The opportunity's sales forecast. Hidden at first: turn them on from the column chooser. They can be sorted and filtered, not edited from the cell."],
+            ['<registry field> · Tax code, Phone, Email', "In the category tabs, every flexible field linking a registry (for example **Anagrafica Utente** of Orientamento specialistico) brings three columns right after it with that registry's tax code, primary phone and primary email, not the request client's: after **Transfer to another registry** you still see the person's contact details. Shown by default, hidden from the column chooser; they can be sorted and filtered (also with **(Blanks)**), not edited from the cell: fix the data in the registry."],
           ],
         },
         {
@@ -99,6 +100,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: 'Picking an existing registry hides the identity, contacts and address fields and links the request to that client.',
+        },
+        {
+          type: 'note',
+          text: "If the chosen client already has an open opportunity, **Create request** does not create another one: it adds the request to that opportunity, even when you could not see it, and a message tells you which one (for example **Request added to the already open opportunity OPP_33099**). The **Product lines** categories the opportunity lacked are added; the data already filled in on the opportunity (commercial, reporter, commercial forecast, general notes) stay as they were, the empty ones take the request's values. You become one of the opportunity's **Account managers**, so from then on you also find it in **Opportunities**. Creation is still blocked only when the open opportunity cannot take the request (for example a category that allows a single offer and already has one): the message then names the opportunity to complete or close. Categories that allow several open opportunities per client always create a new one. If the opportunity holds an older request not yet bound to a parent category, from then on it is bound to the parent category of its lines (for example SOA) while the new one has its own (for example Tenders): each shows and edits only its own **Product lines**, without touching the other's.",
         },
         {
           type: 'tip',
@@ -157,11 +162,12 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Product lines**: they decide the selectable products and the request-specific fields. Changing or removing a line empties the offer rows whose product belongs to a category no longer picked: pick the product again. A request created for a parent category shows only its lines and accepts only categories and products of that parent: for another parent category create a new request.',
+            '**Product lines**: they decide the selectable products and the request-specific fields. Changing or removing a line empties the offer rows whose product belongs to a category no longer picked: pick the product again. A request created for a parent category shows only its lines and accepts only categories and products of that parent: for another parent category create a new request. A request with lines of the old catalogue ([OLD]) accepts only categories of the parent categories it already has: you cannot add or switch to a different parent category.',
             '**Offer rows**: products picked from the **Product catalogue**, with quantities, prices and VAT.',
             "**Sales forecast**: expected close date, estimated value and success probability. They are the opportunity's values: changing them here changes them in **Opportunities** and in the other requests of the same opportunity too.",
             '**Status**: some statuses require a **Note**. A validated status requires at least one offer row. Closing does not, with either a positive or a negative outcome: the product row becomes mandatory when the contract is validated.',
             "**Client details**: the field at the top shows the request's client and lets you pick another one. The change applies to every offer on the opportunity. After picking another client, its details appear once you save, and any edits to the previous client's details are not saved. If a contract already exists, or the client comes from the lead, the field cannot be changed.",
+            "**Referents**: the referents linked to the client, the same ones as on the **Registries** card. You can add or remove them; a referent can be linked to several companies. The first one linked becomes the main referent if the client has none.",
             '**Attribution** (**Source**, **Reporter**, **Sales rep**, **Commercial partner**) and **Team** (**Supervisor** and **Account managers**). A **Sales rep** or **Commercial partner** changed here applies to this request (the quote) only: the opportunity\'s ones do not change. Whoever you add among the **Account managers**, in any position (also from the table\'s **Account manager** columns), receives the **You were assigned as Account Manager** notification in the bell and by email; people only moved to another position and people adding themselves do not.',
             'The **Additional information**, which depends on the categories picked.',
           ],
@@ -171,12 +177,16 @@ const guide: HelpGuide = {
           text: 'At the bottom you find the **Notes**, **Documents**, **Opportunity documents** and **History** tabs. **Documents** are the files of this request (you upload and delete them here); **Opportunity documents** are the ones already on the opportunity, read-only. Press **Save**: you go back to the table, on the category tab you started from (for example **GOL Abruzzo**). The same goes for **Transfer contact**, next to **Save**: once the transfer is done you go back to the table, because the contact moves to the new site and operator. **Transfer to another registry** (same-name permission) moves the offer to another customer instead: choose the new registry, optionally change the offer\'s **Title** and review the **Additional information**; the offer lands on the customer\'s open opportunity or on a new one, as explained in the **Quotes** guide. When a category has **Contact transfer before the contract** (for example **Orientamento specialistico**), the request cannot move to a **Won** status until you have used **Transfer contact**.',
         },
         {
+          type: 'note',
+          text: 'In the **Notes** tab you can also involve a colleague who cannot see the request: press **Mention anyone**, type **@** and pick the name (it shows **Will be added as Account Manager**). Pressing **Send** opens a summary of what happens: the colleague joins the offer\'s **Account managers** on the first free slot (never as **Operator**) and, if missing, those of the opportunity too; from then on they see the request, read its notes and get the notification of the mention. Choose **Send and add** to confirm or **Cancel** to go back to the text. If the Account managers are already full the note is not saved. Removing the mention later does not remove the colleague from the team.',
+        },
+        {
           type: 'warning',
           text: 'Closing with a positive outcome requires the client\'s tax code or VAT number.',
         },
         {
           type: 'warning',
-          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter a tax code, VAT number or phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client. The values already on the client stay editable.',
+          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter a tax code, VAT number or phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client: if the referent is not linked yet, add it in **Referents** and save it together with the phone. The values already on the client stay editable.',
         },
         {
           type: 'paragraph',
@@ -190,7 +200,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "From a single row's menu: **Documents** (that request's files), **Notes** (the top of the window shows the row's **Callback date**, so you see it while writing), **Transfer contact**, **Delete**, **History**. Selecting several rows, the **Actions** menu offers:",
+          text: "From a single row's menu: **Documents** (that request's files), **Notes** (the top of the window shows the row's **Callback date**, so you see it while writing; if you can edit the request you change it there and press **Save**, the time is optional), **Transfer contact**, **Delete**, **History**. Selecting several rows, the **Actions** menu offers:",
         },
         {
           type: 'table',

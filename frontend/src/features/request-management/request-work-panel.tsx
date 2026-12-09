@@ -168,7 +168,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
   const { canAction, canResource } = useResourcePermissions()
   const canUpdate = canResource('update')
   const canViewActivity = canAction('view_activity')
-  const { form, onSubmit, submitError, isSubmitting, vatRatePercentFor, rememberVatRatePercent } =
+  const { form, onSubmit, onMembersAdded, submitError, isSubmitting, vatRatePercentFor, rememberVatRatePercent } =
     useRequestWorkForm(panel, onSaved)
   const queryClient = useQueryClient()
   const transfer = useRequestTransfer(panel, onSaved)
@@ -294,7 +294,11 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
             <form id={REQUEST_WORK_FORM_ID} onSubmit={onSubmit} className="contents" noValidate>
               {/* Funzione aziendale + categoria prodotto (user directive
                   2026-07-31), right before the working state it precedes. */}
-              <RequestProductLinesSection control={form.control} rootCategory={panel.root_product_category} />
+              <RequestProductLinesSection
+                control={form.control}
+                rootCategory={panel.root_product_category}
+                legacyRootCategories={panel.legacy_root_categories}
+              />
 
               {/* "Linee dell'offerta" (user directive 2026-08-07): right
                   after the classification that scopes its product picker.
@@ -329,6 +333,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
                 control={form.control}
                 registry={panel.registry}
                 registryLockReason={panel.registry_lock_reason}
+                referents={panel.client_referents}
               />
 
               {/* Provenance and ownership of the request (user directive
@@ -383,7 +388,7 @@ function RequestWorkPanelBody({ panel, onSaved }: RequestWorkPanelBodyProps) {
               any actor who can read the record. The notes composer has its own
               native `<form>`, so it cannot nest inside the one above (see
               REQUEST_WORK_FORM_ID). */}
-          <RequestWorkCollaboration panel={panel} canViewActivity={canViewActivity} />
+          <RequestWorkCollaboration panel={panel} canViewActivity={canViewActivity} onMembersAdded={onMembersAdded} />
           </div>
         </div>
       </Form>

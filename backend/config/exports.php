@@ -38,6 +38,20 @@ return [
     // writer, keeping memory constant regardless of dataset size.
     'chunk_size' => (int) env('EXPORT_CHUNK_SIZE', 1000),
 
+    // GenerateExportJob/GenerateRequestManagementReportJob `$timeout`: what
+    // Laravel's worker actually enforces per job (Worker::timeoutForJob favors
+    // it over `queue:work --timeout`). A run killed at this limit lands in the
+    // job's failed() and moves to `failed`, never stays `processing`. Must
+    // stay BELOW queue.connections.database.retry_after, otherwise a second
+    // worker picks the same job back up while the first is still running it.
+    'job_timeout' => (int) env('EXPORT_JOB_TIMEOUT', 600),
+
+    // Dedicated queue of every export job: a whole-table export holds its
+    // worker for up to job_timeout, so on the shared `default` queue it would
+    // stall notifications and integrations behind it. Served by its own worker
+    // (`queue:work --queue=exports`), never by the default one.
+    'queue' => env('EXPORT_QUEUE', 'exports'),
+
     // PHP date() format applied to `datetime`-typed columns by
     // ExportValueFormatter.
     'datetime_format' => env('EXPORT_DATETIME_FORMAT', 'Y-m-d H:i:s'),

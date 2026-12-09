@@ -1,7 +1,6 @@
 <?php
 
 use App\Authorization\AssignablePermissionCatalogue;
-use App\Models\BusinessFunction;
 use App\Models\EmploymentProfile;
 use App\Models\OperationalSite;
 use App\Models\Opportunity;
@@ -301,7 +300,6 @@ it('category tabs count the requests of my Sede I do not operate (AC-011)', func
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
         Quote::factory()->for($opportunity)->create(['operational_site_id' => $siteId]);

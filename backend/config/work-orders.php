@@ -7,17 +7,17 @@ return [
     | Assignment date (task 428419)
     |--------------------------------------------------------------------------
     |
-    | Flexible fields (attribute codes) of the commessa set to today when a
-    | Responsabile is added to it, as the legacy did for its "Data di
-    | assegnazione" (`orderisos.data_inizio_lavorazione`). Only the codes the
-    | commessa's own categories carry are written. "Today" is the office's
-    | day, not the UTC one of the application clock.
+    | `work_orders.assignment_date` is set to today when a Responsabile is
+    | added to the commessa (spec 0438), as the legacy did for its "Data di
+    | assegnazione" (`orderisos.data_inizio_lavorazione`). "Today" is the
+    | office's day, not the UTC one of the application clock.
     |
     */
 
-    'assignment_date_attribute_codes' => ['data_inizio_lavorazione', 'iso_assignment_date'],
-
     'assignment_date_timezone' => 'Europe/Rome',
+
+    // The earliest date accepted: a year like 0024 is a typo (user decision 2026-11-30).
+    'assignment_date_min' => '1900-01-01',
 
     /*
     |--------------------------------------------------------------------------

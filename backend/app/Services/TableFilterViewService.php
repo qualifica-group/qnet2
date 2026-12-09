@@ -9,6 +9,7 @@ use App\Services\Table\CustomFilterRuleValidator;
 use App\Tables\TableDefinition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Saved filter views (spec 0007): list (own + others' shared), create, update,
@@ -25,10 +26,11 @@ use Illuminate\Database\Eloquent\Collection;
 class TableFilterViewService
 {
     /**
-     * The actor's own views (private + shared) plus other users' `shared`
-     * views for the domain. Order (spec 0158 contract): the actor's
+     * The actor's own views plus the other users' views visible to the actor
+     * (`shared`, or `users` with the actor among the recipients — spec 0455)
+     * for the domain. Order (spec 0158 contract): the actor's
      * favorites first (name asc), then their own remaining views (name asc),
-     * then other users' `shared` views (name asc) — a stable sort over a
+     * then other users' visible views (name asc) — a stable sort over a
      * name-ordered query gives the "name asc" tiebreak within each group for
      * free (no raw SQL needed). `is_favorite` is resolved for every row in
      * ONE extra correlated-EXISTS query (withExists), never N+1.
@@ -38,13 +40,10 @@ class TableFilterViewService
     public function list(TableDefinition $definition, User $actor): Collection
     {
         $views = TableFilterView::query()
-            ->with('user')
+            ->with(['user', 'recipients:id,name'])
             ->withExists(['favoritedByUsers as is_favorite' => fn (Builder $query) => $query->where('user_id', $actor->id)])
             ->where('domain', $definition->domain())
-            ->where(function ($query) use ($actor): void {
-                $query->where('user_id', $actor->id)
-                    ->orWhere('visibility', FilterViewVisibility::Shared->value);
-            })
+            ->visibleTo($actor)
             ->orderBy('name')
             ->get();
 
@@ -60,11 +59,13 @@ class TableFilterViewService
     /**
      * Create a new view owned by $actor. `rules` present (non-null, spec
      * 0158) makes it a "custom filter" view: `filters`/`advancedFilters` are
-     * saved empty regardless of what is submitted.
+     * saved empty regardless of what is submitted. `$recipientIds` count
+     * only for `users` (spec 0455).
      *
      * @param  array<string, mixed>  $filters
      * @param  array<string, mixed>  $advancedFilters
      * @param  array{and?: array<int, mixed>, or?: array<int, mixed>}|null  $rules
+     * @param  array<int, int>  $recipientIds
      */
     public function create(
         TableDefinition $definition,
@@ -74,29 +75,36 @@ class TableFilterViewService
         FilterViewVisibility $visibility,
         array $advancedFilters = [],
         ?array $rules = null,
+        array $recipientIds = [],
     ): TableFilterView {
         $normalizedRules = $this->reFilterRules($definition, $rules);
 
-        $view = TableFilterView::query()->create([
-            'user_id' => $actor->id,
-            'domain' => $definition->domain(),
-            'name' => $name,
-            'filters' => $normalizedRules !== null ? [] : $this->allowlist($definition, $filters),
-            'visibility' => $visibility,
-            'advanced_filters' => $normalizedRules !== null ? [] : $this->allowlistAdvanced($definition, $advancedFilters),
-            'rules' => $normalizedRules,
-        ]);
+        $view = DB::transaction(function () use ($definition, $actor, $name, $filters, $visibility, $advancedFilters, $normalizedRules, $recipientIds): TableFilterView {
+            $view = TableFilterView::query()->create([
+                'user_id' => $actor->id,
+                'domain' => $definition->domain(),
+                'name' => $name,
+                'filters' => $normalizedRules !== null ? [] : $this->allowlist($definition, $filters),
+                'visibility' => $visibility,
+                'advanced_filters' => $normalizedRules !== null ? [] : $this->allowlistAdvanced($definition, $advancedFilters),
+                'rules' => $normalizedRules,
+            ]);
+            $view->syncRecipients($recipientIds);
 
-        return $this->reFilter($definition, $view);
+            return $view;
+        });
+
+        return $this->reFilter($definition, $view->load('recipients:id,name'));
     }
 
     /**
      * Update an existing view (full replace of name/filters/visibility/
-     * advanced filters/rules).
+     * advanced filters/rules/recipients).
      *
      * @param  array<string, mixed>  $filters
      * @param  array<string, mixed>  $advancedFilters
      * @param  array{and?: array<int, mixed>, or?: array<int, mixed>}|null  $rules
+     * @param  array<int, int>  $recipientIds
      */
     public function update(
         TableDefinition $definition,
@@ -106,18 +114,22 @@ class TableFilterViewService
         FilterViewVisibility $visibility,
         array $advancedFilters = [],
         ?array $rules = null,
+        array $recipientIds = [],
     ): TableFilterView {
         $normalizedRules = $this->reFilterRules($definition, $rules);
 
-        $view->update([
-            'name' => $name,
-            'filters' => $normalizedRules !== null ? [] : $this->allowlist($definition, $filters),
-            'visibility' => $visibility,
-            'advanced_filters' => $normalizedRules !== null ? [] : $this->allowlistAdvanced($definition, $advancedFilters),
-            'rules' => $normalizedRules,
-        ]);
+        DB::transaction(function () use ($definition, $view, $name, $filters, $visibility, $advancedFilters, $normalizedRules, $recipientIds): void {
+            $view->update([
+                'name' => $name,
+                'filters' => $normalizedRules !== null ? [] : $this->allowlist($definition, $filters),
+                'visibility' => $visibility,
+                'advanced_filters' => $normalizedRules !== null ? [] : $this->allowlistAdvanced($definition, $advancedFilters),
+                'rules' => $normalizedRules,
+            ]);
+            $view->syncRecipients($recipientIds);
+        });
 
-        return $this->reFilter($definition, $view->refresh());
+        return $this->reFilter($definition, $view->refresh()->load('recipients:id,name'));
     }
 
     public function delete(TableFilterView $view): void
@@ -134,7 +146,7 @@ class TableFilterViewService
     {
         $view->favoritedByUsers()->syncWithoutDetaching([$actor->id]);
 
-        return $this->reFilter($definition, $view->fresh());
+        return $this->reFilter($definition, $view->fresh(['recipients:id,name']));
     }
 
     /**
@@ -145,7 +157,7 @@ class TableFilterViewService
     {
         $view->favoritedByUsers()->detach($actor->id);
 
-        return $this->reFilter($definition, $view->fresh());
+        return $this->reFilter($definition, $view->fresh(['recipients:id,name']));
     }
 
     /**

@@ -52,7 +52,6 @@ function transitionsEndToEndQuote(ProductCategory $category, User $operator): Qu
     $opportunity = Opportunity::factory()->create(['registry_id' => $registry->id]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $category->id,
     ]);
 

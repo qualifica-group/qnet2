@@ -31,27 +31,13 @@ final class AplPracticeCatalogue
     ];
 
     /**
-     * Category name => its offer form. Kept per category because the practices
-     * share attributes ("Decreto", "ID decreto", "ID rendicontazione", "Data
-     * fine"): filtered out of one common list, each would also render the
-     * others' sections.
+     * Category name => its offer form, each practice with a form of its own.
      *
      * @var array<string, list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>>
      */
     public const array FORMS = [
         AplInternshipAttributeCatalogue::CATEGORY => AplInternshipAttributeCatalogue::SECTIONS,
         ApprenticeshipAttributeCatalogue::CATEGORY => ApprenticeshipAttributeCatalogue::SECTIONS,
-    ];
-
-    /**
-     * Category name => the form a previous revision seeded for it, recognised
-     * and recomposed by QualificaQuoteLayoutSeeder (see each catalogue's
-     * PREVIOUS_SECTIONS).
-     *
-     * @var array<string, list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>>
-     */
-    public const array PREVIOUS_FORMS = [
-        AplInternshipAttributeCatalogue::CATEGORY => AplInternshipAttributeCatalogue::PREVIOUS_SECTIONS,
     ];
 
     /**
@@ -65,6 +51,7 @@ final class AplPracticeCatalogue
      */
     public const array RETIRED_ATTRIBUTES = [
         AplInternshipAttributeCatalogue::CATEGORY => AplInternshipAttributeCatalogue::RETIRED_ATTRIBUTES,
+        ApprenticeshipAttributeCatalogue::CATEGORY => ApprenticeshipAttributeCatalogue::RETIRED_ATTRIBUTES,
     ];
 
     /**

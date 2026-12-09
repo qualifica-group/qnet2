@@ -202,7 +202,7 @@ class RequestManagementTableDefinition extends AbstractTableDefinition
             // the client anagraphic columns (spec 0086, D-2): nested
             // dot-paths eager-load the WHOLE `opportunity` record in one
             // shot, not just the leaf relation.
-            'opportunity.productLines.productCategory', 'opportunity.productLines.businessFunction',
+            'opportunity.productLines.productCategory', 'opportunity.productLines',
             'opportunity.registry.personalData.contacts',
             // "Gestori account" (spec 0373/0406): the whole team with its
             // avatars, one query.

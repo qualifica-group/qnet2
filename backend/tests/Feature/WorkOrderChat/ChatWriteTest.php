@@ -5,11 +5,13 @@ use App\Events\WorkOrderChatMessageBroadcast;
 use App\Http\Resources\WorkOrderChatMessageResource;
 use App\Models\Attachment;
 use App\Models\WorkOrderChatMessage;
+use Illuminate\Broadcasting\BroadcastEvent;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
@@ -84,6 +86,16 @@ it('AC-006: the event is queued, after commit and on the private channel', funct
     expect($event)->toBeInstanceOf(ShouldBroadcast::class)
         ->and($event)->not->toBeInstanceOf(ShouldBroadcastNow::class)
         ->and($event)->toBeInstanceOf(ShouldDispatchAfterCommit::class);
+});
+
+it('AC-006: the broadcast job goes on the dedicated chat queue', function (): void {
+    Queue::fake();
+    $workOrder = chatWorkOrder();
+    Sanctum::actingAs(chatMember($workOrder));
+
+    $this->postJson(chatUrl($workOrder), ['body' => 'Hi'])->assertCreated();
+
+    Queue::assertPushedOn('chat', BroadcastEvent::class);
 });
 
 it('AC-006: the broadcast payload carries a null avatar_url while REST keeps the avatar', function (): void {

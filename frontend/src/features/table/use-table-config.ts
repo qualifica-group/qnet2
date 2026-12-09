@@ -7,7 +7,8 @@ export interface TableConfigScope {
   productCategoryId?: number
   /**
    * A ROOT Product Category tab (spec 0337): rows and distinct values of its whole branch, and the config with
-   * that root's own `attr.*` columns. Saved layout, saved filters and export are not per-tab.
+   * that root's own `attr.*` columns; also the parent category menu pages (spec 0439), export included. Saved
+   * layout and saved filters are per tab only on the grid with category tabs (spec 0452).
    */
   productCategoryBranchId?: number
   /**
@@ -47,8 +48,8 @@ export const tableKeys = {
 
 /**
  * Marks every scope's cached config of `domain` stale without refetching the
- * inactive ones now: layout and filters are stored once per domain, while the
- * config is cached per category tab.
+ * inactive ones now: some scopes of a domain share one saved layout and
+ * filters, while the config is cached per scope.
  */
 export function invalidateDomainConfigs(queryClient: QueryClient, domain: string): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: tableKeys.configs(domain), refetchType: 'none' })

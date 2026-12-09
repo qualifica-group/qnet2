@@ -9,6 +9,7 @@ use App\Models\PurchaseOrderStatusLabel;
 use App\Models\Sector;
 use App\Models\User;
 use App\Services\PurchaseOrders\PurchaseOrderStatusService;
+use App\Services\Table\FilterApplier;
 use App\Support\OperationalSiteLabel;
 use App\Tables\PurchaseOrders\PurchaseOrderCellWriter;
 use App\Tables\PurchaseOrders\PurchaseOrderColumnCatalog as Catalog;
@@ -228,6 +229,12 @@ class PurchaseOrdersTableDefinition extends AbstractTableDefinition
      */
     public function applyDerivedFilter(Builder $query, string $columnId, array $columnConfig, array $filter): bool
     {
+        if ($columnId === Catalog::CODE_COLUMN) {
+            app(FilterApplier::class)->apply($query, 'purchase_orders.number', $columnConfig, $filter);
+
+            return true;
+        }
+
         if (! isset(Catalog::TEXT_RELATIONS[$columnId])) {
             return false;
         }

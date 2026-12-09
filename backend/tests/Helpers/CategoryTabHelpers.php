@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\WorkOrderType;
-use App\Models\BusinessFunction;
 use App\Models\Contract;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -43,11 +42,7 @@ if (! function_exists('categoryTabOpportunity')) {
         $opportunity = Opportunity::factory()->create();
 
         foreach ($categories as $category) {
-            OpportunityProductLine::factory()->create([
-                'opportunity_id' => $opportunity->id,
-                'business_function_id' => BusinessFunction::factory()->create()->id,
-                'product_category_id' => $category->id,
-            ]);
+            OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'product_category_id' => $category->id]);
         }
 
         return $opportunity;

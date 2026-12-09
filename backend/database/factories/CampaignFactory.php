@@ -87,8 +87,8 @@ class CampaignFactory extends Factory
 
             $businessFunction = BusinessFunction::factory()->create();
 
+            // Spec 0446: the row's business function is its category's.
             $campaign->productLines()->create([
-                'business_function_id' => $businessFunction->id,
                 'product_category_id' => ProductCategory::factory()->create(['business_function_id' => $businessFunction->id])->id,
             ]);
         });

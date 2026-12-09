@@ -12,9 +12,11 @@ use App\Tables\CategoryTabs\Concerns\AppendsCategoryAttributeColumns;
 use App\Tables\CategoryTabs\Concerns\WritesCategoryAttributeCells;
 use App\Tables\CategoryTabs\FilterScopedAttributeColumns;
 use App\Tables\CustomFields\DelegatesUnaugmentedTableMethods;
+use App\Tables\ProductCategoryScopable;
 use App\Tables\RegistryScopable;
 use App\Tables\RequestManagement\AttributeColumnBuilder;
 use App\Tables\RequestManagement\AttributeGridColumns;
+use App\Tables\Shared\Concerns\ScopesToParentCategoryBranch;
 use App\Tables\TableDefinition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -55,9 +57,10 @@ use Illuminate\Support\Facades\DB;
  * filters / sort-filter-search allow-lists" passthrough above holds for every
  * other column.
  */
-class OpportunityScopedTableDefinition implements FilterScopedAttributeColumns, RegistryScopable, TableDefinition
+class OpportunityScopedTableDefinition implements FilterScopedAttributeColumns, ProductCategoryScopable, RegistryScopable, TableDefinition
 {
-    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, WritesCategoryAttributeCells {
+    use AppendsCategoryAttributeColumns, DelegatesUnaugmentedTableMethods, ScopesToParentCategoryBranch, WritesCategoryAttributeCells {
+        ScopesToParentCategoryBranch::attributeColumnFilters insteadof AppendsCategoryAttributeColumns;
         // Both declare editableColumnIds()/updateCell(); the attr.* aware pair
         // delegates to $this->inner for every other column.
         WritesCategoryAttributeCells::editableColumnIds insteadof DelegatesUnaugmentedTableMethods;
@@ -106,6 +109,8 @@ class OpportunityScopedTableDefinition implements FilterScopedAttributeColumns, 
                 DB::table('opportunities')->select('id')->where('registry_id', $this->registryScope),
             );
         }
+
+        $this->narrowToParentCategoryBranch($query);
 
         return $query;
     }

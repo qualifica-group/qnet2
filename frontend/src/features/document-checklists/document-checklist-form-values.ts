@@ -1,3 +1,4 @@
+import { orderSectionTree } from '@/features/document-checklists/checklist-section-tree'
 import {
   ITEM_DEFAULT_FILE_SIZE_KB,
   ITEM_MAX_FILES,
@@ -36,7 +37,7 @@ export function buildDefaultItem(): DocumentChecklistItemFormValues {
 
 /** A new, unnamed group. The client `key` lets items keep pointing at it while groups are reordered. */
 export function buildDefaultSection(): DocumentChecklistSectionFormValues {
-  return { key: crypto.randomUUID(), server_id: null, name: '', description: '' }
+  return { key: crypto.randomUUID(), server_id: null, parent_key: null, name: '', description: '' }
 }
 
 /** Default values of the create form. */
@@ -44,8 +45,16 @@ export function buildDefaultChecklistValues(): DocumentChecklistFormValues {
   return { name: '', code: '', description: '', category_id: null, is_active: true, sections: [], items: [] }
 }
 
-function sectionToFormValues(section: DocumentChecklistSection): DocumentChecklistSectionFormValues {
-  return { key: crypto.randomUUID(), server_id: section.id, name: section.name, description: section.description ?? '' }
+/** `parent_index` points into the same array, so the keys are assigned first and the parents resolved after. */
+function sectionsToFormValues(sections: DocumentChecklistSection[]): DocumentChecklistSectionFormValues[] {
+  const keys = sections.map(() => crypto.randomUUID())
+  return sections.map((section, index) => ({
+    key: keys[index],
+    server_id: section.id,
+    parent_key: section.parent_index === null ? null : (keys[section.parent_index] ?? null),
+    name: section.name,
+    description: section.description ?? '',
+  }))
 }
 
 function itemToFormValues(
@@ -69,7 +78,7 @@ function itemToFormValues(
 
 /** Maps a saved checklist to the form values (edit mode). */
 export function checklistToFormValues(checklist: DocumentChecklist): DocumentChecklistFormValues {
-  const sections = checklist.sections.map(sectionToFormValues)
+  const sections = sectionsToFormValues(checklist.sections)
   return {
     name: checklist.name,
     code: checklist.code,
@@ -86,8 +95,17 @@ function emptyToNull(value: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-function sectionToPayload(section: DocumentChecklistSectionFormValues): DocumentChecklistSectionPayload {
-  return { id: section.server_id, name: section.name.trim(), description: emptyToNull(section.description) }
+function sectionToPayload(
+  section: DocumentChecklistSectionFormValues,
+  ordered: DocumentChecklistSectionFormValues[],
+): DocumentChecklistSectionPayload {
+  const parentIndex = ordered.findIndex((candidate) => candidate.key === section.parent_key)
+  return {
+    id: section.server_id,
+    name: section.name.trim(),
+    description: emptyToNull(section.description),
+    parent_index: section.parent_key === null || parentIndex === -1 ? null : parentIndex,
+  }
 }
 
 /** The key -> index lookup turns the client group key into the position in the sent `sections`. */
@@ -112,15 +130,16 @@ function itemToPayload(
   }
 }
 
-/** Builds the full-replacement payload; the group and entry order is the array order. */
+/** Builds the full-replacement payload: groups in tree order (parents before children), entries in array order. */
 export function buildChecklistPayload(values: DocumentChecklistFormValues): DocumentChecklistPayload {
+  const sections = orderSectionTree(values.sections)
   return {
     name: values.name.trim(),
     code: values.code.trim(),
     description: emptyToNull(values.description),
     category_id: values.category_id,
     is_active: values.is_active,
-    sections: values.sections.map(sectionToPayload),
-    items: values.items.map((item) => itemToPayload(item, values.sections)),
+    sections: sections.map((section) => sectionToPayload(section, sections)),
+    items: values.items.map((item) => itemToPayload(item, sections)),
   }
 }

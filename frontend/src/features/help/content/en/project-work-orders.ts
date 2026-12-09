@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'In **Operations › Project Work Orders** you find the work orders of type **Project**. These work orders **do not appear in Work Orders**, which shows only processing work orders. The table works like the Work Orders one: same columns, filters, quick editing and export; opening a row shows the work order detail, described in the **Work Orders** guide.',
+          text: 'In **Operations › Project Work Orders** you find the work orders of type **Project**. These work orders **do not appear in Work Orders**, which shows only processing work orders. The page is identical to the **Work Orders** one (see the **Work Orders** guide): same columns (the parent category flexible fields included), same filters above the list (Title, Client, Month, Parent category, Subcategory, Supervisors, Participants), same row actions, **working phase** tabs at the top right, **List** / **Tree** tabs beside the breadcrumb, quick editing and export. Under the **Project Work Orders** menu entry you find **All** and one entry per parent category, the same as the **Work Orders** menu, each opening the project work orders of that category. On top of that there is the **New project work order** button. Opening a row shows the work order detail, described in the **Work Orders** guide.',
         },
         {
           type: 'note',

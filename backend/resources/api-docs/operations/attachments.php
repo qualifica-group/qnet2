@@ -25,4 +25,8 @@ return [
         'summary' => 'View an attachment inline',
         'description' => 'Streams the file content inline with its MIME type, so a browser can preview it (e.g. PDF or image) instead of saving it; the response is the binary, not JSON. 404 when the stored file no longer exists. Same permissions as reading the attachment metadata.',
     ],
+    'GET /attachments/{attachment}/preview' => [
+        'summary' => 'Preview an attachment',
+        'description' => 'Tells how to show the file in the browser, from its type: pdf or image (data_url null: show the bytes of /view), HEIC converted to a JPEG data_url, text extracted from Word, OpenDocument and plain text files (truncated flag), cells of the first sheets of Excel, OpenDocument and CSV files, or none with the reason (unsupported, unreadable, too_large). Nothing is stored. 404 when the stored file no longer exists. Same permissions as reading the attachment metadata.',
+    ],
 ];

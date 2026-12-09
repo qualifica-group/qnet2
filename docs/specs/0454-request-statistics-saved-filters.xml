@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0454-request-statistics-saved-filters" status="approved" owner="nicola" date="2026-12-04">
+
+  <goal>
+    In Statistiche Gestione Richieste i filtri gia' presenti (operatori, categorie, sedi, righe) si salvano con un nome e si richiamano con un clic, come i "Filtri salvati" delle tabelle: privati oppure condivisi con gli altri utenti. Esempio: filtro "Mario" = operatore Mario + le categorie da vedere per lui.
+  </goal>
+
+  <context>
+    D-1 Direttiva utente 2026-12-04: "deve essere simile al salvataggio dei filtri che trovi sulle tabelle, quindi che salvi e che puoi anche condividere, i filtri sono quelli che ci sono gia ora". Nessun filtro nuovo: un filtro salvato e' una fotografia della selezione applicata.
+    D-2 Contenuto salvato: `category_keys`, `row_mode`, `operator_keys`, `site_keys`, nella forma normalizzata del payload (spec 0109 D-9, spec 0112 D-4): `operator_keys`/`site_keys` null = "tutti", cosi' un filtro "tutti gli operatori" include anche gli operatori arrivati dopo. Il PERIODO NON si salva: resta quello scelto nella barra, cosi' lo stesso filtro serve per ogni mese (decisione di progetto, dichiarata all'utente).
+    D-3 Applicare un filtro sostituisce operatori, categorie, sedi e righe; il periodo e la vista (Per categoria / Per persona) restano. Le chiavi che l'utente non vede piu' (o non ha mai visto, filtro condiviso) si scartano con le riconciliazioni esistenti (`reconcileCategoryKeys`/`reconcileOperatorKeys`/`reconcileSiteKeys`); se non resta nulla si torna a "tutti".
+    D-4 Visibilita' `private`/`shared` (enum `FilterViewVisibility` delle tabelle). Condividere richiede lo stesso permesso delle tabelle, `table-filter-views.publish` (nessun permesso nuovo). Eliminazione solo al proprietario (Policy); come nelle tabelle, un filtro non si sovrascrive: si elimina e si salva di nuovo. L'elenco mostra i propri filtri e quelli condivisi dagli altri ("condiviso da X").
+    D-5 Tabella dedicata `report_filter_views` e non `table_filter_views`: quella e' legata al `TableRegistry` (domain, allow-list delle colonne AG Grid), qui il contenuto e' il payload del report. Nome unico per utente, max 80 caratteri.
+    D-6 Accesso con `request-statistics.view` (come tutte le rotte delle statistiche); solo Gestione Richieste ha le statistiche (spec 0185 D-1).
+    D-7 Il salvataggio valida le chiavi con le stesse allow-list del report (`ReportBranchResolver::keys()`, operatori e sedi visibili all'attore).
+    D-8 Fuori dalla prima versione (come segnalato): preferiti, sovrascrittura di un filtro esistente, filtro applicato in automatico all'apertura.
+  </context>
+
+  <scope>
+    <in>
+      <item>Migrazione `report_filter_views` (user_id, name, filters json, visibility).</item>
+      <item>Backend: model `ReportFilterView`, policy `ReportFilterViewPolicy`, FormRequest `RequestStatisticsFilterViewRequest`, resource `ReportFilterViewResource`, controller `RequestStatisticsFilterViewsController` (index/store/destroy), rotte.</item>
+      <item>Frontend: api, hook, menu "Filtri salvati" nella barra delle statistiche (applica, elimina, salva con nome e visibilita'), i18n IT/EN, guida `request-statistics` IT/EN, manuale.</item>
+    </in>
+    <out>
+      <item>Filtri salvati delle tabelle: invariati.</item>
+      <item>Calcolo delle statistiche e Excel: invariati (usano la selezione applicata come prima).</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <shape name="ReportFilterView">{ id: int, name: string, filters: { category_keys: string[], row_mode: "total_only"|"operators_only"|"all", operator_keys: string[]|null, site_keys: string[]|null }, visibility: "private"|"shared", owned: bool, owner_name: string|null (solo per un filtro condiviso di un altro utente) }</shape>
+    <endpoint method="GET" path="/api/request-management/report/filter-views">
+      <response status="200">{ success, message, data: ReportFilterView[] } (prima i propri, poi i condivisi degli altri, ciascun gruppo per nome)</response>
+      <errors>401; 403 senza `request-statistics.view`</errors>
+    </endpoint>
+    <endpoint method="POST" path="/api/request-management/report/filter-views">
+      <request>{ name: string (max 80, unico per l'utente), visibility, filters: { category_keys: string[] (min 1, rami esistenti), row_mode, operator_keys?: string[]|null (min 1, operatori visibili), site_keys?: string[]|null (min 1, sedi visibili) } }</request>
+      <response status="201">{ success, message, data: ReportFilterView }</response>
+      <errors>401; 403 senza `request-statistics.view` o con `shared` senza `table-filter-views.publish`; 422 nome mancante/duplicato/troppo lungo, chiavi sconosciute, row_mode non valido</errors>
+    </endpoint>
+    <endpoint method="DELETE" path="/api/request-management/report/filter-views/{id}">
+      <response status="204"/>
+      <errors>401; 403 non proprietario; 404 inesistente</errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">GET restituisce i propri filtri e i condivisi degli altri, non i privati degli altri; owner_name solo sui condivisi altrui; 403 senza `request-statistics.view`, 401 ospite. (Pest RequestStatisticsFilterViewsTest)</criterion>
+    <criterion id="AC-002">POST salva il filtro dell'attore e lo restituisce; operator_keys/site_keys assenti o null restano null. (Pest)</criterion>
+    <criterion id="AC-003">POST con `shared` senza `table-filter-views.publish` 403; con il permesso 201. (Pest)</criterion>
+    <criterion id="AC-004">POST con nome duplicato, chiavi di categoria/operatore/sede sconosciute, row_mode non valido, categorie vuote: 422. (Pest)</criterion>
+    <criterion id="AC-005">DELETE di un filtro altrui 403, inesistente 404; del proprio 204. (Pest)</criterion>
+    <criterion id="AC-006">Il menu "Filtri salvati" elenca i miei e i condivisi, applica un filtro (operatori/categorie/sedi/righe sostituiti, periodo invariato, null = tutti), segna quello attivo, elimina solo i propri con conferma, salva la selezione applicata con nome e visibilita' (Condivisa solo con il permesso). (Vitest)</criterion>
+  </acceptance_criteria>
+</spec>

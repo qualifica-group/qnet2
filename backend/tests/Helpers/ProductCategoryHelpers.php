@@ -69,10 +69,7 @@ if (! function_exists('usageAreaOpportunity')) {
         $opportunity = Opportunity::factory()->create();
 
         foreach ($categories as $category) {
-            OpportunityProductLine::factory()->for($opportunity)->create([
-                'business_function_id' => $category->business_function_id,
-                'product_category_id' => $category->id,
-            ]);
+            OpportunityProductLine::factory()->for($opportunity)->create(['product_category_id' => $category->id]);
         }
 
         return $opportunity;

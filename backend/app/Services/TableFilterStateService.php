@@ -44,11 +44,12 @@ class TableFilterStateService
      *    AbstractTableDefinition::resolveConfig() emits.
      *
      * @param  array<string, mixed>  $config  the definition's resolveConfig() output
+     * @param  string  $scope  the category tab the filters belong to (`CategoryTabStateScope`)
      * @return array<string, mixed>
      */
-    public function applyTo(array $config, TableDefinition $definition, User $actor): array
+    public function applyTo(array $config, TableDefinition $definition, User $actor, string $scope): array
     {
-        $row = $this->rowFor($definition, $actor);
+        $row = $this->rowFor($definition, $actor, $scope);
 
         $saved = $this->allowlistFilters($definition, $row?->filters ?? []);
         $savedAdvanced = $this->currentRootsOf($definition, $actor, $this->allowlistAdvanced($definition, $row?->advanced_filters ?? []));
@@ -110,7 +111,7 @@ class TableFilterStateService
      *
      * @return array<string, mixed>
      */
-    public function effectiveAdvancedFilters(TableDefinition $definition, User $actor): array
+    public function effectiveAdvancedFilters(TableDefinition $definition, User $actor, string $scope): array
     {
         $defaults = [];
 
@@ -120,14 +121,14 @@ class TableFilterStateService
             }
         }
 
-        $saved = $this->allowlistAdvanced($definition, $this->rowFor($definition, $actor)?->advanced_filters ?? []);
+        $saved = $this->allowlistAdvanced($definition, $this->rowFor($definition, $actor, $scope)?->advanced_filters ?? []);
 
         return [...$defaults, ...$saved];
     }
 
     /**
      * Persist the actor's applied filterModel and/or advanced filters for
-     * this domain (idempotent upsert on (user_id, domain)). Keys outside the
+     * this domain and tab (idempotent upsert on (user_id, domain, scope)). Keys outside the
      * respective allow-list are dropped defensively (the FormRequest already
      * 422s them).
      *
@@ -139,45 +140,48 @@ class TableFilterStateService
      * @param  array<string, mixed>|null  $filterModel
      * @param  array<string, mixed>|null  $advancedFilters
      */
-    public function save(TableDefinition $definition, User $actor, ?array $filterModel, ?array $advancedFilters = null): void
+    public function save(TableDefinition $definition, User $actor, string $scope, ?array $filterModel, ?array $advancedFilters = null): void
     {
-        $stored = $filterModel === null || $advancedFilters === null ? $this->rowFor($definition, $actor) : null;
+        $stored = $filterModel === null || $advancedFilters === null ? $this->rowFor($definition, $actor, $scope) : null;
 
         $filtered = $this->allowlistFilters($definition, $filterModel ?? $stored?->filters ?? []);
         $filteredAdvanced = $this->allowlistAdvanced($definition, $advancedFilters ?? $stored?->advanced_filters ?? []);
 
         if ($filtered === [] && $filteredAdvanced === []) {
-            $this->reset($definition, $actor);
+            $this->reset($definition, $actor, $scope);
 
             return;
         }
 
         UserTableFilter::query()->updateOrCreate(
-            ['user_id' => $actor->id, 'domain' => $definition->domain()],
+            ['user_id' => $actor->id, 'domain' => $definition->domain(), 'scope' => $scope],
             ['filters' => $filtered, 'advanced_filters' => $filteredAdvanced],
         );
     }
 
     /**
-     * Reset the actor's filter state for this table by removing the saved row.
-     * Explicit user action only — filters are never auto-deleted.
+     * Reset the actor's filter state for this table (one category tab of it)
+     * by removing the saved row. Explicit user action only — filters are never
+     * auto-deleted.
      */
-    public function reset(TableDefinition $definition, User $actor): void
+    public function reset(TableDefinition $definition, User $actor, string $scope): void
     {
         UserTableFilter::query()
             ->where('user_id', $actor->id)
             ->where('domain', $definition->domain())
+            ->where('scope', $scope)
             ->delete();
     }
 
     /**
-     * The actor's stored row for this domain, if any.
+     * The actor's stored row for this domain and tab, if any.
      */
-    private function rowFor(TableDefinition $definition, User $actor): ?UserTableFilter
+    private function rowFor(TableDefinition $definition, User $actor, string $scope): ?UserTableFilter
     {
         return UserTableFilter::query()
             ->where('user_id', $actor->id)
             ->where('domain', $definition->domain())
+            ->where('scope', $scope)
             ->first();
     }
 

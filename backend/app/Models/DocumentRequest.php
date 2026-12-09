@@ -15,14 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 
 /**
- * Request of documents of a work order, mirrored from ArchivioSmart (spec 0428).
- * `external_id` towards ArchivioSmart is (string) id (D-1). Remote state fields
+ * Request of documents of a work order, mirrored from DocumentiOk (spec 0428).
+ * `external_id` towards DocumentiOk is (string) id (D-1). Remote state fields
  * and the snapshot are written by the sync job and the webhook, never by users.
  */
 #[Fillable([
     'work_order_id', 'document_checklist_id', 'checklist_code', 'checklist_name', 'category_name',
     'due_date', 'recipient_email', 'message', 'status', 'title',
-    'items_count', 'items_uploaded_count', 'items_satisfied_count', 'snapshot',
+    'items_count', 'items_uploaded_count', 'items_satisfied_count', 'snapshot', 'rules_updated_item_ids', 'rules_kept_item_ids',
     'sent_at', 'last_reminded_at', 'completed_at', 'cancelled_at', 'expired_at', 'link_expires_at',
     'remote_updated_at', 'last_event_at', 'delivery_status', 'pending_operation', 'delivery_error', 'created_by',
 ])]
@@ -55,6 +55,8 @@ class DocumentRequest extends Model
             'items_uploaded_count' => 'integer',
             'items_satisfied_count' => 'integer',
             'snapshot' => 'array',
+            'rules_updated_item_ids' => 'array',
+            'rules_kept_item_ids' => 'array',
             'sent_at' => 'datetime',
             'last_reminded_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -106,12 +108,32 @@ class DocumentRequest extends Model
     }
 
     /**
-     * ArchivioSmart never answered and no call is queued: the request exists only
+     * DocumentiOk never answered and no call is queued: the request exists only
      * in QNet 2, so every remote call would answer 404 (spec 0428, D-5 revision 2026-11-25).
      */
-    public function neverReachedArchivioSmart(): bool
+    public function neverReachedDocumentiOk(): bool
     {
         return $this->status === null && $this->delivery_status !== DocumentRequestDeliveryStatus::Pending;
+    }
+
+    /**
+     * Draft, sent or in progress: DocumentiOk can copy the current checklist rules into it (spec 0432).
+     */
+    public function acceptsRulesRefresh(): bool
+    {
+        return in_array($this->status, DocumentRequestStatus::open(), true);
+    }
+
+    /**
+     * The item of the snapshot with this id, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function snapshotItem(int $itemId): ?array
+    {
+        $item = collect($this->snapshot['items'] ?? [])->firstWhere('id', $itemId);
+
+        return is_array($item) ? $item : null;
     }
 
     public function isRemindable(): bool

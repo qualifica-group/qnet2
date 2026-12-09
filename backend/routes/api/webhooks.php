@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Webhooks\ArchivioSmartWebhookController;
-use App\Http\Middleware\VerifyArchivioSmartSignature;
+use App\Http\Controllers\Webhooks\DocumentiOkWebhookController;
+use App\Http\Middleware\VerifyDocumentiOkSignature;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -14,6 +14,6 @@ use Illuminate\Support\Facades\Route;
 | signature of the body. No throttle (backend.md section 2).
 */
 
-Route::post('webhooks/archivio-smart', ArchivioSmartWebhookController::class)
-    ->middleware(VerifyArchivioSmartSignature::class)
-    ->name('webhooks.archivio-smart');
+Route::post('webhooks/documenti-ok', DocumentiOkWebhookController::class)
+    ->middleware(VerifyDocumentiOkSignature::class)
+    ->name('webhooks.documenti-ok');

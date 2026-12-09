@@ -96,7 +96,8 @@ it('fills every field the create form makes mandatory', function (): void {
             ->and($opportunity->productsOfInterest)->not->toBeEmpty($opportunity->name);
 
         foreach ($opportunity->productLines as $line) {
-            expect($line->business_function_id)->not->toBeNull($opportunity->name)
+            // REQUIREMENT CHANGED (spec 0446): the function is computed on the fly from the category, not stored on the line.
+            expect($line->businessFunction)->not->toBeNull($opportunity->name)
                 ->and($line->product_category_id)->not->toBeNull($opportunity->name);
         }
     }
@@ -139,7 +140,8 @@ it('keeps every line of a deal on one business function and one branch root (spe
 
         $multiLine += count($categoryIds) > 1 ? 1 : 0;
 
-        expect($opportunity->productLines->pluck('business_function_id')->unique())->toHaveCount(1, $opportunity->name)
+        // REQUIREMENT CHANGED (spec 0446): the function is computed on the fly from the category, not stored on the line.
+        expect($opportunity->productLines->map(fn ($line) => $line->businessFunction?->id)->unique())->toHaveCount(1, $opportunity->name)
             ->and(collect($roots)->pluck('root_id')->unique())->toHaveCount(1, $opportunity->name);
     }
 

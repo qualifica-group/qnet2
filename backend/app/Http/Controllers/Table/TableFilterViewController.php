@@ -30,9 +30,10 @@ use Throwable;
  * TableFilterViewPolicy (owner only) and require the bound {filterView} to
  * belong to the route's {domain} — a mismatch 404s (never 403), so views
  * never leak across domains. store()/update() additionally require
- * `table-filter-views.publish` for `visibility: shared` (spec 0158, D-3).
- * favorite()/unfavorite() require the bound {filterView} to be VISIBLE to the
- * actor (own, or `shared`) as well as same-domain — either miss 404s.
+ * `table-filter-views.publish` for `visibility: shared`/`users` (spec 0158
+ * D-3, spec 0455). favorite()/unfavorite() require the bound {filterView} to
+ * be VISIBLE to the actor (own, `shared`, or `users` with the actor among
+ * the recipients) as well as same-domain — either miss 404s.
  *
  * @see TableFilterViewService
  * @see docs/specs/0007-saved-filter-views.md
@@ -89,6 +90,7 @@ class TableFilterViewController extends BaseApiController
                 $request->visibilityInput(),
                 $request->advancedFiltersInput(),
                 $request->rulesInput(),
+                $request->recipientIdsInput(),
             );
 
             return $this->created(new TableFilterViewResource($view));
@@ -118,6 +120,7 @@ class TableFilterViewController extends BaseApiController
                 $request->visibilityInput(),
                 $request->advancedFiltersInput(),
                 $request->rulesInput(),
+                $request->recipientIdsInput(),
             );
 
             return $this->ok(new TableFilterViewResource($view));
@@ -148,7 +151,7 @@ class TableFilterViewController extends BaseApiController
 
     /**
      * POST /api/tables/{domain}/filter-views/{filterView}/favorite — mark a
-     * visible view (own or `shared`) as favorite for the actor. Idempotent.
+     * visible view (own, `shared` or shared with the actor) as favorite for the actor. Idempotent.
      */
     public function favorite(Request $request, string $domain, TableFilterView $filterView): JsonResponse
     {
@@ -206,7 +209,7 @@ class TableFilterViewController extends BaseApiController
 
     /**
      * Favorite/unfavorite visibility guard (spec 0158): a view of another
-     * domain, or a PRIVATE view of another user, must never leak — surfaced
+     * domain, or another user's view not visible to the actor, must never leak — surfaced
      * as 404 (not 403), identical to an unknown id (mirrors
      * assertBelongsToDomain()).
      *
@@ -214,10 +217,7 @@ class TableFilterViewController extends BaseApiController
      */
     private function assertVisibleInDomain(TableFilterView $filterView, string $domain, User $actor): void
     {
-        $visible = $filterView->domain === $domain
-            && ($filterView->user_id === $actor->id || $filterView->visibility === FilterViewVisibility::Shared);
-
-        if (! $visible) {
+        if ($filterView->domain !== $domain || ! $filterView->isVisibleTo($actor)) {
             throw (new ModelNotFoundException)->setModel(TableFilterView::class, [$filterView->id]);
         }
     }
@@ -233,16 +233,16 @@ class TableFilterViewController extends BaseApiController
     }
 
     /**
-     * Spec 0158, D-3: `visibility: shared` on a POST/PUT requires
-     * `table-filter-views.publish` (super-admin passes via Gate::before).
-     * `private` is always allowed — publishing is only ever about making a
-     * view visible to OTHER users.
+     * Spec 0158, D-3: `visibility: shared` (and `users`, spec 0455) on a
+     * POST/PUT requires `table-filter-views.publish` (super-admin passes via
+     * Gate::before). `private` is always allowed — publishing is only ever
+     * about making a view visible to OTHER users.
      *
      * @throws AuthorizationException
      */
     private function authorizePublish(FilterViewVisibility $visibility): void
     {
-        if ($visibility === FilterViewVisibility::Shared) {
+        if ($visibility->isPublished()) {
             $this->authorize('publish', TableFilterView::class);
         }
     }

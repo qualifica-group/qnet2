@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Business logic of the `document-checklists` resource (spec 0403). Every write
  * leaves the checklist `pending` and queues SyncDocumentChecklistJob after the
- * commit; the job (not this service) talks to ArchivioSmart and reads the
+ * commit; the job (not this service) talks to DocumentiOk and reads the
  * checklist state when it runs.
  */
 class DocumentChecklistService
@@ -130,7 +130,7 @@ class DocumentChecklistService
         return $checklist->syncLogs()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit((int) config('archivio-smart.sync_log_display_limit'))
+            ->limit((int) config('documenti-ok.sync_log_display_limit'))
             ->get();
     }
 
@@ -150,8 +150,8 @@ class DocumentChecklistService
 
     /**
      * Full replacement: sections matched by id are updated (they keep the id), the
-     * missing ones are deleted (their items fall back to no section, nullOnDelete),
-     * new ones are created; `position` is the index in the payload.
+     * missing ones are deleted (with their branch; their items fall back to no section,
+     * nullOnDelete), new ones are created; `position` is the index in the payload.
      *
      * @return array<int, int> section ids in payload order, so a `section_index` maps to an id
      */
@@ -161,9 +161,11 @@ class DocumentChecklistService
         $sectionIds = [];
 
         foreach ($data->sections as $position => $section) {
+            // The array is in tree order, so the parent id is already known.
+            $attributes = $section->attributes($position, $section->parentIndex === null ? null : $sectionIds[$section->parentIndex]);
             $sectionIds[$position] = $section->id === null
-                ? $checklist->sections()->create($section->attributes($position))->id
-                : tap($existing->firstOrFail('id', $section->id))->update($section->attributes($position))->id;
+                ? $checklist->sections()->create($attributes)->id
+                : tap($existing->firstOrFail('id', $section->id))->update($attributes)->id;
         }
 
         $checklist->sections()->whereNotIn('id', $sectionIds)->delete();

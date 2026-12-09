@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useAdvancedFilters } from '@/features/table/advanced-filters/use-advanced-filters'
 import type { AdvancedFilterDescriptor, AdvancedFilterValues } from '@/features/table/advanced-filters/types'
@@ -103,6 +103,38 @@ describe('useAdvancedFilters', () => {
     expect(onApplied).toHaveBeenCalledTimes(1)
   })
 
+  it('apply() hands the active values to the redirect and, when it leaves, neither applies, saves nor refreshes', () => {
+    const descriptors = [descriptor({ name: 'parent_category', type: 'select', multiple: true })]
+    const onApplied = vi.fn()
+    const redirect = vi.fn(() => true)
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: { parent_category: [3, 5] }, onApplied, redirect }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', [5]))
+    act(() => result.current.apply())
+
+    expect(redirect).toHaveBeenCalledWith({ parent_category: [5] }, { parent_category: [3, 5] })
+    expect(mutateMock).not.toHaveBeenCalled()
+    expect(onApplied).not.toHaveBeenCalled()
+    expect(result.current.getApplied()).toEqual({ parent_category: [3, 5] })
+    expect(result.current.draft.parent_category).toEqual([3, 5])
+  })
+
+  it('apply() applies as usual when the redirect stays', () => {
+    const descriptors = [descriptor({ name: 'parent_category', type: 'select', multiple: true })]
+    const onApplied = vi.fn()
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied, redirect: () => false }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', [3, 5]))
+    act(() => result.current.apply())
+
+    expect(mutateMock).toHaveBeenCalledWith({ advancedFilters: { parent_category: [3, 5] } })
+    expect(onApplied).toHaveBeenCalledTimes(1)
+  })
+
   it('reset() reverts to defaults, persists an empty map once, and refreshes once', () => {
     const descriptors = [descriptor({ name: 'status', type: 'text', defaultValue: 'active' })]
     const onApplied = vi.fn()
@@ -189,6 +221,48 @@ describe('useAdvancedFilters', () => {
     act(() => result.current.setFieldValue('project', 12))
 
     expect(result.current.dependencyParamsFor(descriptors[1])).toEqual({ project_id: 12 })
+  })
+
+  it('forwards a list parent value comma separated (sub-category filter, user request 2026-11-30)', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'relation', multiple: true }),
+      descriptor({
+        name: 'product_category',
+        type: 'relation',
+        dependency: { on: 'parent_category', param: 'parent_category_roots', hidden: true },
+      }),
+    ]
+    const { result } = renderHook(() =>
+      useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied: vi.fn() }),
+    )
+
+    act(() => result.current.setFieldValue('parent_category', []))
+    expect(result.current.dependencyParamsFor(descriptors[1])).toBeUndefined()
+
+    act(() => result.current.setFieldValue('parent_category', [1, 25]))
+    expect(result.current.dependencyParamsFor(descriptors[1])).toEqual({ parent_category_roots: '1,25' })
+  })
+
+  it('neither sends nor counts a dependent value left without its parent', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'relation', multiple: true }),
+      descriptor({ name: 'product_category', type: 'relation', multiple: true, dependency: { on: 'parent_category' } }),
+    ]
+    const { result } = renderHook(() =>
+      useAdvancedFilters({
+        domain: 'work-orders',
+        descriptors,
+        applied: { product_category: [7] },
+        onApplied: vi.fn(),
+      }),
+    )
+
+    expect(result.current.requestValues).toEqual({})
+    expect(result.current.activeCount).toBe(0)
+
+    act(() => result.current.applyValues({ parent_category: [1], product_category: [7] }))
+
+    expect(result.current.requestValues).toEqual({ parent_category: [1], product_category: [7] })
   })
 
   it('counts only filters whose applied value differs from their default', () => {
@@ -460,5 +534,64 @@ describe('useAdvancedFilters sendDefault', () => {
 
     expect(result.current.requestValues).toEqual({ parent_category: [] })
     expect(result.current.activeCount).toBe(0)
+  })
+
+  // User request 2026-11-27: the pinned Commesse filters have no Apply button.
+  describe('live apply', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('applies the draft by itself once the changes stop, once for a burst of keystrokes', () => {
+      const onApplied = vi.fn()
+      const descriptors = [descriptor({ name: 'title', type: 'text' })]
+      const { result } = renderHook(() =>
+        useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied, liveApply: true }),
+      )
+
+      act(() => result.current.setFieldValue('title', 'is'))
+      act(() => vi.advanceTimersByTime(100))
+      act(() => result.current.setFieldValue('title', 'iso'))
+      expect(onApplied).not.toHaveBeenCalled()
+
+      act(() => vi.advanceTimersByTime(400))
+
+      expect(onApplied).toHaveBeenCalledTimes(1)
+      expect(mutateMock).toHaveBeenCalledWith({ advancedFilters: { title: 'iso' } })
+      expect(result.current.getApplied()).toEqual({ title: 'iso' })
+    })
+
+    it('keeps what is typed while the save is in flight when the saved config echoes back', () => {
+      const descriptors = [descriptor({ name: 'title', type: 'text' })]
+      let applied: AdvancedFilterValues | null = null
+      const { result, rerender } = renderHook(() =>
+        useAdvancedFilters({ domain: 'work-orders', descriptors, applied, onApplied: vi.fn(), liveApply: true }),
+      )
+
+      act(() => result.current.setFieldValue('title', 'iso'))
+      act(() => vi.advanceTimersByTime(400))
+      act(() => result.current.setFieldValue('title', 'iso 9'))
+      applied = { title: 'iso' }
+      rerender()
+
+      expect(result.current.draft.title).toBe('iso 9')
+    })
+
+    it('never applies by itself without liveApply', () => {
+      const onApplied = vi.fn()
+      const descriptors = [descriptor({ name: 'title', type: 'text' })]
+      const { result } = renderHook(() =>
+        useAdvancedFilters({ domain: 'work-orders', descriptors, applied: null, onApplied }),
+      )
+
+      act(() => result.current.setFieldValue('title', 'iso'))
+      act(() => vi.advanceTimersByTime(1000))
+
+      expect(onApplied).not.toHaveBeenCalled()
+    })
   })
 })

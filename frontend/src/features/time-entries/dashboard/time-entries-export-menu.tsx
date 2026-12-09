@@ -1,8 +1,8 @@
 /**
- * Export options menu of the "Periodo" card (spec 0122 D-12, AC-039): the two
+ * Export options menu of the "Periodo" card (spec 0122 D-12, AC-039): the
  * exports gated by `can_export`/`can_export_monthly` (D-8: "Creatore NO,
- * Admin SI'"). Renders nothing when neither permission is granted, mirroring
- * q-net's `canSeeExportButton` guard.
+ * Admin SI'") and `can_export_active_users` (spec 0444). Renders nothing when
+ * no permission is granted, mirroring q-net's `canSeeExportButton` guard.
  */
 
 import { useTranslation } from 'react-i18next'
@@ -21,6 +21,7 @@ import type { FilteredTimeEntriesExportParams } from '@/features/time-entries/ty
 interface TimeEntriesExportMenuProps {
   canExport: boolean
   canExportMonthly: boolean
+  canExportActiveUsers: boolean
   filteredParams: FilteredTimeEntriesExportParams
   defaultUserId: number | null
   anchorDate: string
@@ -29,6 +30,7 @@ interface TimeEntriesExportMenuProps {
 export function TimeEntriesExportMenu({
   canExport,
   canExportMonthly,
+  canExportActiveUsers,
   filteredParams,
   defaultUserId,
   anchorDate,
@@ -36,7 +38,7 @@ export function TimeEntriesExportMenu({
   const { t } = useTranslation()
   const exportState = useTimeEntriesExport({ filteredParams, defaultUserId, anchorDate })
 
-  if (!canExport && !canExportMonthly) {
+  if (!canExport && !canExportMonthly && !canExportActiveUsers) {
     return null
   }
 
@@ -58,6 +60,14 @@ export function TimeEntriesExportMenu({
           <DropdownMenuItem disabled={!canExportMonthly} onSelect={() => exportState.openMonthlyDialog()}>
             {t('timeEntries.export.monthly')}
           </DropdownMenuItem>
+          {canExportActiveUsers ? (
+            <DropdownMenuItem
+              disabled={exportState.isExportingActiveUsers}
+              onSelect={() => exportState.exportActiveUsers()}
+            >
+              {t('timeEntries.export.activeUsers')}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 

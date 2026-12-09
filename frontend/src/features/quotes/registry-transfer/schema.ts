@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { TFunction } from 'i18next'
 import type { CustomFieldValue } from '@/features/custom-fields/types'
 import type { QuoteRegistryTransferPayload } from '@/features/quotes/registry-transfer/api'
+import { pickAttributeValues } from '@/features/request-management/request-create-payload'
 
 /** Same cap as `quotes.title` on the server. */
 const TITLE_MAX_LENGTH = 191
@@ -33,15 +34,18 @@ export function buildQuoteRegistryTransferSchema(t: TFunction, currentRegistryId
 /**
  * The title travels only when edited (B-D8): an untouched automatic title must
  * not turn manual. A cleared field sends `''`, which the server reads as "back
- * to the automatic title".
+ * to the automatic title". The "Informazioni aggiuntive" are narrowed to the
+ * applicable codes: the stored map also keeps the values of fields the
+ * category no longer has in Offerta, and the server rejects those with a 422.
  */
 export function toQuoteRegistryTransferPayload(
   values: QuoteRegistryTransferFormValues,
   currentTitle: string,
+  attributeCodes: string[],
 ): QuoteRegistryTransferPayload {
   const payload: QuoteRegistryTransferPayload = {
     registry_id: values.registry_id as number,
-    attribute_values: values.attribute_values,
+    attribute_values: pickAttributeValues(values.attribute_values, attributeCodes),
   }
 
   return values.title === currentTitle ? payload : { ...payload, title: values.title }

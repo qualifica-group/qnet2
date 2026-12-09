@@ -118,6 +118,43 @@ describe('AdvancedFilterPanel', () => {
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
   })
 
+  // User request 2026-11-27: every picker of the Commesse filters searches, the "Mese" select included.
+  it('renders a select filter as a searchable list and hands back the picked option value', () => {
+    const filters = fakeFilters()
+    renderPanel(
+      [
+        descriptor({
+          name: 'month',
+          type: 'select',
+          label: 'Month',
+          options: [
+            { value: 1, label: 'January' },
+            { value: 6, label: 'June' },
+          ],
+        }),
+      ],
+      filters,
+    )
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Month' }))
+    fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: 'jun' } })
+
+    expect(screen.queryByRole('option', { name: 'January' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'June' }))
+    expect(filters.setFieldValue).toHaveBeenCalledWith('month', 6)
+  })
+
+  it('shows the picked option of a select filter and clears it back to null', () => {
+    const filters = fakeFilters({ draft: { month: 6 } })
+    renderPanel(
+      [descriptor({ name: 'month', type: 'select', label: 'Month', options: [{ value: 6, label: 'June' }] })],
+      filters,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /June/ }))
+    expect(filters.setFieldValue).toHaveBeenCalledWith('month', null)
+  })
+
   it('skips a filter declared `visible: false`', () => {
     const descriptors = [
       descriptor({ name: 'hidden', type: 'text', label: 'Hidden', visible: false }),
@@ -177,6 +214,29 @@ describe('AdvancedFilterPanel', () => {
         params: { include_inactive: 1, scope: 'mine' },
       }),
     )
+  })
+
+  it('hides a dependent field marked hidden while its parent is empty, and shows it once filled', () => {
+    const descriptors = [
+      descriptor({ name: 'parent_category', type: 'text', label: 'Parent' }),
+      descriptor({
+        name: 'product_category',
+        type: 'text',
+        label: 'Sub',
+        dependency: { on: 'parent_category', hidden: true },
+      }),
+    ]
+
+    const { unmount } = render(
+      <I18nextProvider i18n={i18n}>
+        <AdvancedFilterPanel descriptors={descriptors} filters={fakeFilters({ isFieldDisabled: (d) => d.dependency !== undefined })} />
+      </I18nextProvider>,
+    )
+    expect(screen.queryByRole('textbox', { name: 'Sub' })).not.toBeInTheDocument()
+    unmount()
+
+    renderPanel(descriptors, fakeFilters())
+    expect(screen.getByRole('textbox', { name: 'Sub' })).toBeInTheDocument()
   })
 
   it('disables a dependent field and calls setFieldValue on change', () => {

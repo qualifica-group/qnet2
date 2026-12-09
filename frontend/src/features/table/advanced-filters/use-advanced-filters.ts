@@ -3,9 +3,13 @@ import { useSaveTableFilters } from '@/features/table/use-table-filters'
 import type { TableConfigScope } from '@/features/table/use-table-config'
 import type {
   AdvancedFilterDescriptor,
+  AdvancedFiltersRedirect,
   AdvancedFilterValue,
   AdvancedFilterValues,
 } from '@/features/table/advanced-filters/types'
+
+/** Pause after the last change before a live-applied filter set reloads the grid (same as the quick search). */
+const LIVE_APPLY_DEBOUNCE_MS = 350
 
 /** A range value has neither bound set. */
 function isEmptyRange(value: { from?: unknown; to?: unknown }): boolean {
@@ -43,6 +47,27 @@ function buildDefaults(descriptors: AdvancedFilterDescriptor[]): AdvancedFilterV
 }
 
 /**
+ * Whether `descriptor` depends on a filter of `descriptors` that has no value:
+ * such a field is disabled (or hidden), so its leftover value never applies.
+ */
+function hasEmptyParent(
+  descriptors: AdvancedFilterDescriptor[],
+  values: AdvancedFilterValues,
+  descriptor: AdvancedFilterDescriptor,
+): boolean {
+  const parent = descriptor.dependency?.on
+  return parent !== undefined && descriptors.some(({ name }) => name === parent) && isEmptyValue(values[parent])
+}
+
+/** A parent value as a for-select query param: a scalar as is, a list of ids comma separated. */
+function toDependencyParam(value: AdvancedFilterValue | undefined): string | number | undefined {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return value
+  }
+  return Array.isArray(value) && value.length > 0 ? value.join(',') : undefined
+}
+
+/**
  * Filters `values` down to the entries that actually deviate from their
  * descriptor's default (or, absent one, from empty) — the "active" subset
  * sent to the server and to the SSRM datasource. Keeps both the persisted
@@ -55,6 +80,9 @@ function computeActiveValues(
 ): AdvancedFilterValues {
   const active: AdvancedFilterValues = {}
   for (const descriptor of descriptors) {
+    if (hasEmptyParent(descriptors, values, descriptor)) {
+      continue
+    }
     const value = values[descriptor.name]
     // An empty default (e.g. the parent category's `[]`) is the same as no default: a cleared field is not active.
     const hasDefault = !isEmptyValue(descriptor.defaultValue)
@@ -104,6 +132,13 @@ interface UseAdvancedFiltersArgs {
   override?: AdvancedFilterValues | null
   /** Invoked once Apply/Reset persists, so the caller drops the one-time deep link (e.g. from the URL). */
   onOverrideCleared?: () => void
+  /**
+   * Applies the draft by itself shortly after the last change, with no Apply
+   * button (the pinned filters of the Commesse page, user request 2026-11-27).
+   */
+  liveApply?: boolean
+  /** Asked on every Apply (live ones too): when it leaves for another page, the draft goes back to the applied state. */
+  redirect?: AdvancedFiltersRedirect
 }
 
 export interface UseAdvancedFiltersResult {
@@ -164,6 +199,8 @@ export function useAdvancedFilters({
   onApplied,
   override,
   onOverrideCleared,
+  liveApply = false,
+  redirect,
 }: UseAdvancedFiltersArgs): UseAdvancedFiltersResult {
   const saveFilters = useSaveTableFilters(domain, scope)
 
@@ -202,12 +239,20 @@ export function useAdvancedFilters({
   // actually changed — a content compare keeps this effect a true no-op
   // (never re-triggers itself) instead of depending on that guarantee.
   const lastSeenInitialRef = useRef<string | null>(null)
+  // What the saved config will echo back after the last apply(): that echo
+  // leaves the draft alone, so a field still being typed in (live mode) keeps
+  // what was typed while the save was in flight.
+  const ownSaveEchoRef = useRef<string | null>(null)
   useEffect(() => {
     const serialized = JSON.stringify(initial)
     if (serialized === lastSeenInitialRef.current) {
       return
     }
     lastSeenInitialRef.current = serialized
+    if (serialized === ownSaveEchoRef.current) {
+      ownSaveEchoRef.current = null
+      return
+    }
     setDraft(initial)
     setApplied(initial)
     appliedRef.current = initial
@@ -276,11 +321,8 @@ export function useAdvancedFilters({
       if (!param) {
         return undefined
       }
-      const parentValue = draft[descriptor.dependency!.on]
-      if (typeof parentValue !== 'string' && typeof parentValue !== 'number') {
-        return undefined
-      }
-      return { [param]: parentValue }
+      const parentValue = toDependencyParam(draft[descriptor.dependency!.on])
+      return parentValue === undefined ? undefined : { [param]: parentValue }
     },
     [draft],
   )
@@ -308,15 +350,32 @@ export function useAdvancedFilters({
     if (!canApply) {
       return
     }
+    const active = computeActiveValues(descriptors, draft)
+    // Leaving for another page: back to the applied state, which also stops the live timer from retrying.
+    if (redirect?.(active, computeActiveValues(descriptors, appliedRef.current))) {
+      setDraft(appliedRef.current)
+      return
+    }
     setApplied(draft)
     appliedRef.current = draft
-    persist(computeActiveValues(descriptors, draft))
+    ownSaveEchoRef.current = JSON.stringify({ ...defaults, ...active })
+    persist(active)
     onApplied()
     // The normal flow always wins over a one-time deep-link override (spec
     // 0151 D-2): drop it (e.g. the caller strips `status`/`assignment` from
     // the URL) now that the user has explicitly applied filters.
     onOverrideCleared?.()
-  }, [canApply, draft, descriptors, persist, onApplied, onOverrideCleared])
+  }, [canApply, draft, defaults, descriptors, redirect, persist, onApplied, onOverrideCleared])
+
+  // Live mode: a debounced timer (an external system) commits the draft once
+  // the user stops changing it, so typing in a text field reloads the grid once.
+  useEffect(() => {
+    if (!liveApply || JSON.stringify(draft) === JSON.stringify(appliedRef.current)) {
+      return
+    }
+    const timer = setTimeout(apply, LIVE_APPLY_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [liveApply, draft, apply])
 
   const reset = useCallback(() => {
     setDraft(defaults)

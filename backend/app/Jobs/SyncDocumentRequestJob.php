@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Enums\ArchivioSmartCallResult;
 use App\Enums\DocumentChecklistSyncOutcome;
+use App\Enums\DocumentiOkCallResult;
 use App\Enums\DocumentRequestDeliveryStatus;
 use App\Enums\DocumentRequestOperation;
-use App\Jobs\Concerns\PushesToArchivioSmart;
-use App\Models\ArchivioSmartSetting;
+use App\Jobs\Concerns\PushesToDocumentiOk;
+use App\Models\DocumentiOkSetting;
 use App\Models\DocumentRequest;
-use App\Services\ArchivioSmart\ArchivioSmartClient;
+use App\Services\DocumentiOk\DocumentiOkClient;
 use App\Services\DocumentRequests\DocumentRequestPayloadBuilder;
 use App\Services\DocumentRequests\DocumentRequestRemoteWriter;
 use BackedEnum;
@@ -26,9 +26,10 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Runs ONE outbound operation of a document request against ArchivioSmart
+ * Runs ONE outbound operation of a document request against DocumentiOk
  * (spec 0428, D-4): upsert, remind, cancel, refresh or, from spec 0429, approve,
- * reject and complete. Operations of the same
+ * reject and complete, and from spec 0432 refresh_rules, revalidate and
+ * stop_validation. Operations of the same
  * request run one at a time. Transient failures (network, 5xx, 429) are retried
  * with backoff; 401/409/422 and other 4xx are final. The response replaces the
  * local snapshot. Log rows never hold the token, the body or personal data.
@@ -36,7 +37,7 @@ use Throwable;
 class SyncDocumentRequestJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
-    use PushesToArchivioSmart {
+    use PushesToDocumentiOk {
         interpret as protected interpretResponse;
     }
 
@@ -59,7 +60,7 @@ class SyncDocumentRequestJob implements ShouldQueue
     private ?Response $response = null;
 
     /**
-     * @param  array{item_id?: int, note?: string|null, reviewer_name?: string}  $arguments  of approve and reject; the note and the name never reach a log
+     * @param  array{item_id?: int, note?: string|null, reviewer_name?: string}  $arguments  of the item operations; the note and the name never reach a log
      */
     public function __construct(
         public readonly int $documentRequestId,
@@ -67,7 +68,7 @@ class SyncDocumentRequestJob implements ShouldQueue
         public readonly bool $send = true,
         public readonly array $arguments = [],
     ) {
-        $this->tries = (int) config('archivio-smart.tries');
+        $this->tries = (int) config('documenti-ok.tries');
     }
 
     /**
@@ -86,7 +87,7 @@ class SyncDocumentRequestJob implements ShouldQueue
     }
 
     public function handle(
-        ArchivioSmartClient $client,
+        DocumentiOkClient $client,
         DocumentRequestPayloadBuilder $payloads,
     ): void {
         // Step 1: read the current state
@@ -101,9 +102,9 @@ class SyncDocumentRequestJob implements ShouldQueue
             return;
         }
 
-        // Step 3: call ArchivioSmart and interpret the outcome
+        // Step 3: call DocumentiOk and interpret the outcome
         $externalId = (string) $request->id;
-        $this->push($request, $this->operation, $setting, function (ArchivioSmartSetting $setting) use ($client, $payloads, $request, $externalId): Response {
+        $this->push($request, $this->operation, $setting, function (DocumentiOkSetting $setting) use ($client, $payloads, $request, $externalId): Response {
             return $this->response = match ($this->operation) {
                 DocumentRequestOperation::Upsert => $client->upsertRequest($setting, $externalId, $payloads->build($request, $this->send)),
                 DocumentRequestOperation::Remind => $client->remindRequest($setting, $externalId),
@@ -118,18 +119,26 @@ class SyncDocumentRequestJob implements ShouldQueue
                     (string) $this->arguments['reviewer_name'],
                 ),
                 DocumentRequestOperation::Complete => $client->completeRequest($setting, $externalId),
+                DocumentRequestOperation::RefreshRules => $client->refreshRequestRules($setting, $externalId),
+                DocumentRequestOperation::Revalidate => $client->revalidateItem($setting, $externalId, (int) $this->arguments['item_id']),
+                DocumentRequestOperation::StopValidation => $client->stopItemValidation(
+                    $setting,
+                    $externalId,
+                    (int) $this->arguments['item_id'],
+                    (string) $this->arguments['reviewer_name'],
+                ),
             };
         });
     }
 
     /**
-     * The review and complete endpoints may not be released by ArchivioSmart yet
+     * The review and complete endpoints may not be released by DocumentiOk yet
      * (spec 0429, D-6): a 404 on them says so instead of a generic message.
      */
-    protected function interpret(Model $record, BackedEnum $operation, Response $response): ArchivioSmartCallResult
+    protected function interpret(Model $record, BackedEnum $operation, Response $response): DocumentiOkCallResult
     {
         if ($response->status() === 404 && in_array($this->operation, self::REVIEW_OPERATIONS, true)) {
-            return $this->failSync($record, $operation, 404, __('archivio_smart.request_action_unavailable'));
+            return $this->failSync($record, $operation, 404, __('documenti_ok.request_action_unavailable'));
         }
 
         return $this->interpretResponse($record, $operation, $response);
@@ -145,9 +154,9 @@ class SyncDocumentRequestJob implements ShouldQueue
             return;
         }
 
-        $this->markFailed($request, __('archivio_smart.job_generic_failure'));
+        $this->markFailed($request, __('documenti_ok.job_generic_failure'));
 
-        Log::error('ArchivioSmart document request job killed before completion.', [
+        Log::error('DocumentiOk document request job killed before completion.', [
             'document_request_id' => $this->documentRequestId,
             'exception' => $exception ? $exception::class : null,
         ]);
@@ -157,12 +166,15 @@ class SyncDocumentRequestJob implements ShouldQueue
      * The response replaces the snapshot. The request stays "pending" while a
      * later operation (another job) is still waiting for its turn.
      */
-    protected function succeed(Model $record, BackedEnum $operation, int $status): ArchivioSmartCallResult
+    protected function succeed(Model $record, BackedEnum $operation, int $status): DocumentiOkCallResult
     {
         /** @var DocumentRequest $record */
         $data = $this->response?->json('data');
         if (is_array($data)) {
             app(DocumentRequestRemoteWriter::class)->apply($record, $data);
+        }
+        if ($this->operation === DocumentRequestOperation::RefreshRules) {
+            $this->keepRefreshedItems($record);
         }
 
         // Read again: another operation may have been requested while this call was in flight.
@@ -175,7 +187,29 @@ class SyncDocumentRequestJob implements ShouldQueue
         ] : [])->save());
         $this->log($record, $operation, DocumentChecklistSyncOutcome::Success, $status, null);
 
-        return ArchivioSmartCallResult::Succeeded;
+        return DocumentiOkCallResult::Succeeded;
+    }
+
+    /**
+     * The items whose rules changed (`meta.updated_items`), offered for revalidation (spec 0432, D-3), and the
+     * items kept because they hold files although no longer in the checklist (`meta.kept_items`, spec 0450).
+     */
+    private function keepRefreshedItems(DocumentRequest $record): void
+    {
+        activity()->withoutLogs(fn () => $record->forceFill([
+            'rules_updated_item_ids' => $this->metaItemIds('updated_items'),
+            'rules_kept_item_ids' => $this->metaItemIds('kept_items'),
+        ])->save());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function metaItemIds(string $key): array
+    {
+        $ids = $this->response?->json("meta.{$key}");
+
+        return is_array($ids) ? array_values(array_map('intval', array_filter($ids, 'is_numeric'))) : [];
     }
 
     protected function markFailed(Model $record, string $message): void
@@ -187,12 +221,12 @@ class SyncDocumentRequestJob implements ShouldQueue
     }
 
     /**
-     * ArchivioSmart explains a conflict in its own `message`.
+     * DocumentiOk explains a conflict in its own `message`.
      */
     protected function conflictMessage(Model $record): string
     {
         $remote = $this->response?->json('message');
 
-        return is_string($remote) && $remote !== '' ? $remote : __('archivio_smart.request_conflict');
+        return is_string($remote) && $remote !== '' ? $remote : __('documenti_ok.request_conflict');
     }
 }

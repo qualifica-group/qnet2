@@ -48,7 +48,7 @@ if (! function_exists('headcountCampaignOperators')) {
     {
         $line = $campaign->productLines()->firstOrFail();
         $site = OperationalSite::query()->findOrFail($campaign->operational_site_id);
-        $function = BusinessFunction::query()->findOrFail($line->business_function_id);
+        $function = $line->businessFunction;
         $category = ProductCategory::query()->findOrFail($line->product_category_id);
 
         $busy = headcountOperator($site, $function, $category);
@@ -80,7 +80,6 @@ if (! function_exists('headcountOffer')) {
 
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $function->id,
             'product_category_id' => $category->id,
         ]);
 

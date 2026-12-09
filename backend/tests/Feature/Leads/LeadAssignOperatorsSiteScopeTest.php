@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\BusinessFunction;
 use App\Models\Campaign;
 use App\Models\EmploymentProfile;
 use App\Models\Lead;
@@ -61,7 +60,8 @@ if (! function_exists('leadSiteScopeOperator')) {
             ->for($operator)
             ->physicalSite($site)
             ->competentIn(
-                BusinessFunction::query()->findOrFail($line->business_function_id),
+                // REQUIREMENT CHANGED (spec 0446): the line's function is computed from its category, not stored.
+                $line->businessFunction,
                 ProductCategory::query()->findOrFail($line->product_category_id),
             )
             ->create();

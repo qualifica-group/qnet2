@@ -17,25 +17,24 @@ uses(TestCase::class, RefreshDatabase::class);
 // model relations (AC-098)
 // ---------------------------------------------------------------------------
 
+// REQUIREMENT CHANGED (spec 0446): the business function is no longer a relation; it is computed from the category.
 it('every relation is a BelongsTo to the expected model', function () {
     $line = new OpportunityProductLine;
 
     expect($line->opportunity())->toBeInstanceOf(BelongsTo::class)
         ->and($line->opportunity()->getRelated())->toBeInstanceOf(Opportunity::class)
-        ->and($line->businessFunction())->toBeInstanceOf(BelongsTo::class)
-        ->and($line->businessFunction()->getRelated())->toBeInstanceOf(BusinessFunction::class)
         ->and($line->productCategory())->toBeInstanceOf(BelongsTo::class)
         ->and($line->productCategory()->getRelated())->toBeInstanceOf(ProductCategory::class);
 });
 
-it('persists opportunity_id/business_function_id/product_category_id via mass assignment', function () {
+// REQUIREMENT CHANGED (spec 0446): only opportunity and category are stored; the function is the category's.
+it('persists opportunity_id/product_category_id via mass assignment and reads the function off the category', function () {
     $opportunity = Opportunity::factory()->create();
     $businessFunction = BusinessFunction::factory()->create();
-    $productCategory = ProductCategory::factory()->create();
+    $productCategory = ProductCategory::factory()->create(['business_function_id' => $businessFunction->id]);
 
     $line = OpportunityProductLine::create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $businessFunction->id,
         'product_category_id' => $productCategory->id,
     ]);
 

@@ -1,12 +1,12 @@
 /**
  * Dominio Checklist documentali (spec 0403): checklist sincronizzate con
- * ArchivioSmart. File affiancato per mantenere `it.ts` entro i limiti
+ * DocumentiOk. File affiancato per mantenere `it.ts` entro i limiti
  * dimensionali, mirror di `en-document-checklists.ts`.
  */
 
 export const documentChecklists = {
   title: 'Checklist documentali',
-  subtitle: 'Gestisci le checklist dei documenti da raccogliere e il loro stato di sincronizzazione con ArchivioSmart.',
+  subtitle: 'Gestisci le checklist dei documenti da raccogliere e il loro stato di sincronizzazione con DocumentiOk.',
   forbidden: 'Non hai i permessi per visualizzare le checklist documentali.',
   columns: {
     name: 'Nome',
@@ -40,7 +40,7 @@ export const documentChecklists = {
     syncAll: 'Sincronizza tutte',
     activate: 'Attiva',
     deactivate: 'Disattiva',
-    connection: 'Connessione ArchivioSmart',
+    connection: 'Connessione DocumentiOk',
     testConnection: 'Prova connessione',
     addItem: 'Aggiungi voce',
     removeItem: 'Rimuovi voce',
@@ -49,6 +49,7 @@ export const documentChecklists = {
     dragHandle: 'Trascina per riordinare',
     addSection: 'Nuovo gruppo',
     removeSection: 'Rimuovi gruppo',
+    addSubsection: 'Aggiungi sottogruppo',
   },
   toast: {
     syncAllQueued: 'In coda di sincronizzazione: {{categories}} categorie e {{checklists}} checklist.',
@@ -60,7 +61,7 @@ export const documentChecklists = {
   },
   detail: {
     title: 'Dettaglio checklist documentale',
-    subtitle: 'Voci della checklist e stato di sincronizzazione con ArchivioSmart.',
+    subtitle: 'Voci della checklist e stato di sincronizzazione con DocumentiOk.',
     loadError: 'Impossibile caricare la checklist documentale. Riprova.',
     items: 'Voci',
     noItems: 'Nessuna voce in questa checklist.',
@@ -121,9 +122,12 @@ export const documentChecklists = {
     description: 'Descrizione del gruppo',
     itemCount_one: '{{count}} voce',
     itemCount_other: '{{count}} voci',
-    help: 'Nel portale del cliente ogni gruppo diventa una scheda; le voci senza gruppo vanno in "Altri documenti".',
+    help: 'Nel portale del cliente ogni gruppo diventa una scheda e può contenere sottogruppi fino a 4 livelli; le voci senza gruppo vanno in "Altri documenti".',
     emptyList: 'Nessun gruppo: tutte le voci andranno in "Altri documenti".',
     maxReached: 'Raggiunto il massimo di {{max}} gruppi.',
+    level: 'Livello {{level}}',
+    parent: 'Gruppo padre',
+    firstLevel: 'Nessuno (primo livello)',
   },
   item: {
     heading: 'Voce {{position}}',
@@ -159,8 +163,9 @@ export const documentChecklists = {
     itemDescriptionMax: 'La descrizione della voce può contenere al massimo 2000 caratteri.',
     sectionNameRequired: 'Il nome del gruppo è obbligatorio.',
     sectionNameMax: 'Il nome del gruppo può contenere al massimo 255 caratteri.',
-    sectionNameDuplicate: 'Esiste già un gruppo con questo nome.',
-    sectionsMax: 'Una checklist può contenere al massimo 20 gruppi.',
+    sectionNameDuplicate: 'Esiste già un gruppo con questo nome sotto lo stesso gruppo padre.',
+    sectionsMax: 'Una checklist può contenere al massimo 50 gruppi.',
+    sectionDepthMax: 'Un gruppo può avere al massimo 4 livelli.',
     dateFieldFormat: 'Usa lettere minuscole, cifre e trattino basso, iniziando con una lettera (massimo 64 caratteri).',
     fileTypesRequired: 'Seleziona almeno un tipo di file.',
     fileTypesDistinct: 'I tipi di file non possono essere ripetuti.',
@@ -169,8 +174,8 @@ export const documentChecklists = {
     maxAgeRange: 'La validità massima deve essere un intero tra 1 e 3650 giorni.',
   },
   connection: {
-    title: 'Connessione ArchivioSmart',
-    description: "Indirizzo, token e segreto del webhook della piattaforma ArchivioSmart, validi per tutta l'installazione.",
+    title: 'Connessione DocumentiOk',
+    description: "Indirizzo, token e segreto del webhook della piattaforma DocumentiOk, validi per tutta l'installazione.",
     baseUrl: 'URL base',
     token: 'Token',
     tokenSet: 'Token impostato',
@@ -183,7 +188,7 @@ export const documentChecklists = {
     webhookSecret: 'Segreto del webhook',
     webhookSecretSet: 'Segreto impostato',
     webhookSecretNotSet: 'Segreto non impostato',
-    webhookSecretHint: 'Il segreto (whsec_…) firma gli eventi inviati da ArchivioSmart. Non viene mai mostrato: lascia il campo vuoto per non modificarlo.',
+    webhookSecretHint: 'Il segreto (whsec_…) firma gli eventi inviati da DocumentiOk. Non viene mai mostrato: lascia il campo vuoto per non modificarlo.',
     save: 'Salva connessione',
     saving: 'Salvataggio…',
     close: 'Chiudi',
@@ -207,7 +212,7 @@ export const documentChecklists = {
   },
   syncLogs: {
     title: 'Sincronizzazioni',
-    description: 'Ultime chiamate verso ArchivioSmart.',
+    description: 'Ultime chiamate verso DocumentiOk.',
     empty: 'Nessuna sincronizzazione effettuata.',
     loadError: 'Impossibile caricare le sincronizzazioni. Riprova.',
     columns: {

@@ -35,10 +35,14 @@ export const requestManagement = {
     transferred: 'Transferred',
     quoteWorkflowStatus: 'Working status',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Callback date: {{date}}',
     callbackNone: 'No callback date set',
+    callbackLabel: 'Callback date',
+    callbackSave: 'Save',
+    callbackSaved: 'Callback date saved.',
+    callbackError: 'Could not save the callback date. Please try again.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} pending change request',
@@ -180,6 +184,9 @@ export const requestManagement = {
       success: 'Request created.',
       /** Spec 0411: one offer per parent category of the product lines. */
       successPerRoot: '{{count}} requests created, one per parent category.',
+      /** User request 2026-12-01: the anagrafica's open opportunity took the offers. */
+      successAttached: 'Request added to the already open opportunity {{name}}.',
+      successAttachedPerRoot: '{{count}} requests created, one per parent category, on the already open opportunity {{name}}.',
       /** Spec 0411: shown before saving when the lines span several parent categories. */
       /** Spec 0415: files queued in New request, uploaded onto the offers after the save. */
       documents: {
@@ -291,7 +298,7 @@ export const requestManagement = {
     },
     client: {
       title: 'Client details',
-      description: 'Identity, contacts and address of the client.',
+      description: 'Identity, contacts, referents and address of the client.',
       registryLabel: 'Client',
       registryHint: 'If you change the client, every offer on this opportunity moves to the new client.',
       registryChanged: "The new client's details will appear after saving. Any edits to the previous client's details will not be saved.",
@@ -301,6 +308,9 @@ export const requestManagement = {
       },
       identityGroup: 'Identity',
       contactsGroup: 'Contacts',
+      referentsGroup: 'Referents',
+      referentsLabel: 'Linked referents',
+      referentsHint: "A referent can be linked to several companies. A linked referent's phone can also be used in the client's contacts.",
       addressGroup: 'Address',
     },
     header: {
@@ -322,6 +332,7 @@ export const requestManagement = {
       hint: 'The categories chosen here scope the products of interest and, once saved, the request-specific fields.',
       /** Spec 0411: the request is bound to one parent category. */
       rootLocked: 'This request belongs to the parent category {{root}}: only its categories can be chosen. For another category create a new request.',
+      legacyRootsLocked: 'This request has product lines of the old catalogue: you can choose only categories of {{roots}}. For another parent category create a new request.',
     },
     collaboration: {
       notesTab: 'Notes',

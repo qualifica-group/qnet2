@@ -31,6 +31,11 @@ import { defaultReportRange } from '@/features/request-management/request-report
 const fetchRequestManagementReportCategoriesMock = vi.fn()
 const fetchRequestManagementReportOperatorsMock = vi.fn()
 const fetchRequestManagementReportSitesMock = vi.fn()
+// The saved-filters menu has its own test (spec 0454) and needs the confirm provider.
+vi.mock('@/features/request-management/request-dashboard-saved-filters', () => ({
+  DashboardSavedFilters: () => null,
+}))
+
 vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportCategories: (...args: unknown[]) =>
     fetchRequestManagementReportCategoriesMock(...args),
@@ -45,6 +50,11 @@ vi.mock('@/features/request-management/report-api', () => ({
 
 // The filter bar renders the CSV action behind `<Can>`; without this the real
 // hook would reach for the auth context this test does not mount.
+vi.mock('@/features/request-management/format-rules-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/request-management/format-rules-api')>()),
+  fetchFormatRules: () => Promise.resolve({ rules: [], columns: [], categories: [], colors: [], max_rules: 200 }),
+}))
+
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => true, isLoading: false }),
 }))

@@ -24,12 +24,8 @@ final class UsageMap
         'business_functions' => [
             'business_functions.parent_id' => 'sub_items',
             'business_function_user.business_function_id' => 'users',
-            'campaign_product_lines.business_function_id' => 'campaign_product_lines',
             'employment_product_lines.business_function_id' => 'employment_product_lines',
-            'opportunity_product_lines.business_function_id' => 'opportunity_product_lines',
-            'project_product_lines.business_function_id' => 'project_product_lines',
-            // Spec 0431: the business functions of a project work order born without an offer.
-            'work_order_product_lines.business_function_id' => 'work_orders',
+            // Spec 0446: the rows of opportunities, projects, campaigns and commesse reach a function only through these.
             'product_categories.business_function_id' => 'product_categories',
             'purchase_requests.business_function_id' => 'purchase_requests',
         ],

@@ -97,9 +97,9 @@ it('AC-050: a REVENUE line whose product category is not covered adds the pair t
         'offerLines' => [new QuoteLineData(productId: $product->id, quantity: 1.0, unitPrice: 10.0, vatRateId: null, sortOrder: null)],
     ]), quoteCoverageActor());
 
+    // REQUIREMENT CHANGED (spec 0446): the row stores only the category; the function is computed on the fly.
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
 });
@@ -139,7 +139,6 @@ it('AC-053: a pair already present on the opportunity is not duplicated', functi
     $category = quoteCoverageCategory();
     $opportunity = Opportunity::factory()->create();
     $opportunity->productLines()->create([
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $productA = Product::factory()->create(['category_id' => $category->id]);

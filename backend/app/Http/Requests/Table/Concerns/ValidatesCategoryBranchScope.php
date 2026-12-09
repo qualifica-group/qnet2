@@ -9,8 +9,9 @@ use Illuminate\Validation\Rule;
 /**
  * The OPTIONAL `product_category_branch_id` of the table endpoints that return
  * a config: the root (parent-category) tab the client is on, so the response
- * carries that root's `attr.*` columns (spec 0350 D-4, rev.3). Like
- * `product_category_id`, it never touches what is persisted.
+ * carries that root's `attr.*` columns (spec 0350 D-4, rev.3). On a grid with
+ * category tabs it is also the tab the saved layout and filters belong to
+ * (spec 0452).
  */
 trait ValidatesCategoryBranchScope
 {

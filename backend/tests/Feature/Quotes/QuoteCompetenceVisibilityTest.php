@@ -187,17 +187,22 @@ it('AC-020: a null actor matches no quote', function () {
     expect(QuoteVisibilityScope::scopeToActor(Quote::query(), null)->count())->toBe(0);
 });
 
-it('AC-016: projects the competence verdict only for an actor it can decide', function () {
+it('AC-016: projects the competence verdict on the loaded rows only for an actor it can decide', function () {
     [$function, $covered] = competenceVisibilityCategory();
+    $inside = categoryTabQuote([$covered]);
+    $outside = categoryTabQuote([competenceVisibilityCategory()[1]]);
     $bounded = competenceVisibilityActor('quotes');
     grantCompetence($bounded, $function, $covered);
     $seesAll = competenceVisibilityActor('quotes', ['viewAny', 'view', 'viewCompetence', 'viewAll']);
     grantCompetence($seesAll, $function, $covered);
+    $attribute = QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE;
 
-    expect(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $bounded)->toSql())
-        ->toContain(QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE)
-        ->and(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $seesAll)->toSql())
-        ->not->toContain(QuoteVisibilityScope::COMPETENCE_VERDICT_ATTRIBUTE);
+    expect(competenceVerdictsById(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $bounded), $attribute))
+        ->toBe([$inside->id => true, $outside->id => false])
+        ->and(competenceVerdictsById(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $seesAll), $attribute))
+        ->toBe([$inside->id => null, $outside->id => null])
+        ->and(QuoteVisibilityScope::withCompetenceVerdict(Quote::query(), $bounded)->toSql())
+        ->not->toContain($attribute);
 });
 
 it('AC-016: an actor who sees every quote still gets rows outside the competence', function () {

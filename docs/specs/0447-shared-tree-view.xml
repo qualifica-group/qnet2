@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0447-shared-tree-view" status="done" owner="utente" date="2026-12-02">
+
+  <goal>
+    Il tab "Albero" delle Commesse (spec 0445) anche in Opportunita' e Offerte: stesso motore e stessa interfaccia,
+    ogni modulo con i suoi livelli e le sue colonne. Richiesta utente 2026-12-02 ("voglio che questo albero lo
+    applichi anche in offerte e opportunita"), piano approvato ("procedi").
+  </goal>
+
+  <decisions>
+    D-1 Motore comune `App\Services\Tree\*` (builder, membri del nodo, nomi, chiavi categoria) e un `TreeSource` per
+        modulo (`WorkOrderTreeSource`, `OpportunityTreeSource`, `QuoteTreeSource`): record visibili, chiavi per
+        livello, valori da sommare, righe del popup. Frontend comune `features/tree/` con una configurazione per modulo.
+    D-2 Record: quelli che l'utente vede in Lista (scope di visibilita' e area d'uso del modulo); solo la categoria
+        madre della voce di menu restringe, con la stessa regola della Lista (TableDefinition::applyAdvancedFilter).
+        Filtri e tab di stato della Lista non contano; sull'Albero i tab di stato sono nascosti.
+    D-3 Opportunita' - livelli: Funzione aziendale, Categoria madre, Sottocategoria (dalle righe funzione+categoria,
+        funzione al volo, spec 0446), Stato (stato di sistema delle sue offerte; senza offerte lo stato `open`, come
+        la Lista), Sede operativa, Responsabile, Commerciale, Partner commerciale, Segnalatore, Anagrafica.
+        Colonne: Opportunita', Valore stimato, Valore ponderato (valore x probabilita'), Probabilita' media %
+        (ponderato / stimato), Offerte, Clienti, Ticket medio (stimato / opportunita').
+    D-4 Offerte - livelli: Funzione aziendale, Categoria madre, Sottocategoria (dai prodotti delle righe di RICAVO,
+        come il filtro categoria della Lista), Stato (di sistema), Stato di lavorazione (per nome), Societa', Sede,
+        Sede operativa, Responsabile, Commerciale, Partner commerciale, Segnalatore, Anagrafica (dell'opportunita').
+        Colonne: Offerte, Ricavi, Costi, Margine, Margine %, Accettate (`accepted_at` valorizzata), % accettazione,
+        Clienti, Ticket medio (ricavi / offerte). Costi, Margine e Margine % solo con `quotes.viewCosts`.
+    D-5 Contratto comune (cambia quello di 0445): GET `/api/{work-orders|opportunities|quotes}/tree?levels[]=..&amp;parent_category=`
+        -> `{levels, generated_at, total, nodes}`, nodo `{path: ["dim:key"], label, count, clients, values: {chiave: int|null}}`;
+        un valore null = colonna non visibile all'utente. Commesse: `values` = revenue_cents, mol_cents, collected_cents
+        (null senza i permessi importi). Opportunita': estimated_cents, weighted_cents, quotes. Offerte: revenue_cents,
+        cost_cents, margin_cents, accepted. GET `/api/{modulo}/tree/records?path[]=..&amp;parent_category=` -> `{records: [...]}`,
+        righe del popup proprie del modulo, piu' recenti prima.
+    D-6 Autorizzazione: `viewAny` del modello del modulo; validazione dei livelli sull'elenco del modulo.
+    D-7 Interfaccia: tab Lista/Albero dopo il breadcrumb, 5 livelli colorati, preset, Ordina per, Cerca nei nodi,
+        espandi/comprimi, CSV, Reimposta, Aggiorna, popup del nodo con apertura del record in modale; scelte salvate
+        nel browser per utente e modulo.
+  </decisions>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Commesse: stesso comportamento di 0445 con il contratto D-5 (test esistenti adattati, REQUIREMENT CHANGED).</criterion>
+    <criterion id="AC-002">Opportunita': un'opportunita' senza offerte sta sotto lo stato `open`; una con offerte in due stati di sistema sta sotto entrambi e ogni nodo la conta una volta.</criterion>
+    <criterion id="AC-003">Opportunita': valore stimato e ponderato sommati per nodo; Offerte = numero di offerte delle opportunita' del nodo.</criterion>
+    <criterion id="AC-004">Offerte: senza `quotes.viewCosts` cost_cents e margin_cents sono null, ricavi visibili.</criterion>
+    <criterion id="AC-005">Offerte: categoria madre e funzione aziendale dai prodotti delle righe di ricavo; anagrafica dall'opportunita'.</criterion>
+    <criterion id="AC-006">I record non visibili all'utente non entrano nell'albero ne' nel popup; senza `viewAny` 403; livello non del modulo 422.</criterion>
+    <criterion id="AC-007">La categoria madre della voce di menu restringe come la Lista.</criterion>
+  </acceptance_criteria>
+
+</spec>

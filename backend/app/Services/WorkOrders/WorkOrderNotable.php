@@ -172,7 +172,7 @@ final class WorkOrderNotable implements EnlistsMentionedUsers, NotableEntity
      * Newcomers take the first free Partecipanti slot (spec 0353, D-3/D-6);
      * all or nothing: a full team refuses the whole batch.
      */
-    public function enlist(Model $record, array $userIds): array
+    public function enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array
     {
         /** @var WorkOrder $record */
         $current = ManagerPositions::positionsOf($record->participants()->get());

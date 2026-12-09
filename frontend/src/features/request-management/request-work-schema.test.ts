@@ -60,6 +60,7 @@ function values(overrides: Record<string, unknown> = {}) {
     client_identity: null,
     client_contacts: [],
     client_address: [],
+    client_referent_ids: [],
     // Editable since the user directive 2026-07-31; unchanged here, so the
     // collection's own rules stay dormant (see the dedicated suite below).
     product_lines: [{ root_category_id: null, product_category_id: 500 }],

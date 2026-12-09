@@ -3,7 +3,6 @@
 use App\Enums\RequestManagementDashboardChartScope;
 use App\Enums\RequestManagementReportRowMode;
 use App\Enums\WorkflowStatusGroup;
-use App\Models\BusinessFunction;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -49,7 +48,6 @@ if (! function_exists('dashboardQuote')) {
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 

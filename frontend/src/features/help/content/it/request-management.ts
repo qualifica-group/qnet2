@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'In alto trovi una scheda per ogni categoria prodotto, più **Tutte**: scegline una per vedere solo le richieste di quella categoria. Le schede che non entrano nella riga finiscono in **Altre (N)**, a destra: aprilo, scrivi parte del nome per filtrare l\'elenco e scegli la categoria col clic o con le frecce e **Invio**. La categoria scelta resta sempre visibile tra le schede.',
+          text: 'In alto trovi una scheda per ogni categoria prodotto, più **Tutte**: scegline una per vedere solo le richieste di quella categoria. Le schede che non entrano nella riga finiscono in **Altre (N)**, a destra: aprilo, scrivi parte del nome per filtrare l\'elenco e scegli la categoria col clic o con le frecce e **Invio**. La categoria scelta resta sempre visibile tra le schede. Ogni scheda, **Tutte** compresa, ricorda le proprie colonne (quali mostri, larghezza e posizione), il proprio ordinamento e i propri filtri: quello che cambi in una scheda resta in quella scheda e non tocca le altre. Anche **Ripristina layout** e **Azzera filtri** agiscono solo sulla scheda in cui ti trovi.',
         },
         {
           type: 'paragraph',
@@ -24,7 +24,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
+          text: 'Cosa vedi dipende dai permessi. Senza altri permessi vedi le richieste del cui **Team** fai parte: come operatore, Supervisore o Gestore account. **Visualizza per sede** aggiunge quelle delle tue sedi; **Visualizza per competenza** quelle con un prodotto in una categoria del tuo ambito di assegnazione, in qualunque sede (con **Ambito su tutte le categorie**, tutte); **Visualizza team** quelle del cui Team fa parte un tuo sottoposto in organigramma (anche indiretto o disattivato); **Visualizza tutti** tutte. Se crei una richiesta fuori dal tuo ambito, non la vedrai più a meno di avere uno di questi permessi.',
         },
         {
           type: 'paragraph',
@@ -44,7 +44,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Il campo **Cerca** trova le richieste per nome, cognome, codice fiscale, partita IVA, telefono o email principali del cliente. Parte dal terzo carattere e cerca le parole che **iniziano** con quanto scrivi: \"ros\" trova Rossi, \"ssi\" no. Con più parole (per esempio \"mario rossi\") devono esserci tutte. Le parole di una o due lettere vengono ignorate. Con termini molto generici l'elenco può non essere completo: aggiungi una parola per restringere.",
+          text: "Il campo **Cerca** trova le richieste per nome, cognome, codice fiscale, partita IVA, telefono o email principali del cliente. Nome, cognome, codice fiscale e partita IVA trovano anche le richieste in cui quella persona è collegata in un campo flessibile di tipo anagrafica (per esempio **Anagrafica Utente** di Orientamento specialistico), anche se il cliente della richiesta è un altro. Parte dal terzo carattere e cerca le parole che **iniziano** con quanto scrivi: \"ros\" trova Rossi, \"ssi\" no. Con più parole (per esempio \"mario rossi\") devono esserci tutte. Le parole di una o due lettere vengono ignorate. Con termini molto generici l'elenco può non essere completo: aggiungi una parola per restringere.",
         },
         {
           type: 'paragraph',
@@ -65,6 +65,7 @@ const guide: HelpGuide = {
             ['Trasferito', "Se il contatto è stato trasferito da un'altra sede."],
             ['Stato di lavorazione', "Stato operativo dell'offerta."],
             ['Valore stimato, Probabilità di successo, Data chiusura prevista', "Previsione commerciale dell'opportunità. Nascoste all'inizio: attivale dalla scelta colonne. Si ordinano e si filtrano, non si modificano dalla cella."],
+            ['<campo anagrafica> · Codice fiscale, Telefono, Email', "Nelle schede categoria, ogni campo flessibile che collega un'anagrafica (per esempio **Anagrafica Utente** di Orientamento specialistico) porta subito dopo di sé tre colonne con codice fiscale, telefono principale ed email principale di quell'anagrafica, non del cliente della richiesta: dopo **Trasferisci ad altra anagrafica** vedi ancora i recapiti della persona. Visibili di default, si nascondono dalla scelta colonne; si ordinano e si filtrano (anche con **(Vuoti)**), non si modificano dalla cella: i dati si correggono nell'anagrafica."],
           ],
         },
         {
@@ -99,6 +100,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: "Scegliendo un'anagrafica esistente, i campi di identità, contatti e indirizzo si nascondono e la richiesta viene collegata a quel cliente.",
+        },
+        {
+          type: 'note',
+          text: "Se il cliente scelto ha già un'opportunità aperta, **Crea richiesta** non ne crea un'altra: aggiunge la richiesta a quell'opportunità, anche se non la vedevi, e un messaggio ti dice quale (ad esempio **Richiesta aggiunta all'opportunità già aperta OPP_33099**). Le categorie delle **Linee di prodotto** che l'opportunità non aveva vengono aggiunte; i dati già compilati sull'opportunità (commerciale, segnalatore, previsione commerciale, note generali) restano com'erano, quelli vuoti prendono i valori della richiesta. Entri tra i **Gestori account** dell'opportunità, quindi da quel momento la trovi anche in **Opportunità**. La creazione resta bloccata solo se l'opportunità aperta non può ricevere la richiesta (ad esempio una categoria che ammette una sola offerta e ne ha già una): in quel caso il messaggio indica l'opportunità da completare o chiudere. Le categorie che ammettono più opportunità aperte per cliente ne creano sempre una nuova. Se sull'opportunità c'è una richiesta più vecchia non ancora legata a una categoria madre, da quel momento viene legata alla categoria madre delle sue linee (ad esempio SOA), mentre la nuova ha la sua (ad esempio Gare): ognuna mostra e modifica solo le proprie **Linee di prodotto**, senza toccare quelle dell'altra.",
         },
         {
           type: 'tip',
@@ -157,11 +162,12 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            "**Linee di prodotto**: decidono i prodotti selezionabili e i campi specifici. Se cambi o togli una linea, le righe offerta con un prodotto di una categoria non più scelta si svuotano: scegli di nuovo il prodotto. Una richiesta creata per una categoria madre mostra solo le sue linee e accetta solo categorie e prodotti di quella madre: per un'altra categoria madre crea una nuova richiesta.",
+            "**Linee di prodotto**: decidono i prodotti selezionabili e i campi specifici. Se cambi o togli una linea, le righe offerta con un prodotto di una categoria non più scelta si svuotano: scegli di nuovo il prodotto. Una richiesta creata per una categoria madre mostra solo le sue linee e accetta solo categorie e prodotti di quella madre: per un'altra categoria madre crea una nuova richiesta. Una richiesta con linee del catalogo vecchio ([OLD]) accetta solo categorie delle categorie madri che ha già: non puoi aggiungere né sostituire con una categoria madre diversa.",
             '**Righe offerta**: prodotti scelti dal **Catalogo prodotti**, con quantità, prezzi e IVA.',
             "**Previsione commerciale**: data chiusura prevista, valore stimato e probabilità di successo. Sono i valori dell'opportunità: se cambiano qui, cambiano anche in **Opportunità** e nelle altre richieste della stessa opportunità.",
             "**Stato**: alcuni stati richiedono una **Nota**. Per uno stato validato serve almeno una riga offerta. Per chiudere non serve, né con esito positivo né con esito negativo: la riga prodotto diventa obbligatoria quando si valida il contratto.",
             "**Anagrafica**: il campo in alto mostra il cliente della richiesta e permette di sceglierne un altro. Il cambio vale per tutte le offerte dell'opportunità. Scelto un altro cliente, i suoi dati compaiono dopo il salvataggio e le modifiche fatte ai dati del cliente precedente non vengono salvate. Se c'è già un contratto, o il cliente arriva dal lead, il campo non è modificabile.",
+            "**Referenti**: i referenti collegati al cliente, gli stessi della scheda **Anagrafiche**. Puoi aggiungerne o toglierne; un referente può essere collegato a più aziende. Il primo collegato diventa il referente principale se il cliente non ne ha uno.",
             '**Attribuzione** (**Fonte**, **Segnalatore**, **Commerciale**, **Partner commerciale**) e **Team** (**Supervisore** e **Gestori account**). **Commerciale** e **Partner commerciale** modificati qui valgono solo per questa richiesta (l\'offerta): quelli dell\'opportunità non cambiano. Chi aggiungi tra i **Gestori account**, in qualsiasi posizione (anche dalle colonne **Gestore account** della tabella), riceve la notifica **Sei stato inserito come Gestore Account** nella campanella e per email; non la ricevono chi viene solo spostato di posizione e chi inserisce se stesso.',
             'Le **Informazioni aggiuntive**, che dipendono dalle categorie scelte.',
           ],
@@ -171,12 +177,16 @@ const guide: HelpGuide = {
           text: 'In fondo trovi le schede **Note**, **Documenti**, **Documenti opportunità** e **Storico**. **Documenti** sono i file di questa richiesta (li carichi ed elimini qui); **Documenti opportunità** sono quelli già presenti sull\'opportunità, in sola lettura. Premi **Salva**: torni alla tabella, sulla scheda categoria da cui eri partito (ad esempio **GOL Abruzzo**). Lo stesso vale per **Trasferisci contatto**, accanto a **Salva**: a trasferimento concluso torni alla tabella, perché il contatto passa alla nuova sede e al nuovo operatore. Con **Trasferisci ad altra anagrafica** (permesso omonimo) sposti invece l\'offerta su un altro cliente: scegli la nuova anagrafica, puoi cambiare il **Titolo** dell\'offerta e controlli le **Informazioni aggiuntive**; l\'offerta va sull\'opportunità aperta del cliente o su una nuova, come spiegato nella guida **Offerte**. Se una categoria ha **Trasferimento contatto prima del contratto** (ad esempio **Orientamento specialistico**), la richiesta non passa a uno stato **Vinto** finché non hai usato **Trasferisci contatto**.',
         },
         {
+          type: 'note',
+          text: 'Nella scheda **Note** puoi coinvolgere anche un collega che non vede la richiesta: premi **Menziona chiunque**, digita **@** e scegli il nome (accanto compare **Verrà aggiunto come Gestore Account**). Premendo **Invia** si apre un riepilogo che spiega cosa succede: il collega entra tra i **Gestori account** dell\'offerta al primo posto libero (mai come **Operatore**) e, se manca, anche tra quelli dell\'opportunità; da quel momento vede la richiesta e ne legge le note, e riceve la notifica della menzione. Scegli **Invia e aggiungi** per confermare o **Annulla** per tornare al testo. Se i Gestori account sono già al completo la nota non viene salvata. Togliere la menzione in seguito non toglie il collega dal team.',
+        },
+        {
           type: 'warning',
           text: 'Per chiudere con esito positivo serve il codice fiscale oppure la partita IVA del cliente.',
         },
         {
           type: 'warning',
-          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale, una partita IVA o un telefono che appartengono già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente. I valori già presenti sul cliente restano modificabili.",
+          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale, una partita IVA o un telefono che appartengono già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente: se il referente non è ancora collegato, aggiungilo in **Referenti** e salva insieme al telefono. I valori già presenti sul cliente restano modificabili.",
         },
         {
           type: 'paragraph',
@@ -190,7 +200,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Dal menu della singola riga: **Documenti** (i file di quella richiesta), **Note** (in alto nella finestra c\'è la **Data richiamo** della riga, così la vedi mentre scrivi), **Trasferisci contatto**, **Elimina**, **Attività**. Selezionando più righe, il menu **Azioni** offre:',
+          text: 'Dal menu della singola riga: **Documenti** (i file di quella richiesta), **Note** (in alto nella finestra c\'è la **Data richiamo** della riga, così la vedi mentre scrivi; se puoi modificare la richiesta la cambi lì e premi **Salva**, l\'ora è facoltativa), **Trasferisci contatto**, **Elimina**, **Attività**. Selezionando più righe, il menu **Azioni** offre:',
         },
         {
           type: 'table',

@@ -5,10 +5,9 @@ import { RecordField } from '@/components/detail/record-panel'
 import { RecordInlineField, type InlineEdit } from '@/components/record-form/record-inline-field'
 import { formatDate } from '@/lib/formatting/date-display'
 import {
-  WorkOrderCallbackDateField,
   WorkOrderCodeField,
+  WorkOrderOptionalDateField,
   WorkOrderStartDateField,
-  WorkOrderTextAreaField,
   WorkOrderTitleField,
   WorkOrderTypeField,
 } from '@/features/work-orders/work-order-identity-fields'
@@ -59,7 +58,7 @@ export function WorkOrderStartDateRow({ form, inline, startDate }: RowProps & { 
   )
 }
 
-/** "Motivo chiusura": only while the closure is forced, written by the header's action, read-only here. */
+/** "Motivo chiusura": only while the closure is forced and a reason was written (the actions menu's "Chiusura forzata"), read-only here. */
 export function WorkOrderForceCloseReasonRow({ reason }: { reason: string | null }) {
   const { t } = useTranslation()
 
@@ -120,30 +119,42 @@ export function WorkOrderCallbackDateRow({ form, inline, callbackDate }: RowProp
       field="callback_date"
       label={t('workOrders.form.callbackDate')}
       inline={inline}
-      editor={<WorkOrderCallbackDateField control={form.form.control} />}
+      editor={
+        <WorkOrderOptionalDateField
+          control={form.form.control}
+          name="callback_date"
+          label={t('workOrders.form.callbackDate')}
+        />
+      }
     >
       {formatDate(callbackDate) || <DetailEmpty />}
     </RecordInlineField>
   )
 }
 
-/** "Descrizione", capped and scrollable so a long text does not push the rest of the section away. */
-export function WorkOrderDescriptionRow({ form, inline, description }: RowProps & { description: string | null }) {
+/** "Data di assegnazione" (spec 0438): set to today when a Responsabile is added. */
+export function WorkOrderAssignmentDateRow({
+  form,
+  inline,
+  assignmentDate,
+}: RowProps & { assignmentDate: string | null }) {
   const { t } = useTranslation()
-  const label = t('workOrders.detail.description')
 
   return (
     <RecordInlineField
-      field="description"
-      label={label}
+      field="assignment_date"
+      label={t('workOrders.form.assignmentDate')}
       inline={inline}
-      editor={<WorkOrderTextAreaField control={form.form.control} name="description" label={label} />}
+      editor={
+        <WorkOrderOptionalDateField
+          control={form.form.control}
+          name="assignment_date"
+          label={t('workOrders.form.assignmentDate')}
+        />
+      }
     >
-      {description ? (
-        <p className="max-h-40 overflow-y-auto break-words whitespace-pre-wrap">{description}</p>
-      ) : (
-        <DetailEmpty />
-      )}
+      {formatDate(assignmentDate) || <DetailEmpty />}
     </RecordInlineField>
   )
 }
+

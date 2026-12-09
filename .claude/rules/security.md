@@ -62,5 +62,3 @@ Modifiche che toccano autenticazione, autorizzazioni, dati sensibili/segreti, in
 - **Upload: `mimes:` + `extensions:`** per battere lo spoof del MIME.
 - **(Frontend) `safeUrl()` allow-list schemi** prima di ogni `href` da input; **mai** `dangerouslySetInnerHTML` con input utente. `VITE_*` è pubblico → nessun segreto nel bundle.
 - **Config-tamper guard:** l'agente non modifica config di linter/test (`pint.json`, `phpstan.neon`, `phpunit.xml`, `eslint.config.*`, `.prettierrc`, `vitest.config.*`) per far passare un check. Enforced dall'hook `config-protection.js`.
-
-> Skill di riferimento on-demand: **`laravel-security`** (coppie vulnerabile/sicuro), **`production-audit`** (cap di prontezza: rischioso se manca auth / webhook non idempotente / nessun rollback / segreti nel bundle).

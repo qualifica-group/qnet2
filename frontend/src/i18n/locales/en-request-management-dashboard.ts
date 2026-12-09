@@ -17,6 +17,12 @@ export const requestManagementDashboard = {
     all: 'All time',
     custom: 'Custom',
   },
+  // User request 2026-12-04: by-category or by-person view.
+  views: {
+    label: 'Statistics view',
+    category: 'By category',
+    person: 'By person',
+  },
   tabsLabel: 'Statistics sections',
   overviewTab: 'Overview',
   applied: {
@@ -74,5 +80,12 @@ export const requestManagementDashboard = {
     title: 'Operator ranking',
     rank: 'Rank',
     operator: 'Operator',
+  },
+  person: {
+    title: 'Statistics by person',
+    empty: 'No operator to show: with Rows = Total only, or without assigned requests, the by-person view is empty.',
+  },
+  savedFilters: {
+    periodHint: 'Saves the applied operators, categories, sites and rows. The period is not saved: it stays the one picked in the bar.',
   },
 }

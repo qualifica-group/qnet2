@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task.",
+          text: "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale).",
         },
         {
           type: 'note',
@@ -77,7 +77,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato o il report mensile di un utente.',
+          text: 'Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
         },
         {
           type: 'paragraph',
@@ -118,6 +118,27 @@ const guide: HelpGuide = {
         {
           type: 'note',
           text: 'Le richieste ancora in attesa di approvazione non contano: il target cambia solo quando la richiesta è approvata.',
+        },
+      ],
+    },
+    {
+      id: 'active-users-check',
+      title: 'Report filtrato di tutti gli utenti',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Con il permesso **Esporta report filtrato di tutti gli utenti**, il menu **Esporta** della card Periodo offre **Esporta report filtrato di tutti gli utenti**: come il report filtrato usa il periodo e i filtri che hai impostato (tipi di attività, clienti, opportunità, commesse, attività, stato del giorno, giorni con o senza registrazioni), ma per tutti gli utenti attivi di QNet, anche quelli che non hanno registrato nulla. Il filtro Utente non conta.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo**: una riga per utente con email, sede operativa, funzioni aziendali, mansioni, responsabili, data di assunzione, ore al giorno da profilo, giorni lavorativi, giorni con registrazioni, giorni senza registrazioni, giorni sotto obiettivo, ore di assenza, ore previste, ore registrate (e quante in giorni non lavorativi), differenza, copertura, numero di registrazioni, quante sono collegate a un’attività o a una commessa e la loro percentuale, data dell’ultima registrazione ed esito (**OK** o **Da verificare**).',
+            '**Giorni da verificare**: un giorno lavorativo per riga in cui le ore registrate sono meno di quelle previste, con ore mancanti, assenze del giorno e nota della giornata.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Si controllano solo i giorni fino a oggi: quelli futuri non hanno ore previste. Con i filtri sulle voci (per esempio una commessa) le ore registrate sono solo quelle delle voci filtrate. Le ore previste seguono le stesse regole del target (assenze approvate, festivi e chiusure aziendali). Differenza e copertura considerano solo le ore dei giorni lavorativi. Le ore sono in decimali (7,50 = 7 ore e 30 minuti).',
         },
       ],
     },

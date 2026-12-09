@@ -1,13 +1,13 @@
 /**
  * Document checklist categories domain (spec 0410): categories synchronized
- * with ArchivioSmart. The sync status and log texts reuse the
+ * with DocumentiOk. The sync status and log texts reuse the
  * `documentChecklists.syncStatus` / `documentChecklists.syncLogs` keys.
  * Mirror of `it-document-checklist-categories.ts`.
  */
 
 export const documentChecklistCategories = {
   title: 'Checklist categories',
-  subtitle: 'Group document checklists into categories, synchronized with ArchivioSmart.',
+  subtitle: 'Group document checklists into categories, synchronized with DocumentiOk.',
   forbidden: 'You do not have permission to view checklist categories.',
   columns: {
     name: 'Name',

@@ -138,6 +138,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   formalab: 'formalab:nav.label',
   dev: 'navigation.develop',
   'system-health': 'navigation.systemHealth',
+  'system-settings': 'navigation.systemSettings',
   'ai-assistant-settings': 'navigation.aiAssistantSettings',
   'ai-assistant-costs': 'navigation.aiAssistantCosts',
   'api-clients': 'navigation.apiIntegrations',

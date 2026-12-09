@@ -17,6 +17,14 @@ return [
         'summary' => 'Preview the next work order code',
         'description' => 'Returns the next sequential work order code (e.g. COM-0042) as a non-binding suggestion: the actual code is assigned atomically at creation. Requires work-orders.create.',
     ],
+    'GET /work-orders/tree' => [
+        'summary' => 'Group the work orders in a tree',
+        'description' => 'Groups the visible processing work orders on one to five distinct levels (levels[]: business_function, parent_category, sub_category, company, company_site, operational_site, work_phase, workflow_status, supervisor, commercial, commercial_partner, reporter, registry), optionally narrowed to one parent category branch (parent_category). Returns levels, generated_at, total and the flat list of nodes, each parent before its children, with its path (<level>:<key> steps, key none for the work orders without a value), label, count, clients and values: revenue_cents, mol_cents (revenue minus actual costs) and collected_cents (collections brought to the net amount), each null unless the caller holds work-orders.viewContractData and work-orders.viewCosts. A work order with several values of a level sits under each of them and every node counts it once. Requires work-orders.viewAny.',
+    ],
+    'GET /work-orders/tree/records' => [
+        'summary' => 'List the work orders of a tree node',
+        'description' => 'Returns records, the work orders under one node of GET /work-orders/tree, newest first: path[] holds the node steps (each level once; empty for every work order of the tree) and parent_category the same optional branch. Each row carries id, code, title, client, work_phase, workflow_status and revenue_cents, mol_cents, collected_cents (null unless the caller holds work-orders.viewContractData and work-orders.viewCosts). Requires work-orders.viewAny.',
+    ],
     'GET /work-orders/{workOrder}' => [
         'summary' => 'Get a work order',
         'description' => 'Returns the work order with its quote and contract, quote lines (product, category, client), supervisors, participants, workflow status, task template, client registry and additional information, plus the caller\'s permissions. Requires work-orders.view and the work order within the caller\'s visibility (all, own team, operational site or competence); 403 otherwise.',
@@ -68,6 +76,10 @@ return [
     'PUT /work-orders/{workOrder}/costs' => [
         'summary' => 'Replace the actual costs of a work order',
         'description' => 'Replaces the whole list of actual costs: lines with id are updated, lines without id are created, saved lines missing from the list are deleted, and the array order becomes the display order. Each line needs a cost-usable product_id, quantity, unit_price and incurred_on, with optional vat_rate_id, cost_type_id, quote_line_id (a revenue line of this work order the cost is attributed to), supplier_id (a supplier registry) and document_reference; amounts are computed by the server. Returns the cost overview. Requires work-orders.manageCosts on a visible work order.',
+    ],
+    'POST /work-orders/{workOrder}/costs/sync-from-quote' => [
+        'summary' => 'Replace the actual costs with the offer\'s costs',
+        'description' => 'Replaces all the manually entered actual costs of the work order with the offer\'s cost lines (those allocated to this work order\'s revenue lines and the generic ones): product, quantity, unit price, VAT rate, supplier (the product\'s default one when the line has none), revenue line, description and the product\'s cost type, dated today. Purchase orders and purchase invoices are not touched. No body. 422 on lines when the offer has no cost lines or a product can no longer be used as a cost. Returns the cost overview. Requires work-orders.manageCosts on a visible work order.',
     ],
     'GET /work-orders/{workOrder}/emails' => [
         'summary' => 'List the emails of a work order',
@@ -203,7 +215,7 @@ return [
     ],
     'GET /work-orders/{workOrder}/document-requests' => [
         'summary' => 'List the document requests of a work order',
-        'description' => 'Returns data (the requests of the work order, newest first) and meta.can_create. Each request has the checklist copy ({ id, code, name }), category_name, due_date, recipient_email, message, status (null until ArchivioSmart answers the first time, then draft, sent, in_progress, completed, expired or cancelled), counters, sections and items with their state and latest validation (each item lists its files without checksum, with current_document_id and documents_count), the dates, delivery_status (pending, delivered or failed), pending_operation, delivery_error and a permissions block (update, remind, cancel, review, complete). Requires document-requests.viewAny and view on the work order.',
+        'description' => 'Returns data (the requests of the work order, newest first) and meta.can_create. Each request has the checklist copy ({ id, code, name }), category_name, due_date, recipient_email, message, status (null until DocumentiOk answers the first time, then draft, sent, in_progress, completed, expired or cancelled), counters, sections and items with their state and latest validation (each item lists its files without checksum, with current_document_id and documents_count), the dates, delivery_status (pending, delivered or failed), pending_operation, delivery_error and a permissions block (update, remind, cancel, review, complete). Requires document-requests.viewAny and view on the work order.',
     ],
     'GET /work-orders/{workOrder}/document-requests/defaults' => [
         'summary' => 'Get the default values of a new document request',
@@ -211,6 +223,6 @@ return [
     ],
     'POST /work-orders/{workOrder}/document-requests' => [
         'summary' => 'Request documents from the customer',
-        'description' => 'Creates the request from an active and synced checklist (document_checklist_id) with an optional due_date (YYYY-MM-DD, today or later), recipient_email (valid email, max 255), message (max 2000) and send (boolean, default true). Answers 201 with the request: delivery_status pending and pending_operation upsert, because a job sends it to ArchivioSmart after the commit. The checklist and the work order cannot be changed afterwards. Requires document-requests.create and view on the work order.',
+        'description' => 'Creates the request from an active and synced checklist (document_checklist_id) with an optional due_date (YYYY-MM-DD, today or later), recipient_email (valid email, max 255), message (max 2000) and send (boolean, default true). Answers 201 with the request: delivery_status pending and pending_operation upsert, because a job sends it to DocumentiOk after the commit. The checklist and the work order cannot be changed afterwards. Requires document-requests.create and view on the work order.',
     ],
 ];

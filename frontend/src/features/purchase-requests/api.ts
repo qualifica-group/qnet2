@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
 import type { ApiResponse } from '@/api/types'
 import type {
   GenerateOrdersPayload,
@@ -109,4 +110,13 @@ export async function fetchApproverOptions(
     params: { requester_id: requesterId, ...(businessFunctionId === null ? {} : { business_function_id: businessFunctionId }) },
   })
   return data.data
+}
+
+/**
+ * Generates and downloads the request PDF (`GET /purchase-requests/{id}/pdf`,
+ * spec 0441): a binary response with the fixed printout, not the envelope.
+ */
+export async function downloadPurchaseRequestPdf(id: number): Promise<void> {
+  const response = await apiClient.get<Blob>(`/purchase-requests/${id}/pdf`, { responseType: 'blob' })
+  saveBlob(response.data, filenameFromContentDisposition(response.headers['content-disposition']) ?? `RDA-${id}.pdf`)
 }

@@ -275,9 +275,16 @@ export interface BulkDeleteResult {
 /**
  * Visibility of a saved filter view (spec 0007). A `private` view is visible
  * only to its owner; a `shared` view is visible/appliable by every user who
- * can view the domain's table.
+ * can view the domain's table; a `users` view only by its recipients
+ * (spec 0455).
  */
-export type FilterViewVisibility = 'private' | 'shared'
+export type FilterViewVisibility = 'private' | 'shared' | 'users'
+
+/** A person a `users` filter view is shared with (spec 0455). */
+export interface FilterViewRecipient {
+  id: number
+  name: string
+}
 
 /**
  * A saved filter view (`TableFilterViewResource`), returned by
@@ -300,6 +307,8 @@ export interface TableFilterView {
   visibility: FilterViewVisibility
   owned: boolean
   owner_name: string | null
+  /** Spec 0455 D-7: the recipients of a `users` view, only for its owner (`[]` otherwise). */
+  recipients: FilterViewRecipient[]
   /**
    * Custom filter rules (spec 0158 D-1): present and non-null ⇒ this view IS
    * a "custom filter" (`filters`/`advanced_filters` are then saved empty).
@@ -318,6 +327,8 @@ export interface FilterViewInput {
   /** Advanced filters (spec 0032) applied at save time; omitted ⇒ none. */
   advancedFilters?: AdvancedFilterValues
   visibility: FilterViewVisibility
+  /** Spec 0455: required with `visibility: 'users'`, ignored otherwise. */
+  recipient_ids?: number[]
   /** Custom filter rules (spec 0158 D-1); omitted/null ⇒ a plain saved view. */
   rules?: FilterRules | null
 }

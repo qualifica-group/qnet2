@@ -2,6 +2,7 @@
 
 use App\Models\BusinessFunction;
 use App\Models\Opportunity;
+use App\Models\OpportunityProductLine;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Registry;
@@ -99,12 +100,9 @@ it('create: multiple product_lines rows persist, same business function with dif
 
     $opportunityId = $response->json('data.id');
     $this->assertDatabaseCount('opportunity_product_lines', 2);
-    $this->assertDatabaseHas('opportunity_product_lines', [
-        'opportunity_id' => $opportunityId, 'business_function_id' => $businessFunction->id, 'product_category_id' => $categoryOne->id,
-    ]);
-    $this->assertDatabaseHas('opportunity_product_lines', [
-        'opportunity_id' => $opportunityId, 'business_function_id' => $businessFunction->id, 'product_category_id' => $categoryTwo->id,
-    ]);
+    // REQUIREMENT CHANGED (spec 0446): rows store only the category; the function is computed on the fly.
+    $this->assertDatabaseHas('opportunity_product_lines', ['opportunity_id' => $opportunityId, 'product_category_id' => $categoryOne->id]);
+    $this->assertDatabaseHas('opportunity_product_lines', ['opportunity_id' => $opportunityId, 'product_category_id' => $categoryTwo->id]);
 });
 
 it('create: a duplicate {business_function_id, product_category_id} pair -> 422 (AC-100)', function () {
@@ -140,15 +138,14 @@ it('create: a submitted business_function_id is ignored, the EFFECTIVE derived o
     ]))->assertCreated();
 
     $opportunityId = $response->json('data.id');
+    // REQUIREMENT CHANGED (spec 0446): nothing is persisted about the function; the computed one is the category's own.
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunityId,
-        'business_function_id' => $ownBusinessFunction->id,
         'product_category_id' => $category->id,
     ]);
-    $this->assertDatabaseMissing('opportunity_product_lines', [
-        'opportunity_id' => $opportunityId,
-        'business_function_id' => $otherBusinessFunction->id,
-    ]);
+    $line = OpportunityProductLine::where('opportunity_id', $opportunityId)->firstOrFail();
+    expect($line->businessFunction?->id)->toBe($ownBusinessFunction->id)
+        ->and($line->businessFunction?->id)->not->toBe($otherBusinessFunction->id);
 });
 
 it('create: a category with NO effective business function -> 422 (spec 0132, AC-003)', function () {

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ExportStatus;
+use App\Jobs\Concerns\GeneratesExportRun;
 use App\Models\ExportRun;
 use App\Services\ExportService;
 use Illuminate\Bus\Queueable;
@@ -16,13 +17,17 @@ use Throwable;
  * Async generation of a single export run (spec 0014): resolves the frozen
  * run, delegates the actual query/writer work to ExportService, and on any
  * unhandled failure moves the run to `failed` instead of leaving it stuck in
- * `processing` — mirrors ValidateImportJob/ProcessImportJob.
+ * `processing` — mirrors ValidateImportJob/ProcessImportJob. Runs on the
+ * dedicated exports queue with a bounded timeout (GeneratesExportRun).
  */
 class GenerateExportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, GeneratesExportRun, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(private readonly int $exportRunId) {}
+    public function __construct(private readonly int $exportRunId)
+    {
+        $this->useExportQueue();
+    }
 
     public function handle(ExportService $service): void
     {

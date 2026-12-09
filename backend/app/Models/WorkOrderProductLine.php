@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Abstracts\BaseModel;
+use App\Models\Concerns\HasEffectiveBusinessFunction;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,17 +13,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * born from an offer never has rows here: its functions come from the offer.
  * No activity log on this row (child collection of the commessa).
  */
-#[Fillable(['work_order_id', 'business_function_id', 'product_category_id'])]
+#[Fillable(['work_order_id', 'product_category_id'])]
 class WorkOrderProductLine extends BaseModel
 {
+    use HasEffectiveBusinessFunction;
+
     public function workOrder(): BelongsTo
     {
         return $this->belongsTo(WorkOrder::class);
-    }
-
-    public function businessFunction(): BelongsTo
-    {
-        return $this->belongsTo(BusinessFunction::class);
     }
 
     public function productCategory(): BelongsTo

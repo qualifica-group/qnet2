@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * File types a checklist item accepts; values match the ArchivioSmart API (spec 0403).
+ * File types a checklist item accepts; values match the DocumentiOk API (spec 0403).
  */
 enum DocumentChecklistFileType: string
 {

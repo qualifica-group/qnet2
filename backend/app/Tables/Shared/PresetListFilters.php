@@ -33,6 +33,12 @@ final class PresetListFilters
      */
     public const string ACTOR_ROOTS_PARAM = 'actor_roots';
 
+    /**
+     * Source param of the sub-category picker: the parent category roots picked
+     * on the page, comma separated, whose branches the picker lists.
+     */
+    public const string PARENT_ROOTS_PARAM = 'parent_category_roots';
+
     /** Same whereIn cardinality cap as the generic AdvancedFilterApplier. */
     private const int MAX_IDS = 500;
 
@@ -74,6 +80,22 @@ final class PresetListFilters
     public static function productCategoryFilter(string $labelNamespace, int $order, ?CategoryUsageArea $area = null): array
     {
         return self::categoryFilter(self::PRODUCT_CATEGORY, "{$labelNamespace}.advancedFilters.productCategory", $order, ['resource' => 'product-categories', 'params' => ['include_inactive' => 1, ...self::areaParam($area)]]);
+    }
+
+    /**
+     * The sub-category filter of a list page (user request 2026-11-30): a
+     * product category hidden until the parent category has a value, listing
+     * only the categories under the picked roots (the page's own root on a
+     * parent category page, ScopesToParentCategoryBranch).
+     *
+     * @return array<string, mixed>
+     */
+    public static function subCategoryFilter(string $labelNamespace, int $order, ParentCategoryListModule $module): array
+    {
+        return [
+            ...self::categoryFilter(self::PRODUCT_CATEGORY, "{$labelNamespace}.advancedFilters.subCategory", $order, ['resource' => 'product-categories', 'params' => ['include_inactive' => 1, self::ACTOR_ROOTS_PARAM => $module->value]]),
+            'dependency' => ['on' => self::PARENT_CATEGORY, 'param' => self::PARENT_ROOTS_PARAM, 'hidden' => true],
+        ];
     }
 
     /**

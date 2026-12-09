@@ -6,7 +6,7 @@ import { QuoteOfferTab } from '@/features/quotes/quote-offer-tab'
 import { QuoteLiveSummary } from '@/features/quotes/quote-summary'
 import type { QuoteLineRowErrors } from '@/features/quotes/quote-line-types'
 import type { QuoteFormState } from '@/features/quotes/use-quote-form'
-import type { QuoteLine } from '@/features/quotes/types'
+import type { QuoteLine, QuoteRootCategoryRef } from '@/features/quotes/types'
 
 /*
  * The two line-grid editors and the live summary, as both the detail's
@@ -30,6 +30,8 @@ interface QuoteOfferLinesEditorProps {
    * same save (spec 0197 D-4).
    */
   persistedAttributeCodes?: ReadonlySet<string>
+  /** Detail only: the parent categories the rows stay under (spec 0437 D-7). */
+  lockedRoots?: QuoteRootCategoryRef[]
 }
 
 /** "Righe offerta": the revenue grid (spec 0065 AC-072), scoped to the Opportunita's categories. */
@@ -38,6 +40,7 @@ export function QuoteOfferLinesEditor({
   knownLines,
   quoteId,
   persistedAttributeCodes,
+  lockedRoots,
 }: QuoteOfferLinesEditorProps) {
   const { form, attributeContext } = quoteForm
   const { errors } = useFormState({ control: form.control, name: 'offer_lines' })
@@ -53,6 +56,8 @@ export function QuoteOfferLinesEditor({
         rememberProductTypology={quoteForm.rememberProductTypology}
         rememberProductName={quoteForm.rememberProductName}
         quoteId={quoteId}
+        lockedRoots={lockedRoots}
+        pendingOpportunityCategoryIds={quoteForm.pendingOpportunityCategoryIds}
       />
       {persistedAttributeCodes ? (
         <QuoteNewAttributesFields

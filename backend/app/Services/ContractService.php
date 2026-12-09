@@ -66,7 +66,7 @@ class ContractService
         // manager labels read `opportunity.productLines.productCategory`.
         'quote.source',
         'quote.opportunity.productLines.productCategory',
-        'quote.opportunity.productLines.businessFunction',
+        'quote.opportunity.productLines',
         'quote.managers',
         'quote.layout',
         'quote.rewards.rewardType',

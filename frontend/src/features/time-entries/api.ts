@@ -10,6 +10,7 @@ import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
 import { filenameFromContentDisposition } from '@/lib/download'
 import type {
+  ActiveUsersTimeEntriesExportParams,
   CreateTaskTimeEntryPayload,
   CreateTimeEntryPayload,
   FilteredTimeEntriesExportParams,
@@ -145,6 +146,29 @@ function fallbackFilteredExportFileName(params: FilteredTimeEntriesExportParams)
 /** Fallback filename for the monthly report (mirrors the backend's own naming, D-12). */
 function fallbackMonthlyExportFileName(params: MonthlyTimeEntriesExportParams): string {
   return `report_segnatempo_${params.year}${String(params.month).padStart(2, '0')}.xlsx`
+}
+
+/** Fallback filename for the filtered report of all users (spec 0444). */
+function fallbackActiveUsersExportFileName(params: ActiveUsersTimeEntriesExportParams): string {
+  return `report_filtrato_tutti_utenti_${params.date_from ?? ''}_${params.date_to ?? ''}.xlsx`
+}
+
+/**
+ * Downloads the filtered report of all active users (`GET /api/time-entries/exports/active-users`,
+ * spec 0444): every dashboard filter but the user, days after today excluded by the backend.
+ */
+export async function fetchActiveUsersTimeEntriesExport(
+  params: ActiveUsersTimeEntriesExportParams,
+): Promise<{ blob: Blob; fileName: string }> {
+  const response = await apiClient.get<Blob>('/time-entries/exports/active-users', {
+    params,
+    ...ARRAY_PARAMS_CONFIG,
+    responseType: 'blob',
+  })
+  const fileName =
+    filenameFromContentDisposition(response.headers['content-disposition']) ??
+    fallbackActiveUsersExportFileName(params)
+  return { blob: response.data, fileName }
 }
 
 /**

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Check, ListFilter, Lock, Pencil, Star, Trash2, Users } from 'lucide-react'
+import { Check, ListFilter, Pencil, Star, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { FILTER_VIEW_VISIBILITY_ICONS } from '@/features/table/filter-view-visibility'
+import { SharedWithHint } from '@/features/table/shared-with-hint'
 import type { TableFilterView } from '@/features/table/types'
 
 interface FilterViewRowProps {
@@ -16,8 +18,8 @@ interface FilterViewRowProps {
 
 /**
  * One saved view row (spec 0007, extended by 0158): a star toggles the
- * actor's favorite (D-4), a leading lock/people glyph telegraphs private vs
- * shared, an optional filter glyph marks a "custom filter" view (`rules`
+ * actor's favorite (D-4), a leading glyph telegraphs private / shared with
+ * everyone / shared with people (spec 0455), an optional filter glyph marks a "custom filter" view (`rules`
  * non-null), the name applies the view, an owner-only pencil re-opens the
  * rule builder for a custom filter, and an owner-only trash deletes it.
  */
@@ -31,7 +33,7 @@ export function FilterViewRow({
   favoritePending,
 }: FilterViewRowProps) {
   const { t } = useTranslation()
-  const VisibilityIcon = view.visibility === 'shared' ? Users : Lock
+  const VisibilityIcon = FILTER_VIEW_VISIBILITY_ICONS[view.visibility]
   const isCustomFilter = view.rules !== null
 
   return (
@@ -64,11 +66,7 @@ export function FilterViewRow({
           {active ? (
             <Check aria-label={t('table.viewActive')} className="size-3.5 text-primary" />
           ) : null}
-          {!view.owned && view.owner_name ? (
-            <span className="truncate text-xs text-muted-foreground">
-              {t('table.sharedBy', { name: view.owner_name })}
-            </span>
-          ) : null}
+          <SharedWithHint view={view} />
         </span>
       </DropdownMenuItem>
 

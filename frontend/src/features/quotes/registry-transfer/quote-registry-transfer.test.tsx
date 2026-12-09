@@ -28,7 +28,10 @@ vi.mock('@/components/ui/async-paginated-select', () => ({
   ),
 }))
 
-function quoteWith(transferRegistry: boolean): QuoteDetailWithPermissions {
+function quoteWith(
+  transferRegistry: boolean,
+  attributeValues: Record<string, unknown> = {},
+): QuoteDetailWithPermissions {
   return {
     id: 9,
     code: 'QUO-0009',
@@ -36,7 +39,7 @@ function quoteWith(transferRegistry: boolean): QuoteDetailWithPermissions {
     old_id: null,
     registry: { id: 7, name: 'Acme' },
     applicable_attributes: [],
-    attribute_values: {},
+    attribute_values: attributeValues,
     // The status badge of the header, whichever status shape the detail carries.
     quote_workflow_status: { id: 1, name: 'Open', color: null },
     quote_system_status: { id: 1, name: 'Open', color: null, behavior: 'open' },
@@ -116,6 +119,19 @@ describe('transfer to another registry', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(transferMock).toHaveBeenCalledWith('/quotes', 9, { registry_id: DESTINATION_ID, attribute_values: {} })
     expect(toastSuccessMock).toHaveBeenCalledWith('Offer transferred')
+  })
+
+  it('never sends a stored value of a field the category no longer has in Offerta', async () => {
+    transferMock.mockResolvedValue('Offer transferred to Beta')
+    const onChanged = vi.fn()
+    renderHeader(quoteWith(true, { decree_id: 'D-1' }), onChanged)
+    openDialog()
+
+    fireEvent.click(screen.getByRole('button', { name: 'pick destination' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Transfer' }))
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(transferMock).toHaveBeenCalledWith('/quotes', 9, { registry_id: DESTINATION_ID, attribute_values: {} })
   })
 
   it('prefills the title and sends it only once edited (B-D8)', async () => {

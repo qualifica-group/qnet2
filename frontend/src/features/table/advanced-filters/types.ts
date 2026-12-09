@@ -41,14 +41,16 @@ export interface AdvancedFilterOption {
 
 /**
  * Declares that this filter is only usable once another filter (`on`) has a
- * value: the field disables and clears whenever its parent is empty. When
- * `param` is set, the parent's current value is forwarded as that query
- * parameter to the child's for-select request (e.g. a campaign filtered by
- * the selected project).
+ * value: the field disables and clears whenever its parent is empty, and is
+ * not sent while it is. When `param` is set, the parent's current value is
+ * forwarded as that query parameter to the child's for-select request (e.g. a
+ * campaign filtered by the selected project; a list of ids travels comma
+ * separated). `hidden` hides the field instead of disabling it.
  */
 export interface AdvancedFilterDependency {
   on: string
   param?: string
+  hidden?: boolean
 }
 
 /** A range value as sent for `number_range`/`date_range` filters. */
@@ -74,6 +76,23 @@ export type AdvancedFilterValue =
 
 /** Map of filter name -> value, as applied/persisted/sent for one domain. */
 export type AdvancedFilterValues = Record<string, AdvancedFilterValue>
+
+/**
+ * A filter the page itself fixes (the parent category menu pages, spec 0439): shown with `value`, never sent nor
+ * saved, since the page's own scope already narrows the grid; a change goes to `onChange`, which leaves the page.
+ */
+export interface PageAdvancedFilter {
+  name: string
+  value: AdvancedFilterValue
+  onChange: (value: AdvancedFilterValue) => void
+}
+
+/**
+ * Takes over an Apply whose filters lead to another page (on "Tutte", one parent category that has its menu page):
+ * given the active values about to be applied and those applied so far, returns true when it leaves, so nothing is
+ * applied, saved or reloaded here.
+ */
+export type AdvancedFiltersRedirect = (next: AdvancedFilterValues, previous: AdvancedFilterValues) => boolean
 
 /**
  * One advanced filter as declared by the backend catalog for a domain

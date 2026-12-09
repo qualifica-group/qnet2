@@ -66,7 +66,7 @@ class CampaignService
      */
     private const array DETAIL_RELATIONS = [
         'project.pipelineStatus',
-        'project.productLines.businessFunction',
+        'project.productLines',
         'project.productLines.productCategory',
         'project.country',
         'project.state',
@@ -74,7 +74,7 @@ class CampaignService
         'project.city',
         'partner',
         'pipelineStatus',
-        'productLines.businessFunction',
+        'productLines',
         'productLines.productCategory',
         'country',
         'state',

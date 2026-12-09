@@ -19,9 +19,9 @@ const OLD_CONFIG = { resource: DOMAIN, columns: [] } as unknown as TableConfig
 const SAVED_CONFIG = { resource: DOMAIN, columns: [], customized: true } as unknown as TableConfig
 const OTHER_DOMAIN_KEY = tableKeys.config('users')
 
-// The layout is stored once per domain while the config is cached per category
-// tab: a save or reset from one tab must stale every other tab's entry, or
-// switching tab shows (and the next change re-saves) the previous layout.
+// Some scopes of a domain share one saved layout (the parent category menu
+// pages) while the config is cached per scope: a save or reset from one scope
+// stales every other entry, or switching shows (and re-saves) a stale layout.
 describe('table preferences cache', () => {
   let queryClient: QueryClient
 
@@ -59,8 +59,17 @@ describe('table preferences cache', () => {
 
     await act(() => result.current.mutateAsync())
 
+    expect(resetTablePreferences).toHaveBeenCalledWith(DOMAIN, undefined)
     expect(isStale(tableKeys.config(DOMAIN, TAB))).toBe(true)
     expect(isStale(tableKeys.config(DOMAIN, OTHER_TAB))).toBe(true)
     expect(isStale(OTHER_DOMAIN_KEY)).toBe(false)
+  })
+
+  it('resets the layout of its own category tab only (spec 0452)', async () => {
+    const { result } = renderHook(() => useResetTablePreferences(DOMAIN, TAB), { wrapper })
+
+    await act(() => result.current.mutateAsync())
+
+    expect(resetTablePreferences).toHaveBeenCalledWith(DOMAIN, 12)
   })
 })

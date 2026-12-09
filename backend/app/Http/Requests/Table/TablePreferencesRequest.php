@@ -23,10 +23,9 @@ use Illuminate\Validation\Rule;
  * be persisted. Out-of-whitelist id or property → 422, never reaches the store.
  * `width` is clamped to a sane range so absurd values cannot be saved.
  *
- * `product_category_id` is OPTIONAL and never touches what is persisted (the
- * saved layout is per-domain, not per-tab): it only tells the controller which
- * category shape to rebuild the RESPONSE config on, so the client can refresh
- * the cache entry it actually reads (spec 0064).
+ * `product_category_id` is OPTIONAL: the category tab the layout is saved for
+ * (spec 0452) and the category shape the RESPONSE config is rebuilt on, so the
+ * client can refresh the cache entry it actually reads (spec 0064).
  *
  * Authorization stays in the controller via the definition's viewAny.
  */
@@ -62,8 +61,8 @@ class TablePreferencesRequest extends FormRequest
     }
 
     /**
-     * The category tab the client saved from, so the response config carries
-     * that tab's `attr.*` columns instead of the unscoped shape. Null = the
+     * The category tab the client saved from: the layout is stored for it
+     * (spec 0452) and the response config carries its `attr.*` columns. Null = the
      * "Tutte" tab, and every other domain, which never sends it.
      */
     public function productCategoryId(): ?int

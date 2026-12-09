@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\PipelineStatus;
 use App\Models\ProductCategory;
 use App\Models\Project;
+use App\Models\ProjectProductLine;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -114,9 +115,10 @@ it('create: a submitted business_function_id is ignored, the EFFECTIVE one is de
     $projectId = $response->json('data.id');
     $this->assertDatabaseHas('project_product_lines', [
         'project_id' => $projectId,
-        'business_function_id' => $ownFunction->id,
         'product_category_id' => $category->id,
     ]);
+    // REQUIREMENT CHANGED (spec 0446): the function is no longer persisted on the row, it is derived from the category.
+    expect(ProjectProductLine::query()->where('project_id', $projectId)->firstOrFail()->businessFunction->id)->toBe($ownFunction->id);
 });
 
 it('create: a category with no EFFECTIVE business function -> 422 (spec 0132, AC-003)', function () {
@@ -241,7 +243,7 @@ it('show: exposes product_lines[] with {id, business_function{id,name}, product_
     $businessFunction = BusinessFunction::factory()->create(['name' => 'Marketing']);
     $category = ProductCategory::factory()->create(['business_function_id' => $businessFunction->id, 'name' => 'Widgets']);
     $project = Project::factory()->create();
-    $project->productLines()->create(['business_function_id' => $businessFunction->id, 'product_category_id' => $category->id]);
+    $project->productLines()->create(['product_category_id' => $category->id]);
     Sanctum::actingAs($actor);
 
     $response = $this->getJson("/api/projects/{$project->id}")->assertOk();

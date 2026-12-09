@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\BusinessFunction;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
 use App\Models\ProductCategory;
@@ -46,7 +45,6 @@ if (! function_exists('quoteWithCategory')) {
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 
@@ -144,12 +142,10 @@ it('a request with two product lines on different categories counts in both tabs
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categoryA->id,
     ]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categoryB->id,
     ]);
     Quote::factory()->for($opportunity)->create();
@@ -163,15 +159,16 @@ it('a request with two product lines on different categories counts in both tabs
         ->assertJsonPath('data.categories.1.requests_count', 1);
 });
 
-it('a request with two product lines of the SAME category counts once, not twice', function () {
+// REQUIREMENT CHANGED (spec 0446): a request can no longer carry the same category twice (unique on opportunity +
+// category); two categories of the SAME parent still count the request once under it.
+it('a request with two product lines under the SAME category counts once, not twice', function () {
     $actor = categoryTabsUserWith(['viewAny', 'viewAll']);
     $category = ProductCategory::factory()->create(['name' => 'Category A']);
 
     $opportunity = Opportunity::factory()->create();
-    OpportunityProductLine::factory()->count(2)->create([
-        'opportunity_id' => $opportunity->id,
-        'product_category_id' => $category->id,
-    ]);
+    foreach (ProductCategory::factory()->count(2)->create(['parent_id' => $category->id, 'business_function_id' => null]) as $child) {
+        OpportunityProductLine::factory()->create(['opportunity_id' => $opportunity->id, 'product_category_id' => $child->id]);
+    }
     Quote::factory()->for($opportunity)->create();
 
     Sanctum::actingAs($actor);

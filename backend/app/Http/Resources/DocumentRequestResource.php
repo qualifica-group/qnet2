@@ -46,10 +46,17 @@ class DocumentRequestResource extends JsonResource
             'items_uploaded_count' => $this->items_uploaded_count,
             'items_satisfied_count' => $this->items_satisfied_count,
             'sections' => array_map(
-                static fn (array $section): array => ['name' => $section['name'] ?? null, 'description' => $section['description'] ?? null],
+                static fn (array $section): array => [
+                    'name' => $section['name'] ?? null,
+                    'description' => $section['description'] ?? null,
+                    'parent_index' => $section['parent_index'] ?? null,
+                    'depth' => $section['depth'] ?? 1,
+                ],
                 $snapshot['sections'] ?? [],
             ),
             'items' => array_map($this->item(...), $snapshot['items'] ?? []),
+            'rules_updated_item_ids' => array_values($this->rules_updated_item_ids ?? []),
+            'rules_kept_item_ids' => array_values($this->rules_kept_item_ids ?? []),
             'sent_at' => $this->sent_at,
             'last_reminded_at' => $this->last_reminded_at,
             'completed_at' => $this->completed_at,
@@ -67,6 +74,7 @@ class DocumentRequestResource extends JsonResource
                 'cancel' => $canUpdate && ! $this->isClosed(),
                 'review' => $canReview && $this->isReviewable(),
                 'complete' => $canUpdate && $this->isReviewable(),
+                'refresh_rules' => $canUpdate && $this->acceptsRulesRefresh(),
             ],
         ];
     }

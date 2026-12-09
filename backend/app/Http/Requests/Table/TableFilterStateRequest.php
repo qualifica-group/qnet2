@@ -24,10 +24,9 @@ use Illuminate\Validation\Validator;
  * (TableRowsRequest::withValidator). Any out-of-whitelist key yields a 422 and
  * never reaches the store. An empty model is accepted and clears the saved state.
  *
- * `product_category_id` is OPTIONAL and never touches what is persisted (saved
- * filters are per-domain, not per-tab — D-4): it only tells the controller
- * which category shape to rebuild the RESPONSE config on, so the client can
- * refresh the cache entry it actually reads (spec 0064).
+ * `product_category_id` is OPTIONAL: the category tab the filters are saved
+ * for (spec 0452) and the category shape the RESPONSE config is rebuilt on, so
+ * the client can refresh the cache entry it actually reads (spec 0064).
  *
  * Authorization stays in the controller via the definition's viewAny.
  */
@@ -63,8 +62,8 @@ class TableFilterStateRequest extends FormRequest
     }
 
     /**
-     * The category tab the client saved from, so the response config carries
-     * that tab's `attr.*` columns instead of the unscoped shape. Null = the
+     * The category tab the client saved from: the filters are stored for it
+     * (spec 0452) and the response config carries its `attr.*` columns. Null = the
      * "Tutte" tab, and every other domain, which never sends it. Independent
      * of the allow-list widening below: WHICH ids may be persisted is the
      * union (D-4), WHICH columns the response shows is this one tab.
@@ -167,9 +166,8 @@ class TableFilterStateRequest extends FormRequest
             $domain = (string) $this->route('domain');
             $definition = app(TableRegistry::class)->resolve($domain);
 
-            // Spec 0064, D-4: saved filters are per-domain, not per-tab — the
-            // allow-list must accept the UNION of every category's `attr.*`
-            // ids regardless of which tab was open when the client saved.
+            // Spec 0064, D-4: the allow-list accepts the UNION of every
+            // category's `attr.*` ids regardless of which tab the client saved from.
             if ($definition instanceof AttributeColumnsScopable) {
                 $definition->scopeToAllProductCategories();
             }

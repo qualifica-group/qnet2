@@ -94,6 +94,7 @@ export const learnerStatementIt = {
       revenueHours: 'R_h considerate',
       revenue: 'R_€ Tot.',
       partner: 'Partner Commerciale',
+      reporter: 'Segnalatore',
       percentage: '% Provv. Comm.',
       commission: '€ Importo Comm.',
       order: 'Notule',

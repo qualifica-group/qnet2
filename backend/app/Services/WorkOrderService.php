@@ -244,7 +244,7 @@ class WorkOrderService
             $supervisorSync = $workOrder->supervisors()->sync($data->supervisorIds);
             $participantSync = PositionalPivotSync::sync($workOrder->participants(), ManagerPositions::syncMap($data->participantSlots));
             // Task 428419: the "Data di assegnazione" follows the Responsabili just added.
-            $this->assignmentDateStamper->stamp($workOrder, $supervisorSync['attached'], [], FormMode::Create);
+            $this->assignmentDateStamper->stamp($workOrder, $supervisorSync['attached'], null);
             $this->workPhaseTracker->follow($workOrder, wasForceClosed: false, addedSupervisorIds: $supervisorSync['attached']);
 
             // Step 4 (spec 0124, D-7): generate the Modello di Task's tasks,
@@ -289,7 +289,7 @@ class WorkOrderService
         DB::transaction(function () use ($workOrder, $data): void {
             $wasForceClosed = $workOrder->is_force_closed;
             $previousStatusId = $workOrder->work_order_workflow_status_id;
-            $attributeValuesBefore = $workOrder->attribute_values ?? [];
+            $assignmentDateBefore = $workOrder->assignment_date?->toDateString();
             // Spec 0372, D-7: people and flexible fields are invisible to the model log.
             $peopleBefore = $data->hasSupervisorIds() || $data->hasParticipantSlots() || $data->attributeValues !== null
                 ? PeopleChangeLog::capture($workOrder)
@@ -361,7 +361,7 @@ class WorkOrderService
             if ($data->hasSupervisorIds()) {
                 $addedSupervisorIds = $workOrder->supervisors()->sync($data->supervisorIds ?? [])['attached'];
                 $workOrder->unsetRelation('supervisors');
-                $this->assignmentDateStamper->stamp($workOrder, $addedSupervisorIds, $attributeValuesBefore, FormMode::View);
+                $this->assignmentDateStamper->stamp($workOrder, $addedSupervisorIds, $assignmentDateBefore);
             }
 
             if ($data->hasParticipantSlots()) {
@@ -430,9 +430,10 @@ class WorkOrderService
 
     /**
      * Spec 0323 D-2/D-8: an explicitly submitted status that really changed
-     * moves the progress like the legacy: a positive percentage not above the
+     * moves the progress like the legacy: a positive percentage below the
      * progress reached is a 422 (the surrounding transaction rolls the status
-     * write back), a higher one adds the delta entry. Nothing for a
+     * write back), an equal one changes the status only, a higher one adds the
+     * delta entry. Nothing for a
      * force-closed commessa (spec 0321 D-8).
      */
     private function applyManualStatusProgress(WorkOrder $workOrder, ?int $previousStatusId, ?int $submittedStatusId): void
@@ -446,7 +447,7 @@ class WorkOrderService
         $percentage = $workOrder->workOrderWorkflowStatus()->value('progress_percentage');
         $percentage = $percentage === null ? null : (int) $percentage;
 
-        $this->progressEntries->assertStatusPercentageAboveCurrent($workOrder, $percentage);
+        $this->progressEntries->assertStatusPercentageNotBelowCurrent($workOrder, $percentage);
         // auth:sanctum guarantees a resolved actor on the update route.
         /** @var User $actor */
         $actor = Auth::user();

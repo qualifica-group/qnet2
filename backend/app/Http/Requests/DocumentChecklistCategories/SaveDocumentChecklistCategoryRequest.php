@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Validates POST /api/document-checklist-categories and
  * PUT /api/document-checklist-categories/{documentChecklistCategory} (spec 0410):
- * both are a full replacement. Limits live in config/archivio-smart.php and
+ * both are a full replacement. Limits live in config/documenti-ok.php and
  * mirror the frontend schema. Authorization stays in the controller (Policy).
  */
 class SaveDocumentChecklistCategoryRequest extends FormRequest
@@ -42,12 +42,12 @@ class SaveDocumentChecklistCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
-        $max = config('archivio-smart.max_length');
+        $max = config('documenti-ok.max_length');
 
         return [
             'name' => ['required', 'string', 'max:'.$max['name'], $this->uniqueAmongActive(...)],
             'description' => ['nullable', 'string', 'max:'.$max['description']],
-            'sort_order' => ['sometimes', 'integer', 'min:0', 'max:'.config('archivio-smart.max_category_sort_order')],
+            'sort_order' => ['sometimes', 'integer', 'min:0', 'max:'.config('documenti-ok.max_category_sort_order')],
         ];
     }
 

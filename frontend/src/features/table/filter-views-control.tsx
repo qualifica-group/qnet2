@@ -17,13 +17,14 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { FilterViewRow } from '@/features/table/filter-view-row'
 import { FilterViewVisibilityPicker } from '@/features/table/filter-view-visibility-picker'
+import { useFilterViewSharing } from '@/features/table/use-filter-view-sharing'
 import {
   useCreateFilterView,
   useDeleteFilterView,
   useFilterViews,
   useToggleFilterViewFavorite,
 } from '@/features/table/use-filter-views'
-import type { FilterRules, FilterViewVisibility, TableFilterView } from '@/features/table/types'
+import type { FilterRules, TableFilterView } from '@/features/table/types'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
 
 /** Server-side max length for a saved filter view's name (spec 0007). */
@@ -52,7 +53,7 @@ interface FilterViewsControlProps {
   onEditCustomFilter: (view: TableFilterView) => void
   /** The view id of the currently-active custom filter, if any (highlights its row). */
   activeCustomFilterViewId?: number
-  /** Spec 0158 D-3: gates the "Condivisa" visibility option. */
+  /** Spec 0158 D-3: gates the sharing options (with everyone / with people). */
   canPublish: boolean
 }
 
@@ -105,7 +106,7 @@ export function FilterViewsControl({
 
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
-  const [visibility, setVisibility] = useState<FilterViewVisibility>('private')
+  const sharing = useFilterViewSharing()
 
   const { favorites, owned, shared } = partitionViews(views ?? [])
   const hasViews = favorites.length + owned.length + shared.length > 0
@@ -115,11 +116,11 @@ export function FilterViewsControl({
   // view (spec 0032 AC-009: a view can be advanced-filters-only).
   const hasFilters =
     Object.keys(currentFilters).length > 0 || Object.keys(currentAdvancedFilters).length > 0
-  const canSave = name.trim().length > 0 && hasFilters && !createView.isPending
+  const canSave = name.trim().length > 0 && hasFilters && sharing.isComplete && !createView.isPending
 
   const resetForm = () => {
     setName('')
-    setVisibility('private')
+    sharing.reset()
   }
 
   const handleOpenChange = (next: boolean) => {
@@ -176,7 +177,7 @@ export function FilterViewsControl({
         name: name.trim(),
         filters: currentFilters,
         advancedFilters: currentAdvancedFilters,
-        visibility,
+        ...sharing.payload,
       })
       toast.success(t('table.viewSaved'))
       resetForm()
@@ -324,7 +325,7 @@ export function FilterViewsControl({
                 className="h-8"
               />
 
-              <FilterViewVisibilityPicker value={visibility} onChange={setVisibility} canPublish={canPublish} />
+              <FilterViewVisibilityPicker sharing={sharing} canPublish={canPublish} />
 
               <Button size="sm" className="w-full" disabled={!canSave} onClick={() => void handleSave()}>
                 <BookmarkPlus aria-hidden="true" />

@@ -116,7 +116,6 @@ class QualificaQuoteLayoutSeeder extends Seeder
      * @var array<string, list<array{0: string, 1: string, 2: list<list<string>>, 3: array{variant: LayoutSectionVariant, columns: int, description: string}}>>
      */
     private const array PREVIOUS_OWN_FORMS = [
-        ...AplPracticeCatalogue::PREVIOUS_FORMS,
         SafetyCatalogue::ROOT => SafetyCatalogue::PREVIOUS_QUOTE_SECTIONS,
     ];
 
@@ -161,16 +160,6 @@ class QualificaQuoteLayoutSeeder extends Seeder
             ['classroom-data', ClassroomAttributeCatalogue::SECTION_TITLE, ClassroomAttributeCatalogue::ROWS],
         ],
     ];
-
-    /**
-     * The sections the revisions before 2026-10-05 seeded HIGHLIGHTED (grey).
-     * The user directive of that day wants every seeded section white: a blob
-     * that is today's form but for those sections' variant is recognised and
-     * recomposed. One edited by hand in any other way stays untouched.
-     *
-     * @var list<string>
-     */
-    private const array PREVIOUSLY_HIGHLIGHTED = ['apl-internship-status', 'apprenticeship-data'];
 
     public function __construct(
         private readonly AttributeLayoutService $layouts,
@@ -292,13 +281,12 @@ class QualificaQuoteLayoutSeeder extends Seeder
 
         return $this->isRetiredECampusComposition($blob)
             || $this->isPreviousOwnForm($category, $blob, $effective)
-            || $this->composesAs($blob, $this->highlightedAsBefore($this->sections($category, $effective)));
+            || $this->composesAs($blob, $this->sections($category, $effective));
     }
 
     /**
      * Whether $blob is the form a previous revision seeded for a category
-     * with a form of its own (PREVIOUS_OWN_FORMS), white or
-     * with its PREVIOUSLY_HIGHLIGHTED sections grey. Composed from today's
+     * with a form of its own (PREVIOUS_OWN_FORMS). Composed from today's
      * codes: a field added since is simply absent from the old rows, and one
      * retired since was stripped from the blob, so the filter leaves exactly
      * what is stored.
@@ -316,25 +304,7 @@ class QualificaQuoteLayoutSeeder extends Seeder
 
         $sections = $this->compose($previous, $effective);
 
-        return $this->composesAs($blob, $sections) || $this->composesAs($blob, $this->highlightedAsBefore($sections));
-    }
-
-    /**
-     * $sections with the PREVIOUSLY_HIGHLIGHTED ones grey again, as written
-     * before every seeded section turned white.
-     *
-     * @param  list<array<string, mixed>>  $sections
-     * @return list<array<string, mixed>>
-     */
-    private function highlightedAsBefore(array $sections): array
-    {
-        return array_map(static function (array $section): array {
-            if (in_array($section['id'], self::PREVIOUSLY_HIGHLIGHTED, true)) {
-                $section['variant'] = LayoutSectionVariant::Highlighted->value;
-            }
-
-            return $section;
-        }, $sections);
+        return $this->composesAs($blob, $sections);
     }
 
     /**

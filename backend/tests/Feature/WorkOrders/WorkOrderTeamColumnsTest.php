@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
 
 // User request 2026-11-09: the "Partecipanti" column beside the Responsabili,
 // and both as person pickers in the advanced filters, as on the Task grid.
@@ -65,63 +66,92 @@ it('returns the participants in the row in their position order, with the avatar
     ]);
 });
 
-it('offers supervisors and participants as multi-value person pickers in the advanced filters', function () {
-    Sanctum::actingAs(workOrderUserWith(['viewAny']));
+// REQUIREMENT CHANGED (user request 2026-11-27): the Commesse page takes the legacy
+// QNet filters; the two separate pickers stay on the Progetti grid only.
+// REQUIREMENT CHANGED (user request 2026-12-01): the Commesse page's "Utenti" picker
+// (Responsabile or Partecipante) becomes two pickers, "Responsabili" and "Partecipanti".
+it('offers supervisors and participants as separate pickers on both the Progetti grid and the Commesse page', function () {
+    // The project grid has its own `project-work-orders.viewAny` (2026-11-25).
+    Sanctum::actingAs(workOrderUserWith(['viewAny'])->givePermissionTo(Permission::findOrCreate('project-work-orders.viewAny', 'web')));
 
-    $filters = array_values(array_filter(
-        $this->getJson('/api/tables/work-orders/columns')->assertOk()->json('data.advancedFilters'),
-        static fn (array $filter): bool => in_array($filter['name'], ['supervisors', 'participants'], true),
-    ));
+    $names = static fn (string $domain): array => array_column(test()->getJson("/api/tables/{$domain}/columns")->assertOk()->json('data.advancedFilters'), 'name');
 
-    expect(array_column($filters, 'name'))->toBe(['supervisors', 'participants'])
-        ->and(array_column($filters, 'label'))->toBe(['workOrders.advancedFilters.supervisors', 'workOrders.advancedFilters.participants']);
-
-    foreach ($filters as $filter) {
-        expect($filter['type'])->toBe('relation')
-            ->and($filter['multiple'])->toBeTrue()
-            ->and($filter['source'])->toBe(['resource' => 'users']);
-    }
+    expect($names('project-work-orders'))->toContain('supervisors', 'participants')
+        ->and($names('work-orders'))->toContain('supervisors', 'participants')
+        ->and($names('work-orders'))->not->toContain('team_members');
 });
 
-it('filters by participant, matching a work order when any picked person takes part', function () {
+it('offers on the Commesse page a multi-value picker per role', function (string $name) {
+    Sanctum::actingAs(workOrderUserWith(['viewAny']));
+
+    $filter = collect($this->getJson('/api/tables/work-orders/columns')->assertOk()->json('data.advancedFilters'))->firstWhere('name', $name);
+
+    expect($filter)->toMatchArray([
+        'label' => "workOrders.advancedFilters.{$name}",
+        'placeholder' => "workOrders.advancedFilters.{$name}Placeholder",
+        'type' => 'relation',
+        'multiple' => true,
+        'source' => ['resource' => 'users'],
+    ]);
+})->with(['supervisors', 'participants']);
+
+it('filters by participant, matching a work order where any picked person takes part and never as supervisor only', function () {
     Sanctum::actingAs(workOrderUserWith(['viewAny']));
     $picked = User::factory()->create();
-    $alsoPicked = User::factory()->create();
-    $first = workOrderWithParticipant($picked);
-    $second = workOrderWithParticipant($alsoPicked);
+    $asParticipant = workOrderWithParticipant($picked);
+    WorkOrder::factory()->create()->supervisors()->attach($picked->id);
     workOrderWithParticipant(User::factory()->create());
-    WorkOrder::factory()->create();
 
-    expect(workOrderIdsMatching(['advancedFilters' => ['participants' => [$picked->id, $alsoPicked->id]]]))
-        ->toBe([$first->id, $second->id]);
+    expect(workOrderIdsMatching(['advancedFilters' => ['participants' => [$picked->id]]]))->toBe([$asParticipant->id]);
 });
 
-it('filters by supervisor without matching the participants, and combines the two in AND', function () {
+it('requires both roles when both pickers are filled', function () {
     Sanctum::actingAs(workOrderUserWith(['viewAny']));
-    $person = User::factory()->create();
-    $otherPerson = User::factory()->create();
-    $supervised = WorkOrder::factory()->create();
-    $supervised->supervisors()->attach($person->id);
-    workOrderWithParticipant($person);
-    $both = workOrderWithParticipant($otherPerson);
-    $both->supervisors()->attach($person->id);
+    $supervisor = User::factory()->create();
+    $participant = User::factory()->create();
+    $both = workOrderWithParticipant($participant);
+    $both->supervisors()->attach($supervisor->id);
+    workOrderWithParticipant($participant);
+    WorkOrder::factory()->create()->supervisors()->attach($supervisor->id);
 
-    expect(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$person->id]]]))
-        ->toBe([$supervised->id, $both->id])
-        ->and(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$person->id], 'participants' => [$otherPerson->id]]]))
+    expect(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$supervisor->id], 'participants' => [$participant->id]]]))
         ->toBe([$both->id]);
 });
 
-it('keeps the advanced filters inside the visibility scope', function () {
+it('filters by supervisor, matching a work order where any picked person is supervisor and never as participant only', function () {
+    Sanctum::actingAs(workOrderUserWith(['viewAny']));
+    $picked = User::factory()->create();
+    $alsoPicked = User::factory()->create();
+    workOrderWithParticipant($picked);
+    $asSupervisor = WorkOrder::factory()->create();
+    $asSupervisor->supervisors()->attach($picked->id);
+    $otherSupervisor = WorkOrder::factory()->create();
+    $otherSupervisor->supervisors()->attach($alsoPicked->id);
+    WorkOrder::factory()->create();
+
+    expect(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$picked->id]]]))->toBe([$asSupervisor->id])
+        ->and(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$picked->id, $alsoPicked->id]]]))
+        ->toBe([$asSupervisor->id, $otherSupervisor->id]);
+});
+
+it('refuses the dropped users filter on the Commesse page', function () {
+    Sanctum::actingAs(workOrderUserWith(['viewAny']));
+
+    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['team_members' => [1]]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('advancedFilters.team_members');
+});
+
+it('keeps the supervisors filter inside the visibility scope', function () {
     $actor = workOrderUserWith(['viewAny']);
     $actor->revokePermissionTo('work-orders.viewAll');
     Sanctum::actingAs($actor);
     $person = User::factory()->create();
-    workOrderWithParticipant($person);
-    $mine = workOrderWithParticipant($person);
-    $mine->supervisors()->attach($actor->id);
+    WorkOrder::factory()->create()->supervisors()->attach($person->id);
+    $mine = WorkOrder::factory()->create();
+    $mine->supervisors()->attach([$person->id, $actor->id]);
 
-    expect(workOrderIdsMatching(['advancedFilters' => ['participants' => [$person->id]]]))->toBe([$mine->id]);
+    expect(workOrderIdsMatching(['advancedFilters' => ['supervisors' => [$person->id]]]))->toBe([$mine->id]);
 });
 
 it('filters the participants column by name and by the blank entry', function () {
@@ -184,10 +214,10 @@ it('refuses the participants cell edit without the update permission', function 
     expect($workOrder->fresh()->participants)->toBeEmpty();
 });
 
-it('refuses an unknown advanced filter value shape on participants', function () {
+it('refuses an unknown advanced filter value shape on the supervisors filter', function () {
     Sanctum::actingAs(workOrderUserWith(['viewAny']));
 
-    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['participants' => 'not-a-list']])
+    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['supervisors' => 'not-a-list']])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('advancedFilters.participants');
+        ->assertJsonValidationErrors('advancedFilters.supervisors');
 });

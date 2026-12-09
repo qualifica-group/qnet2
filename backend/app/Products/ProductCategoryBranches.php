@@ -68,6 +68,14 @@ final class ProductCategoryBranches
     public function rootIdOf(int $categoryId): int
     {
         $parents = $this->parentById();
+
+        // A category created after the tree was read (a long-lived instance)
+        // would pass for a root: read the tree again, once.
+        if (! array_key_exists($categoryId, $parents)) {
+            $this->parentById = null;
+            $parents = $this->parentById();
+        }
+
         $currentId = $categoryId;
 
         for ($depth = 0; $depth < self::MAX_DEPTH; $depth++) {

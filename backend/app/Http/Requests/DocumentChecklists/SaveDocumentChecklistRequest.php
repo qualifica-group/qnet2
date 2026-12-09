@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 /**
  * Validates POST /api/document-checklists and PUT /api/document-checklists/{documentChecklist}
  * (spec 0403, 0427): both are a full replacement of the checklist, its sections and its items.
- * The limits live in config/archivio-smart.php and mirror the frontend schema.
+ * The limits live in config/documenti-ok.php and mirror the frontend schema.
  *
  * Authorization stays in the controller (Policy). A code change on a
  * code-locked checklist (D-4) is refused by EnforcesFieldPermissions: the
@@ -47,7 +47,7 @@ class SaveDocumentChecklistRequest extends FormRequest
      */
     public function rules(): array
     {
-        $max = config('archivio-smart.max_length');
+        $max = config('documenti-ok.max_length');
         $checklist = $this->checklist();
 
         return [
@@ -59,16 +59,17 @@ class SaveDocumentChecklistRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:'.$max['description']],
             'is_active' => ['sometimes', 'boolean'],
             'category_id' => ['nullable', 'integer', Rule::exists('document_checklist_categories', 'id')->whereNull('deleted_at')],
-            'sections' => ['present', 'array', 'max:'.config('archivio-smart.max_sections')],
+            'sections' => ['present', 'array', 'max:'.config('documenti-ok.max_sections')],
             ...$this->sectionRules($checklist, $max),
-            'items' => ['present', 'array', 'max:'.config('archivio-smart.max_items')],
+            'items' => ['present', 'array', 'max:'.config('documenti-ok.max_items')],
             ...$this->itemRules($checklist, $max),
         ];
     }
 
     /**
      * Section ids are only meaningful on update and must belong to the checklist (no IDOR);
-     * names are unique inside the payload ignoring case (spec 0427, D-2).
+     * names are unique among siblings ignoring case (spec 0427 D-2, 0452 D-3); the array is in
+     * tree order and `parent_index` points back to an earlier section (spec 0452 D-2).
      *
      * @param  array<string, int>  $max
      * @return array<string, array<int, mixed>>
@@ -82,6 +83,7 @@ class SaveDocumentChecklistRequest extends FormRequest
                     'nullable', 'integer', 'distinct',
                     Rule::exists('document_checklist_sections', 'id')->where('document_checklist_id', $checklist->id),
                 ],
+            'sections.*.parent_index' => ['nullable', 'integer', 'min:0', $this->validParentIndex(...)],
             'sections.*.name' => ['required', 'string', 'max:'.$max['name'], $this->uniqueSectionName(...)],
             'sections.*.description' => ['nullable', 'string', 'max:'.$max['description']],
         ];
@@ -93,7 +95,7 @@ class SaveDocumentChecklistRequest extends FormRequest
      */
     private function itemRules(?DocumentChecklist $checklist, array $max): array
     {
-        $maxFiles = config('archivio-smart.max_files');
+        $maxFiles = config('documenti-ok.max_files');
 
         return [
             'items.*.id' => $checklist === null
@@ -108,11 +110,11 @@ class SaveDocumentChecklistRequest extends FormRequest
             'items.*.is_required' => ['required', 'boolean'],
             'items.*.allowed_file_types' => ['required', 'array', 'min:1', $this->withoutDuplicates(...)],
             'items.*.allowed_file_types.*' => ['required', Rule::enum(DocumentChecklistFileType::class)],
-            'items.*.max_file_size_kb' => ['required', 'integer', 'between:1,'.config('archivio-smart.max_file_size_kb')],
+            'items.*.max_file_size_kb' => ['required', 'integer', 'between:1,'.config('documenti-ok.max_file_size_kb')],
             'items.*.min_files' => ['required', 'integer', 'between:1,'.$maxFiles],
             'items.*.max_files' => ['required', 'integer', 'between:1,'.$maxFiles, 'gte:items.*.min_files'],
             'items.*.validation_prompt' => ['nullable', 'string', 'max:'.$max['validation_prompt']],
-            'items.*.max_age_days' => ['nullable', 'integer', 'between:1,'.config('archivio-smart.max_age_days')],
+            'items.*.max_age_days' => ['nullable', 'integer', 'between:1,'.config('documenti-ok.max_age_days')],
             'items.*.date_field' => ['nullable', 'string', 'max:'.$max['date_field'], 'regex:/^[a-z][a-z0-9_]*$/', $this->onlyWithMaxAge(...)],
         ];
     }
@@ -125,14 +127,84 @@ class SaveDocumentChecklistRequest extends FormRequest
 
         $index = (int) explode('.', $attribute)[1];
         $needle = mb_strtolower(trim($value));
+        $sections = array_values((array) $this->input('sections'));
+        $parent = $this->parentIndexOf($sections, $index);
 
-        foreach (array_slice(array_values((array) $this->input('sections')), 0, $index) as $previous) {
-            if (is_array($previous) && is_string($previous['name'] ?? null) && mb_strtolower(trim($previous['name'])) === $needle) {
+        foreach (array_slice($sections, 0, $index, true) as $previousIndex => $previous) {
+            if (
+                is_array($previous) && is_string($previous['name'] ?? null)
+                && $this->parentIndexOf($sections, $previousIndex) === $parent
+                && mb_strtolower(trim($previous['name'])) === $needle
+            ) {
                 $fail(__('document_checklists.duplicate_section_name'));
 
                 return;
             }
         }
+    }
+
+    /**
+     * The parent must come earlier and be the previous section or one of its ancestors
+     * (depth-first order), and the branch must not exceed the maximum depth.
+     */
+    private function validParentIndex(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! is_int($value)) {
+            return;
+        }
+
+        $index = (int) explode('.', $attribute)[1];
+        $sections = array_values((array) $this->input('sections'));
+
+        if ($value >= $index) {
+            $fail(__('document_checklists.section_parent_out_of_order'));
+
+            return;
+        }
+
+        $ancestor = $index - 1;
+        $depth = 1;
+
+        while ($ancestor !== null && $ancestor !== $value && $depth <= count($sections)) {
+            $ancestor = $this->parentIndexOf($sections, $ancestor);
+            $depth++;
+        }
+
+        if ($ancestor !== $value) {
+            $fail(__('document_checklists.section_parent_out_of_order'));
+
+            return;
+        }
+
+        if ($this->sectionDepth($sections, $value) + 1 > (int) config('documenti-ok.max_section_depth')) {
+            $fail(__('document_checklists.section_too_deep', ['max' => config('documenti-ok.max_section_depth')]));
+        }
+    }
+
+    /**
+     * @param  array<int, mixed>  $sections
+     */
+    private function sectionDepth(array $sections, int $index): int
+    {
+        $depth = 1;
+        $parent = $this->parentIndexOf($sections, $index);
+
+        while ($parent !== null && $depth <= count($sections)) {
+            $depth++;
+            $parent = $this->parentIndexOf($sections, $parent);
+        }
+
+        return $depth;
+    }
+
+    /**
+     * @param  array<int, mixed>  $sections
+     */
+    private function parentIndexOf(array $sections, int $index): ?int
+    {
+        $parent = is_array($sections[$index] ?? null) ? ($sections[$index]['parent_index'] ?? null) : null;
+
+        return is_int($parent) ? $parent : null;
     }
 
     private function existingSectionIndex(string $attribute, mixed $value, Closure $fail): void

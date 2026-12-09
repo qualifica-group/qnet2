@@ -144,7 +144,7 @@ it('AC-004: a bound offer counts and lists only under its own root, an unbound o
 
     $legacy = Opportunity::factory()->create();
     foreach ([$tree['iso9001'], $tree['tirocinio']] as $category) {
-        OpportunityProductLine::factory()->create(['opportunity_id' => $legacy->id, 'product_category_id' => $category->id, 'business_function_id' => $category->business_function_id]);
+        OpportunityProductLine::factory()->create(['opportunity_id' => $legacy->id, 'product_category_id' => $category->id]);
     }
     $unbound = Quote::factory()->for($legacy)->create();
 

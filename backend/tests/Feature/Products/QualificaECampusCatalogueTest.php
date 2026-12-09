@@ -239,7 +239,6 @@ it('refuses a fold that would merge two lines of one opportunity, leaving the ol
     $line = OpportunityProductLine::factory()->create(['product_category_id' => $engineering->id]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $line->opportunity_id,
-        'business_function_id' => $line->business_function_id,
         'product_category_id' => $economics->id,
     ]);
 

@@ -109,7 +109,7 @@ class UpdateRequestRequest extends FormRequest
      * The blocks that write on the CURRENT client's card: alongside a change
      * of client they would land on the record being left.
      */
-    private const array CLIENT_BLOCK_FIELDS = ['client_identity', 'client_contacts', 'client_address'];
+    private const array CLIENT_BLOCK_FIELDS = ['client_identity', 'client_contacts', 'client_address', 'client_referent_ids'];
 
     public function authorize(): bool
     {
@@ -183,6 +183,10 @@ class UpdateRequestRequest extends FormRequest
             ...$this->offerLinesOnlyRules(),
             ...$this->rewardsRules(),
             ...$this->clientProfileRules(),
+            // The client's "Referenti" (user request 2026-11-30): authoritative
+            // like the Registries form's `referent_ids`, an empty list unlinks all.
+            'client_referent_ids' => ['sometimes', 'array'],
+            'client_referent_ids.*' => ['integer', 'distinct', Rule::exists('referents', 'id')],
             // Funzione aziendale + categoria prodotto (user directive
             // 2026-07-31): `required: false` = sparse, but `min:1` still bars
             // a clear-to-empty, exactly like the opportunities PATCH.

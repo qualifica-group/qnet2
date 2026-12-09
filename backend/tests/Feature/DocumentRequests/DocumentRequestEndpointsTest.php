@@ -182,7 +182,8 @@ it('AC-005: the list of a work order holds only its own requests, newest first, 
         ->assertJsonCount(2, 'data')
         ->assertJsonPath('data.0.id', $second->id)
         ->assertJsonPath('data.1.id', $first->id)
-        ->assertJsonPath('data.0.permissions', ['update' => true, 'remind' => true, 'cancel' => true, 'review' => false, 'complete' => true]);
+        // REQUIREMENT CHANGED (spec 0432): permissions gained refresh_rules.
+        ->assertJsonPath('data.0.permissions', ['update' => true, 'remind' => true, 'cancel' => true, 'review' => false, 'complete' => true, 'refresh_rules' => true]);
 });
 
 it('exposes the snapshot as sections and items with a documents count, never the files', function () {
@@ -192,12 +193,31 @@ it('exposes the snapshot as sections and items with a documents count, never the
 
     $response = $this->getJson("/api/document-requests/{$request->id}")->assertOk();
 
-    $response->assertJsonPath('data.sections', [['name' => 'Identita', 'description' => null]])
+    // REQUIREMENT CHANGED (spec 0452, D-8): sections also carry parent_index and depth (null/1 when absent in the snapshot).
+    $response->assertJsonPath('data.sections', [['name' => 'Identita', 'description' => null, 'parent_index' => null, 'depth' => 1]])
         ->assertJsonPath('data.items.0.name', 'Documento A')
         ->assertJsonPath('data.items.0.documents_count', 0)
         ->assertJsonPath('data.items.1.documents_count', 1)
         ->assertJsonPath('data.items.1.latest_validation', null);
     expect(json_encode($response->json()))->not->toContain('a.pdf');
+});
+
+it('AC-009 (0452): sections expose parent_index and depth from the snapshot, null and 1 when absent', function () {
+    $workOrder = documentRequestWorkOrder();
+    $request = documentRequestFor($workOrder, ['snapshot' => ['items' => [], 'sections' => [
+        ['index' => 0, 'name' => 'A', 'parent_index' => null, 'depth' => 1],
+        ['index' => 1, 'name' => 'B', 'parent_index' => 0, 'depth' => 2],
+    ]]]);
+    $legacy = documentRequestFor($workOrder, ['snapshot' => ['items' => [], 'sections' => [['name' => 'Old']]]]);
+    Sanctum::actingAs(documentRequestUserWith(['view']));
+
+    $this->getJson("/api/document-requests/{$request->id}")->assertOk()
+        ->assertJsonPath('data.sections', [
+            ['name' => 'A', 'description' => null, 'parent_index' => null, 'depth' => 1],
+            ['name' => 'B', 'description' => null, 'parent_index' => 0, 'depth' => 2],
+        ]);
+    $this->getJson("/api/document-requests/{$legacy->id}")->assertOk()
+        ->assertJsonPath('data.sections', [['name' => 'Old', 'description' => null, 'parent_index' => null, 'depth' => 1]]);
 });
 
 it('AC-005: the checklist for-select lists only active and synced checklists, filtered by category', function () {
@@ -358,12 +378,12 @@ it('AC-009: cancel answers 422 on a completed or expired request', function (str
     Queue::assertNothingPushed();
 })->with(['completed', 'expired']);
 
-it('AC-022: cancel on a request that never reached ArchivioSmart cancels it only in QNet, with nothing queued', function () {
+it('AC-022: cancel on a request that never reached DocumentiOk cancels it only in QNet, with nothing queued', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), [
         'status' => null,
         'delivery_status' => 'failed',
         'pending_operation' => 'refresh',
-        'delivery_error' => 'Risposta imprevista da ArchivioSmart (404)',
+        'delivery_error' => 'Risposta imprevista da DocumentiOk (404)',
     ]);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 
@@ -378,7 +398,7 @@ it('AC-022: cancel on a request that never reached ArchivioSmart cancels it only
     Queue::assertNothingPushed();
 });
 
-it('AC-022: cancel while the first upsert is still queued goes through ArchivioSmart', function () {
+it('AC-022: cancel while the first upsert is still queued goes through DocumentiOk', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), ['status' => null, 'delivery_status' => 'pending', 'pending_operation' => 'upsert']);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 
@@ -390,7 +410,7 @@ it('AC-022: cancel while the first upsert is still queued goes through ArchivioS
     Queue::assertPushed(SyncDocumentRequestJob::class, fn (SyncDocumentRequestJob $job) => $job->operation === DocumentRequestOperation::Cancel);
 });
 
-it('AC-022: refresh answers 422 on status without a job on a request that never reached ArchivioSmart', function () {
+it('AC-022: refresh answers 422 on status without a job on a request that never reached DocumentiOk', function () {
     $request = documentRequestFor(documentRequestWorkOrder(), ['status' => null, 'delivery_status' => 'failed']);
     Sanctum::actingAs(documentRequestUserWith(['update']));
 

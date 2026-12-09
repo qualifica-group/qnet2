@@ -36,6 +36,8 @@ export type QuoteCatalogScope =
       categoryIds: number[]
       /** The opt-in "Tutto il catalogo" chip (spec 0269 D-2); absent = no chip. */
       fullCatalog?: QuoteFullCatalogSwitch
+      /** What "Tutto il catalogo" lists: a quote's own parent categories (spec 0437 D-7); absent = everything. */
+      fullCatalogCategoryIds?: number[]
     }
   | { kind: 'all' }
 

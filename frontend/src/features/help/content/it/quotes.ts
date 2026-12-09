@@ -1,4 +1,6 @@
 import type { HelpGuide } from '../../types'
+import { parentCategoryMenuSection } from './parts/parent-category-menu'
+import { quoteTreeSections } from './parts/quotes-tree'
 
 const guide: HelpGuide = {
   key: 'quotes',
@@ -42,6 +44,10 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
+          text: "**Un'offerta per categoria madre.** Ogni offerta appartiene a una sola categoria madre (per esempio ISO o Gare), come in **Gestione Richieste**. Se nella scheda **Offerta** scegli prodotti di categorie madri diverse, sotto le righe compare l'avviso **verranno create N offerte, una per categoria madre**: al salvataggio QNet crea un'offerta per ogni categoria madre sulla stessa opportunità, ognuna con i suoi prodotti, le righe di costo collegate a quei prodotti e le sue Informazioni aggiuntive. Codice e titolo scritti a mano e i buoni vanno sulla prima offerta; le righe di costo generiche anche. Lo stato scelto va sulle offerte il cui flusso lo prevede, le altre partono dal loro stato iniziale. Al termine si apre la prima offerta e un messaggio dice quante ne sono state create. Un'offerta più vecchia della stessa opportunità non ancora legata a una categoria madre viene legata a quella delle linee prodotto rimaste (ad esempio SOA, se la nuova è Gare): da lì ognuna mostra e modifica solo le linee prodotto della sua categoria madre.",
+        },
+        {
+          type: 'note',
           text: "Le **Informazioni aggiuntive** compaiono, sotto le righe **Offerta** e **Costi**, appena l'opportunità scelta o una riga offerta hanno una categoria che le prevede: sono le stesse che vedi in **Gestione Richieste** per la stessa richiesta, con gli stessi valori. Alcune sezioni compaiono solo quando un campo sì/no è attivo: spento il campo, la sezione sparisce, i suoi obbligatori non servono e al salvataggio i suoi valori vengono svuotati. Uscendo senza salvare (Annulla, chiusura del pannello, un link) ti viene chiesta conferma. Un campo con l'icona di collegamento accanto al nome è **sincronizzato con la commessa**: modificandolo cambia anche nelle commesse collegate, e viceversa.",
         },
         {
@@ -76,8 +82,8 @@ const guide: HelpGuide = {
             'In **Offerte** clicca **Nuova offerta** e scegli **Nuova opportunità + offerta**.',
             "Nel **passo 1 - Opportunità** compili gli stessi campi della **Nuova opportunità** (senza il lead: la conversione da lead resta nei moduli Lead e Opportunità). Clicca **Avanti**.",
             "Se i campi obbligatori non sono compilati, compaiono gli errori e non si avanza. Se l'anagrafica ha già un'**opportunità aperta** che blocca la nuova, compare un avviso con **Crea l'offerta su questa opportunità** (apre il modulo dell'offerta già collegato) e **Vai all'opportunità**: la procedura non prosegue.",
-            "Nel **passo 2 - Offerta** compili gli stessi campi della **Nuova offerta**. Commerciale, Partner commerciale, Segnalatore, Supervisore, Sede operativa e Gestori account sono già precompilati dal passo 1 e puoi cambiarli. L'**Opportunità** risulta **nuova**: viene creata al salvataggio. Le **Informazioni aggiuntive** seguono le linee prodotto del passo 1.",
-            "Clicca **Salva**: opportunità e offerta vengono create insieme e si apre l'offerta. Se qualcosa non va, non viene creato nulla; gli errori ti riportano al passo e al campo da correggere.",
+            "Nel **passo 2 - Offerta** compili gli stessi campi della **Nuova offerta**. Commerciale, Partner commerciale, Segnalatore, Supervisore, Sede operativa e Gestori account sono già precompilati dal passo 1 e puoi cambiarli. L'**Opportunità** risulta **nuova**: viene creata al salvataggio. Le **Informazioni aggiuntive** e il catalogo della scheda **Offerta** seguono le linee prodotto del passo 1.",
+            "Clicca **Salva**: opportunità e offerta vengono create insieme e si apre l'offerta. Con linee prodotto di più categorie madri vengono create più offerte, una per categoria madre (anche quelle senza righe offerta), come in **Gestione Richieste**: l'avviso sotto le righe lo segnala prima del salvataggio e si apre la prima. Se qualcosa non va, non viene creato nulla; gli errori ti riportano al passo e al campo da correggere.",
           ],
         },
         {
@@ -96,7 +102,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Non esiste una pagina di modifica separata: l'offerta si modifica **direttamente dal suo dettaglio**, un campo alla volta, comprese le **Informazioni aggiuntive** (ogni campo flessibile ha la sua riga) e le righe **Offerta** e **Costi**. Cliccando il titolo **Informazioni aggiuntive** la sezione si chiude o si riapre: la scelta resta salvata nel browser e vale per tutte le offerte, nel dettaglio e nella creazione.",
+          text: "Non esiste una pagina di modifica separata: l'offerta si modifica **direttamente dal suo dettaglio**, un campo alla volta, comprese le **Informazioni aggiuntive** (ogni campo flessibile ha la sua riga) e le righe **Offerta** e **Costi**. Ogni sezione delle Informazioni aggiuntive ha anche una **matita accanto al titolo**: apre un popup con tutti i campi della sezione (comprese le tabelle) e **Salva** li registra tutti insieme; **Annulla** o la chiusura del popup scartano le modifiche. Cliccando il titolo **Informazioni aggiuntive** la sezione si chiude o si riapre: la scelta resta salvata nel browser e vale per tutte le offerte, nel dettaglio e nella creazione.",
         },
         {
           type: 'steps',
@@ -125,6 +131,7 @@ const guide: HelpGuide = {
             "Le righe **Offerta** e **Costi** hanno una matita ciascuna: si apre l'editor con il catalogo e le righe, e il riepilogo sotto mostra i totali di ciò che stai scrivendo. Se i nuovi prodotti portano altre Informazioni aggiuntive, compaiono sotto la griglia: compilale nello stesso salvataggio (quelle obbligatorie servono per salvare).",
             "I **Buoni** si modificano dalla riga **Segnalatore**. Cambiando Commerciale, Partner commerciale, Segnalatore o Supervisore QNet aggiorna da sé le commissioni delle righe.",
             "Cambiando la **Società** la **Società sede** viene svuotata nello stesso salvataggio.",
+            "Le righe **Offerta** restano nella categoria madre dei prodotti già scelti: il catalogo mostra solo i suoi prodotti (anche con **Tutto il catalogo**) e una scritta sopra le righe lo ricorda. Per un prodotto di un'altra categoria madre crea una nuova offerta. Un'offerta senza righe non ha questo limite. Fa eccezione un'offerta con righe del vecchio catalogo (categorie **[OLD]**): accetta anche i prodotti delle categorie madri delle linee di prodotto della richiesta. Per passare un'offerta vecchia al catalogo nuovo, anche con il contratto firmato, porta prima la linea di prodotto dell'opportunità sulla categoria nuova (per esempio da [OLD] ISO a ISO), poi cambia il prodotto direttamente sulla riga: l'offerta resta la stessa, con lo stesso codice.",
           ],
         },
         {
@@ -183,6 +190,7 @@ const guide: HelpGuide = {
         },
       ],
     },
+    parentCategoryMenuSection({ list: 'Offerte', records: 'le offerte', attributeColumns: true }),
     {
       id: 'list-editing',
       title: "Modifica rapida dall'elenco",
@@ -197,7 +205,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare.",
+          text: "La colonna **Anagrafica** mostra il cliente dell'opportunità collegata: si può filtrare e ordinare ma non modificare. La colonna **Funzione aziendale** mostra le funzioni aziendali delle linee prodotto dell'opportunità: si filtra (anche per **(Vuoti)**) ma non si ordina né si modifica. **Società**, **Società sede**, **Sede operativa** e **Funzione aziendale** sono visibili di default, sia con tutte le categorie sia nelle viste per categoria.",
         },
         {
           type: 'paragraph',
@@ -280,6 +288,10 @@ const guide: HelpGuide = {
           text: "Portando l'offerta in uno stato **Vinto** nasce il contratto; **Vinto provvisorio** non lo genera. Se poi l'offerta esce da **Vinto** (anche verso **Vinto provvisorio**) e il contratto non è ancora stato lavorato, il contratto viene eliminato; altrimenti viene sospeso. Da quel momento il pulsante **Apri contratto** in cima al dettaglio dell'offerta, e la voce **Apri contratto** nel menu delle altre azioni (i tre puntini) della riga in tabella, aprono il contratto in una finestra sopra l'offerta. Li vedi solo se il tuo ruolo può consultare i Contratti.",
         },
         {
+          type: 'paragraph',
+          text: "Il contratto nasce solo se l'offerta ha almeno un **prodotto** nelle righe offerta (le righe di costo non contano). Un'offerta vinta senza prodotti mostra in cima al dettaglio l'avviso **Offerta vinta senza prodotti: il contratto verrà generato quando inserisci almeno un prodotto**; il contratto nasce nel salvataggio in cui aggiungi il primo prodotto, con data di accettazione di quel giorno. Un'offerta con contratto non può restare senza prodotti: se togli l'ultimo, il salvataggio viene rifiutato.",
+        },
+        {
           type: 'note',
           text: "Se una categoria dell'opportunità ha **Trasferimento contatto prima del contratto** (ad esempio **Orientamento specialistico**), l'offerta passa a **Vinto** e il contratto nasce come sempre, ma il contratto non si può validare finché l'offerta non è stata trasferita con **Trasferisci contatto** (in Gestione Richieste) o con **Trasferisci ad altra anagrafica**: **Valida contratto** viene rifiutato con \"Questa categoria richiede un trasferimento prima di validare il contratto\".",
         },
@@ -357,11 +369,12 @@ const guide: HelpGuide = {
       title: "Quali offerte vedi",
       blocks: [
         { type: 'paragraph', text: "Cosa vedi dipende dal tuo ruolo. Serve sempre il permesso **Visualizza**; i livelli si sommano:" },
-        { type: 'table', headers: ["Permesso", "Offerte visibili"], rows: [["**Visualizza**", "Quelle di cui sei **Supervisore** o **Gestore account**."], ["**Visualizza per sede**", "Le tue e quelle della tua **Sede operativa** (fisica o remota). Un'offerta senza sede operativa conta solo per il suo team."], ["**Visualizza per competenza**", "Le tue e quelle con almeno un prodotto dei ricavi in una categoria del tuo ambito di assegnazione, in qualunque sede. Con **Ambito su tutte le categorie** tutte."], ["**Visualizza tutti**", "Tutte."]] },
+        { type: 'table', headers: ["Permesso", "Offerte visibili"], rows: [["**Visualizza**", "Quelle di cui sei **Supervisore** o **Gestore account**."], ["**Visualizza per sede**", "Le tue e quelle della tua **Sede operativa** (fisica o remota). Un'offerta senza sede operativa conta solo per il suo team."], ["**Visualizza per competenza**", "Le tue e quelle con almeno un prodotto dei ricavi in una categoria del tuo ambito di assegnazione, in qualunque sede. Con **Ambito su tutte le categorie** tutte."], ["**Visualizza team**", "Le tue e quelle in cui un tuo sottoposto in organigramma (anche indiretto o disattivato) è **Supervisore** o **Gestore account**. Solo lettura."], ["**Visualizza tutti**", "Tutte."]] },
         { type: 'paragraph', text: "Il filtro vale per elenco, scheda, filtri, esportazioni, statistiche e dashboard, selettori e documenti. Aprire il link di un'offerta che non puoi vedere mostra un errore di accesso. Vedere un'offerta non permette di modificarla o eliminarla: servono i permessi **Modifica** ed **Elimina**, e si modifica solo ciò che si vede." },
-        { type: 'note', text: "Se crei un'offerta senza far parte del suo team, non la vedrai più a meno di avere **Visualizza tutti**, **Visualizza per sede** (con la sede operativa giusta) o **Visualizza per competenza** (con la categoria giusta nel tuo ambito)." },
+        { type: 'note', text: "Se crei un'offerta senza far parte del suo team, non la vedrai più a meno di avere **Visualizza tutti**, **Visualizza per sede** (con la sede operativa giusta), **Visualizza per competenza** (con la categoria giusta nel tuo ambito) o **Visualizza team** (se ne fa parte un tuo sottoposto)." },
       ],
     },
+    ...quoteTreeSections,
   ],
 }
 

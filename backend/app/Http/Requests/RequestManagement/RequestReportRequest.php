@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\RequestManagement;
 
+use App\Enums\RequestManagementReportLayout;
 use App\Enums\RequestManagementReportRowMode;
 use App\Http\Requests\RequestManagement\Concerns\ValidatesReportDateRange;
 use App\RequestManagement\RequestModule;
@@ -78,7 +79,15 @@ class RequestReportRequest extends FormRequest
                 $this->has('site_keys') ? $this->allowedSiteKeys() : [],
             )],
             'format' => ['required', 'string', Rule::in(config('exports.formats'))],
+            // User request 2026-12-04: optional, absent = the original per-category file.
+            'layout' => ['sometimes', 'string', Rule::enum(RequestManagementReportLayout::class)],
         ];
+    }
+
+    /** The file's layout; the per-category one when the field was not sent. */
+    public function layout(): RequestManagementReportLayout
+    {
+        return RequestManagementReportLayout::from((string) ($this->validated('layout') ?? RequestManagementReportLayout::Category->value));
     }
 
     /**

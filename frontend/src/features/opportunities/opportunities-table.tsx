@@ -1,8 +1,12 @@
-import { useCallback, useRef } from 'react'
+import { type ReactNode, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/page-header'
+import { ListTreeTabs } from '@/features/tree/list-tree-tabs'
+import { TreeView } from '@/features/tree/tree-view'
+import { useListTreeView } from '@/features/tree/use-list-tree-view'
+import { OPPORTUNITY_TREE_MODULE } from '@/features/opportunities/opportunity-tree-config'
 import { Can } from '@/features/auth/can'
 import { useAbilities } from '@/features/auth/use-abilities'
 import { ModuleStatsPanel } from '@/features/stats/module-stats-panel'
@@ -17,6 +21,7 @@ import { opportunityColumnRenderers } from '@/features/opportunities/column-rend
 import { OpportunityQuotesDetailRenderer } from '@/features/opportunities/opportunity-quotes-detail-renderer'
 import { OPPORTUNITIES_DOMAIN } from '@/features/opportunities/api'
 import { useOpportunityRowActions } from '@/features/opportunities/use-opportunity-row-actions'
+import { type ParentCategoryPage, useParentCategoryPage } from '@/features/table/parent-category-page/use-parent-category-page'
 
 /**
  * Thin Opportunities adapter over the generic table (spec 0040, mirrors
@@ -34,7 +39,7 @@ import { useOpportunityRowActions } from '@/features/opportunities/use-opportuni
  * `edit` is NOT among them, the detail surface owns the Edit button
  * (`detailOwnsEditAction`, still gated by `opportunities.update`).
  */
-export function OpportunitiesTable() {
+function OpportunitiesList({ page, viewTabs }: { page: ParentCategoryPage; viewTabs: ReactNode }) {
   const { t } = useTranslation()
   // The expandable Offerte panel (master/detail) is an affordance only: without
   // `quotes.viewAny` the expand chevron is not rendered at all, and the panel's
@@ -60,6 +65,7 @@ export function OpportunitiesTable() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader
+        leading={viewTabs}
         actions={
           <>
             <StatusFilterTabs
@@ -87,8 +93,12 @@ export function OpportunitiesTable() {
       <ModuleStatsPanel domain={OPPORTUNITIES_DOMAIN} isOpen={stats.isOpen} />
 
       <TableView
+        key={page.tableKey}
         ref={tableRef}
         domain={OPPORTUNITIES_DOMAIN}
+        scope={page.scope}
+        pageAdvancedFilter={page.pageAdvancedFilter}
+        advancedFiltersRedirect={page.advancedFiltersRedirect}
         renderers={opportunityColumnRenderers}
         onAction={handleAction}
         isBusy={isBusy}
@@ -105,4 +115,25 @@ export function OpportunitiesTable() {
       {dialogs}
     </div>
   )
+}
+
+/**
+ * The page: "Lista" (the grid above) or "Albero" (spec 0447), the same records grouped on levels;
+ * a parent category menu entry narrows both (spec 0439).
+ */
+export function OpportunitiesTable() {
+  const page = useParentCategoryPage('/opportunities', 'navigation.opportunities', OPPORTUNITIES_DOMAIN)
+  const { view, setView } = useListTreeView()
+  const viewTabs = <ListTreeTabs view={view} onViewChange={setView} />
+
+  if (view === 'tree') {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        <PageHeader leading={viewTabs} />
+        <TreeView key={page.tableKey} module={OPPORTUNITY_TREE_MODULE} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
+      </div>
+    )
+  }
+
+  return <OpportunitiesList page={page} viewTabs={viewTabs} />
 }

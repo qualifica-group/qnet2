@@ -1,6 +1,6 @@
 import type { ICellRendererParams } from 'ag-grid-community'
 import type { ReactNode } from 'react'
-import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
+import type { AdvancedFiltersRedirect, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import type { BulkAction, TableSelection } from '@/features/table/use-bulk-actions-slot'
 import type { RowActionHandler, RowActionsOptions } from '@/features/table/row-actions'
 import type { CellCommitInterceptor } from '@/features/table/use-table-cell-edit'
@@ -128,6 +128,20 @@ export interface TableViewProps extends RowActionsOptions {
   advancedFiltersOverride?: AdvancedFilterValues | null
   /** Names of the domain's advanced filters this grid does not offer: never shown, never sent. Keep the array stable. */
   hiddenAdvancedFilters?: readonly string[]
+  /** A filter the page fixes (the parent category menu pages): shown, never sent nor saved; keep it stable. */
+  pageAdvancedFilter?: PageAdvancedFilter
+  /** Takes over an Apply that leads to another page ("Tutte" to a parent category menu page); keep it stable. */
+  advancedFiltersRedirect?: AdvancedFiltersRedirect
+  /**
+   * The page's filters always in view (the legacy Commesse page): the advanced
+   * filters sit straight on the page, with no frame or Reset/Apply, apply by
+   * themselves after a short pause, and stand in for the quick search, whose
+   * term is neither shown nor restored nor sent. A funnel in the table header
+   * shows/hides them; the choice is kept per user and grid in the browser. The
+   * applied-filter chips sit in the header beside the row count, not in a row
+   * of their own.
+   */
+  pinnedFilters?: boolean
   /**
    * Invoked once the user exercises the normal Apply/Reset flow in the
    * advanced-filters panel, so the caller can drop `advancedFiltersOverride`

@@ -133,6 +133,7 @@ function panel(): RequestWorkPanelWithPermissions {
     client_identity: null,
     client_contacts: { owner: null, items: [] },
     client_address: null,
+    client_referents: [],
     referent_contacts: { owner: null, items: [] },
     next_callback_at: null,
     attribute_values: {},

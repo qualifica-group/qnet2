@@ -12,8 +12,8 @@ use App\Enums\WorkOrderType;
  * engineering.md §6): pure data (no logic), mirroring
  * UnitOfMeasureColumnCatalog/ContractColumnCatalog.
  *
- * `code`/`title`/`type`/`callback_date`/`is_force_closed`/`created_at`/
- * `updated_at` are real `work_orders` columns handled entirely by the
+ * `code`/`title`/`type`/`callback_date`/`assignment_date`/`is_force_closed`/
+ * `created_at`/`updated_at` are real `work_orders` columns handled entirely by the
  * generic engine. `contract_number`/`quote` are DERIVED through the `quote`
  * relation (D-2, resolved by WorkOrdersTableDefinition) and declare
  * `hasFilterValues: false`: no real DB column on `work_orders` to
@@ -25,8 +25,8 @@ use App\Enums\WorkOrderType;
  * `contract_expiry_date` is DERIVED through `quote.contract` (the Contratto's
  * own `expiry_date`): read-only, `date`-filterable and sortable.
  *
- * Spec 0206: `title`/`type`/`callback_date`/`start_date`/`supervisors` are
- * inline-editable and write through WorkOrderCellWriter (the form's own
+ * Spec 0206: `title`/`type`/`callback_date`/`assignment_date`/`start_date`/
+ * `supervisors` are inline-editable and write through WorkOrderCellWriter (the form's own
  * UpdateWorkOrderRequest + WorkOrderService). `is_force_closed` stays a row
  * action (it needs a reason, D-7); every other column is read-only.
  */
@@ -56,6 +56,8 @@ final class WorkOrderColumnCatalog
                 'sortable' => true,
                 'filterable' => true,
                 'filterType' => 'text',
+                // Free-text titles: a "contains" condition, not an Excel-style value checklist.
+                'hasFilterValues' => false,
                 'searchable' => true,
                 'editable' => true,
                 // Spec 0215: a cleared title goes back to the automatic one.
@@ -120,6 +122,7 @@ final class WorkOrderColumnCatalog
                 'filterType' => 'set',
                 'searchable' => true,
             ],
+            ...WorkOrderOfferReferentColumns::columns(),
             [
                 'id' => 'type',
                 'label' => 'workOrders.columns.type',
@@ -136,6 +139,18 @@ final class WorkOrderColumnCatalog
             [
                 'id' => 'callback_date',
                 'label' => 'workOrders.columns.callback_date',
+                'type' => 'date',
+                'visible' => true,
+                'sortable' => true,
+                'filterable' => true,
+                'filterType' => 'date',
+                'editable' => true,
+                'nullable' => true,
+            ],
+            [
+                // Spec 0438: the "Data di assegnazione", a real column like callback_date.
+                'id' => 'assignment_date',
+                'label' => 'workOrders.columns.assignment_date',
                 'type' => 'date',
                 'visible' => true,
                 'sortable' => true,
@@ -301,6 +316,7 @@ final class WorkOrderColumnCatalog
             ['columnId' => 'contract_expiry_date', 'type' => 'date'],
             ['columnId' => 'renewal_number', 'type' => 'number'],
             ['columnId' => 'registry', 'type' => 'set'],
+            ...WorkOrderOfferReferentColumns::filters(),
             ['columnId' => 'type', 'type' => 'set'],
             ['columnId' => 'callback_date', 'type' => 'date'],
             ['columnId' => 'is_force_closed', 'type' => 'set'],
@@ -317,9 +333,9 @@ final class WorkOrderColumnCatalog
 
     /**
      * The legacy `OrdersTable` "Azioni" column (spec 0405): the eye (in place
-     * of the legacy "Modifica"), "Responsabili e Partecipanti" and Info on the
-     * row (user directives 2026-11-16), then a menu opening the commessa on its Storico
-     * Note / Task / Documenti tab (`menu`: always in the "..." menu), and
+     * of the legacy "Modifica") and "Responsabili e Partecipanti" on the row,
+     * then a menu opening the commessa on its Info / Storico Note / Task /
+     * Documenti tab (`menu`: always in the "..." menu, user request 2026-11-27), and
      * Elimina last in that menu (user request 2026-11-19, offered per row by
      * WorkOrdersTableDefinition::actionsFor; it also enables the bulk
      * "Elimina selezionati").
@@ -351,6 +367,7 @@ final class WorkOrderColumnCatalog
                 'icon' => 'info',
                 'type' => 'link',
                 'confirm' => false,
+                'menu' => true,
                 'permission' => 'work-orders.view',
             ],
             [

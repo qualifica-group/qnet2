@@ -26,6 +26,7 @@ describe('devRoutes', () => {
   it.each([
     '/dev/migrations',
     '/dev/system-health',
+    '/dev/system-settings',
     '/dev/ai-assistant-settings',
     '/dev/ai-assistant-costs',
     '/dev/api-clients',

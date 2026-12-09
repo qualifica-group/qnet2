@@ -19,8 +19,8 @@ import type { RequestReportCategory, RequestReportSite } from '@/features/reques
 const STORAGE_KEY = 'request-management.report-filters.v2'
 
 const CATEGORIES: RequestReportCategory[] = [
-  { key: 'gol', label: 'GOL', depth: 0, parent_key: null },
-  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null },
+  { key: 'gol', label: 'GOL', depth: 0, parent_key: null, path_label: 'GOL' },
+  { key: 'consulenza', label: 'Consulenza', depth: 0, parent_key: null, path_label: 'Consulenza' },
 ]
 
 const SITES: RequestReportSite[] = [

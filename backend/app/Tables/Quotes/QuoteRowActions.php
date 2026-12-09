@@ -74,6 +74,7 @@ final class QuoteRowActions
      * row, so the check costs no query, and the actor's own Sedi are resolved
      * once per request by the scope's loadMissing. Spec 0340: the competence
      * tier reads `opportunity.productLines`, eager-loaded by the Offerte grid.
+     * Spec 0446: the sottoposti tier reads the same eager-loaded `managers`.
      */
     private function allowsNotes(User $actor, Quote $quote): bool
     {
@@ -84,7 +85,8 @@ final class QuoteRowActions
         return $actor->can('request-management.viewAll')
             || RequestManagementScope::isOnTeamOf($actor, $quote)
             || RequestManagementScope::isInActorSites($actor, $quote)
-            || RequestManagementScope::isInActorCompetence($actor, $quote);
+            || RequestManagementScope::isInActorCompetence($actor, $quote)
+            || RequestManagementScope::isOnSubordinatesTeamOf($actor, $quote);
     }
 
     /**

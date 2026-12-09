@@ -257,6 +257,20 @@ describe('QuoteDetailView — additional information layout', () => {
  * al buono", so the read-only detail shows the assigned chips just as the
  * Opportunita' detail does.
  */
+describe('QuoteDetailView — contract waiting for a product (spec 0442 D-4)', () => {
+  const NOTICE = 'Won offer without products: the contract will be generated when you add at least one product.'
+
+  it('shows the notice when the server flags the won offer as waiting for a product', () => {
+    renderDetail(<QuoteDetailView quote={quoteFixture({ contract_awaits_product: true })} />)
+    expect(screen.getByText(NOTICE)).toBeInTheDocument()
+  })
+
+  it('omits the notice otherwise', () => {
+    renderDetail(<QuoteDetailView quote={quoteFixture({ contract_awaits_product: false })} />)
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+  })
+})
+
 describe('QuoteDetailView — rewards', () => {
   it('renders a chip per assigned reward', () => {
     const quote = quoteFixture({

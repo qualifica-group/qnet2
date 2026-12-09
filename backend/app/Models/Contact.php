@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContactTypeEnum;
 use App\Models\Abstracts\BaseModel;
 use App\Models\Concerns\LogsModelActivity;
+use App\Models\Concerns\RecordsActivityOwner;
 use App\Support\ContactValueNormalizer;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Contact extends BaseModel
 {
     /** @use HasFactory<ContactFactory> */
-    use HasFactory, LogsModelActivity;
+    use HasFactory, LogsModelActivity, RecordsActivityOwner;
 
     protected $fillable = [
         'type',
@@ -56,10 +57,8 @@ class Contact extends BaseModel
 
     /**
      * `value` and its derived `normalized_value` (spec 0136 D-1) are both
-     * personal data. Hiding them keeps them out of the activity log
-     * (LogsModelActivity excludes $hidden) and out of default JSON
-     * serialization; `value` stays readable via the attribute and through an
-     * explicit, authorized resource when one is added.
+     * personal data: hidden from default JSON serialization; `value` stays
+     * readable via the attribute and through an explicit, authorized resource.
      *
      * @var list<string>
      */
@@ -67,6 +66,23 @@ class Contact extends BaseModel
         'value',
         'normalized_value',
     ];
+
+    /**
+     * `value` IS logged (user decision 2026-11-30): a contact deleted by
+     * mistake must be readable in full in the history to be entered again.
+     * `normalized_value` is only derived from it, so it stays out.
+     *
+     * @return array<int, string>
+     */
+    protected function activityLogExcludedAttributes(): array
+    {
+        return ['normalized_value'];
+    }
+
+    protected function activityOwnerMorph(): string
+    {
+        return 'contactable';
+    }
 
     /**
      * Spec 0136 D-1: keep `normalized_value` in sync with `type`/`value` on

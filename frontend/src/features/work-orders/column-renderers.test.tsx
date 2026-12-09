@@ -48,6 +48,30 @@ describe('workOrderColumnRenderers.registry', () => {
   })
 })
 
+describe('workOrderColumnRenderers offer referent columns', () => {
+  it.each([
+    ['commercial', { id: 1, name: 'Mario Rossi' }],
+    ['commercial_partner', { id: 2, name: 'Anna Bianchi' }],
+    ['reporter', { id: 3, name: 'Zeno Verdi' }],
+  ])('renders the offer %s name with a kind icon', (columnId, value) => {
+    const { container } = renderCell(columnId, value)
+    expect(screen.getByText(value.name)).toBeInTheDocument()
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+})
+
+describe('workOrderColumnRenderers organization columns (spec 0447)', () => {
+  it.each([
+    ['company', { id: 1, name: 'Alfa SpA' }, 'Alfa SpA'],
+    ['company_site', { id: 2, name: 'Sede Roma' }, 'Sede Roma'],
+    ['operational_site', { id: 3, label: 'Via Alfa 1 - Roma' }, 'Via Alfa 1 - Roma'],
+  ])('renders the offer %s with a kind icon', (columnId, value, text) => {
+    const { container } = renderCell(columnId, value)
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+})
+
 describe('workOrderColumnRenderers.is_force_closed', () => {
   it('renders true as "Yes"', () => {
     renderCell('is_force_closed', true)
@@ -61,8 +85,8 @@ describe('workOrderColumnRenderers.is_force_closed', () => {
 })
 
 describe('workOrderColumnRenderers date columns', () => {
-  it('renders callback_date without a time part', () => {
-    renderCell('callback_date', '2026-09-30')
+  it.each(['callback_date', 'assignment_date'])('renders %s without a time part', (columnId) => {
+    renderCell(columnId, '2026-09-30')
     expect(screen.getByText(formatDate('2026-09-30'))).toBeInTheDocument()
   })
 
@@ -140,5 +164,31 @@ describe('workOrderColumnRenderers.line_payment_statuses', () => {
   it('renders an em dash when the work order has no products', () => {
     renderCell('line_payment_statuses', [])
     expect(screen.getByText('—')).toBeInTheDocument()
+  })
+})
+
+describe('workOrderColumnRenderers last note columns', () => {
+  function renderLastNote(columnId: string, row: Record<string, unknown>) {
+    const renderer = workOrderColumnRenderers[columnId]
+    if (!renderer) {
+      throw new Error(`Missing renderer for column "${columnId}"`)
+    }
+    const params = { value: row[columnId], data: row, colDef: { field: columnId } } as unknown as ICellRendererParams
+    return render(<>{renderer(params)}</>)
+  }
+
+  it.each(['last_note_at', 'supervisor_last_note_at'])('%s shows the date and names author and text', (columnId) => {
+    const at = '2026-11-20T15:30:00+01:00'
+    renderLastNote(columnId, { [columnId]: at, [`${columnId}_author`]: 'Anna Bianchi', [`${columnId}_excerpt`]: 'Called the client' })
+
+    const trigger = screen.getByText(formatDate(at))
+    expect(trigger).toHaveAccessibleName(expect.stringContaining('Anna Bianchi'))
+    expect(trigger).toHaveAccessibleName(expect.stringContaining('Called the client'))
+  })
+
+  it('renders an empty cell when the commessa has no note', () => {
+    const { container } = renderLastNote('last_note_at', { last_note_at: null })
+    expect(container).not.toHaveTextContent('Anna')
+    expect(screen.queryByRole('generic', { name: /Note by/ })).toBeNull()
   })
 })

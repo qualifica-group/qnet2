@@ -18,6 +18,8 @@ export const common = {
     confirmAction: 'Proceed',
     frozenNotice: 'Offer under contract: it can only be edited by those who have the permission.',
     confirmNotice: 'Offer under contract: you will be asked to confirm before a change is saved.',
+    /** Spec 0442 D-4. */
+    awaitsProductNotice: 'Won offer without products: the contract will be generated when you add at least one product.',
   },
   yes: 'Yes',
   no: 'No',

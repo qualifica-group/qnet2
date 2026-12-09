@@ -34,6 +34,7 @@ export const quotes = {
     nextCallbackAt: 'Next callback',
     followUpDate: 'Follow-up date',
     alert: 'Alert',
+    businessFunction: 'Business function',
   },
   alerts: {
     missingOfferLines: 'Missing offer rows',
@@ -287,6 +288,8 @@ export const quotes = {
       cancel: 'Keep editing',
     },
     created: 'Quote created successfully.',
+    /** Spec 0437 D-5: the save split the rows into one quote per parent category. */
+    createdPerRoot: 'Created {{count}} quotes, one per parent category.',
     updated: 'Quote updated successfully.',
     deleted: 'Quote deleted successfully.',
     genericError: 'Something went wrong. Please try again.',
@@ -323,6 +326,11 @@ export const quotes = {
       fieldLabel: 'Offer rows',
       hintNoOpportunity: 'Select an opportunity first.',
       hintNoCategories: 'The opportunity has no categories yet: add one, or unlock the whole catalogue.',
+      /** Spec 0437 D-6: shown before saving when the rows span several parent categories. */
+      rootSplitNotice:
+        'Note: the products belong to {{count}} parent categories ({{roots}}). Saving will create {{count}} quotes, one per parent category, on the same opportunity.',
+      /** Spec 0437 D-7: an existing quote keeps the parent categories of its rows. */
+      rootLocked: 'This quote belongs to the parent category {{roots}}: only its products can be picked. For another parent category create a new quote.',
       unlockDialog: {
         title: 'Show all products?',
         description:

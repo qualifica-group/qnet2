@@ -4,7 +4,6 @@ use App\Enums\PersonalDataTypeEnum;
 use App\Enums\ReportStatusColumn;
 use App\Enums\WorkflowStatusGroup;
 use App\Jobs\GenerateRequestManagementReportJob;
-use App\Models\BusinessFunction;
 use App\Models\EmploymentProfile;
 use App\Models\ExportRun;
 use App\Models\Note;
@@ -57,7 +56,6 @@ if (! function_exists('reportQuote')) {
         $opportunity ??= Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => BusinessFunction::factory()->create()->id,
             'product_category_id' => $category->id,
         ]);
 
@@ -246,12 +244,10 @@ it('counts a request once per DISTINCT category, and once even with two lines on
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categories['gol']->id,
     ]);
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categories['autoimpiego']->id,
     ]);
     $custom = QuoteWorkflowStatus::factory()->global()->create(['system_key' => null, 'group' => WorkflowStatusGroup::Open]);
@@ -360,7 +356,6 @@ it('counts only the offer whose current status is configured for potenziali, acr
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $categories['consulenza']->id,
     ]);
 

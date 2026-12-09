@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 | Document checklist categories / "Categorie checklist" (spec 0410)
 |--------------------------------------------------------------------------
 |
-| CRUD, manual ArchivioSmart sync and sync log. The list is served by
+| CRUD, manual DocumentiOk sync and sync log. The list is served by
 | POST /api/tables/document-checklist-categories/rows. Required from
 | routes/api.php INSIDE the existing `auth:sanctum` group. No throttle
 | (backend.md section 2). Authorization is enforced in the controllers via

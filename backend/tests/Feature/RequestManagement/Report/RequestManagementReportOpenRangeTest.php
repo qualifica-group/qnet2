@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\RequestManagementReportRowMode;
 use App\Enums\WorkflowStatusGroup;
-use App\Models\BusinessFunction;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -43,7 +42,6 @@ it('counts only what each open or closed bound lets through', function (?string 
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => BusinessFunction::factory()->create()->id,
         'product_category_id' => $category->id,
     ]);
     // Past the first state: a request still "open" has no phone calls (directive 2026-09-18).

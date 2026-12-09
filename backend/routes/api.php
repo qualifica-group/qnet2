@@ -104,6 +104,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Level 0 — backend-driven navigation.
     Route::get('navigation', [NavigationController::class, 'index']);
     require __DIR__.'/api/workspaces.php'; // Workspaces / "App" (spec 0317)
+    require __DIR__.'/api/system-settings.php'; // System settings (spec 0440)
 
     // Generic, domain-driven DataTable framework (AG Grid SSRM). One pair of
     // endpoints serves every domain; {domain} selects the TableDefinition from
@@ -355,8 +356,8 @@ Route::middleware('auth:sanctum')->group(function () {
     require __DIR__.'/api/work-orders.php'; // Work orders / "Commesse" CRUD (spec 0093)
     require __DIR__.'/api/email-templates.php'; // "Modelli email" CRUD (spec 0175)
     require __DIR__.'/api/document-bundles.php'; // "Modelli documenti" CRUD (spec 0175)
-    require __DIR__.'/api/document-checklists.php'; // "Checklist documentali" CRUD + sync ArchivioSmart (spec 0403)
-    require __DIR__.'/api/archivio-smart.php'; // ArchivioSmart connection settings (spec 0403)
+    require __DIR__.'/api/document-checklists.php'; // "Checklist documentali" CRUD + sync DocumentiOk (spec 0403)
+    require __DIR__.'/api/documenti-ok.php'; // DocumentiOk connection settings (spec 0403)
     require __DIR__.'/api/tasks.php'; // Tasks CRUD + for-select (spec 0101)
     require __DIR__.'/api/time-entries.php'; // Segnatempo CRUD + day notes (spec 0122)
     require __DIR__.'/api/dashboard.php'; // Home dashboard Task counters (spec 0151)
@@ -468,6 +469,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('attachments/{attachment}', [AttachmentController::class, 'show']);
     Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download']);
     Route::get('attachments/{attachment}/view', [AttachmentController::class, 'view']);
+    Route::get('attachments/{attachment}/preview', [AttachmentController::class, 'preview']);
     Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
     // PersonalData / Contact / Address — the reusable, polymorphic personal-data

@@ -89,6 +89,7 @@ final class LearnerStatementLoader
             revenue: $figures['revenue'],
             margin: $figures['margin'],
             partner: $book->partnerOf($taxCode),
+            reporter: $book->reporterOf($taxCode),
             percentage: $book->percentageOf($taxCode),
             amount: $book->amountOf($taxCode),
         );

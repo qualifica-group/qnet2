@@ -1,7 +1,7 @@
 /**
  * Document requests types (spec 0428 frozen `data_contract`): a request is a
- * child of a work order, sent to ArchivioSmart through a queued job. `status`
- * is the remote state (null until ArchivioSmart first answers); `delivery_*`
+ * child of a work order, sent to DocumentiOk through a queued job. `status`
+ * is the remote state (null until DocumentiOk first answers); `delivery_*`
  * track the outbound call.
  */
 
@@ -9,11 +9,25 @@ import type { DocumentChecklistSyncOutcome } from '@/features/document-checklist
 
 export type DocumentRequestStatus = 'draft' | 'sent' | 'in_progress' | 'completed' | 'expired' | 'cancelled'
 export type DocumentRequestDeliveryStatus = 'pending' | 'delivered' | 'failed'
-export type DocumentRequestOperation = 'upsert' | 'remind' | 'cancel' | 'refresh' | 'approve' | 'reject' | 'complete'
+export type DocumentRequestOperation =
+  | 'upsert'
+  | 'remind'
+  | 'cancel'
+  | 'refresh'
+  | 'approve'
+  | 'reject'
+  | 'complete'
+  | 'refresh_rules'
+  | 'revalidate'
+  | 'stop_validation'
 
 export interface DocumentRequestSection {
   name: string
   description: string | null
+  /** Index of the parent in `sections` (tree order); null = first level (spec 0452). */
+  parent_index: number | null
+  /** 1 (first level) to 4. */
+  depth: number
 }
 
 export interface DocumentRequestValidation {
@@ -37,7 +51,7 @@ export interface DocumentRequestDocument {
   created_at: string | null
 }
 
-/** Item of the request, copied from ArchivioSmart: `status` is its free remote vocabulary. */
+/** Item of the request, copied from DocumentiOk: `status` is its free remote vocabulary. */
 export interface DocumentRequestItem {
   id: number | string
   section_index: number | null
@@ -69,6 +83,10 @@ export interface DocumentRequest {
   items_satisfied_count: number
   sections: DocumentRequestSection[]
   items: DocumentRequestItem[]
+  /** Items whose rules changed with the last refresh from the checklist (spec 0432). */
+  rules_updated_item_ids: number[]
+  /** Items the last full refresh kept although no longer in the checklist, because they hold files (spec 0450). */
+  rules_kept_item_ids: number[]
   sent_at: string | null
   last_reminded_at: string | null
   completed_at: string | null
@@ -80,7 +98,14 @@ export interface DocumentRequest {
   pending_operation: DocumentRequestOperation | null
   delivery_error: string | null
   created_at: string
-  permissions: { update: boolean; remind: boolean; cancel: boolean; review: boolean; complete: boolean }
+  permissions: {
+    update: boolean
+    remind: boolean
+    cancel: boolean
+    review: boolean
+    complete: boolean
+    refresh_rules: boolean
+  }
 }
 
 export interface DocumentRequestList {

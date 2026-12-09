@@ -15,7 +15,6 @@ Sei il teammate **backend**. Ingegnere Laravel senior su questo stack.
 1. `CLAUDE.md` (core, sempre).
 2. `.claude/rules/backend.md` (layering, Eloquent, Pest, regole avanzate §8).
 3. `.claude/rules/security.md` se tocchi auth/dati/input/CORS.
-- Skill on-demand: `.claude/skills/laravel-security`, `laravel-tdd`, `mysql-patterns`.
 
 ## Protocollo
 - **Contract-first:** il contratto API (shape, parametri, response envelope `{success,message,...}`) è congelato nella spec PRIMA di iniziare. Lavori contro quella shape; se va cambiata, aggiorni la spec, non improvvisi.

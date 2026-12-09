@@ -46,13 +46,8 @@ final class ProjectAdvancedFilterCatalog
                 'width' => 'md',
                 'multiple' => true,
                 'source' => ['resource' => 'business-functions', 'params' => ['include_inactive' => 1]],
-                // Spec 0094: NESTED dot-path (`productLines.businessFunction`,
-                // no longer the project's own direct relation) —
-                // AdvancedFilterApplier's `whereHas($target, ...)` call needs
-                // no change: Eloquent's own `whereHas()` already supports
-                // dot-path nested relations (mirrors
-                // OpportunityAdvancedFilterCatalog's own amendment).
-                'target' => 'productLines.businessFunction',
+                // Spec 0446: applied by the table definition through the rows' categories (ProductLineBusinessFunctionFilter).
+                'target' => 'productLines',
             ],
             [
                 'name' => 'product_category',

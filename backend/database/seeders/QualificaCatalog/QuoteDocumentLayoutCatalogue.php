@@ -44,6 +44,19 @@ namespace Database\Seeders\QualificaCatalog;
  * 2026-11-25 from its November revision (the client privacy notice on health
  * and safety consulting, with its three static tables, replacing the old
  * "art. 1341-1342" clause), through QualificaSafetyHaccpLayoutRevisionSeeder.
+ * The seven tender layouts (`tender_information`, `tender_preparation`,
+ * `supplier_register`, `availment_grade`, `availment_qualifica`,
+ * `availment_real`, `mepa`) were reconverted on 2026-12-03 from their
+ * 30.11.2026 revisions (the full privacy notice on tender support, with its
+ * three static tables, replacing the short one; MEPA without the success-fee
+ * brackets), through QualificaTenderLayoutsRevisionSeeder. That conversion
+ * keeps Word's contextual spacing: consecutive list items of one style have
+ * no gap between them.
+ *
+ * Added after the first seed, each reaching an installation already seeded
+ * through the QualificaAddedQuoteLayoutsSeeder one-shot: `iso_iqi`
+ * (2026-12-03, supplied by the client, the ISO offer on the Italian Quality
+ * Institute letterhead: same products table and totals as `iso`, no clauses).
  */
 final class QuoteDocumentLayoutCatalogue
 {
@@ -65,15 +78,15 @@ final class QuoteDocumentLayoutCatalogue
         'services' => ['Layout servizi', 'LAYOUT_PREVENTIVO_GENERICO_SERVIZI rev.12.11.2026.docx'],
         'services_previous' => ['Vecchio Layout Servizi (non toccare)', 'LAYOUT_PREVENTIVO_GENERICO_SERVIZI.docx'],
         'iso' => ['Preventivo ISO', 'Template preventivo_ISO Rev. 10.11.2026.docx'],
-        'mepa' => ['PREVENTIVO Mepa', 'Template preventivo_MEPA Rev. 3.01.2026.docx'],
-        'tender_preparation' => ['PREVENTIVO PREPARAZIONE GARE', 'Template preventivo _Preparazione gare Rev. 4.01.2026.docx'],
+        'mepa' => ['PREVENTIVO Mepa', 'Template preventivo_MEPA Rev. 30.11.2026.docx'],
+        'tender_preparation' => ['PREVENTIVO PREPARAZIONE GARE', 'Template preventivo _Preparazione gare Rev. 30.11.2026.docx'],
         'safety_haccp' => ['PREVENTIVO SIC_HACCP', 'Template preventivo _SIC_HACCP Rev. 19.11.2026.docx'],
-        'availment_qualifica' => ['PREVENTIVO AVV_ QUALIFICA', 'Template preventivo_avvalimenti_qualifica Rev.5.01.2026.docx'],
+        'availment_qualifica' => ['PREVENTIVO AVV_ QUALIFICA', 'Template preventivo_avvalimenti_qualifica Rev. 30.11.2026.docx'],
         'alfa_academy' => ['PREVENTIVO ALFA ACADEMY', 'LAYOUT_PREVENTIVO_ALFA_ACADEMY.docx'],
-        'tender_information' => ['PREVENTIVO INFO GARE', 'Quotation reparto gare Rev. 2.01.2026.docx'],
-        'supplier_register' => ['PREVENTIVO ISCRIZIONE ALBO FORNITORI', 'Template preventivo_albo fornitori Rev.2.01.2026.docx'],
-        'availment_grade' => ['PREVENTIVO AVV_GRADE', 'Template preventivo_avvalimenti_GRADE Rev. 4.01.2026.docx'],
-        'availment_real' => ['PREVENTIVO AVV_REAL', 'Template preventivo_avvalimenti_REAL Rev. 3.01.2026.docx'],
+        'tender_information' => ['PREVENTIVO INFO GARE', 'Quotation reparto gare Rev. 30.11.2026.docx'],
+        'supplier_register' => ['PREVENTIVO ISCRIZIONE ALBO FORNITORI', 'Template preventivo_albo fornitori Rev. 30.11.2026.docx'],
+        'availment_grade' => ['PREVENTIVO AVV_GRADE', 'Template preventivo_avvalimenti_GRADE Rev. 30.11.2026.docx'],
+        'availment_real' => ['PREVENTIVO AVV_REAL', 'Template preventivo_avvalimenti_REAL Rev. 30.11.2026.docx'],
         'recruitment_fee_200' => ['PREVENTIVO R&S ACC. 200€', 'PROPOSTA COMM.LE RICERCA E SELEZIONE APL 2024.  200€ REV.01.2026x.docx'],
         'recruitment_fee_300' => ['PREVENTIVO R&S ACC. 300€', 'PROPOSTA COMM.LE RICERCA E SELEZIONE APL 2024.  300€.01.2026.docx'],
         'pal' => ['LAYOUT PREVENTIVO PAL', 'LAYOUT_PREVENTIVO_PAL GENERICO Rev. 2.01.2026.docx'],
@@ -90,5 +103,6 @@ final class QuoteDocumentLayoutCatalogue
         'training_no_instalments' => ['LAYOUT FORMAZIONE_NO RATE- qualifica formazione & lavoro', 'Preventivi - Qualifica Group Formazione e Lavoro Impresa Sociale Srl _NO RATE (1) (1).docx'],
         'private_internship' => ['Tirocini Extracurriculari Privati', 'Proposta commerciale Tirocinio Extracurriculare Privato 09.26 .docx'],
         'training_academy' => ['Preventivi - Qualifica Group Academy Srl', 'Preventivi - Qualifica Group Academy Srl.docx'],
+        'iso_iqi' => ['ISO_IQI', 'LAYOUT ISO_IQI.docx'],
     ];
 }

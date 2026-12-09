@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\BusinessFunction;
 use App\Models\Campaign;
 use App\Models\EmploymentProfile;
 use App\Models\Lead;
@@ -61,7 +60,7 @@ if (! function_exists('balancedPoolOperator')) {
         foreach ($campaigns as $campaign) {
             $line = $campaign->productLines()->firstOrFail();
             $factory = $factory->competentIn(
-                BusinessFunction::query()->findOrFail($line->business_function_id),
+                $line->businessFunction,
                 ProductCategory::query()->findOrFail($line->product_category_id),
             );
         }

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0444-time-entries-active-users-export" status="done" owner="utente" date="2026-12-01">
+
+  <goal>
+    Da /time-entries chi ha il permesso scarica un Excel di controllo con TUTTI gli utenti attivi di QNet per il
+    periodo selezionato: per ciascuno ore previste, registrate, assenze, giorni scoperti o sotto obiettivo e
+    l'elenco dei giorni da verificare.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-01. Esistono gia' due export (spec 0122 D-12): "filtrato" (un utente) e "mensile"
+    (per utente, voci grezze). Manca una vista di controllo trasversale. I calcoli esistono gia' nella vista team
+    (`TimeEntryTeamPulseService`, D-11): obiettivo giornaliero da profilo (`DailyTargetResolver`), giorni non
+    lavorativi della persona (`PersonWorkCalendar`, spec 0304), assenze approvate che riducono l'obiettivo
+    (`TimeEntryAbsenceResolver`/`DayAbsenceIndex::reduceTarget`, spec 0278). Nomi verificati: `users.is_active`,
+    `employment.primaryOperationalSite`, `employment.reportsTo`, `employment.jobRoles`, `employment.businessFunctions`,
+    `employment.hired_at`, `time_entry_day_notes.note`.
+  </context>
+
+  <decisions>
+    D-0 Nome visibile: "Report filtrato di tutti gli utenti" (decisione utente 2026-12-01, sostituisce "controllo utenti attivi" e "report verifica ore").
+    D-1 Nuovo permesso `time-entries.exportActiveUsers` (ability della `TimeEntryPolicy`), distinto da `export` e
+        `exportMonthly`. Migrazione: lo ricevono i ruoli che hanno gia' `time-entries.exportMonthly`; stesso
+        trattamento nei cataloghi dei seeder (ufficio HR, reparto `hr_office`; negato agli operatori).
+    D-2 Utenti: tutti quelli con `is_active = true`, ordinati per nome, a prescindere dalla gerarchia.
+    D-3 Filtri: gli stessi del report filtrato (periodo + filtri F della dashboard) tranne `user_id`, applicati a ogni
+        utente con `TimeEntryDayBuilder::build()` + `filterByActivity()` come la lista (richiesta utente 2026-12-01:
+        niente dialog, si usa il filtro gia' impostato). I giorni dopo oggi (Europe/Rome) sono esclusi: non hanno ore previste ne' entrano nei conteggi. Periodo
+        tutto futuro = nessun giorno verificato.
+    D-4 Stesse formule della vista team: giorno lavorativo = non festivo/non chiuso per la persona; ore previste del
+        giorno = obiettivo da profilo ridotto dalle assenze approvate; copertura = ore registrate nei giorni lavorativi
+        / ore previste. Le ore registrate in giorni non lavorativi sono riportate a parte.
+    D-5 Foglio "Riepilogo", una riga per utente: anagrafica organizzativa (email, sede operativa, funzioni, mansioni,
+        responsabili, data di assunzione), ore/giorno da profilo, giorni lavorativi, giorni con registrazioni, giorni
+        senza registrazioni, giorni sotto obiettivo, ore di assenza, ore previste, ore registrate (totali e in giorni
+        non lavorativi), differenza, copertura %, ultima registrazione (di sempre), esito ("OK" / "Da verificare").
+        "Da verificare" = almeno un giorno senza registrazioni o sotto obiettivo.
+    D-6 Foglio "Giorni da verificare": una riga per utente e giorno lavorativo con ore previste &gt; 0 e registrate
+        &lt; previste: data, giorno della settimana, previste, registrate, mancanti, assenze del giorno, nota giornata.
+    D-7 Ore in decimale (es. 7,50), sommabili in Excel.
+    D-8 Download sincrono come gli altri due export; errori nell'envelope JSON.
+    D-9 (richiesta utente 2026-12-03) Nel Riepilogo, dopo "Copertura": "Registrazioni" (numero di voci dei giorni
+        del report, dopo filtri F e filtri sul giorno), "Registrazioni da task/commesse" (voci con `task_id` o
+        `work_order_id` valorizzato) e "% da task/commesse" (= collegate / registrazioni, vuota senza registrazioni).
+    D-10 (richiesta utente 2026-12-03) Le stesse tre misure anche nei report dei singoli utenti: nel report filtrato
+        (GET exports/filtered) sezione "Registrazioni da task/commesse" (Registrazioni | Da task/commesse | %) dopo il
+        carico per tipo; nel report mensile (GET exports/monthly) tre righe sotto "TOTALE ORE" e colonna "Commessa"
+        ("COM-... - titolo") dopo "Cliente". La % senza registrazioni e' "-". Regola condivisa
+        `TimeEntry::isLinkedToTaskOrWorkOrder()`.
+  </decisions>
+
+  <data_contract>
+    GET /api/time-entries/exports/active-users
+      query: filtri F di GET /api/time-entries senza `user_id` (period_preset | date_from, date_to; task_type_ids[],
+        registry_ids[], opportunity_ids[], work_order_ids[], task_ids[], daily_statuses[], is_active).
+      200: file xlsx `report_filtrato_tutti_utenti_{dal}_{al}.xlsx` (al = data fino a cui si verifica).
+      403: senza `time-entries.exportActiveUsers`. 422: periodo non valido o oltre `time_entries.max_range_days`.
+    GET /api/time-entries (meta): nuovo flag `can_export_active_users: boolean`.
+  </data_contract>
+
+  <scope>
+    <in>
+      <item>BE: `TimeEntryPolicy::exportActiveUsers`, migrazione permesso, cataloghi seeder.</item>
+      <item>BE: `TimeEntryActiveUsersReportBuilder` (calcoli), `ActiveUsersTimeEntrySheetWriter` (xlsx),
+        `TimeEntryExportService::activeUsers()`, `TimeEntryExportController::activeUsers()`, rotta, api-docs, meta.</item>
+      <item>FE: voce "Esporta report filtrato di tutti gli utenti" nel menu export della card Periodo, export immediato con i filtri impostati; etichetta permesso.</item>
+      <item>Guide in-app IT/EN `time-entries`; manuale Claude Docs, sezione Segnatempo.</item>
+    </in>
+    <out>
+      <item>Filtri per sede/funzione sul report.</item>
+      <item>Export asincrono (`ExportRun`).</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Senza `time-entries.exportActiveUsers` la richiesta risponde 403 JSON.</criterion>
+    <criterion id="AC-002">Con il permesso il file contiene i fogli "Riepilogo" e "Giorni da verificare"; nel Riepilogo compaiono tutti gli utenti attivi (anche senza registrazioni) e nessun utente disattivato.</criterion>
+    <criterion id="AC-003">Per un utente con obiettivo 8h, in una settimana passata lun-ven con 8h lunedi', 4h martedi', ferie approvate mercoledi' e nulla gio-ven: previste 32h, registrate 12h, assenza 8h, 2 giorni senza registrazioni, 1 sotto obiettivo, esito "Da verificare"; il foglio dei giorni elenca martedi', giovedi', venerdi'.</criterion>
+    <criterion id="AC-004">I giorni dopo oggi non generano ore previste ne' righe da verificare.</criterion>
+    <criterion id="AC-005">Le ore registrate di sabato sono riportate tra quelle in giorni non lavorativi e non entrano nella copertura.</criterion>
+    <criterion id="AC-006">Periodo oltre il limite massimo: 422.</criterion>
+    <criterion id="AC-007">Il meta di GET /api/time-entries espone `can_export_active_users` coerente col permesso; il menu export mostra la voce solo con il flag; la voce invia i filtri della dashboard senza `user_id`.</criterion>
+    <criterion id="AC-008">I filtri sulle voci (es. `task_type_ids[]`) restringono le ore registrate di ogni utente.</criterion>
+    <criterion id="AC-010">Con 4 voci (una da task, una da commessa, due libere) il Riepilogo riporta 4 registrazioni, 2 da task/commesse, 50%; un utente senza voci ha 0, 0 e percentuale vuota.</criterion>
+    <criterion id="AC-009">I filtri sul giorno (`daily_statuses[]`, `is_active`) tengono solo i giorni corrispondenti, come la lista.</criterion>
+  </acceptance_criteria>
+
+</spec>

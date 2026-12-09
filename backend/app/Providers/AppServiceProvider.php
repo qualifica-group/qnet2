@@ -19,7 +19,6 @@ use App\Models\AgentFiscalProfile;
 use App\Models\AiAssistantSetting;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
-use App\Models\ArchivioSmartSetting;
 use App\Models\Attachment;
 use App\Models\Attribute;
 use App\Models\AttributeLayout;
@@ -45,6 +44,7 @@ use App\Models\CustomFieldOption;
 use App\Models\DocumentBundle;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentChecklistCategory;
+use App\Models\DocumentiOkSetting;
 use App\Models\DocumentLayout;
 use App\Models\DocumentRequest;
 use App\Models\EmailTemplate;
@@ -139,6 +139,7 @@ use App\Services\Graph\GraphMailClient;
 use App\Services\Notifications\TaskNotifier;
 use App\Services\Opportunities\OpportunityDefaultStatusResolver;
 use App\Services\Opportunities\OpportunityStatusResolver;
+use App\Services\ProductLines\EffectiveBusinessFunctions;
 use App\Support\QuoteWorkflows\CategoryBranchResolver;
 use App\Tables\Opportunities\OpportunitySystemStatusColumn;
 use Illuminate\Auth\Access\Events\GateEvaluated;
@@ -177,6 +178,8 @@ class AppServiceProvider extends ServiceProvider
         // serve a stale name/color, or a stale workflow, forever).
         $this->app->scoped(OpportunityStatusResolver::class);
         $this->app->scoped(OpportunityDefaultStatusResolver::class);
+        // Spec 0446: the effective business function of every category, read once per request.
+        $this->app->scoped(EffectiveBusinessFunctions::class);
         // Spec 0409: the grid definition and its relation columns share one memo of the `open` system status.
         $this->app->scoped(OpportunitySystemStatusColumn::class);
 
@@ -433,6 +436,7 @@ class AppServiceProvider extends ServiceProvider
             'archivio_smart_setting' => ArchivioSmartSetting::class,
             // Spec 0433: activity-log subject of the assistant settings.
             'ai_assistant_setting' => AiAssistantSetting::class,
+            'documenti_ok_setting' => DocumentiOkSetting::class,
             // Spec 0428: activity-log subject of the document requests.
             'document_request' => DocumentRequest::class,
             'outbound_email' => OutboundEmail::class,

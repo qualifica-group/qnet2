@@ -1,13 +1,13 @@
 /**
  * Dominio Categorie checklist documentali (spec 0410): categorie sincronizzate
- * con ArchivioSmart. Lo stato di sincronizzazione e lo storico riusano le
+ * con DocumentiOk. Lo stato di sincronizzazione e lo storico riusano le
  * chiavi `documentChecklists.syncStatus` / `documentChecklists.syncLogs`.
  * Mirror di `en-document-checklist-categories.ts`.
  */
 
 export const documentChecklistCategories = {
   title: 'Categorie checklist',
-  subtitle: 'Raggruppa le checklist documentali in categorie, sincronizzate con ArchivioSmart.',
+  subtitle: 'Raggruppa le checklist documentali in categorie, sincronizzate con DocumentiOk.',
   forbidden: 'Non hai i permessi per visualizzare le categorie delle checklist.',
   columns: {
     name: 'Nome',

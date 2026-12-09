@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
 import { FilterViewVisibilityPicker } from '@/features/table/filter-view-visibility-picker'
+import { useFilterViewSharing } from '@/features/table/use-filter-view-sharing'
 import { RuleRow } from '@/features/table/custom-filters/rule-row'
 import {
   blankRuleRow,
@@ -21,7 +22,7 @@ import {
 import { formValuesToRules, rulesToFormValues } from '@/features/table/custom-filters/rule-form-mapping'
 import { usableRuleColumns } from '@/features/table/custom-filters/rule-types'
 import { useCreateFilterView, useUpdateFilterView } from '@/features/table/use-filter-views'
-import type { FilterRules, FilterViewVisibility, TableColumn, TableFilterView } from '@/features/table/types'
+import type { FilterRules, TableColumn, TableFilterView } from '@/features/table/types'
 
 const EMPTY_VALUES: RuleBuilderFormValues = { and: [], or: [] }
 
@@ -33,7 +34,7 @@ interface RuleBuilderDialogProps {
   columns: TableColumn[]
   /** `null` for a brand-new custom filter; an owned view to edit its rules otherwise. */
   editingView: TableFilterView | null
-  /** Spec 0158 D-3: gates the "Condivisa" visibility option of "Salva come vista". */
+  /** Spec 0158 D-3: gates the sharing options of "Salva come vista". */
   canPublish: boolean
   /** Activates `rules` as the domain's custom filter — called by both Applica and Salva. */
   onApply: (rules: FilterRules, meta: { viewId?: number; name?: string }) => void
@@ -102,7 +103,7 @@ export function RuleBuilderDialog({
 
   const [saveOpen, setSaveOpen] = useState(false)
   const [name, setName] = useState('')
-  const [visibility, setVisibility] = useState<FilterViewVisibility>('private')
+  const sharing = useFilterViewSharing()
   const isSaving = createView.isPending || updateView.isPending
   const isEditing = editingView !== null
   const showSavePanel = saveOpen || isEditing
@@ -116,7 +117,7 @@ export function RuleBuilderDialog({
     form.reset(editingView?.rules ? rulesToFormValues(editingView.rules) : { and: [blankRuleRow(firstFieldId)], or: [] })
     setSaveOpen(false)
     setName(editingView?.name ?? '')
-    setVisibility(editingView?.visibility ?? 'private')
+    sharing.reset(editingView)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resets only when the dialog opens or the editing target changes
   }, [open, editingView])
 
@@ -136,11 +137,11 @@ export function RuleBuilderDialog({
   })
 
   const submitSave = form.handleSubmit(async (values) => {
-    if (name.trim().length === 0) {
+    if (name.trim().length === 0 || !sharing.isComplete) {
       return
     }
     const rules = formValuesToRules(values, usableColumns)
-    const input = { name: name.trim(), filters: {}, advancedFilters: {}, visibility, rules }
+    const input = { name: name.trim(), filters: {}, advancedFilters: {}, ...sharing.payload, rules }
     try {
       const saved = editingView
         ? await updateView.mutateAsync({ id: editingView.id, input })
@@ -236,7 +237,7 @@ export function RuleBuilderDialog({
               maxLength={80}
               className="h-8"
             />
-            <FilterViewVisibilityPicker value={visibility} onChange={setVisibility} canPublish={canPublish} />
+            <FilterViewVisibilityPicker sharing={sharing} canPublish={canPublish} />
           </div>
         ) : null}
 
@@ -255,7 +256,7 @@ export function RuleBuilderDialog({
             </Button>
           )}
           {showSavePanel ? (
-            <Button type="button" onClick={() => void submitSave()} disabled={isSaving || name.trim().length === 0}>
+            <Button type="button" onClick={() => void submitSave()} disabled={isSaving || name.trim().length === 0 || !sharing.isComplete}>
               {t('table.save')}
             </Button>
           ) : (

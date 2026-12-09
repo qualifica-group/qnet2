@@ -36,10 +36,14 @@ export const requestManagement = {
     transferred: 'Trasferito',
     quoteWorkflowStatus: 'Stato di lavorazione',
   },
-  /** Ticket #427847: the row's callback date shown above its notes. */
+  /** Ticket #427847: the row's callback date above its notes, editable in place (2026-11-28). */
   notesDialog: {
     callback: 'Data richiamo: {{date}}',
     callbackNone: 'Data richiamo non impostata',
+    callbackLabel: 'Data richiamo',
+    callbackSave: 'Salva',
+    callbackSaved: 'Data richiamo salvata.',
+    callbackError: 'Impossibile salvare la data richiamo. Riprova.',
   },
   pendingChangeRequests: {
     alert_one: '{{count}} richiesta di modifica in attesa',
@@ -180,6 +184,9 @@ export const requestManagement = {
       success: 'Richiesta creata.',
       /** Spec 0411: one offer per parent category of the product lines. */
       successPerRoot: 'Create {{count}} richieste, una per categoria madre.',
+      /** User request 2026-12-01: the anagrafica's open opportunity took the offers. */
+      successAttached: "Richiesta aggiunta all'opportunità già aperta {{name}}.",
+      successAttachedPerRoot: "Create {{count}} richieste, una per categoria madre, sull'opportunità già aperta {{name}}.",
       /** Spec 0411: shown before saving when the lines span several parent categories. */
       /** Spec 0415: files queued in Nuova richiesta, uploaded onto the offers after the save. */
       documents: {
@@ -294,7 +301,7 @@ export const requestManagement = {
     },
     client: {
       title: 'Anagrafica',
-      description: 'Dati identificativi, contatti e indirizzo del cliente.',
+      description: 'Dati identificativi, contatti, referenti e indirizzo del cliente.',
       registryLabel: 'Anagrafica',
       registryHint: "Cambiando anagrafica, tutte le offerte di questa opportunità passano al nuovo cliente.",
       registryChanged: "I dati della nuova anagrafica saranno visibili dopo il salvataggio. Eventuali modifiche ai dati del cliente precedente non verranno salvate.",
@@ -304,6 +311,9 @@ export const requestManagement = {
       },
       identityGroup: 'Dati identificativi',
       contactsGroup: 'Contatti',
+      referentsGroup: 'Referenti',
+      referentsLabel: 'Referenti collegati',
+      referentsHint: "Un referente può essere collegato a più aziende. Il telefono di un referente collegato si può usare anche nei contatti del cliente.",
       addressGroup: 'Indirizzo',
     },
     header: {
@@ -325,6 +335,7 @@ export const requestManagement = {
       hint: 'Le categorie scelte qui filtrano i prodotti di interesse e determinano i campi specifici della richiesta al salvataggio.',
       /** Spec 0411: the request is bound to one parent category. */
       rootLocked: 'La richiesta appartiene alla categoria madre {{root}}: puoi scegliere solo sue categorie. Per un\'altra categoria crea una nuova richiesta.',
+      legacyRootsLocked: 'La richiesta ha linee di prodotto del catalogo vecchio: puoi scegliere solo categorie di {{roots}}. Per un\'altra categoria madre crea una nuova richiesta.',
     },
     collaboration: {
       notesTab: 'Note',

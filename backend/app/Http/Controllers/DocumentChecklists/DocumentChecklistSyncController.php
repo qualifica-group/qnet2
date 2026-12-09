@@ -16,7 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Throwable;
 
 /**
- * Manual ArchivioSmart sync and sync log of the `document-checklists` resource
+ * Manual DocumentiOk sync and sync log of the `document-checklists` resource
  * (spec 0403). Asking for a sync is a write on the checklist (`update`);
  * reading the log is a read (`view`).
  */
@@ -55,7 +55,7 @@ class DocumentChecklistSyncController extends BaseApiController
         try {
             $this->authorize('update', new DocumentChecklist);
 
-            // Categories first: ArchivioSmart must know them before the checklists that use them (D-9).
+            // Categories first: DocumentiOk must know them before the checklists that use them (D-9).
             $queuedCategories = $this->categoryService->requestSyncAll();
             $queued = $this->service->requestSyncAll();
 

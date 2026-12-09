@@ -53,7 +53,6 @@ if (! function_exists('localeRequest')) {
         $opportunity->managers()->sync([$operator->id => ['position' => 2]]);
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $category->business_function_id,
             'product_category_id' => $category->id,
         ]);
 

@@ -20,6 +20,11 @@ use Spatie\Permission\Models\Permission;
 // and empty means every parent category of the actor.
 // REQUIREMENT CHANGED (user directive 2026-11-16): an actor with `work-orders.viewAll` is never limited by the
 // competence (an admin with an ISO competence still sees every parent category); the limit applies only without it.
+// REQUIREMENT CHANGED (user request 2026-11-27): the Commesse page takes the filters of the legacy QNet page,
+// always in view: title, Anagrafica, month, parent category and users (Responsabili or Partecipanti); the
+// supervisors/participants/product category pickers leave it.
+// REQUIREMENT CHANGED (user request 2026-11-30): the product category comes back as "Sottocategoria", shown only
+// once a parent category is picked and listing the categories under it.
 
 uses(RefreshDatabase::class);
 
@@ -71,7 +76,13 @@ it('offers the parent category preset with the other filters, without an assignm
 
     $filters = collect($this->getJson('/api/tables/work-orders/columns')->assertOk()->json('data.advancedFilters'));
 
-    expect($filters->pluck('name')->all())->toBe(['supervisors', 'participants', 'parent_category', 'product_category', 'registry'])
+    // REQUIREMENT CHANGED (user request 2026-12-01): "Responsabili" and "Partecipanti" replace "Utenti" (team_members).
+    expect($filters->pluck('name')->all())->toBe(['title', 'registry', 'month', 'parent_category', 'product_category', 'supervisors', 'participants'])
+        ->and($filters->firstWhere('name', 'product_category'))->toMatchArray([
+            'label' => 'workOrders.advancedFilters.subCategory',
+            'source' => ['resource' => 'product-categories', 'params' => ['include_inactive' => 1, 'actor_roots' => ParentCategoryListModule::WorkOrders->value]],
+            'dependency' => ['on' => 'parent_category', 'param' => 'parent_category_roots', 'hidden' => true],
+        ])
         ->and($filters->firstWhere('name', 'parent_category'))->toMatchArray(['type' => 'relation', 'multiple' => true, 'required' => false, 'sendDefault' => true, 'defaultValue' => []])
         // REQUIREMENT CHANGED (spec 0374 rev.3, D-12): the picker hides the linked legacy roots; (2026-11-12) and lists the actor's roots only.
         ->and($filters->firstWhere('name', 'parent_category')['source'])->toBe(['resource' => 'product-category-roots', 'params' => ['hide_linked_legacy' => 1, 'actor_roots' => ParentCategoryListModule::WorkOrders->value]]);
@@ -213,12 +224,12 @@ it('drops a saved "Tutte" from the parent category, empty now meaning every root
 it('refuses an empty list on a filter whose default is not empty', function () {
     Sanctum::actingAs(categoryTabGridActor('work-orders'));
 
-    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['product_category' => []]])
+    $this->postJson('/api/tables/work-orders/rows', ['startRow' => 0, 'endRow' => 50, 'advancedFilters' => ['supervisors' => []]])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['advancedFilters.product_category']);
+        ->assertJsonValidationErrors(['advancedFilters.supervisors']);
 });
 
-it('filters by parent category through the whole branch and by product category on that category alone', function () {
+it('filters by parent category through the whole branch', function () {
     [$root, $child, $grandchild, $unrelated] = categoryTabTree();
     $onChild = categoryTabWorkOrder([$child]);
     $onGrandchild = categoryTabWorkOrder([$grandchild]);
@@ -226,8 +237,40 @@ it('filters by parent category through the whole branch and by product category 
     categoryTabWorkOrder([$child], cost: true);
     Sanctum::actingAs(categoryTabGridActor('work-orders'));
 
-    expect(commessePageIds([...personalViewOff(), 'parent_category' => [$root->id]]))->toBe([$onChild->id, $onGrandchild->id])
-        ->and(commessePageIds([...personalViewOff(), 'product_category' => [$child->id]]))->toBe([$onChild->id]);
+    expect(commessePageIds([...personalViewOff(), 'parent_category' => [$root->id]]))->toBe([$onChild->id, $onGrandchild->id]);
+});
+
+it('narrows the picked parent category to the picked sub-category', function () {
+    $root = ProductCategory::factory()->create();
+    $child = ProductCategory::factory()->create(['parent_id' => $root->id]);
+    $inChild = categoryTabWorkOrder([$child]);
+    categoryTabWorkOrder([ProductCategory::factory()->create(['parent_id' => $root->id])]);
+    Sanctum::actingAs(categoryTabGridActor('work-orders'));
+
+    expect(commessePageIds(['parent_category' => [$root->id], 'product_category' => [$child->id]]))->toBe([$inChild->id]);
+});
+
+it('searches by title alone', function () {
+    $matching = WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'title' => 'Certificazione ISO 9001']);
+    WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'title' => 'Sicurezza cantiere', 'code' => 'COM-ISO-1']);
+    Sanctum::actingAs(categoryTabGridActor('work-orders'));
+
+    expect(commessePageIds([...personalViewOff(), 'title' => 'iso 9001']))->toBe([$matching->id]);
+});
+
+it('offers the twelve months and filters by the start date month of the current year, as the legacy QNet', function () {
+    $thisYear = (int) now()->year;
+    $inMarch = WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'start_date' => "{$thisYear}-03-01"]);
+    $endOfMarch = WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'start_date' => "{$thisYear}-03-31"]);
+    WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'start_date' => ($thisYear - 1).'-03-15']);
+    WorkOrder::factory()->create(['type' => WorkOrderType::Processing, 'start_date' => "{$thisYear}-04-01"]);
+    Sanctum::actingAs(categoryTabGridActor('work-orders'));
+
+    $month = collect($this->getJson('/api/tables/work-orders/columns')->assertOk()->json('data.advancedFilters'))->firstWhere('name', 'month');
+
+    expect($month['type'])->toBe('select')
+        ->and(array_column($month['options'], 'value'))->toBe(range(1, 12))
+        ->and(commessePageIds([...personalViewOff(), 'month' => 3]))->toBe([$inMarch->id, $endOfMarch->id]);
 });
 
 it('filters by registry, reaching a multi-offer commessa through the offers of its lines', function () {
@@ -260,15 +303,18 @@ it('refuses a non-list category', function () {
         ->assertJsonValidationErrors(['advancedFilters.parent_category']);
 });
 
-it('does not preset the parent category in the Commesse di Progetto', function () {
+// REQUIREMENT CHANGED (user request 2026-12-09): Commesse di Progetto has the Commesse filters, parent category preset included.
+it('offers the Commesse filters and the parent category preset in the Commesse di Progetto', function () {
     [$actor] = commesseLimitedActor();
     // REQUIREMENT CHANGED (2026-11-25): the page has its own `project-work-orders.viewAny`.
     $actor->givePermissionTo(Permission::findOrCreate('project-work-orders.viewAny'));
     Sanctum::actingAs($actor);
 
-    $parent = collect($this->getJson('/api/tables/project-work-orders/columns')->assertOk()->json('data.advancedFilters'))->firstWhere('name', 'parent_category');
+    $filters = fn (string $domain): array => $this->getJson("/api/tables/{$domain}/columns")->assertOk()->json('data.advancedFilters');
+    $project = collect($filters('project-work-orders'));
 
-    expect($parent)->not->toHaveKey('defaultValue');
+    expect($filters('project-work-orders'))->toBe($filters('work-orders'))
+        ->and($project->firstWhere('name', 'parent_category'))->toMatchArray(['sendDefault' => true, 'defaultValue' => []]);
 });
 
 it('lists the first-level categories for the parent filter, containers and inactive ones included', function () {

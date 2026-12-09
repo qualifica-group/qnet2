@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Throwable;
 
 /**
- * Manual ArchivioSmart sync and sync log of the `document-checklist-categories`
+ * Manual DocumentiOk sync and sync log of the `document-checklist-categories`
  * resource (spec 0410). Asking for a sync is a write (`update`); reading the log
  * is a read (`view`). The log rows have the same shape as the checklists' ones.
  */

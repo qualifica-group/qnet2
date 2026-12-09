@@ -33,6 +33,9 @@ use Illuminate\Support\Collection;
  */
 final class ReportBranchResolver
 {
+    /** Between a parent category's name and its child's in `ReportBranch::$pathLabel`. */
+    private const string PATH_SEPARATOR = ' - ';
+
     public function __construct(
         private readonly ReportableInheritance $reportable,
         private readonly ReportColumnsInheritance $columns,
@@ -65,7 +68,7 @@ final class ReportBranchResolver
         // Step 3: each root, then its reportable subtree depth-first.
         $branches = [];
         foreach ($roots as $root) {
-            $this->appendSubtree($root, 0, null, $columnsMap, $childrenByParent, $branches);
+            $this->appendSubtree($root, 0, null, $categories, $columnsMap, $childrenByParent, $branches);
         }
 
         return $branches;
@@ -83,11 +86,12 @@ final class ReportBranchResolver
     }
 
     /**
+     * @param  Collection<int, ProductCategory>  $categories  the whole tree, keyed by id
      * @param  array<int, array<int, string>>  $columnsMap  effective columns per category id
      * @param  Collection<int|string, Collection<int, ProductCategory>>  $childrenByParent  reportable categories only
      * @param  array<int, ReportBranch>  $branches
      */
-    private function appendSubtree(ProductCategory $category, int $depth, ?string $parentKey, array $columnsMap, Collection $childrenByParent, array &$branches): void
+    private function appendSubtree(ProductCategory $category, int $depth, ?string $parentKey, Collection $categories, array $columnsMap, Collection $childrenByParent, array &$branches): void
     {
         $branches[] = ReportBranch::withColumns(
             key: (string) $category->id,
@@ -96,12 +100,43 @@ final class ReportBranchResolver
             columns: $columnsMap[$category->id] ?? [],
             depth: $depth,
             parentKey: $parentKey,
+            pathLabel: $this->pathLabel($category, $categories),
         );
 
         $children = $childrenByParent->get($category->id, collect())->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
         foreach ($children as $child) {
-            $this->appendSubtree($child, $depth + 1, (string) $category->id, $columnsMap, $childrenByParent, $branches);
+            $this->appendSubtree($child, $depth + 1, (string) $category->id, $categories, $columnsMap, $childrenByParent, $branches);
         }
+    }
+
+    /**
+     * The category's name preceded by its ancestors' (user request
+     * 2026-12-04), walking the structural tree, so a parent left out of the
+     * report still names its child: "APL - Orientamento specialistico". A
+     * name already starting with its parent's ("GOL - Campania") does not
+     * repeat it.
+     *
+     * @param  Collection<int, ProductCategory>  $categories  the whole tree, keyed by id
+     */
+    private function pathLabel(ProductCategory $category, Collection $categories): string
+    {
+        $path = $category->name;
+        $childName = $category->name;
+        $visited = [$category->id => true];
+        $parent = $categories->get($category->parent_id);
+
+        while ($parent !== null && ! isset($visited[$parent->id])) {
+            $visited[$parent->id] = true;
+
+            if (! str_starts_with(mb_strtolower($childName), mb_strtolower($parent->name).' ')) {
+                $path = $parent->name.self::PATH_SEPARATOR.$path;
+            }
+
+            $childName = $parent->name;
+            $parent = $categories->get($parent->parent_id);
+        }
+
+        return $path;
     }
 
     /**

@@ -19,6 +19,9 @@ export const activityLog = {
   emptyFiltered: 'No activity matches the selected filter.',
   loadMore: 'Load more',
   systemCauser: 'System',
+  via: {
+    mcp: 'Made with MCP AI',
+  },
   filter: {
     label: 'Filter by operation type',
     all: 'All',
@@ -34,6 +37,7 @@ export const activityLog = {
     registry_transferred: 'Transferred to another registry',
     contract: {
       removed: 'Contract removed (offer no longer won)',
+      removed_without_product: 'Contract removed (offer without products)',
     },
     impersonation: {
       started: 'Impersonation started',
@@ -161,6 +165,10 @@ export const activityLog = {
     company_name: 'Company name',
     sdi_code: 'SDI recipient code',
     gender: 'Gender',
+    tax_code: 'Tax code',
+    birth_date: 'Date of birth',
+    line1: 'Address',
+    line2: 'Address (line 2)',
     postal_code: 'Postal code',
     site_type: 'Site type',
     email: 'Email',

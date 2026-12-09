@@ -66,6 +66,12 @@ class QuotePolicy extends BasePolicy
         return $user->can($this->permission(QuoteVisibilityScope::VIEW_COMPETENCE_ABILITY));
     }
 
+    /** Resource-level (spec 0446): adds the quotes of the actor's sottoposti in the org chart. */
+    public function viewTeam(User $user): bool
+    {
+        return $user->can($this->permission(QuoteVisibilityScope::VIEW_TEAM_ABILITY));
+    }
+
     /**
      * Spec 0412, D-1: cost lines, cost and margin of the offer; permission
      * plus the same record scope as view, like WorkOrderPolicy::viewCosts.
@@ -80,7 +86,7 @@ class QuotePolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return [...parent::abilities(), QuoteVisibilityScope::VIEW_SITE_ABILITY, QuoteVisibilityScope::VIEW_ALL_ABILITY, QuoteVisibilityScope::VIEW_COMPETENCE_ABILITY, QuoteLineWorkOrderLock::OVERRIDE_ABILITY, QuoteRegistryTransferService::ABILITY, ContractedQuoteGuard::ABILITY, TeamActivityRecordEnum::ABILITY, self::VIEW_COSTS_ABILITY, AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
+        return [...parent::abilities(), QuoteVisibilityScope::VIEW_SITE_ABILITY, QuoteVisibilityScope::VIEW_ALL_ABILITY, QuoteVisibilityScope::VIEW_COMPETENCE_ABILITY, QuoteVisibilityScope::VIEW_TEAM_ABILITY, QuoteLineWorkOrderLock::OVERRIDE_ABILITY, QuoteRegistryTransferService::ABILITY, ContractedQuoteGuard::ABILITY, TeamActivityRecordEnum::ABILITY, self::VIEW_COSTS_ABILITY, AssignmentNotificationChannels::BELL_ABILITY, AssignmentNotificationChannels::MAIL_ABILITY];
     }
 
     private function isInScope(User $user, Model $model): bool

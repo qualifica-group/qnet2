@@ -66,8 +66,6 @@
 
 Per un audit automatico, esiste la skill ufficiale **Laravel Boost `laravel-best-practices`** (~189 regole su performance DB, sicurezza, uso Eloquent). Utile come secondo livello di verifica sul codice generato.
 
-Skill di riferimento on-demand in `.claude/skills/`: **`laravel-security`**, **`laravel-tdd`**, **`mysql-patterns`** (caricale quando il task lo richiede).
-
 ## 8. Regole avanzate (estratte da audit ECC — alto valore)
 
 Regole specifiche che il codice AI sbaglia di frequente. Trattale come vincoli, non come consigli.

@@ -41,7 +41,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task.",
+          text: "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task. If you later change the task's customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
         },
         {
           type: 'note',
@@ -77,7 +77,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Expand a day to see its entries and add a note for the day. On every entry use **Open** (or click the title), **Delete** or Change type. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report or a user's monthly report.",
+          text: "Expand a day to see its entries and add a note for the day. On every entry use **Open** (or click the title), **Delete** or Change type. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
         },
         {
           type: 'paragraph',
@@ -118,6 +118,27 @@ const guide: HelpGuide = {
         {
           type: 'note',
           text: 'Requests still waiting for approval do not count: the target changes only once the request is approved.',
+        },
+      ],
+    },
+    {
+      id: 'active-users-check',
+      title: 'Filtered report of all users',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'With the **Export filtered report of all users** permission, the **Export** menu of the Period card offers **Export filtered report of all users**: like the filtered report it uses the period and the filters you set (task types, customers, opportunities, work orders, tasks, day status, days with or without entries), but for every active QNet user, including those who logged nothing. The User filter does not apply.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo** (summary): one row per user with email, operational site, business functions, job roles, managers, hire date, daily hours from the profile, working days, days with entries, days without entries, days under target, absence hours, expected hours, logged hours (and how many on non-working days), difference, coverage, number of entries, how many are linked to a task or a work order and their percentage, date of the last entry and outcome (**OK** or **Da verificare**, to check).',
+            '**Giorni da verificare** (days to check): one working day per row where the logged hours are fewer than expected, with missing hours, the absences of the day and the day note.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Only days up to today are checked: future days have no expected hours. With entry filters (for example a work order) the logged hours are only those of the filtered entries. Expected hours follow the same rules as the target (approved absences, holidays and company closures). Difference and coverage count only the hours of working days. Hours are decimals (7.50 = 7 hours 30 minutes).',
         },
       ],
     },

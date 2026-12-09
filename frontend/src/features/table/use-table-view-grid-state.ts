@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import type { GridApi, GridReadyEvent } from 'ag-grid-community'
 import { registerPresetSetFilterValues } from '@/components/data-table/preset-set-filter-values'
+import { toTypedOnlyFilterModels } from '@/components/data-table/typed-only-filter-models'
 import { useAbilities } from '@/features/auth/use-abilities'
-import { resolveRowGrouping } from '@/features/table/row-grouping'
+import { resolveRowGrouping, resolveTreeGroupColumnId } from '@/features/table/row-grouping'
 import { createSsrmDatasource, type SsrmDatasource } from '@/features/table/ssrm-datasource'
 import { useTableToolbarState, type TableToolbarState } from '@/features/table/use-table-toolbar-state'
 import { useTableLocalFilters } from '@/features/table/use-table-local-filters'
@@ -12,7 +13,7 @@ import type { GridPositionStore } from '@/components/data-table/grid-position'
 import type { TableConfigScope } from '@/features/table/use-table-config'
 import { useTableAdvancedFilters } from '@/features/table/advanced-filters/use-table-advanced-filters'
 import type { UseAdvancedFiltersResult } from '@/features/table/advanced-filters/use-advanced-filters'
-import type { AdvancedFilterDescriptor, AdvancedFilterValues } from '@/features/table/advanced-filters/types'
+import type { AdvancedFilterDescriptor, AdvancedFiltersRedirect, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import { useBulkActionsSlot, type BulkAction, type TableSelection } from '@/features/table/use-bulk-actions-slot'
 import { EMPTY_FILTER_MODEL } from '@/features/table/use-table-layout-persistence'
 import { useCustomFilterState, type UseCustomFilterStateResult } from '@/features/table/custom-filters/use-custom-filter-state'
@@ -53,6 +54,10 @@ export interface UseTableViewGridStateArgs {
   advancedFiltersOverride?: AdvancedFilterValues | null
   onAdvancedFiltersOverrideCleared?: () => void
   hiddenAdvancedFilters?: readonly string[]
+  pageAdvancedFilter?: PageAdvancedFilter
+  advancedFiltersRedirect?: AdvancedFiltersRedirect
+  /** See `TableViewProps.pinnedFilters`: no quick-search at all. */
+  pinnedFilters?: boolean
   treeData?: boolean
   /** The loaded config (or `undefined` while pending/erroring). */
   config: TableConfig | undefined
@@ -115,6 +120,9 @@ export function useTableViewGridState(
     advancedFiltersOverride,
     onAdvancedFiltersOverrideCleared,
     hiddenAdvancedFilters,
+    pageAdvancedFilter,
+    advancedFiltersRedirect,
+    pinnedFilters = false,
     treeData,
     config,
   } = args
@@ -131,14 +139,14 @@ export function useTableViewGridState(
   // The saved filterModel replayed into the grid on mount. Stable identity per
   // config load so it can seed the persisted-baseline ref below.
   const initialFilterModel = useMemo(() => {
-    const saved = config?.filterState ?? EMPTY_FILTER_MODEL
+    const saved = toTypedOnlyFilterModels(config?.filterState ?? EMPTY_FILTER_MODEL, config?.columns ?? [])
     const base = Object.keys(saved).length === 0 && defaultFilterModel ? defaultFilterModel : saved
     if (!forcedFilterModel) {
       return base
     }
     // A `null` forced key clears the saved filter on that column instead of being replayed as a filter.
     return Object.fromEntries(Object.entries({ ...base, ...forcedFilterModel }).filter(([, value]) => value !== null))
-  }, [config?.filterState, defaultFilterModel, forcedFilterModel])
+  }, [config?.filterState, config?.columns, defaultFilterModel, forcedFilterModel])
 
   // SSRM rows are not cached by TanStack Query, so they cannot be invalidated
   // through the queryClient. We hold the grid API and purge its server-side
@@ -192,7 +200,9 @@ export function useTableViewGridState(
     () => config?.searchable ?? [],
     [config?.searchable],
   )
-  const searchEnabled = searchable.length > 0
+  // Pinned filters carry the page's own text search: a term restored from an
+  // earlier visit would narrow the rows with no field to clear it.
+  const searchEnabled = searchable.length > 0 && !pinnedFilters
 
   // The quick search and active custom filter kept in the browser across a
   // reload; column/advanced filters are restored from the config instead.
@@ -207,7 +217,7 @@ export function useTableViewGridState(
   const toolbar = useTableToolbarState({
     gridApi,
     searchEnabled,
-    initialSearch: localFilters.initial.search,
+    initialSearch: pinnedFilters ? '' : localFilters.initial.search,
     searchMinLength: config?.searchMinLength,
     advancedFiltersOpenKey,
   })
@@ -260,7 +270,10 @@ export function useTableViewGridState(
       },
       override: advancedFiltersOverride,
       onOverrideCleared: onAdvancedFiltersOverrideCleared,
+      liveApply: pinnedFilters,
       hidden: hiddenAdvancedFilters,
+      pageFilter: pageAdvancedFilter,
+      redirect: advancedFiltersRedirect,
     })
 
   // The domain's own aggregate figures over the WHOLE filtered set (spec
@@ -277,6 +290,7 @@ export function useTableViewGridState(
     () => resolveRowGrouping(config?.row_grouping, config?.columns ?? []),
     [config?.row_grouping, config?.columns],
   )
+  const treeGroupColumnId = resolveTreeGroupColumnId(treeData, config?.columns ?? [])
   const datasource = useMemo(
     () =>
       createSsrmDatasource(domain, {
@@ -292,6 +306,7 @@ export function useTableViewGridState(
         workOrderType,
         onAggregates: setAggregates,
         treeData,
+        treeGroupColumnId,
         rowGrouping,
       }),
     [
@@ -307,6 +322,7 @@ export function useTableViewGridState(
       referentId,
       workOrderType,
       treeData,
+      treeGroupColumnId,
       rowGrouping,
     ],
   )

@@ -18,13 +18,16 @@ use App\Services\WorkOrderService;
 use App\Tables\Concerns\SearchesByIdNotLegacyId;
 use App\Tables\Shared\DocumentsCountColumn;
 use App\Tables\Shared\NotesCountColumn;
+use App\Tables\Shared\QuoteOrganizationColumns;
 use App\Tables\Shared\WorkOrderWorkflowStatusOptions;
 use App\Tables\WorkOrders\WorkOrderAdvancedFilterApplier;
 use App\Tables\WorkOrders\WorkOrderAmountColumns;
 use App\Tables\WorkOrders\WorkOrderCellWriter;
 use App\Tables\WorkOrders\WorkOrderColumnCatalog;
 use App\Tables\WorkOrders\WorkOrderDerivedColumns;
+use App\Tables\WorkOrders\WorkOrderLastNoteColumns;
 use App\Tables\WorkOrders\WorkOrderLinePaymentStatusColumn;
+use App\Tables\WorkOrders\WorkOrderOfferReferentColumns;
 use App\Tables\WorkOrders\WorkOrderProformaStatusColumn;
 use App\Tables\WorkOrders\WorkOrderRenewalColumn;
 use App\Tables\WorkOrders\WorkOrderWorkflowStatusColumn;
@@ -81,6 +84,8 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
         private readonly WorkOrderLinePaymentStatusColumn $linePaymentStatusColumn,
         private readonly WorkOrderAmountColumns $amountColumns,
         private readonly WorkOrderReferences $references,
+        private readonly WorkOrderLastNoteColumns $lastNoteColumns,
+        private readonly QuoteOrganizationColumns $organizationColumns,
     ) {}
 
     /**
@@ -137,6 +142,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'registry',
             'productLines',
             'products',
+            ...WorkOrderOfferReferentColumns::EAGER_LOADS,
             'quote.contract',
             'supervisors.avatar',
             'participants.avatar',
@@ -148,6 +154,10 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'quoteLines.quote.opportunity.registry',
             // The "Stato pagamento" cell: each line's status and product typology.
             ...WorkOrderLinePaymentStatusColumn::EAGER_LOADS,
+            // The "Ultima nota" cells (legacy OrdersTable).
+            ...WorkOrderLastNoteColumns::EAGER_LOADS,
+            // Spec 0447: Societa', Sede, Sede operativa, Funzione aziendale of the offer.
+            ...QuoteOrganizationColumns::EAGER_LOADS,
         ]));
 
         // Spec 0363: badges of the `documents` and `notes` row actions.
@@ -176,8 +186,10 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
 
         return [
             ...WorkOrderColumnCatalog::columns(),
+            ...WorkOrderLastNoteColumns::columns(),
             ...(WorkOrderAmountColumns::isVisibleTo($actor) ? WorkOrderAmountColumns::columns() : []),
             ...(WorkOrderProformaStatusColumn::isVisibleTo($actor) ? [WorkOrderColumnCatalog::proformaStatusColumn()] : []),
+            ...QuoteOrganizationColumns::columns('workOrders.columns'),
         ];
     }
 
@@ -190,8 +202,10 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
 
         return [
             ...WorkOrderColumnCatalog::filters(),
+            ...WorkOrderLastNoteColumns::filters(),
             ...(WorkOrderAmountColumns::isVisibleTo($actor) ? WorkOrderAmountColumns::filters() : []),
             ...(WorkOrderProformaStatusColumn::isVisibleTo($actor) ? [['columnId' => WorkOrderProformaStatusColumn::COLUMN, 'type' => 'set']] : []),
+            ...QuoteOrganizationColumns::filters(),
         ];
     }
 
@@ -327,6 +341,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
         return [
             ...$proforma,
             ...$amounts,
+            ...$this->lastNoteColumns->project($row),
             'id' => $row->id,
             'code' => $row->code,
             'title' => $row->title,
@@ -337,11 +352,13 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'registry' => $sourceQuotes === null
                 ? $this->registrySummary($this->references->registry($row))
                 : $this->joinDistinct($sourceQuotes->map(static fn ($quote) => $quote->opportunity?->registry?->name)->sort()),
+            ...WorkOrderOfferReferentColumns::project($row->quote),
             'type' => $row->type?->value,
             'start_date' => $row->start_date,
             'supervisors' => $row->supervisors->map(fn (User $user): array => $this->userSummary($user))->all(),
             'participants' => $row->participants->map(fn (User $user): array => $this->userSummary($user))->all(),
             'callback_date' => $row->callback_date,
+            'assignment_date' => $row->assignment_date,
             'is_force_closed' => $row->is_force_closed,
             WorkOrderWorkPhaseColumn::COLUMN => $this->workPhaseColumn->project($row),
             ...$this->workflowStatusColumn->project($row),
@@ -352,6 +369,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             'updated_at' => $row->updated_at,
             DocumentsCountColumn::FIELD => DocumentsCountColumn::project($row),
             'notes_count' => (int) ($row->notes_count ?? 0),
+            ...QuoteOrganizationColumns::project($row->quote),
         ];
     }
 
@@ -442,7 +460,8 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
      */
     public function applyDerivedFilter(Builder $query, string $columnId, array $columnConfig, array $filter): bool
     {
-        return $this->derivedColumns->applyFilter($query, $columnId, $columnConfig, $filter);
+        return $this->organizationColumns->applyFilter($query, $columnId, $filter)
+            || $this->derivedColumns->applyFilter($query, $columnId, $columnConfig, $filter);
     }
 
     /**
@@ -456,7 +475,8 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             return true;
         }
 
-        return $this->derivedColumns->applySort($query, $columnId, $direction);
+        return $this->organizationColumns->applySort($query, $columnId, $direction)
+            || $this->derivedColumns->applySort($query, $columnId, $direction);
     }
 
     /**
@@ -466,7 +486,8 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
      */
     public function distinctValues(User $actor, string $columnId, array $columnConfig, ?string $search, Builder $query, int $limit): ?array
     {
-        return $this->derivedColumns->distinctValues($columnId, $search, $query, $limit);
+        return $this->organizationColumns->distinctValues($query, $columnId, $search, $limit)
+            ?? $this->derivedColumns->distinctValues($columnId, $search, $query, $limit);
     }
 
     /**

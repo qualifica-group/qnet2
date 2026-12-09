@@ -107,7 +107,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'On creation each ODA gets a progressive number per **company** and **order-date year**, in the form **n/year** (for example 4/2026). The number is assigned once: it does not change if you later edit the date. The **company** is chosen on creation and **cannot be changed** afterwards.',
+          text: 'On creation each ODA gets a progressive number per **company** and **order-date year**, in the form **n/year** (for example 4/2026). The number is assigned once: it does not change if you later edit the date. The **company** is chosen on creation and **cannot be changed** afterwards. The filter of the **Code** column in the list works on the **number** (equals, greater than, in range…) across all years and companies: for example *equals 12* shows every ODA numbered 12, handy to find numbers present in several companies or years. To narrow it down add a filter on **Company** or on the date.',
         },
       ],
     },
@@ -147,6 +147,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: '**Partially fulfilled** and **Fulfilled** are not chosen by hand: they follow the receipts. When all lines are received or have the residual closed the order becomes **Fulfilled**; if only some do, **Partially fulfilled**; deleting all the receipts brings it back to **Sent to supplier**. An order with receipts cannot go back to validation or draft, nor be cancelled.',
+        },
+        {
+          type: 'paragraph',
+          text: '**Bulk status change**: in the list select several orders with the checkboxes on the left, open **Actions › Change status** (shown with the permission to change status or to approve), pick the status (Draft, In validation, Approved, Sent to supplier or Cancelled) and read the **N of M can move** preview. Orders that cannot move (step not allowed by the workflow, missing permission, receipts present or already in that status) **stay as they were** and are listed with the reason. **Change status** applies the change to the others, shows a summary (updated and unchanged) and refreshes the list. At most 200 orders can be selected at once; **Cancelled** frees the RDA lines as in the single change.',
         },
         {
           type: 'paragraph',

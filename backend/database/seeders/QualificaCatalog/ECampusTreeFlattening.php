@@ -50,8 +50,8 @@ final class ECampusTreeFlattening
     private const string RULE_CATEGORIES_TABLE = 'commission_configuration_product_category';
 
     /**
-     * The product line tables, unique on (owner, function, category): table =>
-     * owner column. Two lines of one owner on two retired areas would become
+     * The product line tables, unique on (owner, category) — the competence
+     * rows on (owner, function, category), spec 0446: table => owner column. Two lines of one owner on two retired areas would become
      * the same line on the branch.
      *
      * @var array<string, string>
@@ -101,7 +101,8 @@ final class ECampusTreeFlattening
         foreach (self::UNIQUE_LINES as $table => $owner) {
             $merged = DB::table($table)
                 ->whereIn('product_category_id', [...$areaIds, $branch->id])
-                ->groupBy($owner, 'business_function_id')
+                // Spec 0446: only the competence rows keep a business function; the others are unique on (owner, category).
+                ->groupBy(...($table === 'employment_product_lines' ? [$owner, 'business_function_id'] : [$owner]))
                 ->havingRaw('COUNT(*) > 1')
                 ->exists();
 

@@ -3,6 +3,7 @@
 namespace App\Tables\Campaigns;
 
 use App\Tables\Concerns\HandlesBlankSetFilter;
+use App\Tables\Shared\ProductLineBusinessFunctionFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -38,13 +39,16 @@ final class CampaignRelationColumns
             'table' => 'product_categories',
             'fk' => 'product_category_id',
         ],
-        'business_function' => [
-            'ownRelation' => 'productLines.businessFunction',
-            'projectRelation' => 'project.productLines.businessFunction',
-            'table' => 'business_functions',
-            'fk' => 'business_function_id',
-        ],
     ];
+
+    /** Computed on the fly from the rows' categories (spec 0446), own or the linked project's. */
+    private const string BUSINESS_FUNCTION_COLUMN = 'business_function';
+
+    private const string OWN_LINES = 'productLines';
+
+    private const string PROJECT_LINES = 'project.productLines';
+
+    public function __construct(private readonly ProductLineBusinessFunctionFilter $businessFunctionFilter) {}
 
     /**
      * The `product_category`/`business_function` set filters: a campaign
@@ -57,6 +61,12 @@ final class CampaignRelationColumns
      */
     public function applyFilter(Builder $query, string $columnId, array $filter): bool
     {
+        if ($columnId === self::BUSINESS_FUNCTION_COLUMN) {
+            $this->applyBusinessFunctionFilter($query, $this->filterValues($filter), $this->matchesBlankEntry($filter));
+
+            return true;
+        }
+
         $config = self::AGGREGATED_RELATIONS[$columnId] ?? null;
 
         if ($config === null) {
@@ -98,7 +108,7 @@ final class CampaignRelationColumns
      */
     public function isSortable(string $columnId): bool
     {
-        return ! array_key_exists($columnId, self::AGGREGATED_RELATIONS);
+        return $columnId !== self::BUSINESS_FUNCTION_COLUMN && ! array_key_exists($columnId, self::AGGREGATED_RELATIONS);
     }
 
     /**
@@ -112,6 +122,19 @@ final class CampaignRelationColumns
      */
     public function distinctValues(string $columnId, ?string $search, Builder $query, int $limit): ?array
     {
+        if ($columnId === self::BUSINESS_FUNCTION_COLUMN) {
+            return $this->withBlankEntry(
+                $this->businessFunctionFilter->distinctNames(
+                    $search,
+                    $limit,
+                    DB::table('campaign_product_lines')->whereIn('campaign_id', (clone $query)->select('id')),
+                    DB::table('project_product_lines')->whereIn('project_id', (clone $query)->whereNotNull('project_id')->select('project_id')),
+                ),
+                $search,
+                fn (): bool => $this->businessFunctionFilter->hasRecordWithoutFunction($query, self::OWN_LINES, self::PROJECT_LINES),
+            );
+        }
+
         $config = self::AGGREGATED_RELATIONS[$columnId] ?? null;
 
         if ($config === null) {
@@ -147,6 +170,36 @@ final class CampaignRelationColumns
                 ->whereDoesntHave($config['projectRelation'])
                 ->exists(),
         );
+    }
+
+    /**
+     * A campaign matches a business function through its own rows OR its
+     * linked project's (BR-2); blank = neither has a row with a function.
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<int, string>  $names
+     */
+    private function applyBusinessFunctionFilter(Builder $query, array $names, bool $matchesBlank): void
+    {
+        if ($names === [] && ! $matchesBlank) {
+            return;
+        }
+
+        $functionIds = $this->businessFunctionFilter->idsOfNames($names);
+
+        $query->where(function (Builder $group) use ($names, $functionIds, $matchesBlank): void {
+            if ($names !== []) {
+                $this->businessFunctionFilter->whereFunctionIds($group, self::OWN_LINES, $functionIds);
+                $this->businessFunctionFilter->whereFunctionIds($group, self::PROJECT_LINES, $functionIds, 'or');
+            }
+
+            if ($matchesBlank) {
+                $group->orWhere(function (Builder $blank): void {
+                    $this->businessFunctionFilter->whereWithoutFunction($blank, self::OWN_LINES);
+                    $this->businessFunctionFilter->whereWithoutFunction($blank, self::PROJECT_LINES);
+                });
+            }
+        });
     }
 
     /**

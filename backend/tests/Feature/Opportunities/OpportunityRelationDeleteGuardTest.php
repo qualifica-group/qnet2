@@ -66,14 +66,14 @@ it('a registry referenced by an opportunity cannot be deleted: 409, not deleted 
 // AC-021 — BusinessFunction
 // ---------------------------------------------------------------------------
 
-it('a business function referenced by an opportunity (via a product line) cannot be deleted: 409, not deleted (AC-021, amendment rev.3)', function () {
+// REQUIREMENT CHANGED (spec 0446): card lines no longer store the function, it is derived from the line's category;
+// a function used by an opportunity's line is therefore protected through the category that owns it (D-5).
+it('a business function used by an opportunity (through its line category) cannot be deleted: 409, not deleted (AC-021, spec 0446)', function () {
     $actor = grantDeleteAbility('business-functions');
     $businessFunction = BusinessFunction::factory()->create();
+    $category = ProductCategory::factory()->create(['business_function_id' => $businessFunction->id]);
     $opportunity = Opportunity::factory()->create();
-    $opportunity->productLines()->create([
-        'business_function_id' => $businessFunction->id,
-        'product_category_id' => ProductCategory::factory()->create()->id,
-    ]);
+    $opportunity->productLines()->create(['product_category_id' => $category->id]);
     Sanctum::actingAs($actor);
 
     $this->deleteJson("/api/business-functions/{$businessFunction->id}")->assertStatus(409);
@@ -143,10 +143,7 @@ it('a product category referenced by an opportunity (via a product line) cannot 
     $actor = grantDeleteAbility('product-categories');
     $productCategory = ProductCategory::factory()->create();
     $opportunity = Opportunity::factory()->create();
-    $opportunity->productLines()->create([
-        'business_function_id' => BusinessFunction::factory()->create()->id,
-        'product_category_id' => $productCategory->id,
-    ]);
+    $opportunity->productLines()->create(['product_category_id' => $productCategory->id]);
     Sanctum::actingAs($actor);
 
     $this->deleteJson("/api/product-categories/{$productCategory->id}")->assertStatus(409);

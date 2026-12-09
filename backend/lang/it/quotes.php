@@ -15,6 +15,8 @@ return [
         'same_registry' => "L'offerta è già di questa anagrafica.",
         'contracted' => "Il contratto dell'offerta è già stato lavorato (stato cambiato, validato, dati compilati, documenti, rinnovi o commesse): l'anagrafica non si può più cambiare.",
     ],
+    // Spec 0442, D-3: an offer under contract keeps at least one product.
+    'contract_requires_product' => "L'offerta ha un contratto: deve restare almeno un prodotto.",
     // Spec 0360, D-4: a REVENUE row assigned to a work order is frozen.
     'line_removal_blocked_by_work_order' => 'La riga :product è assegnata alla commessa :code: elimina prima la commessa.',
     'line_locked_by_work_order' => 'La riga è assegnata alla commessa :code e non si può modificare.',

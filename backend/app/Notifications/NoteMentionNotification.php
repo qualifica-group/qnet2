@@ -17,6 +17,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Sent to every NEW @mention on a note (spec 0052, D-11) — never to the
@@ -121,7 +122,7 @@ class NoteMentionNotification extends Notification implements ShouldQueue
 
         $lines = [
             $this->wasEnlisted($notifiable)
-                ? __(':author mentioned you and added you as :role:', $params + ['role' => __(ucfirst((string) $this->enlistedRole))])
+                ? __(':author mentioned you and added you as :role:', $params + ['role' => $this->roleLabel()])
                 : __(':author mentioned you:', $params),
             '“'.$this->excerpt().'”',
         ];
@@ -154,12 +155,18 @@ class NoteMentionNotification extends Notification implements ShouldQueue
             ->deepLinkFor($this->entityType, $this->record, $notifiable, $this->note->quote_id);
     }
 
+    /** The host's role in the reader's language: `account_manager` reads "Account Manager" before translation. */
+    private function roleLabel(): string
+    {
+        return __(Str::headline((string) $this->enlistedRole));
+    }
+
     private function message(?string $path, object $notifiable): string
     {
         $params = ['author' => $this->author->name, 'label' => $this->recordLabel, 'excerpt' => $this->excerpt()];
 
         $message = $this->wasEnlisted($notifiable)
-            ? __(':author mentioned you in :label and added you as :role: :excerpt', $params + ['role' => __(ucfirst((string) $this->enlistedRole))])
+            ? __(':author mentioned you in :label and added you as :role: :excerpt', $params + ['role' => $this->roleLabel()])
             : __(':author mentioned you in :label: :excerpt', $params);
 
         if ($path !== null) {

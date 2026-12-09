@@ -3,6 +3,7 @@
 namespace App\Tables\Quotes;
 
 use App\Tables\Shared\OfferLinesColumn;
+use App\Tables\Shared\QuoteBusinessFunctionColumn;
 use App\Tables\Shared\RootCategoriesColumn;
 
 /**
@@ -206,6 +207,8 @@ final class QuoteColumnCatalog
                 'filterType' => 'set',
                 'options' => ['missing_offer_lines'],
             ],
+            // Spec 0447: the opportunity's product-line functions, read-only, not sortable (many per row).
+            [...self::derivedColumn(QuoteBusinessFunctionColumn::COLUMN_ID, 'quotes.columns.businessFunction'), 'sortable' => false],
         ];
     }
 

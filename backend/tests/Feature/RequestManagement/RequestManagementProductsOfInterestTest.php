@@ -75,7 +75,6 @@ it('AC-022: PATCH products_of_interest is a no-op — an empty collection stays 
     $category = productInterestCategory();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $product = Product::factory()->create(['category_id' => $category->id]);
@@ -98,7 +97,6 @@ it('AC-022: PATCH products_of_interest never detaches an already-persisted colle
     $category = productInterestCategory();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $kept = Product::factory()->create(['category_id' => $category->id]);
@@ -128,7 +126,6 @@ it('AC-022: the coherence check on a product_lines change still runs against the
     $ownCategory = productInterestCategory();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $ownCategory->business_function_id,
         'product_category_id' => $ownCategory->id,
     ]);
     $persistedProduct = Product::factory()->create(['category_id' => $ownCategory->id]);

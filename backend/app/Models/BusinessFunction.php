@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Abstracts\BaseModel;
+use App\Models\Concerns\FlushesEffectiveBusinessFunctions;
 use App\Models\Concerns\LogsModelActivity;
 use Database\Factories\BusinessFunctionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class BusinessFunction extends BaseModel
 {
     /** @use HasFactory<BusinessFunctionFactory> */
-    use HasFactory, LogsModelActivity;
+    use FlushesEffectiveBusinessFunctions, HasFactory, LogsModelActivity;
 
     /**
      * @return array<string, string>

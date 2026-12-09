@@ -84,9 +84,9 @@ final class LeadOpportunityDefaultsResolver
         'operator',
         'operationalSite.addresses.city',
         'opportunity',
-        'campaign.productLines.businessFunction',
+        'campaign.productLines',
         'campaign.productLines.productCategory',
-        'campaign.project.productLines.businessFunction',
+        'campaign.project.productLines',
         'campaign.project.productLines.productCategory',
         'productsOfInterest',
     ];
@@ -172,7 +172,9 @@ final class LeadOpportunityDefaultsResolver
      */
     private function productLines(Collection $lines): array
     {
+        // Spec 0446: the function is computed from the category; a category left without one has no row to propose.
         return $lines
+            ->filter(static fn (Model $line): bool => $line->businessFunction !== null && $line->productCategory !== null)
             ->map(static fn (Model $line): array => [
                 'business_function' => ['id' => $line->businessFunction->id, 'name' => $line->businessFunction->name],
                 'product_category' => ['id' => $line->productCategory->id, 'name' => $line->productCategory->name],

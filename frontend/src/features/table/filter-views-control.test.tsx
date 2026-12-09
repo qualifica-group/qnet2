@@ -26,6 +26,16 @@ vi.mock('@/features/table/filter-views-api', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+// Spec 0455: the people picker's for-select source.
+vi.mock('@/features/for-select/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/for-select/api')>()),
+  fetchForSelect: vi.fn().mockResolvedValue({
+    items: [{ id: 7, label: 'Mario Rossi' }],
+    export_link: null,
+    pagination: { total: 1, offset: 0, limit: 25, total_pages: 1, has_more: false },
+  }),
+}))
+
 const OWNED_VIEW: TableFilterView = {
   id: 1,
   name: 'My admins',
@@ -34,6 +44,7 @@ const OWNED_VIEW: TableFilterView = {
   visibility: 'private',
   owned: true,
   owner_name: null,
+  recipients: [],
   rules: null,
   is_favorite: false,
 }
@@ -46,6 +57,7 @@ const SHARED_VIEW: TableFilterView = {
   visibility: 'shared',
   owned: false,
   owner_name: 'Jane Doe',
+  recipients: [],
   rules: null,
   is_favorite: false,
 }
@@ -59,6 +71,7 @@ const VIEW_WITH_ADVANCED: TableFilterView = {
   visibility: 'private',
   owned: true,
   owner_name: null,
+  recipients: [],
   rules: null,
   is_favorite: false,
 }
@@ -72,6 +85,7 @@ const CUSTOM_FILTER_VIEW: TableFilterView = {
   visibility: 'private',
   owned: true,
   owner_name: null,
+  recipients: [],
   rules: { and: [{ field: 'status', operator: 'equals', value: 'open' }], or: [] },
   is_favorite: false,
 }
@@ -209,7 +223,7 @@ describe('FilterViewsControl', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'View name' }), {
       target: { value: 'Weekly' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Shared' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
 
     await waitFor(() =>
@@ -243,6 +257,49 @@ describe('FilterViewsControl', () => {
     )
   })
 
+  it('shares with chosen people: save waits for a person and sends recipient_ids (spec 0455 AC-006)', async () => {
+    createFilterView.mockResolvedValue({ ...OWNED_VIEW, name: 'Per Mario', visibility: 'users' })
+    renderControl([])
+
+    openMenu()
+    fireEvent.change(await screen.findByRole('textbox', { name: 'View name' }), {
+      target: { value: 'Per Mario' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'People' }))
+    expect(screen.getByRole('button', { name: 'Save view' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recipients' }))
+    fireEvent.click(await screen.findByRole('option', { name: /Mario Rossi/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save view' }))
+
+    await waitFor(() =>
+      expect(createFilterView).toHaveBeenCalledWith('users', {
+        name: 'Per Mario',
+        filters: CURRENT_FILTERS,
+        advancedFilters: EMPTY_ADVANCED,
+        visibility: 'users',
+        recipient_ids: [7],
+      }),
+    )
+  })
+
+  it('shows how many people my view is shared with (spec 0455)', async () => {
+    renderControl([
+      {
+        ...OWNED_VIEW,
+        visibility: 'users',
+        recipients: [
+          { id: 7, name: 'Mario Rossi' },
+          { id: 8, name: 'Anna Bianchi' },
+        ],
+      },
+    ])
+
+    openMenu()
+
+    expect(await screen.findByTitle('Mario Rossi, Anna Bianchi')).toHaveTextContent('2 people')
+  })
+
   it('offers a hint instead of the form when there are no filters to save', async () => {
     renderControl([], { currentFilters: {}, currentAdvancedFilters: {} })
 
@@ -262,12 +319,13 @@ describe('FilterViewsControl', () => {
     expect(await screen.findByRole('button', { name: 'Save view' })).toBeInTheDocument()
   })
 
-  it('hides the "Condivisa" visibility option when the actor lacks table-filter-views.publish', async () => {
+  it('hides the sharing options when the actor lacks table-filter-views.publish', async () => {
     renderControl([], { canPublish: false })
 
     openMenu()
 
-    expect(screen.queryByRole('button', { name: 'Shared' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Everyone' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'People' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Private' })).not.toBeInTheDocument()
   })
 

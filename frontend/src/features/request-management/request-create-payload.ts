@@ -76,10 +76,11 @@ export function attributeValuesFilled(values: Record<string, unknown>, codes: st
 
 /**
  * The submitted map narrowed to the APPLICABLE codes: the form keeps the
- * values of a category the operator has since removed (RHF never prunes keys),
- * and the server rejects a code outside the applicable set with a 422.
+ * values of a category the operator has since removed, or of a field the
+ * category no longer has in Offerta (RHF never prunes keys), and the server
+ * rejects a code outside the applicable set with a 422.
  */
-function pickAttributeValues(values: Record<string, unknown>, codes: string[]): Record<string, CustomFieldValue> {
+export function pickAttributeValues(values: Record<string, unknown>, codes: string[]): Record<string, CustomFieldValue> {
   return Object.fromEntries(codes.map((code) => [code, (values[code] as CustomFieldValue) ?? null]))
 }
 

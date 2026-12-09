@@ -122,6 +122,8 @@ export interface UpdateRequestWorkPayload extends RequestForecastPayload {
   client_identity?: RequestClientIdentityPayload
   client_contacts?: RequestClientContactPayload[]
   client_address?: RequestClientAddressPayload
+  /** The client's referents (user request 2026-11-30): authoritative when sent, `[]` unlinks all. */
+  client_referent_ids?: number[]
   /** Spec 0059 D-3: reward assignments for the reporter, full-replace sync when sent. */
   rewards?: RequestRewardInput[]
   /**

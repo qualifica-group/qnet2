@@ -5,6 +5,14 @@ return [
         'summary' => 'Create an opportunity',
         'description' => 'Creates a sales opportunity. product_lines (at least one product_category_id usable for opportunities) is required; registry_id is required unless lead_id is given, in which case it comes from the lead and a linked quote is also created. name is optional (automatic when empty); the status is computed from the quotes. Optional: commercial_id, reporter_id, referent_id (referents), supervisor_id and manager_slots (users), rewards, products_of_interest. 422 when the registry already has an open opportunity, unless its categories allow several. Newly assigned people are notified. Returns 201. Requires opportunities.create.',
     ],
+    'GET /opportunities/tree' => [
+        'summary' => 'Group the opportunities in a tree',
+        'description' => 'Groups the opportunities the caller sees in the list on one to five distinct levels (levels[]: business_function, parent_category, sub_category, status, operational_site, supervisor, commercial, commercial_partner, reporter, registry), optionally narrowed to one parent category branch (parent_category, the list rule). status is the system status of the opportunity offers, open without offers. Returns levels, generated_at, total and the flat list of nodes, each parent before its children, with path (<level>:<key> steps, key none without a value), label, count, clients and values: estimated_cents, weighted_cents (estimated value x success probability) and quotes. Requires opportunities.viewAny.',
+    ],
+    'GET /opportunities/tree/records' => [
+        'summary' => 'List the opportunities of a tree node',
+        'description' => 'Returns records, the opportunities under one node of GET /opportunities/tree, newest first: path[] holds the node steps (each level once; empty for the whole tree) and parent_category the same optional branch. Each row carries id, name, client, status, success_probability, estimated_cents, weighted_cents and quotes. Requires opportunities.viewAny.',
+    ],
     'GET /opportunities/for-select' => [
         'summary' => 'List opportunities for a dropdown',
         'description' => 'Returns the opportunities visible to the caller as id, label (name) and meta (commercial, reporter, supervisor, operational site, lead source, managers), ordered by name. Filters: search (name contains) and registry_id; ids[] also returns those opportunities for display of a saved value. Paginated with offset and limit; include_total=false skips the count and reports has_more instead. Response is a list (items + pagination). Requires authentication only.',

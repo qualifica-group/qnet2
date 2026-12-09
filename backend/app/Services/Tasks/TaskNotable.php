@@ -203,7 +203,7 @@ final class TaskNotable implements EnlistsMentionedUsers, NotableEntity
      * assignees are skipped: they already belong to the Task and the two sets
      * must stay disjoint (TaskWatcherOverlapGuard).
      */
-    public function enlist(Model $record, array $userIds): array
+    public function enlist(Model $record, array $userIds, User $actor, ?int $quoteId): array
     {
         /** @var Task $record */
         $reserved = [$record->creator_id, $record->requester_id, ...$record->assignees()->pluck('users.id')->all()];

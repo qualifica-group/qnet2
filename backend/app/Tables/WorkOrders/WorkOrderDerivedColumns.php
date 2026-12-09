@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\DB;
  * columns rendered as an avatar stack, not sortable, `set`-filtered via
  * whereHas, exactly like QuoteRelationColumns' own `managers`). `registry` (the Anagrafica,
  * reached through `quote.opportunity`) is delegated to
- * WorkOrderRegistryColumn, `contract_expiry_date` (the Contratto's own
+ * WorkOrderRegistryColumn, `commercial`/`commercial_partner`/`reporter` (the
+ * offer's Referents) to WorkOrderOfferReferentColumns, `contract_expiry_date` (the Contratto's own
  * `expiry_date`) to WorkOrderContractExpiryColumn.
  *
  * Every column id reaching this class comes from the definition's own static
@@ -67,6 +68,7 @@ final class WorkOrderDerivedColumns
     public function __construct(
         private readonly FilterApplier $filterApplier,
         private readonly WorkOrderRegistryColumn $registryColumn,
+        private readonly WorkOrderOfferReferentColumns $offerReferentColumns,
         private readonly WorkOrderContractExpiryColumn $contractExpiryColumn,
         private readonly WorkOrderRenewalColumn $renewalColumn,
         private readonly WorkOrderWorkflowStatusColumn $workflowStatusColumn,
@@ -74,6 +76,7 @@ final class WorkOrderDerivedColumns
         private readonly WorkOrderProformaStatusColumn $proformaStatusColumn,
         private readonly WorkOrderLinePaymentStatusColumn $linePaymentStatusColumn,
         private readonly WorkOrderAmountColumns $amountColumns,
+        private readonly WorkOrderLastNoteColumns $lastNoteColumns,
     ) {}
 
     /**
@@ -107,6 +110,12 @@ final class WorkOrderDerivedColumns
             return true;
         }
 
+        if (WorkOrderLastNoteColumns::handles($columnId)) {
+            $this->lastNoteColumns->applyFilter($query, $columnId, $columnConfig, $filter);
+
+            return true;
+        }
+
         if ($columnId === self::IS_FORCE_CLOSED_COLUMN) {
             $this->applyIsForceClosedFilter($query, $this->setFilterValues($filter));
 
@@ -121,6 +130,12 @@ final class WorkOrderDerivedColumns
 
         if ($columnId === WorkOrderRegistryColumn::COLUMN) {
             $this->registryColumn->applyFilter($query, $filter);
+
+            return true;
+        }
+
+        if (WorkOrderOfferReferentColumns::handles($columnId)) {
+            $this->offerReferentColumns->applyFilter($query, $columnId, $filter);
 
             return true;
         }
@@ -218,8 +233,20 @@ final class WorkOrderDerivedColumns
             return true;
         }
 
+        if (WorkOrderLastNoteColumns::handles($columnId)) {
+            $this->lastNoteColumns->applySort($query, $columnId, $direction);
+
+            return true;
+        }
+
         if ($columnId === WorkOrderRegistryColumn::COLUMN) {
             $this->registryColumn->applySort($query, $direction);
+
+            return true;
+        }
+
+        if (WorkOrderOfferReferentColumns::handles($columnId)) {
+            $this->offerReferentColumns->applySort($query, $columnId, $direction);
 
             return true;
         }
@@ -272,6 +299,10 @@ final class WorkOrderDerivedColumns
      */
     public function distinctValues(string $columnId, ?string $search, Builder $query, int $limit): ?array
     {
+        if (WorkOrderOfferReferentColumns::handles($columnId)) {
+            return $this->offerReferentColumns->distinctValues($columnId, $search, $query, $limit);
+        }
+
         return match ($columnId) {
             self::TYPE_COLUMN => $this->filterOptions($search, WorkOrderType::values()),
             self::IS_FORCE_CLOSED_COLUMN => $this->filterOptions($search, ['true', 'false']),

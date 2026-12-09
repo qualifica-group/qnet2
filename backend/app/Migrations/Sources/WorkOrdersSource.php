@@ -215,8 +215,8 @@ class WorkOrdersSource extends AbstractMigrationSource
             'title' => $this->legacyTitle($record['title'] ?? null, $warnings),
             'start_date' => $this->startDate($record['start_date'] ?? null),
             'callback_date' => $this->legacyTimestamp($record['callback_date'] ?? null)?->toDateString(),
+            'assignment_date' => $this->legacyTimestamp($record['assignment_date'] ?? null)?->toDateString(),
             'description' => $this->blankToNull($record['description'] ?? null),
-            'internal_notes' => $this->blankToNull($record['internal_notes'] ?? null),
             'force_close_reason' => $forceCloseReason,
             'supervisor_ids' => $this->remapLegacyIds(User::class, $record['supervisor_user_ids'] ?? [], 'supervisor_user_ids', $warnings),
             'participant_slots' => $this->legacyManagerSlots($record['participant_user_ids'] ?? [], $warnings, 'participant_user_ids'),
@@ -267,12 +267,12 @@ class WorkOrdersSource extends AbstractMigrationSource
             startDate: $this->startDate($record['start_date'] ?? null),
             callbackDate: $this->legacyTimestamp($record['callback_date'] ?? null)?->toDateString(),
             description: $this->blankToNull($record['description'] ?? null),
-            internalNotes: $this->blankToNull($record['internal_notes'] ?? null),
             isForceClosed: $forceCloseReason !== null,
             forceCloseReason: $forceCloseReason,
             quoteLineIds: $quoteLineIds,
             supervisorIds: $this->remapLegacyIds(User::class, $record['supervisor_user_ids'] ?? [], 'supervisor_user_ids', $warnings),
             participantSlots: $this->legacyManagerSlots($record['participant_user_ids'] ?? [], $warnings, 'participant_user_ids'),
+            assignmentDate: $this->legacyTimestamp($record['assignment_date'] ?? null)?->toDateString(),
         );
     }
 

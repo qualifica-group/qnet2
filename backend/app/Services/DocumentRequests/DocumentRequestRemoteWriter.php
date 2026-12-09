@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Throwable;
 
 /**
- * Copies an ArchivioSmart request representation (spec 0428, D-3) into the local
+ * Copies a DocumentiOk request representation (spec 0428, D-3) into the local
  * row: remote state fields plus the snapshot, replaced as a whole. The editable
  * fields (due date, recipient, message) stay as the user wrote them.
  */

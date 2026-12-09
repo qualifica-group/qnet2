@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0445-registry-field-contact-columns" status="approved" owner="utente" date="2026-12-02">
+
+  <goal>
+    Richiesta utente 2026-12-02: in Gestione Richieste, quando un'offerta di Orientamento specialistico viene trasferita
+    (il cliente diventa la Regione Campania) l'anagrafica di prima finisce nel campo flessibile "Anagrafica Utente" e
+    in griglia non si vedono piu' email, telefono e codice fiscale della persona. Ogni campo flessibile che collega
+    un'Anagrafica porta con se', di default, tre colonne in sola lettura con Codice fiscale, Telefono ed Email di
+    quell'anagrafica.
+  </goal>
+
+  <context>
+    - I campi flessibili della griglia sono le colonne `attr.<code>` (spec 0064), valori in `quotes.attribute_values`;
+      un campo relazione salva solo l'id del record collegato.
+    - Le colonne del cliente (`tax_code`, `phone`, `email`) leggono la scheda `PersonalData` del cliente
+      dell'opportunita' (`RequestClientColumns`): telefono/email = contatto PRINCIPALE di quel tipo.
+    - Oggi i campi relazione verso Anagrafiche sono `user_registry` (Anagrafica Utente), `host_registry`,
+      `avv_company_id`, `gare_company_id`.
+  </context>
+
+  <decisions>
+    D-1 Un campo flessibile `relation` con `relation_target.entity_type = registries` e cardinalita' `one` aggiunge tre
+        colonne derivate: `attr.<code>.tax_code`, `attr.<code>.phone`, `attr.<code>.email`. Nessuna configurazione:
+        vale per ogni campo di quel tipo, presente o futuro. Cardinalita' `many` esclusa (piu' anagrafiche in una cella).
+    D-2 Etichetta "&lt;nome campo&gt; · Codice fiscale | Telefono | Email" (lingua della richiesta). Posizione: subito dopo
+        la colonna del campo; visibili di default, nascondibili dal selettore colonne come le altre.
+    D-3 Valori dalla scheda `PersonalData` dell'anagrafica salvata nel campo, con le stesse regole delle colonne del
+        cliente (contatto principale). Un campo collegato (spec 0429) legge il primo codice valorizzato.
+    D-4 Sola lettura (si modifica dall'anagrafica). Filtro testo/Set, ordinamento e valori distinti come le colonne del
+        cliente; "(Vuoti)" = nessuna anagrafica nel campo o anagrafica senza quel dato.
+    D-5 Stessa visibilita' delle colonne del cliente: le vede chi vede la griglia (`request-management.viewAny`); la
+        griglia non nasconde colonne per campo.
+    D-6 Solo le griglie Gestione Richieste / Gestione Iscritti (`RequestManagementScopedTableDefinition`); Contratti e
+        Commesse invariati. Niente ricerca rapida su queste colonne.
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/tables/request-management/columns?product_category_id=">
+      <response>Dopo ogni `attr.&lt;code&gt;` anagrafica: tre colonne `{ id: "attr.&lt;code&gt;.tax_code|phone|email",
+        label, type: "text", filterType: "text", editable: false, source: "attribute" }`.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/tables/request-management/rows">
+      <response>Ogni riga porta le tre chiavi (string | null). `sortModel`/`filterModel` accettano i tre id.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/tables/request-management/values">
+      <response>Valori distinti delle anagrafiche delle righe filtrate, `null` in testa se ci sono celle vuote.</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Una categoria con un campo anagrafica emette le tre colonne subito dopo, in sola lettura; un campo relazione verso altro (es. utenti) non ne emette.</criterion>
+    <criterion id="AC-002">La riga mostra codice fiscale, telefono principale ed email principale dell'anagrafica del campo, non del cliente; null senza anagrafica.</criterion>
+    <criterion id="AC-003">Filtro testo e Set (con "(Vuoti)") e ordinamento sulle tre colonne.</criterion>
+    <criterion id="AC-004">Valori distinti limitati alle righe filtrate.</criterion>
+    <criterion id="AC-005">Una modifica di cella sulle tre colonne e' rifiutata.</criterion>
+  </acceptance>
+</spec>

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { ReactElement } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError } from 'axios'
 import i18n from '@/i18n'
 import { ConfirmDialogProvider } from '@/components/confirm-dialog'
 import { DocumentsSection } from '@/features/attachments/documents-section'
@@ -19,10 +20,19 @@ import type { Attachment, AttachmentList } from '@/features/attachments/types'
 const DROPZONE_LABEL = 'Drop one or more files here or click to browse'
 const OBJECT_URL = 'blob:mock-object-url'
 
+/** A refused upload as axios rejects it: status plus the backend envelope. */
+function uploadRejection(status: number, errors?: Record<string, string[]>) {
+  return new AxiosError('error', String(status), undefined, undefined, {
+    status,
+    data: errors ? { success: false, message: 'Validation failed', errors } : {},
+  } as never)
+}
+
 const listAttachmentsMock = vi.fn()
 const uploadAttachmentMock = vi.fn()
 const deleteAttachmentMock = vi.fn()
 const fetchAttachmentBinaryMock = vi.fn()
+const fetchAttachmentPreviewMock = vi.fn()
 const downloadAttachmentArchiveMock = vi.fn()
 const saveBlobMock = vi.fn()
 const markAttachmentsReadMock = vi.fn()
@@ -35,6 +45,7 @@ vi.mock('@/features/attachments/api', () => ({
   uploadAttachment: (...args: unknown[]) => uploadAttachmentMock(...args),
   deleteAttachment: (...args: unknown[]) => deleteAttachmentMock(...args),
   fetchAttachmentBinary: (...args: unknown[]) => fetchAttachmentBinaryMock(...args),
+  fetchAttachmentPreview: (...args: unknown[]) => fetchAttachmentPreviewMock(...args),
   downloadAttachmentArchive: (...args: unknown[]) => downloadAttachmentArchiveMock(...args),
   markAttachmentsRead: (...args: unknown[]) => markAttachmentsReadMock(...args),
 }))
@@ -123,6 +134,22 @@ describe('DocumentsSection', () => {
     expect(listAttachmentsMock).toHaveBeenCalledWith('opportunity', 42, 'documents')
   })
 
+  it('shows the uploader as an avatar that names them on hover, and nothing when unknown', async () => {
+    listAttachmentsMock.mockResolvedValue(
+      documentList([
+        attachment({ id: 1, original_name: 'signed.pdf', uploader: { id: 9, name: 'Mario Rossi', avatar_url: null } }),
+        attachment({ id: 2, original_name: 'legacy.pdf', uploaded_by: null, uploader: null }),
+      ]),
+    )
+
+    renderSection(<DocumentsSection resource="work-order" id={42} canUpload={false} canDelete={false} />)
+
+    const signed = (await screen.findByText('signed.pdf')).closest('li') as HTMLElement
+    expect(within(signed).getByRole('button', { name: "View Mario Rossi's profile" })).toHaveTextContent('MR')
+    const legacy = screen.getByText('legacy.pdf').closest('li') as HTMLElement
+    expect(within(legacy).queryByRole('button', { name: /profile/ })).not.toBeInTheDocument()
+  })
+
   it('marks the shown documents read: the row badge counts only unread files', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment({ id: 1, original_name: 'seen.pdf' })]))
 
@@ -166,11 +193,11 @@ describe('DocumentsSection', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
 
-  it('previews in a new tab through the authenticated binary fetch', async () => {
+  // REQUIREMENT CHANGED (spec 0437, user decision 2026-11-30): the preview opens the shared preview dialog
+  // instead of a new browser tab.
+  it('previews in the preview dialog what the backend describes', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment()]))
-    const tab = { location: { href: '' }, close: vi.fn() }
-    const openSpy = vi.fn(() => tab)
-    vi.stubGlobal('open', openSpy)
+    fetchAttachmentPreviewMock.mockResolvedValue({ kind: 'text', text: 'Contenuto del documento', truncated: false })
 
     renderSection(
       <DocumentsSection resource="opportunity" id={42} canUpload={false} canDelete={false} />,
@@ -178,19 +205,17 @@ describe('DocumentsSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
-    // The tab is opened synchronously on the click (after the await the user
-    // gesture is gone and the popup blocker swallows it), then navigated.
-    expect(openSpy).toHaveBeenCalledWith('', '_blank')
-    await waitFor(() => expect(tab.location.href).toBe(OBJECT_URL))
-    expect(fetchAttachmentBinaryMock).toHaveBeenCalledWith(1, 'view')
-    expect(tab.close).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Contenuto del documento')).toBeInTheDocument()
+    expect(fetchAttachmentPreviewMock).toHaveBeenCalledWith(1)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
+    await waitFor(() => expect(fetchAttachmentBinaryMock).toHaveBeenCalledWith(1, 'download'))
   })
 
-  it('closes the opened tab and warns when the preview fetch fails', async () => {
+  // REQUIREMENT CHANGED (spec 0437): a failed preview is told inside the dialog, no tab to close.
+  it('shows the error in the dialog when the preview fails', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([attachment()]))
-    fetchAttachmentBinaryMock.mockRejectedValue(new Error('forbidden'))
-    const tab = { location: { href: '' }, close: vi.fn() }
-    vi.stubGlobal('open', vi.fn(() => tab))
+    fetchAttachmentPreviewMock.mockRejectedValue(new Error('forbidden'))
 
     renderSection(
       <DocumentsSection resource="opportunity" id={42} canUpload={false} canDelete={false} />,
@@ -198,8 +223,8 @@ describe('DocumentsSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Preview' }))
 
-    await waitFor(() => expect(tab.close).toHaveBeenCalled())
-    expect(tab.location.href).toBe('')
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not load the preview of the file.')
   })
 
   it('downloads through the authenticated binary fetch, keeping the original name', async () => {
@@ -292,11 +317,15 @@ describe('DocumentsSection', () => {
     await waitFor(() => expect(listAttachmentsMock).toHaveBeenCalledTimes(2))
   })
 
-  it('keeps the successful uploads and reports only the failed files of a batch', async () => {
+  it('keeps the successful uploads and lists each failed file of a batch with its reason', async () => {
     listAttachmentsMock.mockResolvedValue(documentList([]))
     uploadAttachmentMock
       .mockResolvedValueOnce(attachment())
-      .mockRejectedValueOnce(new Error('too large'))
+      .mockRejectedValueOnce(uploadRejection(413))
+      .mockRejectedValueOnce(
+        uploadRejection(422, { file: ['The file exceeds the maximum size of 10 MB.'] }),
+      )
+      .mockRejectedValueOnce(new Error('Network Error'))
 
     renderSection(
       <DocumentsSection resource="opportunity" id={42} canUpload canDelete={false} />,
@@ -309,16 +338,45 @@ describe('DocumentsSection', () => {
         files: [
           new File(['%PDF-1.4'], 'contract.pdf', { type: 'application/pdf' }),
           new File(['data'], 'huge.zip', { type: 'application/zip' }),
+          new File(['data'], 'scan.pdf', { type: 'application/pdf' }),
+          new File(['data'], 'offline.pdf', { type: 'application/pdf' }),
         ],
       },
     })
 
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'Unable to upload 1 file: huge.zip. The others were uploaded.',
-      ),
-    )
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Unable to upload 3 files. The others were uploaded.')
+    const reasons = within(alert).getAllByRole('listitem').map((item) => item.textContent)
+    expect(reasons).toEqual([
+      'huge.zip: The file exceeds the maximum allowed size: make it smaller (for example by compressing the PDF) and try again.',
+      'scan.pdf: The file exceeds the maximum size of 10 MB.',
+      'offline.pdf',
+    ])
     expect(listAttachmentsMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not claim other files were uploaded when every file of the batch fails', async () => {
+    listAttachmentsMock.mockResolvedValue(documentList([]))
+    uploadAttachmentMock.mockRejectedValueOnce(
+      uploadRejection(422, { file: ['The file field must be a file of type: pdf.'] }),
+    )
+
+    renderSection(
+      <DocumentsSection resource="opportunity" id={42} canUpload canDelete={false} />,
+    )
+
+    await waitFor(() => expect(screen.getByText('No documents yet.')).toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText(DROPZONE_LABEL), {
+      target: { files: [new File(['MZ'], 'tool.exe', { type: 'application/x-msdownload' })] },
+    })
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Unable to upload the file.')
+    expect(alert).not.toHaveTextContent('The others were uploaded.')
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(
+      'tool.exe: The file field must be a file of type: pdf.',
+    )
   })
 
   it('does not render the dropzone when the caller has no upload permission', async () => {

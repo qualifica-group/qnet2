@@ -11,6 +11,7 @@ import { operationalSites } from './it-operational-sites'
 import { imports } from './it-imports'
 import { activityLog } from './it-activity-log'
 import { attachments } from './it-attachments'
+import { filePreview } from './it-file-preview'
 import { exports } from './it-exports'
 import { table } from './it-table'
 import { identityDuplicates } from './it-identity-duplicates'
@@ -52,6 +53,7 @@ import { contractStatuses } from './it-contract-statuses'
 import { quoteSystemStatuses } from './it-quote-system-statuses'
 import { contracts } from './it-contracts'
 import { workOrders } from './it-work-orders'
+import { tree } from './it-tree'
 import { outboundEmails } from './it-outbound-emails'
 import { emailTemplates } from './it-email-templates'
 import { documentBundles } from './it-document-bundles'
@@ -82,6 +84,7 @@ import { agentSalesReport } from './it-agent-sales-report'
 import { requestManagement } from './it-request-management'
 import { categoryTabs } from './it-category-tabs'
 import { requestStatisticsColumns } from './it-request-statistics-columns'
+import { requestStatisticsFormatRules } from './it-request-statistics-format-rules'
 import { enrolleeManagement } from './it-enrollee-management'
 import { fieldChangeRequests } from './it-field-change-requests'
 import { notes } from './it-notes'
@@ -443,6 +446,7 @@ export const it: TranslationResources = {
   quoteSystemStatuses,
   contracts,
   workOrders,
+  tree,
   // Spec 0431: the generic create page of "Commesse di Progetto" (module namespace).
   projectWorkOrders: { forbidden: 'Non hai i permessi per creare una commessa di progetto.' },
   outboundEmails,
@@ -466,6 +470,7 @@ export const it: TranslationResources = {
   requestManagement,
   categoryTabs,
   requestStatisticsColumns,
+  requestStatisticsFormatRules,
   enrolleeManagement,
   // Messaggi di validazione condivisi della mappa dinamica `attribute_values`
   // (spec 0084): namespace neutro riusato da ogni contesto che la raccoglie
@@ -485,6 +490,7 @@ export const it: TranslationResources = {
   richText,
   importRuns: { stats: moduleStats.importRuns },
   attachments,
+  filePreview,
   impersonation,
   documentLayouts,
   dashboard,

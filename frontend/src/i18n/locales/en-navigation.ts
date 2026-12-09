@@ -128,6 +128,7 @@ export const navigation = {
   documents: 'Documents',
   system: 'System',
   systemHealth: 'System health',
+  systemSettings: 'System settings',
   apiIntegrations: 'API & integrations',
   apiDocs: 'API documentation',
   aiAssistant: 'AI assistant',
@@ -137,4 +138,6 @@ export const navigation = {
   develop: 'Develop',
   settings: 'Settings',
   toggleSidebar: 'Toggle sidebar',
+  parentCategoryPageTitle: '{{list}} · {{category}}',
+  allParentCategories: 'All',
 }

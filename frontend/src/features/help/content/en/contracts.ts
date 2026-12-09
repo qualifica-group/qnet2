@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "A contract is never created by hand: it is born when a quote moves to a **Closed (positive)** status, with an **Accepted at** date of that day and the **Default** status of **Contract Statuses**. It is not born if the product category is set to not generate contracts. If the quote leaves the positive status and nothing has been done on the contract yet (still its initial status, not validated, no renewal or expiry date, payment notes or comments, no document, renewal or work order), the contract is **deleted** and the quote's **History** records **Contract removed (offer no longer won)**; if the quote is won again a new contract is born. If the contract has already been worked on, it becomes **\"Sospeso\"** and QNet remembers the previous status.",
+          text: "A contract is never created by hand: it is born when a quote moves to a **Closed (positive)** status, with an **Accepted at** date of that day and the **Default** status of **Contract Statuses**. It is not born if the product category is set to not generate contracts, nor while the quote has no product among its offer lines: in that case it is born when the first product is added. If the quote leaves the positive status and nothing has been done on the contract yet (still its initial status, not validated, no renewal or expiry date, payment notes or comments, no document, renewal or work order), the contract is **deleted** and the quote's **History** records **Contract removed (offer no longer won)**; if the quote is won again a new contract is born. If the contract has already been worked on, it becomes **\"Sospeso\"** and QNet remembers the previous status.",
         },
         {
           type: 'paragraph',
@@ -155,7 +155,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Alert** column shows **Expiring soon** (expiry within 30 days) or **Renewal due** (renewal within 30 days); if both apply, **Expiring soon** takes priority. Contracts in **Closed (negative)** show no alerts. The **Product lines** column lists the products of the offer\'s revenue lines, each with its category in brackets (read-only). The **Parent category** column shows the macro-category of the offer\'s products, for example Formazione (read-only, filterable).',
+          text: 'The **Alert** column shows **Expiring soon** (expiry within 30 days) or **Renewal due** (renewal within 30 days); if both apply, **Expiring soon** takes priority. Contracts in **Closed (negative)** show no alerts. The **Product lines** column lists the products of the offer\'s revenue lines, each with its category in brackets (read-only). The **Parent category** column shows the macro-category of the offer\'s products, for example Formazione (read-only, filterable). The **Company**, **Company site**, **Operational site** and **Business function** (the business functions of the opportunity\'s product lines) columns show the references of the contract\'s offer, read-only (they are edited on the offer): they are visible by default, also in the category views, and can be filtered (also by **(Blanks)**) and sorted, except Business function.',
         },
         {
           type: 'tip',

@@ -107,7 +107,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Alla creazione ogni ODA riceve un numero progressivo per **società** e **anno della data ordine**, nel formato **n/anno** (per esempio 4/2026). Il numero viene assegnato una volta sola: non cambia se poi modifichi la data. La **società** si sceglie alla creazione e **non si può cambiare** dopo.',
+          text: 'Alla creazione ogni ODA riceve un numero progressivo per **società** e **anno della data ordine**, nel formato **n/anno** (per esempio 4/2026). Il numero viene assegnato una volta sola: non cambia se poi modifichi la data. La **società** si sceglie alla creazione e **non si può cambiare** dopo. Il filtro della colonna **Codice** nell’elenco lavora sul **numero** (uguale a, maggiore, compreso tra…) su tutti gli anni e tutte le società: per esempio *uguale a 12* mostra tutte le ODA numero 12, utile a trovare i numeri presenti in più società o in più anni. Per restringere aggiungi il filtro su **Società** o sulla data.',
         },
       ],
     },
@@ -147,6 +147,10 @@ const guide: HelpGuide = {
         {
           type: 'paragraph',
           text: '**Parzialmente evaso** ed **Evaso** non si scelgono a mano: seguono le ricezioni. Quando tutte le righe sono ricevute o hanno il residuo chiuso l’ordine diventa **Evaso**; se solo alcune lo sono, **Parzialmente evaso**; eliminando tutte le ricezioni torna a **Inviato al fornitore**. Un ordine con ricezioni non può tornare in validazione o in bozza né essere annullato.',
+        },
+        {
+          type: 'paragraph',
+          text: '**Cambio di stato massivo**: nell’elenco seleziona più ordini con le caselle a sinistra, apri **Azioni › Cambia stato** (compare con il permesso di cambiare stato o di approvare), scegli lo stato (Bozza, In validazione, Approvato, Inviato al fornitore o Annullato) e leggi l’anteprima **N di M possono passare**. Gli ordini che non possono passare (passaggio non consentito dal flusso, permesso mancante, ricezioni presenti o già in quello stato) **restano com’erano** e sono elencati con il motivo. **Cambia stato** applica il cambio agli altri, mostra un riepilogo (aggiornati e non modificati) e aggiorna l’elenco. Si possono selezionare al massimo 200 ordini per volta; **Annullato** libera le righe RDA come nel cambio singolo.',
         },
         {
           type: 'paragraph',

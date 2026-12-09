@@ -23,6 +23,15 @@ return [
             'role' => 'super-admin',
         ],
         [
+            // System settings (spec 0440): the parent category entries of the list menus.
+            'key' => 'system-settings',
+            'label' => 'navigation.systemSettings',
+            'icon' => 'sliders-horizontal',
+            'route' => '/dev/system-settings',
+            'permission' => null,
+            'role' => 'super-admin',
+        ],
+        [
             // System health (spec 0187): live subsystem status + online users.
             'key' => 'system-health',
             'label' => 'navigation.systemHealth',

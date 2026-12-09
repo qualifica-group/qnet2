@@ -71,12 +71,15 @@ final class QuoteAttributeResolver
      *
      * @param  array<int, int>  $productIds
      * @param  array<int, int>  $extraCategoryIds  categories of an opportunity not saved yet (spec 0396, D-7)
+     * @param  array<int, int|null>  $rootIds  the roots the offer(s) will be bound to — an edited offer's own (spec 0411,
+     *                                         D-3), the split of a creation (spec 0437 D-6): only the opportunity lines under
+     *                                         them count, as on save; [] or [null] = all of them
      * @return array{applicable_attributes: Collection<int, ApplicableAttribute>, attribute_layout: array<string, mixed>|null}
      */
-    public function formContext(?int $opportunityId, array $productIds, FormMode $formMode, array $extraCategoryIds = []): array
+    public function formContext(?int $opportunityId, array $productIds, FormMode $formMode, array $extraCategoryIds = [], array $rootIds = []): array
     {
         $categoryIds = $this->unionOf(
-            [...$this->categoryIdsForOpportunityId($opportunityId), ...$extraCategoryIds],
+            [...$this->categoryIdsForOpportunityId($opportunityId, array_values(array_filter($rootIds))), ...$extraCategoryIds],
             $this->categoryIdsForProductIds($productIds),
         );
 
@@ -101,17 +104,22 @@ final class QuoteAttributeResolver
     }
 
     /**
+     * @param  array<int, int>  $rootIds  [] = every line
      * @return array<int, int>
      */
-    private function categoryIdsForOpportunityId(?int $opportunityId): array
+    private function categoryIdsForOpportunityId(?int $opportunityId, array $rootIds): array
     {
         if ($opportunityId === null) {
             return [];
         }
 
-        return OpportunityProductLine::query()
+        $lines = OpportunityProductLine::query()
             ->where('opportunity_id', $opportunityId)
             ->orderBy('id')
+            ->get(['id', 'product_category_id']);
+
+        return $lines
+            ->filter(fn (OpportunityProductLine $line): bool => $rootIds === [] || in_array($this->rootScope->rootIdOf((int) $line->product_category_id), $rootIds, true))
             ->pluck('product_category_id')
             ->all();
     }

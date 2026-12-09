@@ -73,7 +73,8 @@ final class QuoteClassificationSource
     /**
      * The distinct business functions $quote is classified by — a revenue
      * line reaches its own through the product's category, while an
-     * Opportunita' product line carries the pair's own column.
+     * Opportunita' product line reaches it through its category too, computed
+     * on the fly (spec 0446).
      *
      * @return array<int, int>
      */
@@ -82,7 +83,7 @@ final class QuoteClassificationSource
         if ($quote->offerLines->isEmpty()) {
             return $this->distinctIds(
                 $this->opportunityProductLines($quote)
-                    ->map(static fn (OpportunityProductLine $line): ?int => $line->business_function_id),
+                    ->map(static fn (OpportunityProductLine $line): ?int => $line->businessFunction?->id),
             );
         }
 

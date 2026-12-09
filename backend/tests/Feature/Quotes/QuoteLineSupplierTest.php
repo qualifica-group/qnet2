@@ -171,7 +171,6 @@ it('AC-006: Gestione Richieste applies the same rule on the panel and on the off
     $opportunity = Opportunity::factory()->create();
     $opportunity->managers()->sync([$actor->id => ['position' => 2]]);
     OpportunityProductLine::factory()->for($opportunity)->create([
-        'business_function_id' => $product->category->business_function_id,
         'product_category_id' => $product->category_id,
     ]);
     $quote = Quote::factory()->for($opportunity)->create(['operator_id' => $actor->id]);

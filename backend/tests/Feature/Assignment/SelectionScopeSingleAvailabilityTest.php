@@ -89,7 +89,6 @@ if (! function_exists('singleScopeOffer')) {
         if ($category !== null) {
             OpportunityProductLine::factory()->create([
                 'opportunity_id' => $opportunity->id,
-                'business_function_id' => $category->business_function_id,
                 'product_category_id' => $category->id,
             ]);
         }

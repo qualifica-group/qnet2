@@ -1,6 +1,8 @@
 /**
- * Filtered + monthly export orchestration (spec 0122 D-12, AC-039): two
- * mutations (`fetchFilteredTimeEntriesExport`/`fetchMonthlyTimeEntriesExport`)
+ * Filtered, monthly and active-users export orchestration (spec 0122 D-12,
+ * AC-039; spec 0444): three mutations (`fetchFilteredTimeEntriesExport`/
+ * `fetchMonthlyTimeEntriesExport`/`fetchActiveUsersTimeEntriesExport`, the
+ * last one with the dashboard filters minus the user, as the filtered report)
  * plus the monthly dialog's own draft state (month/year/user, prefilled on
  * open from the current period/selected user, D-12 "la UI sceglie un
  * utente"). `saveBlob` triggers the download; the filename comes from the
@@ -14,15 +16,29 @@ import axios from 'axios'
 import { toast } from 'sonner'
 import type { ApiErrorResponse } from '@/api/types'
 import { saveBlob } from '@/lib/download'
-import { fetchFilteredTimeEntriesExport, fetchMonthlyTimeEntriesExport } from '@/features/time-entries/api'
+import {
+  fetchActiveUsersTimeEntriesExport,
+  fetchFilteredTimeEntriesExport,
+  fetchMonthlyTimeEntriesExport,
+} from '@/features/time-entries/api'
 import { parseDateString } from '@/features/time-entries/time-entry-period'
-import type { FilteredTimeEntriesExportParams } from '@/features/time-entries/types'
+import type {
+  ActiveUsersTimeEntriesExportParams,
+  FilteredTimeEntriesExportParams,
+} from '@/features/time-entries/types'
 
 function exportErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<ApiErrorResponse>(error) && error.response?.data?.message) {
     return error.response.data.message
   }
   return fallback
+}
+
+/** The report of all users takes every dashboard filter but the selected user. */
+function withoutUser(params: FilteredTimeEntriesExportParams): ActiveUsersTimeEntriesExportParams {
+  const exportParams: FilteredTimeEntriesExportParams = { ...params }
+  delete exportParams.user_id
+  return exportParams
 }
 
 export interface UseTimeEntriesExportOptions {
@@ -49,6 +65,20 @@ export function useTimeEntriesExport({ filteredParams, defaultUserId, anchorDate
     onError: (error) => {
       toast.error(t('timeEntries.export.failed'), {
         description: exportErrorMessage(error, t('timeEntries.export.filteredFailed')),
+      })
+    },
+  })
+
+  const activeUsersExport = useMutation({
+    mutationFn: () =>
+      fetchActiveUsersTimeEntriesExport(withoutUser(filteredParams)),
+    onSuccess: ({ blob, fileName }) => {
+      saveBlob(blob, fileName)
+      toast.success(t('timeEntries.export.ready'), { description: t('timeEntries.export.activeUsersDownloaded') })
+    },
+    onError: (error) => {
+      toast.error(t('timeEntries.export.failed'), {
+        description: exportErrorMessage(error, t('timeEntries.export.activeUsersFailed')),
       })
     },
   })
@@ -83,6 +113,8 @@ export function useTimeEntriesExport({ filteredParams, defaultUserId, anchorDate
   return {
     exportFiltered: () => filteredExport.mutate(),
     isExportingFiltered: filteredExport.isPending,
+    exportActiveUsers: () => activeUsersExport.mutate(),
+    isExportingActiveUsers: activeUsersExport.isPending,
     monthlyDialogOpen,
     openMonthlyDialog,
     closeMonthlyDialog: () => setMonthlyDialogOpen(false),

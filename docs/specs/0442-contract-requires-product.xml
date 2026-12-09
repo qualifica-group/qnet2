@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0442-contract-requires-product" status="approved" owner="utente" date="2026-12-01">
+
+  <goal>
+    Un'offerta vinta senza prodotti non genera il contratto: il contratto nasce quando viene inserito il primo
+    prodotto (segnalazione su /quotes/31152, QUO-107496 vinta senza righe offerta con contratto 11969). Un'offerta
+    con contratto non puo' restare senza prodotti.
+  </goal>
+
+  <context>
+    - Nascita del contratto: `ContractLifecycleManager::syncOnStatusChange()` (spec 0072 BR-1), gate di categoria
+      `ContractEligibility` (spec 0091). Ogni scrittura delle righe offerta (Offerte, celle, Gestione Richieste via
+      `RequestOfferLineWriter`) passa da `QuoteService::create()/update()` -> `QuoteLineCoverageWriter` ->
+      `QuoteLineWriter::sync()`; l'import legacy scrive le righe prima dello stato (`QuotesSource`).
+    - Dati al 2026-12-01: 9 offerte vinte senza righe offerta hanno un contratto (6 mai lavorati, 3 validati dal
+      legacy senza commesse); 31 offerte vinte con prodotti non hanno contratto (storiche).
+    - Decisioni utente 2026-12-01: D-1..D-5.
+  </context>
+
+  <decisions>
+    <decision id="D-1">"Prodotto" = almeno una riga offerta (REVENUE). Le righe di costo non contano. Il gate si
+      aggiunge a quello di categoria in `ContractEligibility::allowsContract()`, quindi vale per ogni canale,
+      import legacy compreso.</decision>
+    <decision id="D-2">Offerta gia' vinta, senza contratto, che passa da zero a almeno un prodotto nello stesso
+      salvataggio: il contratto nasce in quel salvataggio (`accepted_at` = oggi, stato di default). Solo il
+      passaggio "senza prodotti -> con prodotti" lo genera: le offerte vinte storiche con prodotti e senza
+      contratto non ricevono un contratto al primo salvataggio.</decision>
+    <decision id="D-3">Offerta con contratto: le righe offerta non possono essere svuotate. 422 su `offer_lines`
+      "L'offerta ha un contratto: deve restare almeno un prodotto.". Si aggiunge al blocco delle righe in
+      commessa (spec 0360).</decision>
+    <decision id="D-4">Dettaglio offerta: avviso "Offerta vinta senza prodotti: il contratto verra' generato quando
+      inserisci almeno un prodotto." quando l'offerta e' vinta, non ha contratto, non ha righe offerta e le sue
+      categorie generano contratti. Campo `contract_awaits_product` nel dettaglio.</decision>
+    <decision id="D-5">Pulizia una tantum `contracts:remove-without-product` (con `--dry-run`): cancella i contratti
+      mai lavorati (`ContractUntouchedCheck`) delle offerte vinte senza righe offerta, con la stessa cancellazione
+      di spec 0072 D-3 rev. (`contract.removed` sull'offerta). I contratti lavorati restano.</decision>
+  </decisions>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/quotes/{quote}">nuovo campo `contract_awaits_product: boolean`.</endpoint>
+    <endpoint method="PATCH" path="/api/quotes/{quote}">422 `offer_lines` quando `offer_lines: []` su un'offerta
+      con contratto (stesso errore da Gestione Richieste).</endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <ac id="AC-001">Offerta senza righe offerta portata in uno stato vinto: nessun contratto.</ac>
+    <ac id="AC-002">Offerta vinta senza contratto e senza prodotti: aggiungendo una riga offerta nasce il
+      contratto (attivita' `contract.created`).</ac>
+    <ac id="AC-003">Offerta vinta con prodotti e senza contratto: un salvataggio che non passa da zero prodotti non
+      crea il contratto.</ac>
+    <ac id="AC-004">Offerta con contratto: `offer_lines: []` -> 422, righe invariate.</ac>
+    <ac id="AC-005">`contract_awaits_product` true solo nel caso D-4.</ac>
+    <ac id="AC-006">Il comando cancella i contratti mai lavorati di offerte vinte senza prodotti e lascia gli
+      altri; `--dry-run` non scrive.</ac>
+  </acceptance_criteria>
+</spec>

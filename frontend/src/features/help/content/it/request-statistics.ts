@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'request-statistics',
   title: 'Statistiche Gestione Richieste',
   summary:
-    'Statistiche Gestione Richieste mostra l\'andamento del lavoro sulle richieste in un periodo scelto, con indicatori e confronto sul periodo precedente, mappa per categoria, classifica operatori ed esportazione CSV/Excel.',
+    'Statistiche Gestione Richieste mostra l\'andamento del lavoro sulle richieste in un periodo scelto, con indicatori e confronto sul periodo precedente, mappa per categoria, classifica operatori, vista per persona ed esportazione CSV/Excel.',
   sections: [
     {
       id: 'statistics-access',
@@ -43,7 +43,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "Il browser ricorda gli ultimi filtri applicati e l'ultima scheda aperta.",
+          text: "Il browser ricorda gli ultimi filtri applicati, la vista scelta e l'ultima scheda aperta.",
         },
         {
           type: 'table',
@@ -53,10 +53,14 @@ const guide: HelpGuide = {
               'Periodo',
               'In alto a sinistra: **Oggi**, **Ieri**, **Ultimi 7 giorni** (oggi compreso), **Questo mese** (dal giorno 1 a oggi), **Mese scorso** e **Tutto** (nessun limite di date) si applicano con un clic e cambiano solo le date. **Personalizzato** apre il pannello Filtri per scegliere date qualsiasi ed è evidenziato quando le date applicate non corrispondono a nessuna scelta rapida.',
             ],
-            ['Genera report e Filtri', 'In alto a destra: il file CSV/Excel e il pannello con tutti gli altri filtri.'],
+            ['Genera report, Filtri salvati e Filtri', 'In alto a destra: il file CSV/Excel, i filtri salvati con un nome e il pannello con tutti gli altri filtri.'],
             [
               'Filtri applicati',
               'Un riquadro per Periodo, Categorie, Sedi, Operatori, Righe: colorato se restringe i dati, neutro se vale "tutto".',
+            ],
+            [
+              'Vista',
+              'In alto, accanto ai periodi: **Per categoria** (valore iniziale) mostra le schede descritte sotto; **Per persona** mostra un\'unica tabella con una riga per operatore (vedi "Statistiche per persona"). La vista decide anche la forma del file di **Genera report**.',
             ],
             ['Schede', "**Panoramica**, poi le categorie selezionate che stanno nella riga, prima le preferite; le altre sono nel menu **Altre (N)** (la stella quando stanno tutte nella riga), con la ricerca, le preferite e il filtro **Categorie madri**. La categoria aperta resta sempre visibile nella riga."],
           ],
@@ -79,7 +83,11 @@ const guide: HelpGuide = {
             ],
             [
               'Classifica operatori',
-              "Una riga per operatore GA2 e una colonna per indicatore, con una barra proporzionale al valore più alto della colonna. Si apre ordinata sulla prima colonna, dal valore più alto; clicca un'intestazione per ordinare, un secondo clic inverte l'ordine. Ogni indicatore ha un suo colore (pallino nell'intestazione, barra e valori diversi da zero); gli zeri restano grigi. I primi tre hanno il podio, se il valore è maggiore di zero; Non assegnato resta sempre in fondo, senza posizione.",
+              "Una riga per operatore GA2 e una colonna per indicatore, con una barra proporzionale al valore più alto della colonna. Si apre ordinata sulla prima colonna, dal valore più alto; clicca un'intestazione per ordinare, un secondo clic inverte l'ordine. Ogni indicatore ha un suo colore, segnato dal pallino nell'intestazione. Valori e barre sono neutri: prendono un colore solo con la **Formattazione condizionale**; gli zeri restano grigi. I primi tre hanno il podio, se il valore è maggiore di zero; Non assegnato resta sempre in fondo, senza posizione.",
+            ],
+            [
+              'Statistiche per persona',
+              "Nella vista **Per persona**: una riga per operatore GA2 e, per ogni categoria selezionata, tante colonne quante sono le sue colonne configurate (in alto il nome della categoria, sotto quello della colonna, per esempio APL › N. Telefonate Effettuate e APL - Apprendistato › N. Telefonate Effettuate). Una sottocategoria porta davanti il nome delle sue categorie madri (APL - Orientamento specialistico); se il nome la contiene già (GOL - Campania) non viene ripetuto. Si apre in ordine alfabetico; clicca un'intestazione per ordinare, un secondo clic inverte l'ordine. Uno 0 indica che l'operatore non ha valori in quella categoria; il dettaglio per stato funziona come nella Classifica operatori. Non assegnato resta in fondo. Con Righe = Solo totale la vista è vuota. Con molte categorie la tabella scorre in orizzontale e il nome dell'operatore resta fisso a sinistra.",
             ],
           ],
         },
@@ -177,6 +185,42 @@ const guide: HelpGuide = {
         {
           type: 'warning',
           text: 'Con Solo totale i filtri Sedi e Operatori non si applicano: il totale comprende tutti. Le scelte restano memorizzate per quando cambi modalità.',
+        },
+      ],
+    },
+    {
+      id: 'statistics-saved-filters',
+      title: 'Filtri salvati',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "Come nelle tabelle, una selezione di filtri si salva con un nome e si richiama con un clic: ad esempio un filtro \"Mario\" con l'operatore Mario e solo le categorie da guardare per lui. Il menu **Filtri salvati** è in alto a destra, accanto a Genera report; il numero accanto indica quanti filtri hai a disposizione.",
+        },
+        {
+          type: 'steps',
+          items: [
+            'Applica i filtri che vuoi salvare (pannello **Filtri**: categorie, sedi, operatori, righe).',
+            'Apri **Filtri salvati** e scrivi un nome in fondo al menu (massimo 80 caratteri, diverso dagli altri tuoi filtri).',
+            'Scegli **Privata** (solo tu), **Tutti** (tutti gli utenti delle statistiche) o **Persone** (solo i colleghi che scegli in **Destinatari**) e premi **Salva vista**.',
+          ],
+        },
+        {
+          type: 'table',
+          headers: ['Azione', 'Come'],
+          rows: [
+            ['Applicare un filtro', 'Clic sul nome. Cambiano categorie, sedi, operatori e righe; il periodo e la vista restano quelli scelti. Il filtro uguale alla selezione applicata ha il segno di spunta.'],
+            ['Eliminare un filtro', "Cestino accanto al nome (solo sui tuoi filtri), poi conferma. Per modificarne uno, applicalo, cambia i filtri, salvalo con un nuovo nome ed elimina il vecchio."],
+            ['Filtri degli altri', 'Nel gruppo **Condivise**, con il nome di chi li ha condivisi: quelli condivisi con tutti e quelli condivisi proprio con te. Si applicano ma non si eliminano.'],
+            ['Destinatari', 'Accanto a un tuo filtro condiviso con persone compare quante sono; passa il mouse per vedere i nomi. Per cambiarli salva di nuovo il filtro con le persone giuste ed elimina il vecchio.'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Il periodo non si salva: un filtro vale per qualsiasi periodo. Se nel filtro "tutti gli operatori" o "tutte le sedi" erano selezionati, comprende anche quelli aggiunti dopo. Operatori, sedi o categorie che non vedi con i tuoi permessi vengono ignorati; se non ne resta nessuno si usano tutti.',
+        },
+        {
+          type: 'warning',
+          text: "Per condividere un filtro serve il permesso **Filtri salvati - Pubblica filtri condivisi**, lo stesso delle tabelle: senza, le opzioni Tutti e Persone non compaiono.",
         },
       ],
     },
@@ -295,14 +339,43 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Clicca **Colonne e stati** (icona delle colonne in alto a destra nella pagina). Serve il permesso **Statistiche Gestione Richieste › Modifica**.',
-            'Scegli la colonna dalle schede in alto: tra parentesi il numero di stati già scelti.',
+            'Nella sezione **Stati delle colonne** scegli la colonna dalle schede: tra parentesi il numero di stati già scelti.',
             'Spunta gli stati che la colonna deve contare. Gli stati sono raggruppati per flusso (con le categorie a cui si applica); **Stati predefiniti** sono quelli delle richieste senza flusso. **Tutti** e **Nessuno** agiscono sul singolo flusso; la ricerca filtra per flusso, categoria o stato.',
-            'Ripeti per le altre colonne e premi **Salva**: la scelta di tutte le colonne si salva insieme e i numeri della pagina si aggiornano. **Ripristina** annulla le modifiche non salvate.',
+            'Ripeti per le altre colonne e premi **Salva**: la scelta di tutte le colonne si salva insieme (con le modifiche alla Formattazione condizionale, se ce ne sono) e i numeri della pagina si aggiornano. **Ripristina** annulla le modifiche non salvate.',
           ],
         },
         {
           type: 'note',
           text: 'Uno stato non scelto non conta in nessuna colonna. Per contare qualcosa di nuovo, crea lo stato nel **Configuratore Stati Offerta** del flusso e poi sceglilo qui. Una colonna senza stati scelti vale 0; quali colonne mostra una categoria si decide sempre in Colonne report di Categorie Prodotto.',
+        },
+      ],
+    },
+    {
+      id: 'statistics-conditional-formatting',
+      title: 'Formattazione condizionale',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Come in Excel, puoi colorare le celle degli operatori quando il valore rispetta una condizione, per esempio "Se Richiami non gestiti è superiore a 5 applica rosso". Il colore compare nella **Classifica operatori** di ogni categoria, nella vista **Per persona** e nel file **Excel (XLSX)** scaricato. In pagina si colorano il valore e la barra sotto; senza una regola valori e barre restano neutri. Le regole valgono per tutti gli utenti.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Clicca **Colonne e stati** e passa alla sezione **Formattazione condizionale**. Serve il permesso **Statistiche Gestione Richieste › Modifica**.',
+            'Clicca **Aggiungi regola**: la nuova regola compare in cima e si legge come una frase.',
+            'Scegli la **colonna**, la **condizione** (superiore a, superiore o uguale a, inferiore a, inferiore o uguale a, uguale a, diverso da, compreso tra) e il **valore**, un numero intero da 0 in su. Con "compreso tra" inserisci anche il valore massimo: gli estremi sono inclusi.',
+            'Scegli il **colore** tra quelli proposti: il riquadro **abcde** mostra l\'anteprima.',
+            'Lascia **Tutte le categorie** oppure scegli una o più categorie. Con categorie scelte il menu della colonna propone solo le colonne attive in quelle categorie. Una sottocategoria va scelta a parte: un secondo clic sulla categoria madre aggiunge anche le sue sottocategorie.',
+            'Usa le frecce per spostare una regola, **Duplica** per copiarla, il cestino per eliminarla, poi premi **Salva**.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Per ogni cella vale la prima regola dall\'alto che corrisponde: le regole più in alto hanno la priorità sulle regole più in basso. Una regola con un valore mancante o sbagliato è segnata in rosso e blocca il salvataggio finché non la correggi.',
+        },
+        {
+          type: 'note',
+          text: 'Nel file Excel il colore è calcolato quando generi il file, sui numeri del file. Non si colorano la riga TOTALE e le celle vuote; il file CSV non ha colori. Se una categoria non è più nel report, sparisce dalle regole; una regola che valeva solo per categorie sparite viene tolta.',
         },
       ],
     },
@@ -314,10 +387,18 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Controlla i filtri in **Filtri applicati**.',
-            'Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**.',
+            'Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**. In cima al menu è indicata la vista con cui verrà creato il file.',
             'Attendi il messaggio "Generazione in corso…": resta sulla pagina.',
             'Al termine compare "Report generato: il download è partito automaticamente."',
           ],
+        },
+        {
+          type: 'paragraph',
+          text: '**File per persona.** Con la vista **Per persona** il file ha una riga per operatore GA2 (in ordine alfabetico, poi Non assegnato e infine TOTALE) e una colonna per ogni coppia categoria e colonna, intestata per esempio "APL - N. Telefonate Effettuate" o, per una sottocategoria, "APL - Orientamento specialistico - N. Telefonate Effettuate". Uno 0 indica che l\'operatore non ha valori in quella categoria. Righe da includere vale anche qui: con Solo operatori manca TOTALE, con Solo totale c\'è solo TOTALE. Il nome del file contiene -by-person (per esempio request-management-report-by-person-2026-09-14_2026-09-18.xlsx).',
+        },
+        {
+          type: 'paragraph',
+          text: '**Colori.** Nel file Excel le celle degli operatori e di Non assegnato prendono i colori della **Formattazione condizionale**, sia nel file per categoria sia in quello per persona.',
         },
         {
           type: 'paragraph',

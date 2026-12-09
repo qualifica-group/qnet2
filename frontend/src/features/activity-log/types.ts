@@ -8,7 +8,7 @@
 /**
  * Spatie activitylog event names: the model events of `LogsModelActivity`,
  * the org chart move (spec 0273), the removal of an offer's untouched contract
- * (spec 0072 D-3 rev.) and the impersonation audit (spec 0050 D-6).
+ * (spec 0072 D-3 rev.; without a product, spec 0442 D-5) and the impersonation audit (spec 0050 D-6).
  */
 export type ActivityLogEvent =
   | 'created'
@@ -18,6 +18,7 @@ export type ActivityLogEvent =
   | 'moved'
   | 'registry_transferred'
   | 'contract.removed'
+  | 'contract.removed_without_product'
   | 'impersonation.started'
   | 'impersonation.stopped'
 
@@ -32,6 +33,9 @@ export interface ActivityLogCauser {
   id: number | null
   name: string | null
 }
+
+/** What a change went through, when not the app itself: `mcp` = an MCP link token (spec 0434). */
+export type ActivityLogVia = 'mcp'
 
 /** A single dirty field captured on the logged event. */
 export interface ActivityLogChange {
@@ -53,6 +57,8 @@ export interface ActivityLogEntry {
   module: string
   subject_id: number
   causer: ActivityLogCauser
+  /** Null for a change made from the app (or by the system). */
+  via: ActivityLogVia | null
   changes: ActivityLogChange[]
 }
 

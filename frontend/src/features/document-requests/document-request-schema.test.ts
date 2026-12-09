@@ -58,13 +58,14 @@ describe('document request schema', () => {
 
 describe('requestActions', () => {
   it('allows reminders only on sent or in progress, edit and cancel until a terminal state', () => {
-    expect(requestActions(buildRequest({ status: 'sent' }))).toEqual({ edit: true, remind: true, cancel: true, refresh: true, complete: false })
+    // REQUIREMENT CHANGED (spec 0432): requestActions gained refreshRules.
+    expect(requestActions(buildRequest({ status: 'sent' }))).toEqual({ edit: true, remind: true, cancel: true, refresh: true, complete: false, refreshRules: true })
     expect(requestActions(buildRequest({ status: null }))).toMatchObject({ edit: true, remind: false, cancel: true })
     expect(requestActions(buildRequest({ status: 'cancelled' }))).toMatchObject({ edit: false, remind: false, cancel: false })
     expect(requestActions(buildRequest({ status: 'expired' }))).toMatchObject({ edit: false, cancel: false })
   })
 
-  it('hides refresh on a request that never reached ArchivioSmart, but keeps edit and cancel (AC-022)', () => {
+  it('hides refresh on a request that never reached DocumentiOk, but keeps edit and cancel (AC-022)', () => {
     expect(requestActions(buildRequest({ status: null, delivery_status: 'failed' }))).toMatchObject({ edit: true, cancel: true, refresh: false })
     expect(requestActions(buildRequest({ status: null, delivery_status: 'pending' }))).toMatchObject({ refresh: true })
   })

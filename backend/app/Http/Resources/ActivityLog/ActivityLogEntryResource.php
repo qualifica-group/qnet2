@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\ActivityLog;
 
+use App\Models\McpLink;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -22,11 +23,16 @@ class ActivityLogEntryResource extends JsonResource
 
     private const string LIST_SEPARATOR = ', ';
 
+    private const string EVENT_DELETED = 'deleted';
+
     /** Org chart move (spec 0273 D-8): `{ kind, from: {id,name}|null, to: {id,name}|null }`. */
     private const string EVENT_MOVED = 'moved';
 
     /** Same `{ kind, from, to }` shape (spec 0404 B-D5, QuoteRegistryTransferService). */
     private const string EVENT_REGISTRY_TRANSFERRED = 'registry_transferred';
+
+    /** `via` of a change made with an MCP link token (spec 0434), shown as "made with MCP AI". */
+    private const string VIA_MCP = 'mcp';
 
     /**
      * @param  Activity  $resource
@@ -59,6 +65,7 @@ class ActivityLogEntryResource extends JsonResource
                 'id' => $activity->causer?->id,
                 'name' => $activity->causer?->name,
             ],
+            'via' => ($activity->properties ?? new Collection)->has(McpLink::ACTIVITY_PROPERTY) ? self::VIA_MCP : null,
             'changes' => $this->changes($activity),
         ];
     }
@@ -67,9 +74,10 @@ class ActivityLogEntryResource extends JsonResource
      * Derive changes[] from Spatie's `properties` payload: `created`/
      * `restored` carry only `attributes` (old_value=null, mirrors the
      * "nothing existed before" semantics — AC-008); `updated` pairs
-     * `attributes` with `old` (AC-007); `deleted` carries only `attributes` as
-     * the final state, so it is exposed as old_value with new_value=null (the
-     * field no longer exists after the row is gone). A change where BOTH
+     * `attributes` with `old` (AC-007); `deleted` carries only `old` (Spatie 4
+     * moves the final state there), exposed as old_value with new_value=null
+     * (the field no longer exists after the row is gone), so a record removed
+     * by mistake can be read back in full. A change where BOTH
      * sides are null is noise, not a change (a field left null at creation,
      * or already null on a deleted row), so it is dropped rather than emitted
      * (spec 0034 FK-label extension); the entry itself still stands even if
@@ -87,10 +95,11 @@ class ActivityLogEntryResource extends JsonResource
 
         $attributes = collect($properties->get('attributes', []));
         $old = collect($properties->get('old', []));
+        $fields = $activity->event === self::EVENT_DELETED ? $old->keys() : $attributes->keys();
 
-        return $attributes->keys()
+        return $fields
             ->map(fn (string $field): array => match ($activity->event) {
-                'deleted' => ['field' => $field, 'old_value' => $attributes->get($field), 'new_value' => null],
+                self::EVENT_DELETED => ['field' => $field, 'old_value' => $old->get($field), 'new_value' => null],
                 'updated' => ['field' => $field, 'old_value' => $old->get($field), 'new_value' => $attributes->get($field)],
                 default => ['field' => $field, 'old_value' => null, 'new_value' => $attributes->get($field)],
             })

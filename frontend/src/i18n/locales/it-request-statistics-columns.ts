@@ -3,7 +3,13 @@
 export const requestStatisticsColumns = {
   open: 'Colonne e stati',
   title: 'Colonne e stati',
-  description:
+  description: 'Scegli quali stati conta ogni colonna e come si colorano le celle.',
+  sectionsLabel: 'Sezione',
+  sections: {
+    statuses: 'Stati delle colonne',
+    formatting: 'Formattazione condizionale',
+  },
+  statusesNote:
     'Scegli quali stati di lavorazione conta ogni colonna. La colonna "nel periodo selezionato" usa la stessa scelta e conta solo le richieste create nel periodo.',
   columnsLabel: 'Colonne',
   columns: {
@@ -24,7 +30,7 @@ export const requestStatisticsColumns = {
   selectNone: 'Nessuno',
   loadError: 'Impossibile caricare la configurazione delle colonne.',
   saveError: 'Impossibile salvare la configurazione delle colonne.',
-  saved: 'Configurazione delle colonne salvata.',
+  saved: 'Configurazione salvata.',
   actions: {
     reset: 'Ripristina',
     cancel: 'Annulla',

@@ -1,12 +1,12 @@
 /**
  * Document checklists domain (spec 0403): checklists synchronized with
- * ArchivioSmart. Side file to keep `en.ts` within size limits, mirror of
+ * DocumentiOk. Side file to keep `en.ts` within size limits, mirror of
  * `it-document-checklists.ts`.
  */
 
 export const documentChecklists = {
   title: 'Document checklists',
-  subtitle: 'Manage the checklists of documents to collect and their synchronization status with ArchivioSmart.',
+  subtitle: 'Manage the checklists of documents to collect and their synchronization status with DocumentiOk.',
   forbidden: 'You do not have permission to view document checklists.',
   columns: {
     name: 'Name',
@@ -40,7 +40,7 @@ export const documentChecklists = {
     syncAll: 'Sync all',
     activate: 'Activate',
     deactivate: 'Deactivate',
-    connection: 'ArchivioSmart connection',
+    connection: 'DocumentiOk connection',
     testConnection: 'Test connection',
     addItem: 'Add item',
     removeItem: 'Remove item',
@@ -49,6 +49,7 @@ export const documentChecklists = {
     dragHandle: 'Drag to reorder',
     addSection: 'New group',
     removeSection: 'Remove group',
+    addSubsection: 'Add subgroup',
   },
   toast: {
     syncAllQueued: 'Queued for synchronization: {{categories}} categories and {{checklists}} checklists.',
@@ -60,7 +61,7 @@ export const documentChecklists = {
   },
   detail: {
     title: 'Document checklist detail',
-    subtitle: 'Checklist items and synchronization status with ArchivioSmart.',
+    subtitle: 'Checklist items and synchronization status with DocumentiOk.',
     loadError: 'Unable to load the document checklist. Try again.',
     items: 'Items',
     noItems: 'No items in this checklist.',
@@ -121,9 +122,12 @@ export const documentChecklists = {
     description: 'Group description',
     itemCount_one: '{{count}} item',
     itemCount_other: '{{count}} items',
-    help: 'In the customer portal each group becomes a tab; items without a group go under "Other documents".',
+    help: 'In the customer portal each group becomes a tab, and a group can contain subgroups up to 4 levels deep; items without a group go under "Other documents".',
     emptyList: 'No groups: items will all go under "Other documents".',
     maxReached: 'Maximum of {{max}} groups reached.',
+    level: 'Level {{level}}',
+    parent: 'Parent group',
+    firstLevel: 'None (first level)',
   },
   item: {
     heading: 'Item {{position}}',
@@ -159,8 +163,9 @@ export const documentChecklists = {
     itemDescriptionMax: 'Item description can be at most 2000 characters.',
     sectionNameRequired: 'The group name is required.',
     sectionNameMax: 'The group name can be at most 255 characters.',
-    sectionNameDuplicate: 'Another group already has this name.',
-    sectionsMax: 'A checklist can have at most 20 groups.',
+    sectionNameDuplicate: 'Another group under the same parent already has this name.',
+    sectionsMax: 'A checklist can have at most 50 groups.',
+    sectionDepthMax: 'A group can have at most 4 levels.',
     dateFieldFormat: 'Use lowercase letters, digits and underscores, starting with a letter (max 64 characters).',
     fileTypesRequired: 'Select at least one file type.',
     fileTypesDistinct: 'File types cannot be repeated.',
@@ -169,8 +174,8 @@ export const documentChecklists = {
     maxAgeRange: 'Maximum age must be an integer between 1 and 3650 days.',
   },
   connection: {
-    title: 'ArchivioSmart connection',
-    description: 'Address, token and webhook secret of the ArchivioSmart platform, shared by the whole installation.',
+    title: 'DocumentiOk connection',
+    description: 'Address, token and webhook secret of the DocumentiOk platform, shared by the whole installation.',
     baseUrl: 'Base URL',
     token: 'Token',
     tokenSet: 'Token set',
@@ -183,7 +188,7 @@ export const documentChecklists = {
     webhookSecret: 'Webhook secret',
     webhookSecretSet: 'Secret set',
     webhookSecretNotSet: 'Secret not set',
-    webhookSecretHint: 'The secret (whsec_…) signs the events sent by ArchivioSmart. It is never shown: leave the field empty to keep it unchanged.',
+    webhookSecretHint: 'The secret (whsec_…) signs the events sent by DocumentiOk. It is never shown: leave the field empty to keep it unchanged.',
     save: 'Save connection',
     saving: 'Saving…',
     close: 'Close',
@@ -207,7 +212,7 @@ export const documentChecklists = {
   },
   syncLogs: {
     title: 'Synchronizations',
-    description: 'Latest calls to ArchivioSmart.',
+    description: 'Latest calls to DocumentiOk.',
     empty: 'No synchronization yet.',
     loadError: 'Unable to load the synchronizations. Try again.',
     columns: {

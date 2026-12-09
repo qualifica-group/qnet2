@@ -95,16 +95,18 @@ it('AC-014 rev.2: create with rows carrying two different business functions suc
     ]))->assertCreated();
 
     $opportunityId = $response->json('data.id');
+    // REQUIREMENT CHANGED (spec 0446): the row stores only the category; each function is derived on the fly from it.
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunityId,
-        'business_function_id' => $functionA->id,
         'product_category_id' => $categoryA->id,
     ]);
     $this->assertDatabaseHas('opportunity_product_lines', [
         'opportunity_id' => $opportunityId,
-        'business_function_id' => $functionB->id,
         'product_category_id' => $categoryB->id,
     ]);
+    $lines = OpportunityProductLine::query()->where('opportunity_id', $opportunityId)->get()->keyBy('product_category_id');
+    expect($lines[$categoryA->id]->businessFunction->id)->toBe($functionA->id)
+        ->and($lines[$categoryB->id]->businessFunction->id)->toBe($functionB->id);
 });
 
 it('AC-015 rev.2: create with rows resolving to two different multiple-mode roots succeeds', function () {
@@ -196,7 +198,6 @@ it('AC-013: create with three rows under one multiple-mode root succeeds, all th
     foreach ([$root, $childOne, $childTwo] as $category) {
         $this->assertDatabaseHas('opportunity_product_lines', [
             'opportunity_id' => $opportunityId,
-            'business_function_id' => $businessFunction->id,
             'product_category_id' => $category->id,
         ]);
     }
@@ -222,12 +223,10 @@ if (! function_exists('invariantsHistoricalNonConformingOpportunity')) {
         $opportunity = Opportunity::factory()->create();
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $businessFunction->id,
             'product_category_id' => $root->id,
         ]);
         OpportunityProductLine::factory()->create([
             'opportunity_id' => $opportunity->id,
-            'business_function_id' => $businessFunction->id,
             'product_category_id' => $child->id,
         ]);
 
@@ -255,9 +254,8 @@ it('AC-017: submitting product_lines on that same record is rejected until confo
     $opportunity = $fixture['opportunity'];
     Sanctum::actingAs($actor);
 
-    $currentLines = $opportunity->productLines()->get(['business_function_id', 'product_category_id'])
+    $currentLines = $opportunity->productLines()->get(['product_category_id'])
         ->map(fn ($line): array => [
-            'business_function_id' => $line->business_function_id,
             'product_category_id' => $line->product_category_id,
         ])->all();
 

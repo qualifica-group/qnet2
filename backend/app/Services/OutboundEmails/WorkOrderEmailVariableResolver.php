@@ -94,6 +94,7 @@ final class WorkOrderEmailVariableResolver
             'type' => $workOrder->type?->value ?? '',
             'start_date' => $workOrder->start_date?->format('Y-m-d') ?? '',
             'callback_date' => $workOrder->callback_date?->format('Y-m-d') ?? '',
+            'assignment_date' => $workOrder->assignment_date?->format('Y-m-d') ?? '',
             'description' => (string) $workOrder->description,
             default => null,
         };

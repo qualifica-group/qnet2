@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forwardRef, useImperativeHandle, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { ProjectWorkOrdersTable } from '@/features/work-orders/project-work-orders-table'
 import { WorkOrdersTable } from '@/features/work-orders/work-orders-table'
@@ -9,6 +10,7 @@ import { WorkOrdersTable } from '@/features/work-orders/work-orders-table'
 /**
  * Spec 0431: "Commesse di Progetto" creates a project work order born without
  * an offer, gated by `work-orders.create`; "Commesse" never offers a create.
+ * Both pages have the work-phase tabs (user request 2026-12-09).
  * Grid, row actions and work-phase tabs are stubbed.
  */
 vi.mock('@/components/page-header', () => ({
@@ -38,6 +40,15 @@ vi.mock('@/features/table/table-view', () => ({
   }),
 }))
 
+/** The page titles itself from the menu query (spec 0439): it needs a client, nothing is fetched. */
+function renderPage(page: ReactNode) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>{page}</MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
 const newButton = () => screen.queryByRole('link', { name: i18n.t('workOrders.form.newStandalone') })
 
 beforeAll(async () => {
@@ -51,32 +62,21 @@ beforeEach(() => {
 describe('"New project work order" (spec 0431)', () => {
   it('links to the create page for who may create work orders', () => {
     granted.add('work-orders.create')
-    render(
-      <MemoryRouter>
-        <ProjectWorkOrdersTable />
-      </MemoryRouter>,
-    )
+    renderPage(<ProjectWorkOrdersTable />)
 
     expect(newButton()).toHaveAttribute('href', '/project-work-orders/new')
+    expect(screen.getByText('work-phase-tabs')).toBeInTheDocument()
   })
 
   it('is hidden without work-orders.create', () => {
-    render(
-      <MemoryRouter>
-        <ProjectWorkOrdersTable />
-      </MemoryRouter>,
-    )
+    renderPage(<ProjectWorkOrdersTable />)
 
     expect(newButton()).not.toBeInTheDocument()
   })
 
   it('never appears on "Commesse"', () => {
     granted.add('work-orders.create')
-    render(
-      <MemoryRouter>
-        <WorkOrdersTable />
-      </MemoryRouter>,
-    )
+    renderPage(<WorkOrdersTable />)
 
     expect(newButton()).not.toBeInTheDocument()
     expect(screen.getByText('work-phase-tabs')).toBeInTheDocument()

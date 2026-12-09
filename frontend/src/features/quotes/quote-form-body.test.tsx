@@ -224,7 +224,35 @@ describe('QuoteFormBody — the detail replica (spec 0197)', () => {
     )
 
     expect(await screen.findByText('Additional information')).toBeInTheDocument()
-    expect(vi.mocked(fetchQuoteFormContext)).toHaveBeenCalledWith(55, [])
+    expect(vi.mocked(fetchQuoteFormContext)).toHaveBeenCalledWith(55, [], [], null)
+  })
+
+  it('warns before saving that rows of two parent categories become two quotes (spec 0437 D-6)', async () => {
+    vi.mocked(fetchQuoteFormContext).mockResolvedValue({
+      applicable_attributes: [],
+      attribute_layout: null,
+      split_roots: [
+        { id: 1, name: 'ISO' },
+        { id: 2, name: 'Gare' },
+      ],
+    })
+
+    render(
+      <ResourcePermissionsProvider permissions={FULL_ACCESS_PERMISSIONS}>
+        <QuoteFormBody
+          mode={{ type: 'create', params: { opportunity_id: 55 } }}
+          onSuccess={vi.fn()}
+          onCancel={vi.fn()}
+          initialCode="QUO-0007"
+        />
+      </ResourcePermissionsProvider>,
+      { wrapper: wrapper() },
+    )
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saving will create 2 quotes, one per parent category, on the same opportunity.',
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('(ISO, Gare)')
   })
 })
 

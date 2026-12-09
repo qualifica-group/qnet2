@@ -96,7 +96,10 @@ export function useTimeEntriesDashboardView(): UseTimeEntriesDashboardViewResult
   )
 
   // Step 3: wire the day list + KPI/pulse params off that same resolved state.
-  const days = useTimeEntriesDays({ filters: effectiveFiltersState, enabled: showEntries })
+  // Never gated on the view: its `meta` (team.can_view, permissions) drives
+  // the team tree and the period card too, so the team view needs it for
+  // every period it navigates to.
+  const days = useTimeEntriesDays(effectiveFiltersState)
   const queryFilterParams = useMemo(
     () => buildTimeEntriesFilterParams(effectiveFiltersState),
     [effectiveFiltersState],

@@ -23,6 +23,7 @@ use App\Services\OpportunityService;
 use App\Services\Quotes\QuoteAttributeValueWriter;
 use App\Services\Quotes\QuoteRootScope;
 use App\Services\Quotes\QuoteWorkflowResolver;
+use App\Services\Quotes\UnboundSiblingQuoteBinder;
 use App\Services\QuoteService;
 use App\Services\RegistryService;
 use App\Support\ManagerPositions;
@@ -72,10 +73,12 @@ final class RequestCreationService
         private readonly SimplifiedOfferLineNormalizer $simplifiedOfferLineNormalizer,
         private readonly QuoteRootScope $rootScope,
         private readonly QuoteWorkflowResolver $workflowResolver,
+        private readonly RequestOpportunityAttacher $opportunityAttacher,
+        private readonly UnboundSiblingQuoteBinder $siblingBinder,
     ) {}
 
     /**
-     * @return array{quote: Quote, created_quote_ids: array<int, int>}
+     * @return array{quote: Quote, created_quote_ids: array<int, int>, attached_opportunity: array{id: int, name: string}|null}
      */
     public function create(User $actor, CreateRequestData $data): array
     {
@@ -117,7 +120,10 @@ final class RequestCreationService
             // D-13): the Opportunity is born with no Gestori Account of its
             // own from this channel — the operator is promoted onto it (if
             // needed) only when the Offerta's own GA2 is written, Step 3.
-            $opportunity = $this->opportunityService->create(new CreateOpportunityData(
+            // User request 2026-12-01: an existing anagrafica's open opportunity
+            // takes the offers instead of refusing a second one.
+            $attached = $data->registryId === null ? null : $this->opportunityAttacher->attach($registry->id, $data);
+            $opportunity = $attached ?? $this->opportunityService->create(new CreateOpportunityData(
                 registryId: $registry->id,
                 referentId: null,
                 commercialId: $data->commercialId,
@@ -175,9 +181,15 @@ final class RequestCreationService
             // runs LAST because that set does not exist before the insert.
             $this->applyAttributeValues($quotes, $data);
 
+            // Step 7 (bug 2026-12-02): an attached opportunity's unbound offer
+            // stops sharing the new offers' product lines.
+            $this->siblingBinder->bind($opportunity, $actor);
+
             return [
                 ...$this->panel->loadWorkPanel($quotes[0]),
                 'created_quote_ids' => array_map(static fn (Quote $created): int => $created->id, $quotes),
+                // Its name is re-derived by the offers just created.
+                'attached_opportunity' => $attached === null ? null : ['id' => $attached->id, 'name' => (string) $attached->refresh()->name],
             ];
         });
     }

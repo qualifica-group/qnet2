@@ -9,6 +9,7 @@ use App\Enums\FormMode;
 use App\Http\Resources\Concerns\SummarizesProductLines;
 use App\Http\Resources\Concerns\SummarizesRewards;
 use App\Models\Company;
+use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
 use App\Policies\QuotePolicy;
@@ -16,9 +17,11 @@ use App\Quotes\QuoteAttributeResolver;
 use App\RequestManagement\ApplicableAttribute;
 use App\Services\Commissions\QuoteCommissionPayloadRedactor;
 use App\Services\Commissions\QuoteCommissionSummaryCalculator;
+use App\Services\Contracts\ContractEligibility;
 use App\Services\Quotes\QuoteManagerLabelResolver;
 use App\Services\Quotes\QuoteManagerSyncMode;
 use App\Services\Quotes\QuoteRegistryTransferNotice;
+use App\Services\Quotes\QuoteRootScope;
 use App\Services\Quotes\QuoteSystemStatusMap;
 use App\Services\Quotes\QuoteTypologySummaryCalculator;
 use App\Services\Quotes\QuoteWorkflowResolver;
@@ -194,9 +197,16 @@ class QuoteResource extends JsonResource
             'rewards' => $this->summarizeRewards($this->rewards),
             // Spec 0315: the Contract born from this Offerta (closed won), null when none.
             'contract_id' => $this->contract?->id,
+            // Spec 0442, D-4: won, no contract yet, only the product is missing.
+            'contract_awaits_product' => app(ContractEligibility::class)->awaitsProduct($this->resource),
             // Spec 0404 part E: the offer under contract is frozen.
             ...ContractedQuoteFlags::of($this->resource, $request->user()),
             'offer_lines' => QuoteLineResource::collection($this->offerLines),
+            // Spec 0437 D-7: the root categories the offer rows may use ([] = any).
+            'offer_root_categories' => app(QuoteRootScope::class)->offerRootsOf($this->resource)
+                ->map(static fn (ProductCategory $root): array => ['id' => $root->id, 'name' => $root->name])
+                ->values()
+                ->all(),
             'cost_lines' => $this->when($mayViewCosts, fn () => QuoteLineResource::collection($this->costLines)),
             // Cast to object, non array: un array PHP vuoto serializza come `[]`,
             // e il form legge la chiave come una MAPPA (Zod `z.object`) — con `[]`

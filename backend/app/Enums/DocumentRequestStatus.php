@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Remote state of a document request (spec 0428, D-5): written only from an
- * ArchivioSmart response or webhook.
+ * DocumentiOk response or webhook.
  */
 enum DocumentRequestStatus: string
 {
@@ -23,6 +23,16 @@ enum DocumentRequestStatus: string
     public static function closed(): array
     {
         return [self::Completed, self::Expired, self::Cancelled];
+    }
+
+    /**
+     * States in which DocumentiOk copies the current checklist rules into the request (spec 0432).
+     *
+     * @return array<int, self>
+     */
+    public static function open(): array
+    {
+        return [self::Draft, self::Sent, self::InProgress];
     }
 
     /**

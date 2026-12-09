@@ -95,12 +95,11 @@ final class ConvertLeadToOpportunity
 
     /**
      * @param  array<int, array{business_function: array{id: int, name: string}, product_category: array{id: int, name: string}}>  $productLines
-     * @return array<int, array{business_function_id: int, product_category_id: int}>
+     * @return array<int, array{product_category_id: int}> card rows: the function is computed from the category (spec 0446)
      */
     private function toProductLineAttributes(array $productLines): array
     {
         return array_map(static fn (array $line): array => [
-            'business_function_id' => $line['business_function']['id'],
             'product_category_id' => $line['product_category']['id'],
         ], $productLines);
     }

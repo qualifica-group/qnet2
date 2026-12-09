@@ -53,6 +53,10 @@ export const requestManagementKeys = {
   reportSites: (moduleKey: RequestModuleKey) => [moduleKey, 'report-sites'] as const,
   /** Query key of the statuses each status-based statistics column counts (spec 0391). */
   reportColumnStatuses: (moduleKey: RequestModuleKey) => [moduleKey, 'report-column-statuses'] as const,
+  /** Query key of the statistics' conditional formatting rules (spec 0453). */
+  reportFormatRules: (moduleKey: RequestModuleKey) => [moduleKey, 'report-format-rules'] as const,
+  /** Query key of the statistics' saved filters, own and shared (spec 0454). */
+  reportFilterViews: (moduleKey: RequestModuleKey) => [moduleKey, 'report-filter-views'] as const,
   /**
    * Prefix of EVERY dashboard entry, whatever the filters: what a write that
    * moves an indicator (e.g. a note, "N. Telefonate Effettuate") invalidates.

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\FilterViewVisibility;
 use App\Models\TableFilterView;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,9 +35,14 @@ class TableFilterViewResource extends JsonResource
             'owned' => $owned,
             // Only surfaced for a shared view NOT owned by the actor ("shared by
             // X"). Display name only — never the owner's email/PII.
-            'owner_name' => (! $owned && $this->visibility === FilterViewVisibility::Shared)
+            'owner_name' => (! $owned && $this->visibility->isPublished())
                 ? $this->user->name
                 : null,
+            // Spec 0455 D-7: the people a `users` filter is shared with, only
+            // to its owner (a recipient never learns who else received it).
+            'recipients' => ($owned && $this->visibility === FilterViewVisibility::Users)
+                ? $this->recipients->map(fn (User $user): array => ['id' => $user->id, 'name' => $user->name])->values()->all()
+                : [],
             'is_favorite' => $this->resolveIsFavorite($request->user()?->id),
         ];
     }

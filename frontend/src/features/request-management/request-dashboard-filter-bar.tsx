@@ -15,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { ExportFormat } from '@/features/exports/types'
@@ -25,11 +26,16 @@ import type {
   RequestReportOperator,
   RequestReportSite,
 } from '@/features/request-management/report-api'
+import type { ReportFilterViewFilters } from '@/features/request-management/report-filter-views-api'
+import { toReportFilterViewFilters } from '@/features/request-management/report-filter-views'
 import { RequestDashboardAppliedFilters } from '@/features/request-management/request-dashboard-applied-filters'
+import { DashboardSavedFilters } from '@/features/request-management/request-dashboard-saved-filters'
 import { DashboardPeriodPresets } from '@/features/request-management/request-dashboard-period-presets'
+import { DashboardViewToggle } from '@/features/request-management/request-dashboard-view-toggle'
 import type { RequestReportFormValues } from '@/features/request-management/request-report-schema'
 import { useRequestReport } from '@/features/request-management/use-request-report'
 import { cn } from '@/lib/utils'
+import type { RequestReportLayout } from '@/features/request-management/report-layout'
 
 /** Rung 2 under the page body, so the rung-3 (`bg-card`) buttons read as raised on it. */
 const BAR_CLASS = 'flex flex-col gap-2 rounded-xl border bg-surface px-3 py-2'
@@ -90,6 +96,11 @@ export interface RequestDashboardFilterBarProps {
   onEdit: () => void
   /** Applies a one-click period (spec 0192 D-2) to the applied filters, dates only. */
   onApplyPeriod: (range: DashboardDateRange) => void
+  /** "Per categoria" / "Per persona": what the page shows AND the shape of the generated file. */
+  view: RequestReportLayout
+  onViewChange: (view: RequestReportLayout) => void
+  /** Applies a saved filter (spec 0454): selection replaced, period kept. */
+  onApplySavedFilter: (filters: ReportFilterViewFilters) => void
 }
 
 /**
@@ -112,6 +123,9 @@ export function RequestDashboardFilterBar({
   filtersReady,
   onEdit,
   onApplyPeriod,
+  view,
+  onViewChange,
+  onApplySavedFilter,
 }: RequestDashboardFilterBarProps) {
   const { t } = useTranslation()
   const report = useRequestReport()
@@ -120,12 +134,15 @@ export function RequestDashboardFilterBar({
   return (
     <div className={BAR_CLASS}>
       <div className={BAR_ROW_CLASS}>
-        <DashboardPeriodPresets
-          range={{ date_from: filters.date_from, date_to: filters.date_to }}
-          onApply={onApplyPeriod}
-          onCustom={onEdit}
-          disabled={!filtersReady}
-        />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <DashboardPeriodPresets
+            range={{ date_from: filters.date_from, date_to: filters.date_to }}
+            onApply={onApplyPeriod}
+            onCustom={onEdit}
+            disabled={!filtersReady}
+          />
+          <DashboardViewToggle value={view} onChange={onViewChange} />
+        </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <DropdownMenu>
@@ -139,11 +156,18 @@ export function RequestDashboardFilterBar({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {/* The file follows the view on screen (user request 2026-12-04); the original layout sends no key. */}
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                {t(`requestManagement.dashboard.views.${view}`)}
+              </DropdownMenuLabel>
               {REPORT_FORMATS.map((format) => {
                 const Icon = FORMAT_ICON[format]
 
                 return (
-                  <DropdownMenuItem key={format} onSelect={() => report.create({ ...payload, format })}>
+                  <DropdownMenuItem
+                    key={format}
+                    onSelect={() => report.create({ ...payload, format, ...(view === 'person' ? { layout: view } : {}) })}
+                  >
                     <Icon aria-hidden="true" />
                     {t(`exports.formats.${format}`)}
                   </DropdownMenuItem>
@@ -151,6 +175,12 @@ export function RequestDashboardFilterBar({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          <DashboardSavedFilters
+            current={toReportFilterViewFilters(payload)}
+            canSave={filtersReady}
+            onApply={onApplySavedFilter}
+          />
 
           {/* Icon-only (user directive 2026-09-22): the label stays as the accessible name and hover hint. */}
           <Button

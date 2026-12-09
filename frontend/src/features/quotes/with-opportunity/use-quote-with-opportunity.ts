@@ -168,7 +168,12 @@ export function useQuoteWithOpportunity({ initialCode, onSuccess }: UseQuoteWith
     try {
       const payload = buildWithOpportunityPayload(opportunityForm.getValues(), quoteValues, initialCode)
       const created = await save.mutateAsync(payload)
-      toast.success(t('quotes.withOpportunity.created'))
+      const createdCount = created.created_quote_ids?.length ?? 1
+      toast.success(
+        createdCount > 1
+          ? t('quotes.withOpportunity.createdPerRoot', { count: createdCount })
+          : t('quotes.withOpportunity.created'),
+      )
       invalidateOpportunityStats()
       invalidateQuoteStats()
       // New quotes copy roles/team from the opportunity for-select `meta`: never serve a stale entry.

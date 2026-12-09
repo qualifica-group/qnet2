@@ -4,7 +4,6 @@ use App\Enums\AttributeContext;
 use App\Enums\LayoutFormScope;
 use App\Models\Attribute;
 use App\Models\AttributeLayout;
-use App\Models\BusinessFunction;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
 use App\Models\Product;
@@ -57,9 +56,9 @@ if (! function_exists('quoteAttributesCategory')) {
      */
     function quoteAttributesCategory(string $code, string $type = 'text', bool $required = false, array $extra = []): array
     {
-        $category = ProductCategory::factory()->create([
-            'business_function_id' => BusinessFunction::factory()->create()->id,
-        ]);
+        // REQUIREMENT CHANGED (spec 0437): sibling categories under one parent category, so the
+        // rows of these union tests stay on one offer.
+        $category = quoteTestCategory();
         $attribute = Attribute::factory()->create(array_merge(['code' => $code, 'type' => $type], $extra));
         $category->attributes()->attach($attribute->id, [
             'is_required' => $required, 'sort_order' => 0, 'context' => AttributeContext::Quote->value,
@@ -110,8 +109,9 @@ it('AC-010: applicable_attributes is the union deduped by code across the offer 
 });
 
 it('AC-011: when the same code is required by one category and optional by another, the merged descriptor is required', function () {
-    $category = ProductCategory::factory()->create(['business_function_id' => BusinessFunction::factory()->create()->id]);
-    $categoryTwo = ProductCategory::factory()->create(['business_function_id' => BusinessFunction::factory()->create()->id]);
+    // REQUIREMENT CHANGED (spec 0437): two categories of the same parent category, one offer.
+    $category = quoteTestCategory();
+    $categoryTwo = quoteTestCategory();
     $attribute = Attribute::factory()->create(['code' => 'shared_code', 'type' => 'text']);
     $category->attributes()->attach($attribute->id, ['is_required' => false, 'sort_order' => 0, 'context' => 'quote']);
     $categoryTwo->attributes()->attach($attribute->id, ['is_required' => true, 'sort_order' => 0, 'context' => 'quote']);
@@ -390,7 +390,6 @@ it('resolves the attributes of the opportunity product lines on a quote with no 
     $quote = Quote::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $quote->opportunity_id,
-        'business_function_id' => $category->business_function_id,
         'product_category_id' => $category->id,
     ]);
     $quote->forceFill(['attribute_values' => ['request_field' => 'from the request']])->save();
@@ -414,7 +413,6 @@ it('resolves the same set as Gestione Richieste for the same record', function (
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $requestCategory->business_function_id,
         'product_category_id' => $requestCategory->id,
     ]);
     $created = createQuoteWithOfferLine($actor, $offerProduct, ['opportunity_id' => $opportunity->id])->assertCreated();
@@ -436,7 +434,6 @@ it('form-context with opportunity_id adds the opportunity product lines to the p
     $opportunity = Opportunity::factory()->create();
     OpportunityProductLine::factory()->create([
         'opportunity_id' => $opportunity->id,
-        'business_function_id' => $requestCategory->business_function_id,
         'product_category_id' => $requestCategory->id,
     ]);
 

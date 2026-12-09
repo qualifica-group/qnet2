@@ -72,7 +72,8 @@
         line). Nessun concetto di "categoria principale", nessuna migrazione su
         `opportunity_product_lines`.
     D-3 Il tab "Tutte" mostra esattamente le colonne native di oggi, zero colonne attributo.
-    D-4 Preferenze colonna e filtri restano per dominio (chiave `unique(user_id, domain)`
+    D-4 [Superata dalla spec 0452 (2026-12-03): layout e filtri salvati per tab; resta l'allow-list unione.]
+        Preferenze colonna e filtri restano per dominio (chiave `unique(user_id, domain)`
         invariata): nessuna migrazione. Cambiando tab la griglia si rimonta e lo stato di
         filtro/ordinamento riparte dai default della configurazione.
   </context>
