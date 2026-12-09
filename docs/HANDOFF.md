@@ -3,7 +3,7 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Commesse di Progetto identica a Commesse (richiesta utente 2026-12-09) — VERDE MIRATO, NON COMMITTATO
+## Commesse di Progetto identica a Commesse (richiesta utente 2026-12-09) — VERDE MIRATO, COMMITTATO (dd36da0ff)
 
 - Richiesta: filtri, azioni, categorie e colonne come Commesse; unica differenza il pulsante "Nuova commessa di progetto" (resta).
 - BE: `ProjectWorkOrdersTableDefinition` non sovrascrive piu' `advancedFilters()` -> eredita `commessePageFilters()` con preset Categoria madre (Titolo, Anagrafica, Mese, Categoria madre, Sottocategoria, Responsabili, Partecipanti); rimosso `WorkOrderAdvancedFilterCatalog::advancedFilters()` (morto) e la chiave i18n `workOrders.advancedFilters.productCategory`. Menu: voce `project-work-orders` con `parent_category_menu => ['module' => 'work-orders']` (stesse voci e impostazioni di Commesse); `ParentCategoryMenus::all()` deduplica per modulo (la pagina Impostazioni mostra Commesse una volta). Albero: `TreeSource::modelClass()` sostituito da `canViewAny(User)`, controller con `Gate::allowIf`; `WorkOrderTreeScope::ids(WorkOrderType, ...)`; `WorkOrderTreeSource` non piu' final con `type()`; nuovo `ProjectWorkOrderTreeSource` (type project, gate `project-work-orders.viewAny`); rotte `GET project-work-orders/tree` e `/tree/records`; api-docs in `resources/api-docs/operations/project-work-orders.php`.
