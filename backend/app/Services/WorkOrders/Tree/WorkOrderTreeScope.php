@@ -13,18 +13,19 @@ use App\Tables\WorkOrders\WorkOrderAdvancedFilterApplier;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The commesse of the Albero (spec 0445, D-3): the processing ones the actor
- * may see, narrowed to the parent category of the menu page. Shared by the tree
- * and by the list of a node's commesse, so the two always agree.
+ * The commesse of the Albero (spec 0445, D-3): the ones of one type (processing
+ * on Commesse, project on Commesse di Progetto) the actor may see, narrowed to
+ * the parent category of the menu page. Shared by the tree and by the list of
+ * a node's commesse, so the two always agree.
  */
 final class WorkOrderTreeScope
 {
     public function __construct(private readonly WorkOrderAdvancedFilterApplier $filters) {}
 
     /** Select of the commesse ids, to be used as a subquery. */
-    public function ids(?int $parentCategoryId, User $actor): QueryBuilder
+    public function ids(WorkOrderType $type, ?int $parentCategoryId, User $actor): QueryBuilder
     {
-        $query = WorkOrder::query()->where('work_orders.type', WorkOrderType::Processing->value);
+        $query = WorkOrder::query()->where('work_orders.type', $type->value);
         WorkOrderVisibilityScope::scopeToActor($query, $actor);
 
         if ($parentCategoryId !== null) {

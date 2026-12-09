@@ -8,7 +8,7 @@ export const treeSections: HelpSection[] = [
     blocks: [
       {
         type: 'paragraph',
-        text: "Next to the breadcrumb of the **Work orders** page (and of its parent category pages) there are the **List** tab (list icon), the usual list, and the **Tree** tab (hierarchy icon). The tree groups the work orders on levels you choose and shows the totals of every group. The chosen tab stays in the page address: reloading or sharing the link reopens the same view.",
+        text: "Next to the breadcrumb of the **Work orders** page (and of its parent category pages) there are the **List** tab (list icon), the usual list, and the **Tree** tab (hierarchy icon). The tree groups the work orders on levels you choose and shows the totals of every group. The chosen tab stays in the page address: reloading or sharing the link reopens the same view. The **Project work orders** page has the same tree, on the project work orders only.",
       },
       {
         type: 'paragraph',

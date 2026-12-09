@@ -52,9 +52,9 @@ final class OpportunityTreeSource implements TreeSource
         ];
     }
 
-    public function modelClass(): string
+    public function canViewAny(User $actor): bool
     {
-        return Opportunity::class;
+        return $actor->can('viewAny', Opportunity::class);
     }
 
     public function ids(?int $parentCategoryId, User $actor): QueryBuilder

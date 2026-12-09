@@ -6,6 +6,7 @@ namespace App\Services\Tree;
 
 use App\Services\Opportunities\Tree\OpportunityTreeSource;
 use App\Services\Quotes\Tree\QuoteTreeSource;
+use App\Services\WorkOrders\Tree\ProjectWorkOrderTreeSource;
 use App\Services\WorkOrders\Tree\WorkOrderTreeSource;
 
 /**
@@ -20,6 +21,7 @@ final class TreeSources
     /** @var array<string, class-string<TreeSource>> */
     private const array SOURCES = [
         'work-orders' => WorkOrderTreeSource::class,
+        'project-work-orders' => ProjectWorkOrderTreeSource::class,
         'opportunities' => OpportunityTreeSource::class,
         'quotes' => QuoteTreeSource::class,
     ];

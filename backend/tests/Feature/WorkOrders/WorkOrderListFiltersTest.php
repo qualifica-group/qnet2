@@ -303,15 +303,18 @@ it('refuses a non-list category', function () {
         ->assertJsonValidationErrors(['advancedFilters.parent_category']);
 });
 
-it('does not preset the parent category in the Commesse di Progetto', function () {
+// REQUIREMENT CHANGED (user request 2026-12-09): Commesse di Progetto has the Commesse filters, parent category preset included.
+it('offers the Commesse filters and the parent category preset in the Commesse di Progetto', function () {
     [$actor] = commesseLimitedActor();
     // REQUIREMENT CHANGED (2026-11-25): the page has its own `project-work-orders.viewAny`.
     $actor->givePermissionTo(Permission::findOrCreate('project-work-orders.viewAny'));
     Sanctum::actingAs($actor);
 
-    $parent = collect($this->getJson('/api/tables/project-work-orders/columns')->assertOk()->json('data.advancedFilters'))->firstWhere('name', 'parent_category');
+    $filters = fn (string $domain): array => $this->getJson("/api/tables/{$domain}/columns")->assertOk()->json('data.advancedFilters');
+    $project = collect($filters('project-work-orders'));
 
-    expect($parent)->not->toHaveKey('defaultValue');
+    expect($filters('project-work-orders'))->toBe($filters('work-orders'))
+        ->and($project->firstWhere('name', 'parent_category'))->toMatchArray(['sendDefault' => true, 'defaultValue' => []]);
 });
 
 it('lists the first-level categories for the parent filter, containers and inactive ones included', function () {

@@ -105,7 +105,6 @@ export const workOrders = {
     supervisors: 'Responsabili',
     participants: 'Partecipanti',
     parentCategory: 'Categoria madre',
-    productCategory: 'Categoria prodotto',
     subCategory: 'Sottocategoria',
     registry: 'Anagrafica',
     registryPlaceholder: 'Seleziona anagrafica…',

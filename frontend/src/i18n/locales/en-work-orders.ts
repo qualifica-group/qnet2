@@ -105,7 +105,6 @@ export const workOrders = {
     supervisors: 'Supervisors',
     participants: 'Participants',
     parentCategory: 'Parent category',
-    productCategory: 'Product category',
     subCategory: 'Subcategory',
     registry: 'Client',
     registryPlaceholder: 'Select a client…',

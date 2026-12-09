@@ -44,6 +44,19 @@ function parentCategoryMenuEntries(string $module): array
     return $menus->firstWhere('module', $module)['entries'];
 }
 
+it('lists a module once, as its first menu item, when two items share it (Commesse di Progetto, user request 2026-12-09)', function () {
+    config(['navigation.items' => [
+        ...config('navigation.items'),
+        ['key' => 'project-work-orders', 'label' => 'navigation.projectWorkOrders', 'icon' => null, 'route' => '/project-work-orders', 'permission' => null, 'parent_category_menu' => ['module' => 'work-orders']],
+    ]]);
+    Sanctum::actingAs(parentCategoryMenusAdmin());
+
+    $menus = $this->getJson(PARENT_CATEGORY_MENUS_URL)->assertOk()->json('data.menus');
+
+    expect(array_column($menus, 'module'))->toBe(['work-orders', 'quotes'])
+        ->and($menus[0]['label'])->toBe('navigation.workOrders');
+});
+
 it('opens on the menus as they are: current parent categories shown, then the [OLD] ones hidden, each by name', function () {
     $soa = ProductCategory::factory()->create(['name' => 'SOA']);
     $iso = ProductCategory::factory()->create(['name' => 'ISO']);

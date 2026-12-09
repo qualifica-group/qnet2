@@ -13,7 +13,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'paragraph',
-          text: "All'apertura la pagina **Commesse** mostra tutti i record che il tuo profilo ti permette di vedere, senza un filtro **Assegnazione**: con il permesso di vedere tutto vedi tutto, altrimenti vedi le commesse dove sei **Responsabile** o **Partecipante** (e quelle della tua sede o della tua competenza, se il profilo lo prevede). La **Categoria madre** parte vuota, e vuota vale per tutte le categorie madri in cui sei abilitato: se sei abilitato a tutte vedi le commesse di ogni categoria, altrimenti le commesse delle tue categorie (con tutte le loro sottocategorie) più quelle, di qualunque categoria, dove sei **Responsabile** o **Partecipante**: una commessa che ti assegnano fuori dalla tua competenza resta in elenco. Aprendo l'elenco del campo trovi solo le categorie madri che puoi scegliere: tutte se sei abilitato a tutto, altrimenti solo le tue. Scegline una o più per restringere (nella pagina **Commesse** l'elenco si aggiorna subito, in **Commesse di Progetto** premi **Applica**): vedi solo le commesse di quelle categorie (anche quelle dove sei Responsabile o Partecipante di altre categorie escono dall'elenco) e la scelta resta salvata.",
+          text: "All'apertura la pagina **Commesse** mostra tutti i record che il tuo profilo ti permette di vedere, senza un filtro **Assegnazione**: con il permesso di vedere tutto vedi tutto, altrimenti vedi le commesse dove sei **Responsabile** o **Partecipante** (e quelle della tua sede o della tua competenza, se il profilo lo prevede). La **Categoria madre** parte vuota, e vuota vale per tutte le categorie madri in cui sei abilitato: se sei abilitato a tutte vedi le commesse di ogni categoria, altrimenti le commesse delle tue categorie (con tutte le loro sottocategorie) più quelle, di qualunque categoria, dove sei **Responsabile** o **Partecipante**: una commessa che ti assegnano fuori dalla tua competenza resta in elenco. Aprendo l'elenco del campo trovi solo le categorie madri che puoi scegliere: tutte se sei abilitato a tutto, altrimenti solo le tue. Scegline una o più per restringere (l'elenco si aggiorna subito): vedi solo le commesse di quelle categorie (anche quelle dove sei Responsabile o Partecipante di altre categorie escono dall'elenco) e la scelta resta salvata.",
         },
         {
           type: 'paragraph',
@@ -21,7 +21,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'paragraph',
-          text: "In **Anagrafica** puoi scegliere uno o più clienti (in **Commesse di Progetto** c'è anche **Categoria prodotto**, solo quella categoria). I filtri non allargano ciò che puoi vedere: restano valide le regole di visibilità del tuo profilo. Una commessa rientra in una categoria se la categoria è tra i prodotti delle **righe di ricavo delle offerte da cui nasce**: l'offerta collegata e, per una commessa multi-offerta, le offerte delle righe che contiene. Le righe di costo non contano. Per una commessa multi-offerta vale anche il cliente di ciascuna offerta.",
+          text: "In **Anagrafica** puoi scegliere uno o più clienti. I filtri non allargano ciò che puoi vedere: restano valide le regole di visibilità del tuo profilo. Una commessa rientra in una categoria se la categoria è tra i prodotti delle **righe di ricavo delle offerte da cui nasce**: l'offerta collegata e, per una commessa multi-offerta, le offerte delle righe che contiene. Le righe di costo non contano. Per una commessa multi-offerta vale anche il cliente di ciascuna offerta.",
         },
         {
           type: 'paragraph',
@@ -29,7 +29,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'note',
-          text: "Il limite alle tue categorie con la **Categoria madre** vuota vale solo nella pagina **Commesse**: in **Commesse di Progetto** il campo vuoto non filtra (il suo elenco mostra comunque solo le categorie madri in cui sei abilitato), e nelle sezioni **Commesse** di un contratto o di un'anagrafica il campo non compare. L'esportazione segue i filtri attivi.",
+          text: "**Commesse di Progetto** ha gli stessi filtri, le stesse regole e le stesse pagine per categoria madre di **Commesse**. Nelle sezioni **Commesse** di un contratto o di un'anagrafica il campo **Categoria madre** non compare. L'esportazione segue i filtri attivi.",
         },
       ],
     },

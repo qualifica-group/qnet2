@@ -6,7 +6,6 @@ namespace App\Services\Tree;
 
 use App\Enums\TreeDimension;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -23,12 +22,8 @@ interface TreeSource
      */
     public function dimensions(): array;
 
-    /**
-     * The model whose `viewAny` gates the tree.
-     *
-     * @return class-string<Model>
-     */
-    public function modelClass(): string;
+    /** Whether the actor may open the tree: the list permission of the module. */
+    public function canViewAny(User $actor): bool;
 
     /** Select of the ids of the records the actor sees, narrowed to the menu page's parent category. */
     public function ids(?int $parentCategoryId, User $actor): QueryBuilder;

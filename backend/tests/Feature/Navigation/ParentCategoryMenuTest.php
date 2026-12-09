@@ -60,6 +60,18 @@ it('lists "Tutte" then the current active parent categories by name, each openin
         ->and($children[2]['route'])->toBe("/work-orders?parent_category={$soa->id}");
 });
 
+it('gives Commesse di Progetto the Commesse parent category entries, opening its own list (user request 2026-12-09)', function () {
+    config(['navigation.items' => [
+        ...config('navigation.items'),
+        ['key' => 'project-work-orders', 'label' => 'navigation.projectWorkOrders', 'icon' => null, 'route' => '/project-work-orders', 'permission' => null, 'parent_category_menu' => ['module' => 'work-orders']],
+    ]]);
+    $iso = ProductCategory::factory()->create(['name' => 'ISO']);
+    Sanctum::actingAs(categoryTabGridActor('work-orders'));
+
+    expect(array_column(parentCategoryMenuChildren('project-work-orders'), 'route'))->toBe(['/project-work-orders', "/project-work-orders?parent_category={$iso->id}"])
+        ->and(array_column(parentCategoryMenuChildren('work-orders'), 'route'))->toBe(['/work-orders', "/work-orders?parent_category={$iso->id}"]);
+});
+
 it('lists only the parent categories of a limited user', function () {
     $actor = categoryTabGridActor('work-orders', viewAll: false);
     [$function, $root] = competenceVisibilityCategory();

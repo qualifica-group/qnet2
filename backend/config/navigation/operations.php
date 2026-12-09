@@ -33,6 +33,8 @@ return [
             'route' => '/project-work-orders',
             // Its own viewing permission (user decision 2026-11-25), apart from "Commesse".
             'permission' => 'project-work-orders.view',
+            // The same parent category sub-entries as Commesse, from its menu settings (user request 2026-12-09).
+            'parent_category_menu' => ['module' => 'work-orders'],
         ],
     ],
 ];

@@ -13,7 +13,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'paragraph',
-          text: "When it opens, the **Work orders** page shows every record your profile lets you see, without an **Assignment** filter: if you may see everything you see everything, otherwise you see the work orders where you are **Supervisor** or **Participant** (and those of your site or competence, when your profile grants it). **Parent category** starts empty, and empty stands for every parent category you are enabled on: if you are enabled on all of them you see the work orders of every category, otherwise the work orders of your categories (with all their subcategories) plus those of any category where you are **Supervisor** or **Participant**: a work order assigned to you outside your competence stays in the list. Opening the field's list you find only the parent categories you can pick: all of them if you are enabled on everything, otherwise only yours. Pick one or more to narrow it down (on the **Work orders** page the list updates at once, on **Project work orders** press **Apply**): you see only the work orders of those categories (those of other categories where you are Supervisor or Participant leave the list too) and your choice is saved.",
+          text: "When it opens, the **Work orders** page shows every record your profile lets you see, without an **Assignment** filter: if you may see everything you see everything, otherwise you see the work orders where you are **Supervisor** or **Participant** (and those of your site or competence, when your profile grants it). **Parent category** starts empty, and empty stands for every parent category you are enabled on: if you are enabled on all of them you see the work orders of every category, otherwise the work orders of your categories (with all their subcategories) plus those of any category where you are **Supervisor** or **Participant**: a work order assigned to you outside your competence stays in the list. Opening the field's list you find only the parent categories you can pick: all of them if you are enabled on everything, otherwise only yours. Pick one or more to narrow it down (the list updates at once): you see only the work orders of those categories (those of other categories where you are Supervisor or Participant leave the list too) and your choice is saved.",
         },
         {
           type: 'paragraph',
@@ -21,7 +21,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'paragraph',
-          text: "In **Client** you can pick one or more clients (**Project work orders** also has **Product category**, that category only). The filters never widen what you can see: your profile's visibility rules still apply. A work order falls under a category if the category is among the products on the **revenue rows of the offers it comes from**: the linked offer and, for a multi-offer work order, the offers of the rows it holds. Cost rows do not count. For a multi-offer work order the client of each offer counts too.",
+          text: "In **Client** you can pick one or more clients. The filters never widen what you can see: your profile's visibility rules still apply. A work order falls under a category if the category is among the products on the **revenue rows of the offers it comes from**: the linked offer and, for a multi-offer work order, the offers of the rows it holds. Cost rows do not count. For a multi-offer work order the client of each offer counts too.",
         },
         {
           type: 'paragraph',
@@ -29,7 +29,7 @@ export const listFilterSections: HelpSection[] = [
         },
         {
           type: 'note',
-          text: "The limit to your categories with an empty **Parent category** applies only on the **Work orders** page: on **Project work orders** the empty field does not filter (its list still shows only the parent categories you are enabled on), and the field does not appear in the **Work orders** sections of a contract or a client. The export follows the active filters.",
+          text: "**Project work orders** has the same filters, rules and parent category pages as **Work orders**. The **Parent category** field does not appear in the **Work orders** sections of a contract or a client. The export follows the active filters.",
         },
       ],
     },

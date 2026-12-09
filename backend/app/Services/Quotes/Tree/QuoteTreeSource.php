@@ -58,9 +58,9 @@ final class QuoteTreeSource implements TreeSource
         ];
     }
 
-    public function modelClass(): string
+    public function canViewAny(User $actor): bool
     {
-        return Quote::class;
+        return $actor->can('viewAny', Quote::class);
     }
 
     public function ids(?int $parentCategoryId, User $actor): QueryBuilder

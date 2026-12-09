@@ -11,7 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'In **Lavorazioni › Commesse di Progetto** trovi le commesse di tipo **Progetto**. Queste commesse **non compaiono in Commesse**, che mostra solo le commesse di lavorazione. La tabella funziona come quella delle Commesse: stesse colonne, filtri, modifica rapida ed esportazione; aprendo una riga vedi il dettaglio della commessa, descritto nella guida **Commesse**.',
+          text: "In **Lavorazioni › Commesse di Progetto** trovi le commesse di tipo **Progetto**. Queste commesse **non compaiono in Commesse**, che mostra solo le commesse di lavorazione. La pagina è identica a quella delle **Commesse** (vedi la guida **Commesse**): stesse colonne (compresi i campi flessibili della categoria madre), stessi filtri sopra l'elenco (Titolo, Anagrafica, Mese, Categoria madre, Sottocategoria, Responsabili, Partecipanti), stesse azioni sulle righe, tab delle **fasi di lavorazione** in alto a destra, tab **Lista** / **Albero** accanto al percorso, modifica rapida ed esportazione. Sotto la voce di menu **Commesse di Progetto** trovi **Tutte** e una voce per ogni categoria madre, le stesse del menu **Commesse**, che aprono le commesse di progetto di quella categoria. In più c'è il pulsante **Nuova commessa di progetto**. Aprendo una riga vedi il dettaglio della commessa, descritto nella guida **Commesse**.",
         },
         {
           type: 'note',

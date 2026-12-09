@@ -8,7 +8,7 @@ export const treeSections: HelpSection[] = [
     blocks: [
       {
         type: 'paragraph',
-        text: "Accanto al percorso di navigazione della pagina **Commesse** (e delle sue pagine per categoria madre) ci sono i tab **Lista** (icona elenco), l'elenco di sempre, e **Albero** (icona gerarchia). L'Albero raggruppa le commesse su livelli scelti da te e per ogni gruppo mostra i totali. Il tab scelto resta nell'indirizzo della pagina: ricaricandola o condividendo il link si riapre la stessa vista.",
+        text: "Accanto al percorso di navigazione della pagina **Commesse** (e delle sue pagine per categoria madre) ci sono i tab **Lista** (icona elenco), l'elenco di sempre, e **Albero** (icona gerarchia). L'Albero raggruppa le commesse su livelli scelti da te e per ogni gruppo mostra i totali. Il tab scelto resta nell'indirizzo della pagina: ricaricandola o condividendo il link si riapre la stessa vista. La pagina **Commesse di Progetto** ha lo stesso Albero, sulle sole commesse di progetto.",
       },
       {
         type: 'paragraph',

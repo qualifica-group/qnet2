@@ -10,6 +10,7 @@ import { WorkOrdersTable } from '@/features/work-orders/work-orders-table'
 /**
  * Spec 0359 D-1/D-2: "Commesse" sends `workOrderType: 'processing'` (back again, user decision 2026-11-25), "Commesse di Progetto"
  * mounts the `project-work-orders` domain with no row scope. Neither page has the category strip. Grid and row actions are stubbed.
+ * REQUIREMENT CHANGED (2026-12-09): "Commesse di Progetto" is the "Commesse" page (flexible-field columns, parent category pages).
  */
 vi.mock('@/components/page-header', () => ({ PageHeader: () => <div /> }))
 /** The permissions the stubbed `<Can>` grants. */
@@ -89,26 +90,25 @@ describe('work orders pages (spec 0359)', () => {
     expect(screen.getByText('page-filter-parent_category-[3]')).toBeInTheDocument()
   })
 
-  it('"Commesse di Progetto" mounts the project-work-orders grid, unscoped and without the category strip', () => {
-    render(
-      <MemoryRouter>
-        <ProjectWorkOrdersPage />
-      </MemoryRouter>,
-    )
+  it('"Commesse di Progetto" mounts the project-work-orders grid, unscoped, with the Commesse flexible-field columns', () => {
+    renderPage(<ProjectWorkOrdersPage />, '/project-work-orders')
 
     expect(screen.getByRole('region', { name: 'table-project-work-orders-unscoped' })).toBeInTheDocument()
-    expect(screen.getByText('no-attr-columns')).toBeInTheDocument()
+    expect(screen.getByText('attr-columns-from-filters')).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  })
+
+  it('"Commesse di Progetto" opened from a parent category menu entry is narrowed to that category, as "Commesse"', () => {
+    renderPage(<ProjectWorkOrdersPage />, '/project-work-orders?parent_category=3')
+
+    expect(screen.getByText('branch-3')).toBeInTheDocument()
+    expect(screen.getByText('page-filter-parent_category-[3]')).toBeInTheDocument()
   })
 
   it('"Commesse di Progetto" needs its own project-work-orders.viewAny, not the "Commesse" one (2026-11-25)', () => {
     granted.clear()
     granted.add('work-orders.viewAny')
-    render(
-      <MemoryRouter>
-        <ProjectWorkOrdersPage />
-      </MemoryRouter>,
-    )
+    renderPage(<ProjectWorkOrdersPage />, '/project-work-orders')
 
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
     expect(screen.getByText(i18n.t('workOrders.forbidden'))).toBeInTheDocument()

@@ -20,12 +20,13 @@ use Illuminate\Support\Str;
  * (a commessa reaches them through its source offers) and are applied by
  * WorkOrderAdvancedFilterApplier.
  *
- * The Commesse page has its own set, the filters of the legacy QNet page
+ * The Commesse page has the filters of the legacy QNet page
  * (user request 2026-11-27): title, Anagrafica, month, parent category (preset
  * by WorkOrderAdvancedFilterApplier), the sub-category shown once a parent
  * category is picked (user request 2026-11-30), the Responsabili and the
  * Partecipanti as two pickers (user request 2026-12-01, in place of the single
- * "Utenti" picker that matched either role). The Progetti grid keeps advancedFilters().
+ * "Utenti" picker that matched either role). Commesse di Progetto has the
+ * same set (user request 2026-12-09).
  */
 final class WorkOrderAdvancedFilterCatalog
 {
@@ -40,20 +41,6 @@ final class WorkOrderAdvancedFilterCatalog
 
     /** Applied by WorkOrderAdvancedFilterApplier; every other filter by the generic engine. */
     public const array DERIVED_FILTERS = [PresetListFilters::PARENT_CATEGORY, PresetListFilters::PRODUCT_CATEGORY, self::REGISTRY, self::MONTH];
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    public static function advancedFilters(): array
-    {
-        return [
-            self::teamFilter('supervisors', 3),
-            self::teamFilter('participants', 4),
-            PresetListFilters::parentCategoryFilter('workOrders', 5, ParentCategoryListModule::WorkOrders),
-            PresetListFilters::productCategoryFilter('workOrders', 6),
-            self::lookupFilter(self::REGISTRY, 'registry', 7, ['resource' => 'registries']),
-        ];
-    }
 
     /**
      * The filters of the Commesse page, in the legacy order; the parent

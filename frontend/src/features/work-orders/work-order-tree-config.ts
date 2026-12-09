@@ -1,4 +1,5 @@
 import { WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
+import { PROJECT_WORK_ORDERS_DOMAIN } from '@/features/work-orders/project-work-order-module'
 import type { TreeTotals } from '@/features/tree/tree-api'
 import {
   CLIENTS_METRIC,
@@ -83,3 +84,6 @@ export const WORK_ORDER_TREE_MODULE: TreeModule = {
   recordName: (record) => String(record.code ?? record.id),
   translateKey: (t, dimension, key) => (dimension === 'work_phase' ? t(`enums.work_order_work_phase.${key}`) : null),
 }
+
+/** The same "Albero" on Commesse di Progetto (user request 2026-12-09): `/project-work-orders/tree`, records opening in that module. */
+export const PROJECT_WORK_ORDER_TREE_MODULE: TreeModule = { ...WORK_ORDER_TREE_MODULE, domain: PROJECT_WORK_ORDERS_DOMAIN }

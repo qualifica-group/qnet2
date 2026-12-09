@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\WorkOrders\Tree;
 
 use App\Enums\TreeDimension;
+use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Tree\TreeRecords;
@@ -17,8 +18,9 @@ use Illuminate\Support\Facades\DB;
  * The Commesse "Albero" (spec 0445) on the shared tree (spec 0447): the
  * visible processing commesse, the amounts only for whoever sees them on the
  * grid (D-11). Values: revenue, MOL (revenue - cost) and collected, in cents.
+ * ProjectWorkOrderTreeSource is the same tree on the project commesse.
  */
-final class WorkOrderTreeSource implements TreeSource
+class WorkOrderTreeSource implements TreeSource
 {
     private const int CHUNK = 1000;
 
@@ -38,14 +40,20 @@ final class WorkOrderTreeSource implements TreeSource
         ];
     }
 
-    public function modelClass(): string
+    public function canViewAny(User $actor): bool
     {
-        return WorkOrder::class;
+        return $actor->can('viewAny', WorkOrder::class);
+    }
+
+    /** The commesse type the tree lists. */
+    protected function type(): WorkOrderType
+    {
+        return WorkOrderType::Processing;
     }
 
     public function ids(?int $parentCategoryId, User $actor): QueryBuilder
     {
-        return $this->scope->ids($parentCategoryId, $actor);
+        return $this->scope->ids($this->type(), $parentCategoryId, $actor);
     }
 
     public function keys(QueryBuilder $ids, array $dimensions): array

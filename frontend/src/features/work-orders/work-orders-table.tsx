@@ -13,6 +13,7 @@ import { ListTreeTabs } from '@/features/tree/list-tree-tabs'
 import { TreeView } from '@/features/tree/tree-view'
 import { useListTreeView } from '@/features/tree/use-list-tree-view'
 import { WORK_ORDER_TREE_MODULE } from '@/features/work-orders/work-order-tree-config'
+import type { TreeModule } from '@/features/tree/tree-config'
 
 /**
  * "Commesse" lists the `processing` work orders only: the project ones are in "Commesse di
@@ -24,33 +25,28 @@ interface WorkOrdersGridProps {
   /** Grid domain: `work-orders` or the project-only `project-work-orders` (same columns and actions). */
   domain: string
   rowScope?: TableRowScope
-  /** Config scope of the grid; only the "Commesse" page takes the filter-driven flexible-field columns (spec 0374). */
+  /** Config scope of the grid: the filter-driven flexible-field columns (spec 0374), or a parent category branch. */
   scope?: TableConfigScope
-  /** Shows the working-phase tabs at the top right; only the "Commesse" page has them. */
-  showWorkPhaseTabs?: boolean
-  /** Page action beside the tabs: the "Commesse di Progetto" create button (spec 0431). */
+  /** Page action beside the working-phase tabs: the "Commesse di Progetto" create button (spec 0431). */
   createAction?: ReactNode
-  /** The legacy Commesse filters always in view, no quick-search (user request 2026-11-27); only the "Commesse" page. */
-  pinnedFilters?: boolean
   /** The "Categoria madre" filter of a parent category menu page, showing the page's category (spec 0439). */
   pageAdvancedFilter?: PageAdvancedFilter
-  /** The "Lista" / "Albero" tabs after the breadcrumb; only the "Commesse" page has them (spec 0445). */
-  viewTabs?: ReactNode
+  /** The "Lista" / "Albero" tabs after the breadcrumb (spec 0445). */
+  viewTabs: ReactNode
   /** On "Tutte": applying one parent category with a menu page opens that page (user request 2026-12-04). */
   advancedFiltersRedirect?: AdvancedFiltersRedirect
 }
 
 /**
- * The shared body of the work orders pages (spec 0359): the grid with the legacy row actions
- * (the eye, Responsabili e Partecipanti, the tab menu, via `useWorkOrderRowActions`, spec 0405)
- * and its dialogs. Permission gating is an affordance only; the backend re-authorizes each call.
+ * The grid of the work orders pages (spec 0359): the legacy row actions (the eye, Responsabili e
+ * Partecipanti, the tab menu, via `useWorkOrderRowActions`, spec 0405) and their dialogs, the
+ * working-phase tabs and the legacy filters always in view, no quick-search (user request 2026-11-27).
+ * Permission gating is an affordance only; the backend re-authorizes each call.
  */
-export function WorkOrdersGrid({
+function WorkOrdersGrid({
   domain,
   rowScope,
   scope,
-  showWorkPhaseTabs = false,
-  pinnedFilters = false,
   createAction,
   pageAdvancedFilter,
   viewTabs,
@@ -68,19 +64,13 @@ export function WorkOrdersGrid({
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      {/*
-        "Commesse" non offre una creazione: quella commessa nasce dentro il
-        perimetro di un'offerta (spec 0093 D-13). "Commesse di Progetto" crea
-        invece una commessa senza offerta (spec 0431), via `createAction`.
-      */}
       <PageHeader
         leading={viewTabs}
         actions={
-          showWorkPhaseTabs ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <WorkPhaseTabs active={workPhaseTabs.active} counts={workPhaseTabs.counts} onSelect={workPhaseTabs.select} />
-          ) : (
-            createAction
-          )
+            {createAction}
+          </div>
         }
       />
 
@@ -89,7 +79,7 @@ export function WorkOrdersGrid({
         domain={domain}
         scope={scope}
         rowScope={rowScope}
-        pinnedFilters={pinnedFilters}
+        pinnedFilters
         pageAdvancedFilter={pageAdvancedFilter}
         advancedFiltersRedirect={advancedFiltersRedirect}
         onFilterModelChange={workPhaseTabs.onFilterModelChange}
@@ -106,20 +96,36 @@ export function WorkOrdersGrid({
   )
 }
 
+interface WorkOrdersPageProps {
+  /** The page's route, whose parent category menu entries add `?parent_category=<id>` (spec 0439). */
+  listRoute: string
+  /** The page's menu label, the first half of a parent category page title. */
+  labelKey: string
+  domain: string
+  rowScope?: TableRowScope
+  treeModule: TreeModule
+  /**
+   * "Commesse" offers no create: its commessa is born inside an offer's perimeter (spec 0093 D-13).
+   * "Commesse di Progetto" creates one without an offer (spec 0431).
+   */
+  createAction?: ReactNode
+}
+
 /**
- * "Commesse" adapter: the `work-orders` grid narrowed to `processing` work orders, or one parent category's
- * commesse when opened from its menu entry (spec 0439); the "Albero" tab groups the same commesse (spec 0445).
+ * A work orders page: the grid, or one parent category's commesse when opened from its menu entry
+ * (spec 0439); the "Albero" tab groups the same commesse (spec 0445). "Commesse" and "Commesse di
+ * Progetto" are the same page (user request 2026-12-09), each on its own domain and tree.
  */
-export function WorkOrdersTable() {
-  const page = useParentCategoryPage('/work-orders', 'navigation.workOrders', WORK_ORDERS_DOMAIN, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
+export function WorkOrdersPage({ listRoute, labelKey, domain, rowScope, treeModule, createAction }: WorkOrdersPageProps) {
+  const page = useParentCategoryPage(listRoute, labelKey, domain, ATTRIBUTE_COLUMNS_FROM_FILTERS_SCOPE)
   const { view, setView } = useListTreeView()
   const viewTabs = <ListTreeTabs view={view} onViewChange={setView} />
 
   if (view === 'tree') {
     return (
       <div className="flex flex-1 flex-col gap-4">
-        <PageHeader leading={viewTabs} />
-        <TreeView key={page.tableKey} module={WORK_ORDER_TREE_MODULE} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
+        <PageHeader leading={viewTabs} actions={createAction} />
+        <TreeView key={page.tableKey} module={treeModule} parentCategoryId={page.scope?.productCategoryBranchId ?? null} />
       </div>
     )
   }
@@ -128,13 +134,25 @@ export function WorkOrdersTable() {
     <WorkOrdersGrid
       viewTabs={viewTabs}
       key={page.tableKey}
-      domain={WORK_ORDERS_DOMAIN}
-      rowScope={PROCESSING_ROW_SCOPE}
+      domain={domain}
+      rowScope={rowScope}
       scope={page.scope}
       pageAdvancedFilter={page.pageAdvancedFilter}
       advancedFiltersRedirect={page.advancedFiltersRedirect}
-      showWorkPhaseTabs
-      pinnedFilters
+      createAction={createAction}
+    />
+  )
+}
+
+/** "Commesse" adapter: the `work-orders` grid narrowed to `processing` work orders. */
+export function WorkOrdersTable() {
+  return (
+    <WorkOrdersPage
+      listRoute="/work-orders"
+      labelKey="navigation.workOrders"
+      domain={WORK_ORDERS_DOMAIN}
+      rowScope={PROCESSING_ROW_SCOPE}
+      treeModule={WORK_ORDER_TREE_MODULE}
     />
   )
 }

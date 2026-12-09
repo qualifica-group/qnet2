@@ -10,7 +10,9 @@ use App\Tables\Shared\ParentCategoryListModule;
 /**
  * The menu items that list their parent categories (spec 0439/0440): every
  * navigation config item carrying `parent_category_menu`, found in the tree,
- * so a new list opts in from the config alone.
+ * so a new list opts in from the config alone. Items sharing a module
+ * (Commesse di Progetto on the Commesse categories) share one settings entry,
+ * the first item's.
  */
 final class ParentCategoryMenus
 {
@@ -19,7 +21,13 @@ final class ParentCategoryMenus
      */
     public function all(): array
     {
-        return $this->collect(config('navigation.items', []));
+        $menus = [];
+
+        foreach ($this->collect(config('navigation.items', [])) as $menu) {
+            $menus[$menu['module']->value] ??= $menu;
+        }
+
+        return array_values($menus);
     }
 
     /**
