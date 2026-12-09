@@ -13,6 +13,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 // "Commesse" and "Commesse di Progetto" are two modules with their own viewing
 // permissions and their own page links (user decision 2026-11-25, WorkOrderTypeAccess).
+// REQUIREMENT CHANGED (2026-12-09): a project commessa is seen beyond its team
+// only with `project-work-orders.viewAll`, never with the Commesse one.
 
 uses(RefreshDatabase::class);
 
@@ -41,7 +43,7 @@ it('opens the project grid with project-work-orders.viewAny only, never with wor
     Sanctum::actingAs(moduleUser('work-orders.viewAny', 'work-orders.view', 'work-orders.viewAll'));
     $this->getJson('/api/tables/project-work-orders/columns')->assertForbidden();
 
-    Sanctum::actingAs(moduleUser('project-work-orders.viewAny', 'project-work-orders.view', 'work-orders.viewAll'));
+    Sanctum::actingAs(moduleUser('project-work-orders.viewAny', 'project-work-orders.view', 'project-work-orders.viewAll'));
     $this->getJson('/api/tables/project-work-orders/columns')->assertOk();
     expect(gridIds('project-work-orders'))->toBe([$project->id]);
 });
@@ -55,7 +57,7 @@ it('lists in the work-orders grid only the types whose module the actor may list
         ->and(gridIds('work-orders', ['work_order_type' => 'project']))->toBe([])
         ->and(gridIds('work-orders', ['quoteId' => $processing->quote_id]))->toBe([$processing->id]);
 
-    Sanctum::actingAs(moduleUser('work-orders.viewAny', 'work-orders.view', 'work-orders.viewAll', 'project-work-orders.viewAny', 'project-work-orders.view'));
+    Sanctum::actingAs(moduleUser('work-orders.viewAny', 'work-orders.view', 'work-orders.viewAll', 'project-work-orders.viewAny', 'project-work-orders.view', 'project-work-orders.viewAll'));
     expect(gridIds('work-orders', ['quoteId' => $processing->quote_id]))->toEqualCanonicalizing([$processing->id, $project->id])
         ->and(gridIds('work-orders', ['work_order_type' => 'processing']))->toBe([$processing->id]);
 });
@@ -68,7 +70,7 @@ it('opens a project commessa with project-work-orders.view and a processing one 
     $this->getJson("/api/work-orders/{$processing->id}")->assertOk();
     $this->getJson("/api/work-orders/{$project->id}")->assertForbidden();
 
-    Sanctum::actingAs(moduleUser('project-work-orders.view', 'work-orders.viewAll'));
+    Sanctum::actingAs(moduleUser('project-work-orders.view', 'project-work-orders.viewAll', 'work-orders.viewAll'));
     $this->getJson("/api/work-orders/{$project->id}")->assertOk();
     $this->getJson("/api/work-orders/{$processing->id}")->assertForbidden();
 });
@@ -87,7 +89,7 @@ it('keeps a project commessa out of every action of whoever lacks project-work-o
 it('points notifications and note mentions to the page of the commessa type', function () {
     $processing = typedWorkOrder(WorkOrderType::Processing);
     $project = typedWorkOrder(WorkOrderType::Project);
-    $both = moduleUser('work-orders.view', 'project-work-orders.view', 'work-orders.viewAll');
+    $both = moduleUser('work-orders.view', 'project-work-orders.view', 'work-orders.viewAll', 'project-work-orders.viewAll');
     $processingOnly = moduleUser('work-orders.view', 'work-orders.viewAll');
     $notable = app(WorkOrderNotable::class);
 
@@ -100,7 +102,8 @@ it('points notifications and note mentions to the page of the commessa type', fu
         ->and($notable->readersQuery($project)->pluck('id')->all())->toContain($both->id)->not->toContain($processingOnly->id);
 });
 
-it('offers project-work-orders.viewAny and view in the Role form, under Lavorazioni', function () {
+// REQUIREMENT CHANGED (2026-12-09): the module also has its own create and viewAll.
+it('offers the project-work-orders permissions in the Role form, under Lavorazioni', function () {
     $this->artisan('permissions:sync');
     Sanctum::actingAs(moduleUser('roles.viewAny'));
 
@@ -108,7 +111,7 @@ it('offers project-work-orders.viewAny and view in the Role form, under Lavorazi
     $module = collect($area['resources'])->firstWhere('resource', 'project-work-orders');
 
     expect($module['label_key'])->toBe('navigation.projectWorkOrders')
-        ->and(array_column($module['permissions'], 'name'))->toBe(['project-work-orders.viewAny', 'project-work-orders.view']);
+        ->and(array_column($module['permissions'], 'name'))->toBe(['project-work-orders.viewAny', 'project-work-orders.view', 'project-work-orders.create', 'project-work-orders.viewAll']);
 });
 
 it('gives the project twins to every role and user holding the work orders viewing permissions', function () {

@@ -3,6 +3,19 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commesse di Progetto: permessi propri di creazione e "Visualizza tutti" (2026-12-09) — COMMITTATO
+
+- Decisione utente: Commesse e Commesse di Progetto hanno permessi distinti; per ora ognuno vede solo le commesse di progetto di cui e' Responsabile/Partecipante; creano solo admin, reparto-hr (+ reparto-hr-senior, scelta mia) e super-admin.
+- Nuovi permessi `project-work-orders.create` e `project-work-orders.viewAll` (`ProjectWorkOrderPolicy::abilities`, `WorkOrderTypeAccess::createPermission()/viewAllPermission()`).
+- `WorkOrderVisibilityScope`: i tier Commesse (`work-orders.viewAll/viewSite/viewCompetence/viewTeam`) valgono solo sulle commesse `processing`; una `project` si vede da membro o con `project-work-orders.viewAll`. `isVisibleTo`/`seesEveryWorkOrder` allineati; `WorkOrderNotable::readersQuery` usa il viewAll del tipo e niente sede sulle project. Tutti i consumer (tree, export, for-select, task, note) seguono da soli.
+- `WorkOrderPolicy::create(User, ?WorkOrderType)`; controller: `store` autorizza per tipo, `storeStandaloneProject` col tipo Project, `update` chiede `project-work-orders.create` se cambia il tipo, `nextCode`/`formContext` accettano l'uno o l'altro create.
+- Frontend: pulsante "Nuova commessa di progetto" e `createPermission` su `PROJECT_WORK_ORDER_CREATE_PERMISSION`; `WorkOrderTypeField` offre "Progetto" solo con quel permesso (altrimenti solo il tipo corrente).
+- Seeder one-shot (lo lancia l'utente): `php artisan db:seed --class=ProjectWorkOrderPermissionsAlignmentSeeder --force` — crea i due permessi, `create` solo ai 4 ruoli (toglie da altri ruoli e grant diretti), `viewAll` a nessuno. Rilanciabile.
+- Test: nuovo `ProjectWorkOrderOwnPermissionsTest` (8); REQUIREMENT CHANGED su helper `workOrderUserWith`/`projectWorkOrderViewer`/`chatOutsider` (ora anche viewAll di progetto) e su ProjectWorkOrders/*, WorkOrderCrudTest, WorkOrderMetaTest. Pest ProjectWorkOrders 89 verdi, cartelle WorkOrders/Tasks/Notes/Chat/Contracts/Tree/Exports verdi; Vitest work-orders + help verdi; tsc -b pulito.
+- Suite completa NON eseguibile: fatal pre-esistente `organizationActor()` dichiarata in `BusinessFunctionOrganizationTest` e `QuoteOrganizationColumnsTest` (da spostare in tests/Helpers). Fallimenti pre-esistenti non legati: DemoRolesSeederTest (viewer + quotes.viewCosts), PermissionCatalogueEndpointTest AC-004, LibreOffice/SQLite.
+- Da sapere: i cataloghi ruoli `CommercialBackOfficeRoleCatalogue`/`SeniorSalesRoleCatalogue` danno il modulo `project-work-orders` "in full" e `QualificaRoleSeeder` da' ad admin tutto il catalogo: se rilanciati riassegnano create/viewAll; rilanciare poi il seeder di allineamento.
+- Manuale: guide in-app IT/EN aggiornate (project-work-orders: create-without-offer, permissions, chat-access; work-orders: project-work-orders, visibility).
+
 ## Reverb (chat realtime) attivo sullo staging api-new (2026-12-09) — SOLO SERVER, nessun codice
 
 - Server Ploi contabo (77.237.239.198:56969): backend `~/api-new.qualifica.cloud/backend`, frontend `~/new.qualifica.cloud/frontend` (dist servito da nginx). Utente `ploi` senza sudo; root via `qlfadm` (alias SSH `qualifica-contabo`).

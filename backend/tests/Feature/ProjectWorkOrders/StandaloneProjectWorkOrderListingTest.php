@@ -74,17 +74,17 @@ it('is found by its client: the registry filter and the for-select (AC-006)', fu
         ->assertJsonCount(1, 'items');
 });
 
-it('is seen through its own operational site by the site tier (AC-007)', function () {
+// REQUIREMENT CHANGED (2026-12-09): the Commesse site tier no longer reaches a project commessa.
+it('is not seen through its own operational site by the site tier (AC-007)', function () {
     $mine = OperationalSite::factory()->create();
     $inSite = standaloneProjectWorkOrder(['operational_site_id' => $mine->id]);
-    standaloneProjectWorkOrder();
     $actor = projectWorkOrderViewer(viewAll: false);
     $actor->givePermissionTo(Permission::findOrCreate('work-orders.viewSite', 'web'));
     EmploymentProfile::factory()->physicalSite($mine)->create(['user_id' => $actor->id]);
     Sanctum::actingAs($actor);
 
-    expect(collect(standaloneGridRows())->pluck('id')->all())->toBe([$inSite->id]);
-    $this->getJson("/api/work-orders/{$inSite->id}")->assertOk();
+    expect(standaloneGridRows())->toBe([]);
+    $this->getJson("/api/work-orders/{$inSite->id}")->assertForbidden();
 });
 
 it('is invisible to an actor with no tier reaching it (AC-007)', function () {

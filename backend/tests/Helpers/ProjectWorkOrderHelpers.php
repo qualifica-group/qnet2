@@ -18,7 +18,8 @@ if (! function_exists('projectWorkOrderViewer')) {
      * A user who can list/open and export work orders of both modules
      * ($viewAll: sees every one, otherwise only the ones they belong to).
      * REQUIREMENT CHANGED (2026-11-25): "Commesse di Progetto" has its own
-     * `project-work-orders.viewAny|view`.
+     * `project-work-orders.viewAny|view`. REQUIREMENT CHANGED (2026-12-09): and
+     * its own `viewAll`, the Commesse one no longer reaching project commesse.
      */
     function projectWorkOrderViewer(bool $viewAll = true): User
     {
@@ -28,7 +29,7 @@ if (! function_exists('projectWorkOrderViewer')) {
             $user->givePermissionTo(Permission::findOrCreate("work-orders.{$ability}", 'web'));
         }
 
-        foreach (['viewAny', 'view'] as $ability) {
+        foreach (['viewAny', 'view', ...($viewAll ? ['viewAll'] : [])] as $ability) {
             $user->givePermissionTo(Permission::findOrCreate("project-work-orders.{$ability}", 'web'));
         }
 

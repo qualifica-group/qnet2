@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\WorkOrders;
 
+use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Notes\Contracts\EnlistsMentionedUsers;
@@ -71,8 +72,9 @@ final class WorkOrderNotable implements EnlistsMentionedUsers, NotableEntity
     /**
      * authorizeRead() read from the other end: active users holding
      * `work-orders.view` (`project-work-orders.view` on a project commessa) who are Responsabili/Partecipanti or hold
-     * `work-orders.viewAll`, plus (spec 0316) holders of `work-orders.viewSite`
-     * belonging to an operational site of one of the commessa's source offers,
+     * `work-orders.viewAll` (`project-work-orders.viewAll` on a project
+     * commessa), plus (spec 0316) holders of `work-orders.viewSite` belonging to
+     * an operational site of one of the processing commessa's source offers,
      * plus super-admins. The Task perimeter reuses it (spec 0379 D-8). Both
      * permission branches are probed for existence first because spatie's
      * `permission()` scope throws on a name no row carries (unsynced catalogue
@@ -83,23 +85,25 @@ final class WorkOrderNotable implements EnlistsMentionedUsers, NotableEntity
         $memberIds = $this->memberIds($record);
         $viewPermission = WorkOrderTypeAccess::viewPermission($record->type);
         $viewExists = $this->permissionExists($viewPermission);
-        $viewAllExists = $this->permissionExists(WorkOrderVisibilityScope::VIEW_ALL_PERMISSION);
-        $siteIds = $this->sourceSiteIds($record);
+        $viewAllPermission = WorkOrderTypeAccess::viewAllPermission($record->type);
+        $viewAllExists = $this->permissionExists($viewAllPermission);
+        // A project commessa has no site tier (WorkOrderVisibilityScope, user decision 2026-12-09).
+        $siteIds = $record->type === WorkOrderType::Project ? [] : $this->sourceSiteIds($record);
         $siteExists = $siteIds !== [] && $this->permissionExists(WorkOrderVisibilityScope::VIEW_SITE_PERMISSION);
 
         return User::query()
             ->excludingServiceAccounts()
             ->where('is_active', true)
-            ->where(function (Builder $query) use ($memberIds, $viewPermission, $viewExists, $viewAllExists, $siteExists, $siteIds): void {
+            ->where(function (Builder $query) use ($memberIds, $viewPermission, $viewExists, $viewAllPermission, $viewAllExists, $siteExists, $siteIds): void {
                 $query->whereHas('roles', fn (Builder $role) => $role->where('name', 'super-admin'))
-                    ->when($viewExists, function (Builder $canRead) use ($memberIds, $viewPermission, $viewAllExists, $siteExists, $siteIds): void {
-                        $canRead->orWhere(function (Builder $reader) use ($memberIds, $viewPermission, $viewAllExists, $siteExists, $siteIds): void {
+                    ->when($viewExists, function (Builder $canRead) use ($memberIds, $viewPermission, $viewAllPermission, $viewAllExists, $siteExists, $siteIds): void {
+                        $canRead->orWhere(function (Builder $reader) use ($memberIds, $viewPermission, $viewAllPermission, $viewAllExists, $siteExists, $siteIds): void {
                             $reader->permission($viewPermission)
-                                ->where(function (Builder $access) use ($memberIds, $viewAllExists, $siteExists, $siteIds): void {
+                                ->where(function (Builder $access) use ($memberIds, $viewAllPermission, $viewAllExists, $siteExists, $siteIds): void {
                                     $access->whereIn('id', $memberIds)
-                                        ->when($viewAllExists, function (Builder $tiers): void {
-                                            $tiers->orWhere(function (Builder $viewAll): void {
-                                                $viewAll->permission(WorkOrderVisibilityScope::VIEW_ALL_PERMISSION);
+                                        ->when($viewAllExists, function (Builder $tiers) use ($viewAllPermission): void {
+                                            $tiers->orWhere(function (Builder $viewAll) use ($viewAllPermission): void {
+                                                $viewAll->permission($viewAllPermission);
                                             });
                                         })
                                         ->when($siteExists, function (Builder $tiers) use ($siteIds): void {

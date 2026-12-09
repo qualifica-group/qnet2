@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { RelationSelectField, type RelationFieldRef } from '@/components/form/relation-select-field'
+import { useAbilities } from '@/features/auth/use-abilities'
 import { MetaField } from '@/features/authorization/MetaField'
 import { TASK_TEMPLATE_POPUP_WIDTH_CLASS, TASK_TEMPLATES_FOR_SELECT_RESOURCE } from '@/features/task-templates/for-select-api'
+import { PROJECT_WORK_ORDER_CREATE_PERMISSION } from '@/features/work-orders/project-work-order-module'
 import type { WorkOrderFormValues } from '@/features/work-orders/use-work-order-form'
 import type { WorkOrderType } from '@/features/work-orders/types'
 
@@ -68,8 +70,15 @@ export function WorkOrderTitleField({ control }: FieldProps) {
   )
 }
 
+/**
+ * Choosing "Progetto", or leaving it, is creating or removing a project work
+ * order: without `project-work-orders.create` only the current type is offered
+ * (user decision 2026-12-09, the server refuses the change all the same).
+ */
 export function WorkOrderTypeField({ control }: FieldProps) {
   const { t } = useTranslation()
+  const { can } = useAbilities()
+  const mayChooseProject = can(PROJECT_WORK_ORDER_CREATE_PERMISSION)
   return (
     <MetaField control={control} name="type" metaKey="type" label={t('workOrders.form.type')}>
       {({ field, disabled }) => (
@@ -80,7 +89,7 @@ export function WorkOrderTypeField({ control }: FieldProps) {
             </SelectTrigger>
           </FormControl>
           <SelectContent>
-            {WORK_ORDER_TYPES.map((type) => (
+            {WORK_ORDER_TYPES.filter((type) => mayChooseProject || type === field.value).map((type) => (
               <SelectItem key={type} value={type}>
                 {t(`workOrders.options.type.${type}`)}
               </SelectItem>

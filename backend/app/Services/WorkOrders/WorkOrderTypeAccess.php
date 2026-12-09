@@ -18,8 +18,11 @@ use Illuminate\Database\Eloquent\Builder;
  * (`/work-orders/{id}`, `/project-work-orders/{id}`). THE single place that
  * maps a work order type to them.
  *
- * Only viewing is split: every action on the record (update, chat, costs,
- * documents...) keeps its `work-orders.*` permission.
+ * Viewing, creating and "see them all" are split (user decision 2026-12-09):
+ * a project commessa is created with `project-work-orders.create` and seen
+ * beyond its own team only with `project-work-orders.viewAll`. Every other
+ * action on the record (update, chat, costs, documents...) keeps its
+ * `work-orders.*` permission.
  */
 final class WorkOrderTypeAccess
 {
@@ -43,6 +46,18 @@ final class WorkOrderTypeAccess
     public static function viewAnyPermission(WorkOrderType $type): string
     {
         return self::resource($type).'.viewAny';
+    }
+
+    /** The permission that creates a commessa of `$type`. */
+    public static function createPermission(?WorkOrderType $type): string
+    {
+        return self::resource($type).'.create';
+    }
+
+    /** The permission that sees every commessa of `$type`, not only the actor's own. */
+    public static function viewAllPermission(?WorkOrderType $type): string
+    {
+        return self::resource($type).'.viewAll';
     }
 
     /** The SPA page of the commessa: `/work-orders/{id}` or `/project-work-orders/{id}`. */

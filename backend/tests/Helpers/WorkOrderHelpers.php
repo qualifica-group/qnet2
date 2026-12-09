@@ -15,6 +15,10 @@ use Spatie\Permission\Models\Permission;
 
 if (! function_exists('workOrderUserWith')) {
     /**
+     * A user holding $abilities on `work-orders` who sees every commessa: the
+     * `viewAll` of both modules (REQUIREMENT CHANGED 2026-12-09, the Commesse
+     * one no longer reaches project commesse).
+     *
      * @param  array<int, string>  $abilities
      */
     function workOrderUserWith(array $abilities): User
@@ -29,7 +33,7 @@ if (! function_exists('workOrderUserWith')) {
             $user->givePermissionTo("work-orders.{$ability}");
         }
 
-        $user->givePermissionTo('work-orders.viewAll');
+        $user->givePermissionTo(['work-orders.viewAll', Permission::findOrCreate('project-work-orders.viewAll', 'web')]);
 
         return $user;
     }

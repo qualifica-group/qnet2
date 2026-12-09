@@ -39,7 +39,8 @@ it('keeps only the project commesse of the page parent category branch', functio
     $inBranch->forceFill(['type' => WorkOrderType::Project])->save();
     categoryTabWorkOrder([ProductCategory::factory()->create()])->forceFill(['type' => WorkOrderType::Project])->save();
     $actor = categoryTabGridActor('work-orders');
-    $actor->givePermissionTo(Permission::findOrCreate('project-work-orders.viewAny'));
+    // REQUIREMENT CHANGED (2026-12-09): project commesse beyond the team need their own viewAll.
+    $actor->givePermissionTo([Permission::findOrCreate('project-work-orders.viewAny'), Permission::findOrCreate('project-work-orders.viewAll')]);
     Sanctum::actingAs($actor);
 
     $count = fn (array $extra): int => $this->getJson('/api/project-work-orders/tree?'.http_build_query(['levels' => ['company'], ...$extra]))->assertOk()->json('data.total.count');

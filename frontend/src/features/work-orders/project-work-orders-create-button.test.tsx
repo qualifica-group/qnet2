@@ -9,7 +9,8 @@ import { WorkOrdersTable } from '@/features/work-orders/work-orders-table'
 
 /**
  * Spec 0431: "Commesse di Progetto" creates a project work order born without
- * an offer, gated by `work-orders.create`; "Commesse" never offers a create.
+ * an offer, gated by `project-work-orders.create` (REQUIREMENT CHANGED
+ * 2026-12-09, it was `work-orders.create`); "Commesse" never offers a create.
  * Both pages have the work-phase tabs (user request 2026-12-09).
  * Grid, row actions and work-phase tabs are stubbed.
  */
@@ -60,15 +61,16 @@ beforeEach(() => {
 })
 
 describe('"New project work order" (spec 0431)', () => {
-  it('links to the create page for who may create work orders', () => {
-    granted.add('work-orders.create')
+  it('links to the create page for who may create project work orders', () => {
+    granted.add('project-work-orders.create')
     renderPage(<ProjectWorkOrdersTable />)
 
     expect(newButton()).toHaveAttribute('href', '/project-work-orders/new')
     expect(screen.getByText('work-phase-tabs')).toBeInTheDocument()
   })
 
-  it('is hidden without work-orders.create', () => {
+  it('is hidden without project-work-orders.create, even with work-orders.create', () => {
+    granted.add('work-orders.create')
     renderPage(<ProjectWorkOrdersTable />)
 
     expect(newButton()).not.toBeInTheDocument()
@@ -76,6 +78,7 @@ describe('"New project work order" (spec 0431)', () => {
 
   it('never appears on "Commesse"', () => {
     granted.add('work-orders.create')
+    granted.add('project-work-orders.create')
     renderPage(<WorkOrdersTable />)
 
     expect(newButton()).not.toBeInTheDocument()

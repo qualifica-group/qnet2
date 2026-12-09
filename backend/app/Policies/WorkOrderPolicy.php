@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\TeamActivityRecordEnum;
+use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Policies\Abstracts\BasePolicy;
@@ -34,8 +35,10 @@ use Illuminate\Database\Eloquent\Model;
  * Two modules (user decision 2026-11-25, WorkOrderTypeAccess): a `project`
  * commessa is opened with `project-work-orders.view` instead of
  * `work-orders.view`, and before() keeps it out of reach of every ability
- * for whoever lacks that permission. The other abilities keep their
- * `work-orders.*` permission whatever the type.
+ * for whoever lacks that permission. Creating one asks for
+ * `project-work-orders.create`, and its membership scope ignores the
+ * Commesse tiers (WorkOrderVisibilityScope, user decision 2026-12-09). The
+ * other abilities keep their `work-orders.*` permission whatever the type.
  */
 class WorkOrderPolicy extends BasePolicy
 {
@@ -61,6 +64,15 @@ class WorkOrderPolicy extends BasePolicy
         $permission = $model instanceof WorkOrder ? WorkOrderTypeAccess::viewPermission($model->type) : $this->permission('view');
 
         return $this->withinPerimeter($user->can($permission), fn (): bool => $this->isInScope($user, $model), 'work_order_out_of_scope');
+    }
+
+    /**
+     * A project commessa is created with `project-work-orders.create` (user
+     * decision 2026-12-09), a processing one, the default, with `work-orders.create`.
+     */
+    public function create(User $user, ?WorkOrderType $type = null): bool|Response
+    {
+        return $user->can(WorkOrderTypeAccess::createPermission($type));
     }
 
     public function update(User $user, Model $model): bool|Response

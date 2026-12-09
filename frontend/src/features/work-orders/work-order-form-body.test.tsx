@@ -44,8 +44,9 @@ vi.mock('@/features/for-select/api', async () => {
 
 // `quote_id` resolves to `quotes`, which has no registered quick-create entry,
 // but `RelationSelectField` still reads abilities to gate any action slot.
+const granted = vi.hoisted(() => new Set<string>())
 vi.mock('@/features/auth/use-abilities', () => ({
-  useAbilities: () => ({ can: () => false, hasRole: () => false, roles: [], isLoading: false }),
+  useAbilities: () => ({ can: (permission: string) => granted.has(permission), hasRole: () => false, roles: [], isLoading: false }),
 }))
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -82,6 +83,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  granted.clear()
   vi.mocked(createWorkOrder).mockReset()
   fetchForSelectMock.mockReset()
   fetchForSelectMock.mockResolvedValue(EMPTY_PAGE)
@@ -194,5 +196,29 @@ describe('WorkOrderFormBody — task template (spec 0124)', () => {
 
     expect(screen.getByRole('combobox', { name: 'Task template' })).not.toBeDisabled()
     expect(screen.getByText('Select a task template')).toBeInTheDocument()
+  })
+})
+
+/** User decision 2026-12-09: choosing "Project" is creating a project work order. */
+describe('WorkOrderFormBody — type', () => {
+  const openTypes = () => {
+    fireEvent.click(pencil(label('workOrders.form.type')))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: label('workOrders.form.type') }), { key: 'Enter' })
+  }
+
+  it('offers "Project" only with project-work-orders.create', () => {
+    renderForm()
+    openTypes()
+
+    expect(screen.getByRole('option', { name: label('workOrders.options.type.processing') })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: label('workOrders.options.type.project') })).not.toBeInTheDocument()
+  })
+
+  it('offers both types to whoever may create a project work order', () => {
+    granted.add('project-work-orders.create')
+    renderForm()
+    openTypes()
+
+    expect(screen.getByRole('option', { name: label('workOrders.options.type.project') })).toBeInTheDocument()
   })
 })

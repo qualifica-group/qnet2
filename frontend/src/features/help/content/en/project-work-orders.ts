@@ -29,7 +29,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "With **New project work order** at the top of the page you create a project work order that **does not come from an offer**: an internal project, for instance. The button shows to whoever may **create Work Orders**. Work orders born from an offer are still created as before, from the Contract or the Registry.",
+          text: "With **New project work order** at the top of the page you create a project work order that **does not come from an offer**: an internal project, for instance. The button shows to whoever holds the **Create** permission of **Project Work Orders** (the Work Orders Create is not enough). Work orders born from an offer are still created as before, from the Contract or the Registry; there too, the **Project** type can be chosen, or taken away from an existing work order, only with the same permission.",
         },
         {
           type: 'steps',
@@ -52,7 +52,7 @@ const guide: HelpGuide = {
             'The chosen **Products** carry no price and no contract: no **proforma** is requested and the amount stays empty. The **Additional information** comes from the categories of the products and of the business functions.',
             'Costs, purchase orders, purchase invoices, tasks, chat and documents work as on any other work order.',
             'With **several product lines** it works as a regular work order whose lines span different categories: the Business function lists every function of the lines, the **Additional information** is that of all the categories together, the **Workflow status** follows the most specific rule that applies, and products may sit in any of the lines. Removing a line removes its products with it.',
-            'Whoever sees the work orders of their own **site** sees it through its **Operational site**; whoever sees them by **competence**, through the categories of its **Product lines** and **Products**.',
+            'Like every project work order, it is seen only by its **Supervisors** and **Participants** and by whoever holds the Project Work Orders **View all** (see **Permissions and address**): add yourself as a Supervisor or Participant, or you will no longer see it once saved.',
             'In **Management control** it counts with its own company and sites; its costs are split **in equal parts** among its business functions.',
           ],
         },
@@ -64,7 +64,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "**Project Work Orders** is a module separate from **Work Orders**, with its own viewing permissions. In the **Roles** form you find it under **Operations**: **View list** opens the page, **View** opens the detail of a project work order. Without them project work orders are not shown anywhere, not even in the tabs of a Contract or a Registry. Everything else (editing, deleting, chat, costs, documents...) follows the **Work Orders** permissions.",
+          text: "**Project Work Orders** is a module separate from **Work Orders**, with its own permissions. In the **Roles** form you find it under **Operations**: **View list** opens the page, **View** opens the detail of a project work order, **Create** creates a project work order (with **New project work order** or by choosing the **Project** type) and **View all** shows every project work order. Without View list and View, project work orders are not shown anywhere, not even in the tabs of a Contract or a Registry. Everything else (editing, deleting, chat, costs, documents...) follows the **Work Orders** permissions.",
+        },
+        {
+          type: 'paragraph',
+          text: 'You see a project work order only if you are one of its **Supervisors** or **Participants**, or hold the Project Work Orders **View all**. The **Work Orders** permissions that widen the view (**View all**, **View by site**, **View by competence**, **View team**) apply to processing work orders only, never to project ones. The rule holds everywhere: list, tree, detail, exports, selectors, tasks and notes.',
         },
         {
           type: 'paragraph',
@@ -88,7 +92,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Every project work order has a **chat** to exchange messages with the team. It is not a tab of the detail: it lives in the **Chat** bar at the bottom right, present on every page whenever there is someone to talk to: at least one project where you are a Supervisor or Participant, or the AI assistant. With neither, the bar does not appear. The administrator can also switch the chat off for the whole installation: the bar then shows only the AI assistant (if active) and the **Unread** column disappears; the **Workspace notes** stay. Opening it shows the **AI assistant** on top, then the **channels**: the project work orders where you are a Supervisor or Participant, with the client, the last message and the unread count, the most recent on top. It is visible to, and writable by, the **Supervisors** and **Participants** of the work order and the **administrators**. Anyone who sees the work order for other reasons (for example because they can view all work orders) does **not** see the chat.",
+          text: "Every project work order has a **chat** to exchange messages with the team. It is not a tab of the detail: it lives in the **Chat** bar at the bottom right, present on every page whenever there is someone to talk to: at least one project where you are a Supervisor or Participant, or the AI assistant. With neither, the bar does not appear. The administrator can also switch the chat off for the whole installation: the bar then shows only the AI assistant (if active) and the **Unread** column disappears; the **Workspace notes** stay. Opening it shows the **AI assistant** on top, then the **channels**: the project work orders where you are a Supervisor or Participant, with the client, the last message and the unread count, the most recent on top. It is visible to, and writable by, the **Supervisors** and **Participants** of the work order and the **administrators**. Anyone who sees the work order for other reasons (for example with the Project Work Orders **View all**) does **not** see the chat.",
         },
         {
           type: 'list',

@@ -29,7 +29,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Con **Nuova commessa di progetto** in alto nella pagina crei una commessa di progetto che **non nasce da un'offerta**: per esempio un progetto interno. Il pulsante compare a chi ha il permesso di **creare le Commesse**. Le commesse nate da un'offerta si creano come prima, dal Contratto o dall'Anagrafica.",
+          text: "Con **Nuova commessa di progetto** in alto nella pagina crei una commessa di progetto che **non nasce da un'offerta**: per esempio un progetto interno. Il pulsante compare a chi ha il permesso **Crea** di **Commesse di Progetto** (il permesso Crea delle Commesse non basta). Le commesse nate da un'offerta si creano come prima, dal Contratto o dall'Anagrafica; anche lì il tipo **Progetto** si può scegliere, o togliere a una commessa esistente, solo con lo stesso permesso.",
         },
         {
           type: 'steps',
@@ -52,7 +52,7 @@ const guide: HelpGuide = {
             "I **Prodotti** abbinati non hanno prezzo né contratto: non si chiedono **proforma** e l'importo resta vuoto. Le **Informazioni aggiuntive** vengono dalle categorie dei prodotti e delle funzioni aziendali.",
             'Costi, ordini di acquisto, fatture passive, task, chat e documenti funzionano come nelle altre commesse.',
             "Con **più linee prodotto** succede come in una commessa normale con righe di categorie diverse: la Funzione aziendale elenca tutte le funzioni delle linee, le **Informazioni aggiuntive** sono quelle di tutte le categorie insieme, lo **Stato lavorazione** segue la regola più specifica che le riguarda e i prodotti possono stare in una qualsiasi delle linee. Se togli una linea, i prodotti di quella categoria vengono tolti insieme.",
-            "Chi vede le commesse della propria **sede** la vede tramite la sua **Sede operativa**; chi le vede per **competenza**, tramite le categorie delle sue **Linee prodotto** e dei suoi **Prodotti**.",
+            "Come ogni commessa di progetto, la vedono solo i suoi **Responsabili** e **Partecipanti** e chi ha **Visualizza tutti** di Commesse di Progetto (vedi **Permessi e indirizzo**): mettiti tra i Responsabili o i Partecipanti, altrimenti dopo il salvataggio non la vedi più.",
             "Nel **Controllo di gestione** conta con la sua società e le sue sedi; i costi si dividono **in parti uguali** fra le sue funzioni aziendali.",
           ],
         },
@@ -64,7 +64,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "**Commesse di Progetto** è un modulo distinto da **Commesse**, con i suoi permessi di visualizzazione. Nel form dei **Ruoli** lo trovi sotto **Lavorazioni**: **Visualizza elenco** apre la pagina, **Visualizza** apre il dettaglio di una commessa di progetto. Senza questi permessi le commesse di progetto non si vedono da nessuna parte, nemmeno nelle schede di un Contratto o di un'Anagrafica. Tutto il resto (modificare, eliminare, chat, costi, documenti...) segue i permessi delle **Commesse**.",
+          text: "**Commesse di Progetto** è un modulo distinto da **Commesse**, con i suoi permessi. Nel form dei **Ruoli** lo trovi sotto **Lavorazioni**: **Visualizza elenco** apre la pagina, **Visualizza** apre il dettaglio di una commessa di progetto, **Crea** crea una commessa di progetto (con **Nuova commessa di progetto** o scegliendo il tipo **Progetto**) e **Visualizza tutti** mostra tutte le commesse di progetto. Senza Visualizza elenco e Visualizza le commesse di progetto non si vedono da nessuna parte, nemmeno nelle schede di un Contratto o di un'Anagrafica. Tutto il resto (modificare, eliminare, chat, costi, documenti...) segue i permessi delle **Commesse**.",
+        },
+        {
+          type: 'paragraph',
+          text: "Una commessa di progetto la vedi solo se ne sei **Responsabile** o **Partecipante**, oppure se hai **Visualizza tutti** di Commesse di Progetto. I permessi delle **Commesse** che allargano la vista (**Visualizza tutti**, **Visualizza per sede**, **Visualizza per competenza**, **Visualizza team**) valgono solo per le commesse di lavorazione, non per quelle di progetto. La regola vale ovunque: elenco, albero, dettaglio, esportazioni, selettori, task e note.",
         },
         {
           type: 'paragraph',
@@ -88,7 +92,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "Ogni commessa di progetto ha una **chat** per scambiare messaggi con il team. Non è una scheda del dettaglio: sta nella barra **Chat** in basso a destra, presente in ogni pagina quando hai qualcuno con cui parlare: almeno un progetto in cui sei Responsabile o Partecipante, oppure l'Assistente AI. Se non hai né l'uno né l'altro la barra non compare. L'amministratore può anche spegnere la chat per tutta l'installazione: allora la barra mostra solo l'Assistente AI (se attivo) e la colonna **Non letti** sparisce; gli **Appunti** restano. Aprendola vedi in cima l'**Assistente AI** e poi i **canali**: le commesse di progetto in cui sei Responsabile o Partecipante, con il cliente, l'ultimo messaggio e i non letti, la più recente in alto. La vedono e ci scrivono i **Responsabili** e i **Partecipanti** della commessa e gli **amministratori**. Chi vede la commessa per altri motivi (per esempio perché ha il permesso di vedere tutte le commesse) **non** vede la chat.",
+          text: "Ogni commessa di progetto ha una **chat** per scambiare messaggi con il team. Non è una scheda del dettaglio: sta nella barra **Chat** in basso a destra, presente in ogni pagina quando hai qualcuno con cui parlare: almeno un progetto in cui sei Responsabile o Partecipante, oppure l'Assistente AI. Se non hai né l'uno né l'altro la barra non compare. L'amministratore può anche spegnere la chat per tutta l'installazione: allora la barra mostra solo l'Assistente AI (se attivo) e la colonna **Non letti** sparisce; gli **Appunti** restano. Aprendola vedi in cima l'**Assistente AI** e poi i **canali**: le commesse di progetto in cui sei Responsabile o Partecipante, con il cliente, l'ultimo messaggio e i non letti, la più recente in alto. La vedono e ci scrivono i **Responsabili** e i **Partecipanti** della commessa e gli **amministratori**. Chi vede la commessa per altri motivi (per esempio con **Visualizza tutti** di Commesse di Progetto) **non** vede la chat.",
         },
         {
           type: 'list',

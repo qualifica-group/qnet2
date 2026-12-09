@@ -23,7 +23,8 @@ uses(RefreshDatabase::class);
 function standaloneProductActor(): User
 {
     $user = workOrderUserWith(['create', 'update', 'view']);
-    $user->givePermissionTo(Permission::findOrCreate('project-work-orders.view', 'web'));
+    // REQUIREMENT CHANGED (2026-12-09): a project commessa is created with project-work-orders.create.
+    $user->givePermissionTo([Permission::findOrCreate('project-work-orders.view', 'web'), Permission::findOrCreate('project-work-orders.create', 'web')]);
 
     return $user;
 }
