@@ -3,7 +3,9 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Merge di `main` in `staging` (richiesta utente 2026-12-09) — VERDE MIRATO, COMMITTATO
+## Merge di `main` in `staging` (richiesta utente 2026-12-09) — VERDE MIRATO, COMMITTATO, MIGRAZIONI ESEGUITE SU qnet2
+
+- `migrate` su qnet2 falliva: `work_order_products`/`work_order_product_lines` (0431) erano avanzi di un vecchio giro su staging, sopravvissuti al ricaricamento della copia di prod (il dump ricrea solo le tabelle di prod). Con ok dell'utente: annullato l'alter parziale su `work_orders` (colonne vuote), eliminate le due tabelle (1 riga di prova ciascuna su COM-20478), poi le 3 migrazioni pendenti (0431 x2, 0446) eseguite. Dopo ogni nuovo ricaricamento da prod, controllare tabelle orfane prima di `migrate`.
 
 - Conflitti risolti tenendo entrambe le parti: `WorkOrdersTableDefinition` (eager load 0431 + `WorkOrderOfferReferentColumns`), `use-work-order-detail-tabs.tsx` (Chat nel dock 0432 + `WorkOrderDocumentsPanel` ad albero 0449; il file di main era CRLF, tenuto LF), `work-order-detail-tabs.tsx` (pulsante Chat + titolo con matita), `work-orders-table.tsx` (`viewTabs` 0445 + `advancedFiltersRedirect`), guide in-app IT/EN `work-orders` (Chat nel dock + matita sul titolo).
 - HANDOFF: base = versione di main (archiviata il 2026-12-04); le voci solo di staging dal 2026-12-01 restano qui, quelle fino al 2026-11-30 sono in `docs/handoff-archive/2026-12.md`. Nessuna voce persa (verificato per titolo). HANDOFF ~62 KB: alla prossima pulizia archiviare le voci COMMITTATO piu' vecchie.
