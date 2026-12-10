@@ -7,6 +7,7 @@ namespace App\Services\AiAssistant\Costs;
 use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,12 +53,18 @@ class AiCostDailySeries
      */
     private function outcomesByDate(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $rows = DB::table('ai_turns')
-            ->whereIn('status', [AiTurnStatus::Completed->value, AiTurnStatus::Failed->value])
-            ->where('created_at', '>=', $from->toDateString())
-            ->where('created_at', '<', $to->addDay()->toDateString())
-            ->groupBy(DB::raw('DATE(created_at)'), 'status', 'error_code')
-            ->selectRaw('DATE(created_at) as day, status, error_code, COUNT(*) as turns')
+        $period = fn (Builder $query, string $day): Builder => $query
+            ->where(DB::raw($day), '>=', $from->toDateString())
+            ->where(DB::raw($day), '<=', $to->toDateString());
+
+        // The live turns and the outcomes kept from the conversations deleted since
+        $live = $period(DB::table('ai_turns')->whereIn('status', AiTurnOutcomeArchive::OUTCOME_STATUSES), AiTurnOutcomeArchive::DAY_EXPRESSION)
+            ->selectRaw(AiTurnOutcomeArchive::DAY_EXPRESSION.' as day, status, error_code');
+        $archived = $period(DB::table('ai_archived_turn_outcomes'), 'day')->select('day', 'status', 'error_code');
+
+        $rows = DB::query()->fromSub($live->unionAll($archived), 'outcomes')
+            ->groupBy('day', 'status', 'error_code')
+            ->selectRaw('day, status, error_code, COUNT(*) as turns')
             ->get();
 
         $byDate = [];
@@ -77,7 +84,7 @@ class AiCostDailySeries
             return 'completed';
         }
 
-        return in_array($errorCode, [AiTurnErrorCode::LimitPerson->value, AiTurnErrorCode::LimitTotal->value], true)
+        return $status === AiTurnStatus::LimitReached->value || in_array($errorCode, [AiTurnErrorCode::LimitPerson->value, AiTurnErrorCode::LimitTotal->value], true)
             ? 'limit_reached'
             : 'failed';
     }

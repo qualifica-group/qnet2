@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AiTurnStatus;
 use App\Models\Abstracts\BaseModel;
+use App\Services\AiAssistant\Costs\AiTurnOutcomeArchive;
 use Database\Factories\AiConversationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -77,6 +78,8 @@ class AiConversation extends BaseModel
     public function deleteWithFiles(): void
     {
         DB::transaction(function (): void {
+            // The turns go with the conversation, the cost ledger stays: keep what the report counts
+            app(AiTurnOutcomeArchive::class)->archive($this);
             $this->messages()->get()->each->delete();
             $this->delete();
         });
