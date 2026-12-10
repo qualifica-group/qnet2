@@ -30,7 +30,7 @@ it('AC-002: answers 403 to every non super-admin, even with every permission, an
     $this->getJson('/api/ai-assistant/settings')->assertForbidden();
     $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false])->assertForbidden();
     $this->getJson('/api/ai-assistant/models')->assertForbidden();
-    $this->getJson('/api/ai-assistant/models/providers?model_id=acme/text-pro')->assertForbidden();
+    $this->getJson('/api/ai-assistant/catalog/providers?service=openrouter&model=acme/text-pro')->assertForbidden();
     expect(AiAssistantSetting::query()->count())->toBe(0);
 });
 
@@ -45,7 +45,7 @@ it('GET settings answers the sections in order, with the initial values and the 
         ->and(array_keys($sections['general']))->toBe(['enabled', 'spend_cap_person_usd', 'spend_cap_total_usd'])
         ->and($sections['general']['enabled'])->toBeTrue()
         ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731', 'service' => 'openrouter'])
-        ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
+        ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true])
         ->and($sections['instructions']['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
         ->and(mb_strlen($sections['instructions']['instructions']))->toBeLessThanOrEqual($sections['instructions']['instructions_max_chars'])
         ->and($response->json('data.updated_by'))->toBeNull()
@@ -90,8 +90,8 @@ it('AC-014: PUT of a section saves it, records author and date in the activity l
     $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => 'Rispondi sempre in modo breve.'])->assertOk()
         ->assertJsonPath('data.sections.instructions.instructions', 'Rispondi sempre in modo breve.');
     $this->putJson('/api/ai-assistant/settings/routing', [
-        'zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price',
-    ])->assertOk()->assertJsonPath('data.sections.routing.sort', 'price');
+        'zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false,
+    ])->assertOk()->assertJsonPath('data.sections.routing.zdr', false)->assertJsonMissingPath('data.sections.routing.sort');
 
     $activities = Activity::query()->where('subject_type', (new AiAssistantSetting)->getMorphClass())->where('event', 'updated')->orderBy('id')->get();
     expect($activities)->toHaveCount(4)
@@ -147,8 +147,8 @@ it('PUT validates each section with its own rules and answers the fixed text for
     $this->putJson('/api/ai-assistant/settings/general', ['spend_cap_person_usd' => '-1'])
         ->assertUnprocessable()->assertJsonValidationErrors('spend_cap_person_usd')
         ->assertJsonPath('message', 'The settings values are not valid.');
-    $this->putJson('/api/ai-assistant/settings/routing', ['sort' => 'random', 'data_collection' => 'maybe'])
-        ->assertUnprocessable()->assertJsonValidationErrors(['sort', 'data_collection']);
+    $this->putJson('/api/ai-assistant/settings/routing', ['data_collection' => 'maybe'])
+        ->assertUnprocessable()->assertJsonValidationErrors('data_collection');
 });
 
 it('PUT keeps the saved model without asking OpenRouter, so the switch works while it is down', function () {

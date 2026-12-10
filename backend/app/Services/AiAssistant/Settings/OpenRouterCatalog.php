@@ -18,9 +18,8 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Read-only view of OpenRouter for the settings page (spec 0433, 0456): the models the
- * assistant may use (tools and text out) as descriptors and, for one model, the
- * providers that keep no data. The browser never talks to OpenRouter; answers
- * are cached for a few minutes. Prices are exposed in dollars per million tokens.
+ * assistant may use (tools and text out) as descriptors. The browser never talks to
+ * OpenRouter; answers are cached for a few minutes. Prices are exposed in dollars per million tokens.
  */
 class OpenRouterCatalog implements ModelCatalog
 {
@@ -102,38 +101,6 @@ class OpenRouterCatalog implements ModelCatalog
     }
 
     /**
-     * Providers of one model that support tools and keep no data (zero retention).
-     * Speed and latency are null when OpenRouter does not publish them.
-     *
-     * @return list<array{name: string, tag: string, zdr: bool, uptime_pct: float|null, throughput_tps: float|null, latency_ms: float|null, pricing: array{prompt: string|null, completion: string|null, input_cache_read: string|null}}>
-     */
-    public function providers(string $modelId): array
-    {
-        return $this->cached('providers:'.$modelId, function () use ($modelId): array {
-            $zdrTags = $this->zdrTags($modelId);
-
-            $providers = [];
-            foreach ($this->toolEndpoints($modelId) as $endpoint) {
-                $tag = $endpoint['tag'] ?? null;
-                if (! is_string($tag) || ! in_array($tag, $zdrTags, true)) {
-                    continue;
-                }
-                $providers[] = [
-                    'name' => (string) ($endpoint['provider_name'] ?? $tag),
-                    'tag' => $tag,
-                    'zdr' => true,
-                    'uptime_pct' => $this->number($endpoint['uptime_last_30m'] ?? null),
-                    'throughput_tps' => $this->median($endpoint['throughput_last_30m'] ?? null),
-                    'latency_ms' => $this->median($endpoint['latency_last_30m'] ?? null),
-                    'pricing' => array_diff_key($this->pricing($endpoint['pricing'] ?? []), ['request' => 1]),
-                ];
-            }
-
-            return $providers;
-        });
-    }
-
-    /**
      * The dearest price, field by field, among the endpoints of a model that support tools (and,
      * with $zdrOnly, retain no prompt): the ceiling the cost reservation and `provider.max_price`
      * use (spec 0433, D-7). Dollars per token and per request, not per million.
@@ -205,34 +172,6 @@ class OpenRouterCatalog implements ModelCatalog
         }
 
         return $tags;
-    }
-
-    /**
-     * @param  array<string, mixed>  $pricing  dollars per token, as strings
-     * @return array{prompt: string|null, completion: string|null, input_cache_read: string|null, request: string|null}
-     */
-    private function pricing(mixed $pricing): array
-    {
-        $pricing = is_array($pricing) ? $pricing : [];
-
-        return [
-            'prompt' => OpenRouterModelMapper::perMillion($pricing['prompt'] ?? null),
-            'completion' => OpenRouterModelMapper::perMillion($pricing['completion'] ?? null),
-            'input_cache_read' => OpenRouterModelMapper::perMillion($pricing['input_cache_read'] ?? null),
-            // Dollars per request, not per token: passed through unchanged.
-            'request' => isset($pricing['request']) && (float) $pricing['request'] > 0 ? (string) $pricing['request'] : null,
-        ];
-    }
-
-    private function number(mixed $value): ?float
-    {
-        return is_numeric($value) ? (float) $value : null;
-    }
-
-    /** OpenRouter gives percentiles ({p50, ...}) only to callers with a key; a plain number is accepted too. */
-    private function median(mixed $value): ?float
-    {
-        return $this->number(is_array($value) ? ($value['p50'] ?? null) : $value);
     }
 
     /**

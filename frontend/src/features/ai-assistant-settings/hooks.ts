@@ -2,14 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import {
   fetchAiAssistantSettings,
-  fetchAiModelProviders,
   fetchProviderCatalog,
   updateAiAssistantSettingsSection,
 } from '@/features/ai-assistant-settings/api'
 import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
 import type {
   AiAssistantSettings,
-  AiModelProvider,
   AiSettingsSectionKey,
 } from '@/features/ai-assistant-settings/types'
 
@@ -17,7 +15,6 @@ export const aiSettingsKeys = {
   settings: ['ai-assistant-settings', 'settings'] as const,
   providerCatalog: (modelId: string, zdr: boolean, dataCollection: string) =>
     ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection] as const,
-  providers: (modelId: string) => ['ai-assistant-settings', 'providers', modelId] as const,
 }
 
 /** Lists are cached by the backend for a few minutes: no point in refetching sooner. */
@@ -48,14 +45,5 @@ export function useProviderCatalog(modelId: string, zdr: boolean, dataCollection
     queryFn: () => fetchProviderCatalog(modelId),
     staleTime: CATALOG_STALE_MS,
     enabled: enabled && modelId !== '',
-  })
-}
-
-export function useAiModelProviders(modelId: string) {
-  return useQuery<AiModelProvider[], AxiosError>({
-    queryKey: aiSettingsKeys.providers(modelId),
-    queryFn: () => fetchAiModelProviders(modelId),
-    staleTime: CATALOG_STALE_MS,
-    enabled: modelId !== '',
   })
 }

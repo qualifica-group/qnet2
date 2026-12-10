@@ -5,7 +5,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import {
   DATA_COLLECTIONS,
-  ROUTING_SORTS,
   routingSchema,
   toRoutingPayload,
   toRoutingValues,
@@ -75,29 +74,6 @@ export const RoutingSection: SectionComponent<'routing'> = ({ data }) => {
                   {DATA_COLLECTIONS.map((option) => (
                     <SelectItem key={option} value={option}>
                       {t(`routing.dataCollectionOptions.${option}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="sort"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('routing.sort')}</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {ROUTING_SORTS.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {t(`routing.sortOptions.${option}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>

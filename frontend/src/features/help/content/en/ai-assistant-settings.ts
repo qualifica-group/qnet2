@@ -48,7 +48,6 @@ const guide: HelpGuide = {
             ['**Zero data retention only**', 'Requests reach only providers that keep no prompts.'],
             ['**Data collection**', '"Do not allow" excludes providers that may collect data.'],
             ['**Require tool support**', 'Skips providers that ignore a parameter of the request, such as tools.'],
-            ['**Order providers by**', 'Speed, price or latency: the first provider in that order is tried first.'],
           ],
         },
       ],

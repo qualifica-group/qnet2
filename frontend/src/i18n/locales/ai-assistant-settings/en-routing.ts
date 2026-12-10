@@ -12,11 +12,5 @@ export const routingSection = {
     },
     requireParameters: 'Require tool support',
     requireParametersHint: 'Skips providers that ignore a parameter of the request, such as tools.',
-    sort: 'Order providers by',
-    sortOptions: {
-      throughput: 'Speed',
-      price: 'Price',
-      latency: 'Latency',
-    },
   },
 }

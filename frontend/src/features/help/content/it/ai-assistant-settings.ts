@@ -48,7 +48,6 @@ const guide: HelpGuide = {
             ['**Solo conservazione zero dei dati**', 'Le richieste arrivano solo a fornitori che non conservano i prompt.'],
             ['**Raccolta dei dati**', '"Non consentire" esclude i fornitori che potrebbero raccogliere dati.'],
             ['**Richiedi il supporto degli strumenti**', 'Esclude i fornitori che ignorano un parametro della richiesta, come gli strumenti.'],
-            ['**Ordina i fornitori per**', 'Velocità, prezzo o latenza: il primo fornitore in quell\'ordine è provato per primo.'],
           ],
         },
       ],

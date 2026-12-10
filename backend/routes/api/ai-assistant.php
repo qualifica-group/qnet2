@@ -34,7 +34,6 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('settings', [AiAssistantSettingsController::class, 'show']);
     Route::put('settings/{section}', [AiAssistantSettingsController::class, 'update']);
     Route::get('models', [AiAssistantModelCatalogController::class, 'index']);
-    Route::get('models/providers', [AiAssistantModelCatalogController::class, 'providers']);
     Route::get('catalog/providers', [AiProviderCatalogController::class, 'index']);
     Route::get('costs', [AiAssistantCostsController::class, 'index']);
     Route::get('suggested-prices', AiAssistantSuggestedPricesController::class);

@@ -28,12 +28,13 @@ it('returns what the super-admin saved, and the switch off', function () {
     Sanctum::actingAs(ais_super_admin());
     $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false, 'spend_cap_total_usd' => '120'])->assertOk();
     $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => null])->assertOk();
+    // REQUIREMENT CHANGED (ticket 07): the sort is no longer a setting, a `sort` sent is ignored
     $this->putJson('/api/ai-assistant/settings/routing', ['sort' => 'price', 'zdr' => false])->assertOk();
 
     $settings = $service->effective();
     expect($settings->enabled)->toBeFalse()
         ->and($settings->instructions)->toBe('')
-        ->and($settings->routing)->toBe(['zdr' => false, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'price'])
+        ->and($settings->routing)->toBe(['zdr' => false, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
         ->and($settings->spendCapTotalUsd)->toBe('120.00');
 });
 
