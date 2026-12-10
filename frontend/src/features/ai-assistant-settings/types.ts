@@ -1,33 +1,39 @@
-/** Contracts of `/api/ai-assistant/{settings,models,models/providers}` (spec 0433), super-admin only. */
+import type { AdvancedSectionData } from '@/features/ai-assistant-settings/sections/advanced/types'
+import type { EmptyScreenSectionData } from '@/features/ai-assistant-settings/sections/empty-screen/types'
+import type { FallbacksSectionData } from '@/features/ai-assistant-settings/sections/fallbacks/types'
+import type { GeneralSectionData } from '@/features/ai-assistant-settings/sections/general/types'
+import type { InstructionsSectionData } from '@/features/ai-assistant-settings/sections/instructions/types'
+import type { ModelSectionData } from '@/features/ai-assistant-settings/sections/model/types'
+import type { ProviderSectionData } from '@/features/ai-assistant-settings/sections/provider/types'
+import type { ReasoningSectionData } from '@/features/ai-assistant-settings/sections/reasoning/types'
+import type { RoutingSectionData } from '@/features/ai-assistant-settings/sections/routing/types'
+import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
+import type { WritesSectionData } from '@/features/ai-assistant-settings/sections/writes/types'
 
-export type RoutingSort = 'throughput' | 'price' | 'latency'
-export type DataCollection = 'deny' | 'allow'
+/** Contracts of `/api/ai-assistant/settings[/{section}]` and of the catalog routes (spec 0433, ticket 03), super-admin only. */
 
-export interface AiRouting {
-  zdr: boolean
-  data_collection: DataCollection
-  require_parameters: boolean
-  sort: RoutingSort
+/** The sections of the page, in the order the backend answers them; the data of each is typed in its own folder. */
+export interface AiSettingsSections {
+  general: GeneralSectionData
+  service: ServiceSectionData
+  model: ModelSectionData
+  fallbacks: FallbacksSectionData
+  reasoning: ReasoningSectionData
+  provider: ProviderSectionData
+  routing: RoutingSectionData
+  instructions: InstructionsSectionData
+  empty_screen: EmptyScreenSectionData
+  writes: WritesSectionData
+  advanced: AdvancedSectionData
 }
 
+export type AiSettingsSectionKey = keyof AiSettingsSections
+
 export interface AiAssistantSettings {
-  enabled: boolean
-  model_id: string
-  instructions: string
-  instructions_max_chars: number
-  spend_cap_person_usd: string | null
-  spend_cap_total_usd: string | null
-  routing: AiRouting
-  /** Whether the server holds the OpenRouter key; the value never reaches the browser. */
-  openrouter_key_present: boolean
+  sections: AiSettingsSections
   updated_at: string | null
   updated_by: { id: number; name: string } | null
 }
-
-export type UpdateAiAssistantSettingsPayload = Pick<
-  AiAssistantSettings,
-  'enabled' | 'model_id' | 'instructions' | 'spend_cap_person_usd' | 'spend_cap_total_usd' | 'routing'
->
 
 /** Prices are dollars per million tokens, as strings. */
 export interface AiModelPricing {

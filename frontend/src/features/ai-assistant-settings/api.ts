@@ -4,7 +4,7 @@ import type {
   AiAssistantSettings,
   AiModelProvider,
   AiModelsPage,
-  UpdateAiAssistantSettingsPayload,
+  AiSettingsSectionKey,
 } from '@/features/ai-assistant-settings/types'
 
 /** The browser only talks to QNET2: the backend reads OpenRouter and caches the lists. */
@@ -13,10 +13,12 @@ export async function fetchAiAssistantSettings(): Promise<AiAssistantSettings> {
   return data.data
 }
 
-export async function updateAiAssistantSettings(
-  payload: UpdateAiAssistantSettingsPayload,
+/** Saves one section; the answer is the whole settings, as the read. */
+export async function updateAiAssistantSettingsSection(
+  section: AiSettingsSectionKey,
+  payload: object,
 ): Promise<AiAssistantSettings> {
-  const { data } = await apiClient.put<ApiResponse<AiAssistantSettings>>('/ai-assistant/settings', payload)
+  const { data } = await apiClient.put<ApiResponse<AiAssistantSettings>>(`/ai-assistant/settings/${section}`, payload)
   return data.data
 }
 

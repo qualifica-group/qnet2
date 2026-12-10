@@ -1,0 +1,50 @@
+import { useId, type BaseSyntheticEvent, type ReactNode } from 'react'
+import type { FieldValues, UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Form } from '@/components/ui/form'
+import { cn } from '@/lib/utils'
+
+interface SectionFormProps<TValues extends FieldValues> {
+  form: UseFormReturn<TValues>
+  onSubmit: (event?: BaseSyntheticEvent) => Promise<void>
+  isPending: boolean
+  title: string
+  description?: string
+  contentClassName?: string
+  children: ReactNode
+}
+
+/** One titled card of the settings page: its own form and its own Save button. */
+export function SectionForm<TValues extends FieldValues>({
+  form,
+  onSubmit,
+  isPending,
+  title,
+  description,
+  contentClassName,
+  children,
+}: SectionFormProps<TValues>) {
+  const { t } = useTranslation('aiAssistantSettings')
+  const titleId = useId()
+
+  return (
+    <Form {...form}>
+      <Card role="region" aria-labelledby={titleId} className="gap-2 p-3">
+        <form onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
+          <CardHeader className="p-0">
+            <CardTitle id={titleId} className="text-base">{title}</CardTitle>
+            {description ? <CardDescription>{description}</CardDescription> : null}
+          </CardHeader>
+          <CardContent className={cn('p-0', contentClassName)}>{children}</CardContent>
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isPending}>
+              {t(isPending ? 'actions.saving' : 'actions.save')}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </Form>
+  )
+}

@@ -4,13 +4,13 @@ import {
   fetchAiAssistantSettings,
   fetchAiModelProviders,
   fetchAiModels,
-  updateAiAssistantSettings,
+  updateAiAssistantSettingsSection,
 } from '@/features/ai-assistant-settings/api'
 import type {
   AiAssistantSettings,
   AiModelProvider,
   AiModelsPage,
-  UpdateAiAssistantSettingsPayload,
+  AiSettingsSectionKey,
 } from '@/features/ai-assistant-settings/types'
 
 export const aiSettingsKeys = {
@@ -29,11 +29,11 @@ export function useAiAssistantSettings() {
   })
 }
 
-export function useUpdateAiAssistantSettings() {
+export function useUpdateAiAssistantSettingsSection(section: AiSettingsSectionKey) {
   const queryClient = useQueryClient()
 
-  return useMutation<AiAssistantSettings, AxiosError, UpdateAiAssistantSettingsPayload>({
-    mutationFn: updateAiAssistantSettings,
+  return useMutation<AiAssistantSettings, AxiosError, object>({
+    mutationFn: (payload) => updateAiAssistantSettingsSection(section, payload),
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
       // The `selected` flag of the model list follows the saved model.
