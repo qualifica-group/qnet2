@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
+import '@/i18n'
 import { ClientGrid } from '@/components/data-table/client-grid'
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
