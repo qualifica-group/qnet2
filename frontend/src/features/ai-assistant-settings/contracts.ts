@@ -132,8 +132,8 @@ export interface AiAssistantSettingsV2 {
   fallback_model_ids: string[]
   /** Null: the model takes none, or the default of the model. */
   reasoning_effort: string | null
-  /** OpenRouter only. Null: the fastest provider at the moment. */
-  preferred_provider: string | null
+  /** OpenRouter only, in the order they are tried. Empty: the fastest provider at the moment. */
+  preferred_providers: string[]
   instruction_sections: Partial<Record<InstructionSectionKey, string>>
   /** Null: the chat shows its own texts. */
   empty_screen: EmptyScreen | null

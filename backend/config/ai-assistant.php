@@ -184,6 +184,8 @@ return [
         // super-admin changes them on the settings page. Empty: no cap.
         'default_spend_cap_total_usd' => env('AI_ASSISTANT_DEFAULT_SPEND_CAP_TOTAL_USD', 20) === '' ? null : env('AI_ASSISTANT_DEFAULT_SPEND_CAP_TOTAL_USD', 20),
         'default_spend_cap_person_usd' => env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5) === '' ? null : env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5),
+        // Most providers the super-admin can list for one model, in order
+        'preferred_providers_max' => 10,
         'instructions_max_chars' => 8000,
         'models_cache_seconds' => 300,
         'catalog_timeout_seconds' => 10,

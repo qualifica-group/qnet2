@@ -167,7 +167,7 @@ final class MeteredLinkClient implements AiModelClient
             $request->timeoutSeconds,
             $request->connectTimeoutSeconds,
             $request->reasoningEffort ?? ($model?->reasoningRequired ? AiReasoningLevel::defaultFor($model) : null),
-            $request->preferredProvider,
+            $request->preferredProviders,
             routing: $request->routing + $routing,
             sessionId: $request->sessionId,
         );

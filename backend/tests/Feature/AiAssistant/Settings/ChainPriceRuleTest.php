@@ -27,7 +27,7 @@ beforeEach(function () {
 
 function chain_price_positions(string ...$modelIds): array
 {
-    return array_map(fn (string $id): array => ['model_id' => $id, 'reasoning_effort' => null, 'preferred_provider' => null], $modelIds);
+    return array_map(fn (string $id): array => ['model_id' => $id, 'reasoning_effort' => null, 'preferred_providers' => []], $modelIds);
 }
 
 it('refuses a reserve without a price, naming its position, and saves nothing', function () {

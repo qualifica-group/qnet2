@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'enabled', 'model_id',
     'routing_zdr', 'routing_data_collection', 'routing_require_parameters',
     'spend_cap_person_usd', 'spend_cap_total_usd', 'updated_by_id',
-    'service', 'reasoning_effort', 'preferred_provider', 'floating_enabled', 'page_enabled',
+    'service', 'reasoning_effort', 'preferred_providers', 'floating_enabled', 'page_enabled',
 ])]
 #[ObservedBy(AiAssistantSettingObserver::class)]
 class AiAssistantSetting extends Model
@@ -41,6 +41,7 @@ class AiAssistantSetting extends Model
             'page_enabled' => 'boolean',
             'spend_cap_person_usd' => 'decimal:2',
             'spend_cap_total_usd' => 'decimal:2',
+            'preferred_providers' => 'array',
         ];
     }
 

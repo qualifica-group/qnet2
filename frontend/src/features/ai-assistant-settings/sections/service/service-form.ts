@@ -12,7 +12,7 @@ export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
   return { service: data.service }
 }
 
-/** Only the service, and only when it was changed: the keys have their own routes and the prices come from OpenRouter. */
-export function toServicePayload(values: ServiceFormValues, dirty: Partial<Record<keyof ServiceFormValues, unknown>>) {
-  return dirty.service ? { service: values.service } : {}
+/** Only the service: the keys have their own routes and the prices come from OpenRouter. */
+export function toServicePayload(values: ServiceFormValues) {
+  return { service: values.service }
 }

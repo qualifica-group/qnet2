@@ -88,7 +88,7 @@ it('builds the routing block from the criteria, the max price and the preference
     $options = new OpenRouterRoutingOptions(new OpenRouterRouting);
 
     expect($options->provider(or_request(extra: ['routing' => $routing])))->toBe(['zdr' => true, 'sort' => 'throughput', 'max_price' => ['prompt' => '1']])
-        ->and($options->provider(or_request(extra: ['routing' => $routing, 'preferredProvider' => 'acme'])))
+        ->and($options->provider(or_request(extra: ['routing' => $routing, 'preferredProviders' => ['acme']])))
         ->toBe(['zdr' => true, 'order' => ['acme'], 'allow_fallbacks' => true, 'max_price' => ['prompt' => '1']]);
 });
 

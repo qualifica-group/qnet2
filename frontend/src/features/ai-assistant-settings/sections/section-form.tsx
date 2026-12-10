@@ -13,6 +13,8 @@ interface SectionFormProps<TValues extends FieldValues> {
   title: string
   description?: string
   contentClassName?: string
+  /** A section that saves at each change has no Save button. */
+  autoSave?: boolean
   children: ReactNode
 }
 
@@ -24,6 +26,7 @@ export function SectionForm<TValues extends FieldValues>({
   title,
   description,
   contentClassName,
+  autoSave = false,
   children,
 }: SectionFormProps<TValues>) {
   const { t } = useTranslation('aiAssistantSettings')
@@ -43,11 +46,13 @@ export function SectionForm<TValues extends FieldValues>({
               {children}
             </fieldset>
           </CardContent>
-          <div className="flex justify-end">
-            <Button type="submit" disabled={isPending}>
-              {t(isPending ? 'actions.saving' : 'actions.save')}
-            </Button>
-          </div>
+          {autoSave ? null : (
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isPending}>
+                {t(isPending ? 'actions.saving' : 'actions.save')}
+              </Button>
+            </div>
+          )}
         </form>
       </Card>
     </Form>

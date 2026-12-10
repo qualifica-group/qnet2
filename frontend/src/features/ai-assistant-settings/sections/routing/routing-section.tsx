@@ -23,10 +23,17 @@ export const RoutingSection: SectionComponent<'routing'> = ({ data }) => {
     defaultValues: toRoutingValues(data),
     toValues: toRoutingValues,
     toPayload: toRoutingPayload,
+    autoSave: true,
   })
 
+  // Saved at each change: the answer refills the form, which also refreshes the provider lists that depend on these values
+  const save = (change: Partial<RoutingFormValues>) => {
+    form.reset({ ...form.getValues(), ...change })
+    void onSubmit()
+  }
+
   return (
-    <SectionForm form={form} onSubmit={onSubmit} isPending={isPending} title={t('routing.title')} description={t('routing.description')}>
+    <SectionForm form={form} onSubmit={onSubmit} isPending={isPending} autoSave title={t('routing.title')} description={t('routing.description')}>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           control={form.control}
@@ -38,7 +45,7 @@ export const RoutingSection: SectionComponent<'routing'> = ({ data }) => {
                 <FormDescription>{t('routing.zdrHint')}</FormDescription>
               </div>
               <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                <Switch checked={field.value} onCheckedChange={(checked) => save({ [field.name]: checked })} />
               </FormControl>
             </FormItem>
           )}
@@ -53,7 +60,7 @@ export const RoutingSection: SectionComponent<'routing'> = ({ data }) => {
                 <FormDescription>{t('routing.requireParametersHint')}</FormDescription>
               </div>
               <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
+                <Switch checked={field.value} onCheckedChange={(checked) => save({ [field.name]: checked })} />
               </FormControl>
             </FormItem>
           )}
@@ -64,7 +71,7 @@ export const RoutingSection: SectionComponent<'routing'> = ({ data }) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t('routing.dataCollection')}</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
+              <Select value={field.value} onValueChange={(value) => save({ data_collection: value as RoutingFormValues['data_collection'] })}>
                 <FormControl>
                   <SelectTrigger className="w-full">
                     <SelectValue />

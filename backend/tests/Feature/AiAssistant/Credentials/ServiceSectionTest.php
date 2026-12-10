@@ -55,10 +55,10 @@ it('PUT refuses an unknown service', function () {
 });
 
 it('changing the service clears model, reserves, level and provider; saving the same service clears nothing', function () {
-    AiAssistantSetting::query()->update(['model_id' => 'acme/text-pro', 'reasoning_effort' => 'high', 'preferred_provider' => 'acme']);
+    AiAssistantSetting::query()->update(['model_id' => 'acme/text-pro', 'reasoning_effort' => 'high', 'preferred_providers' => ['acme']]);
     AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'acme/vision']);
     $this->getJson('/api/ai-assistant/settings')->assertOk();
-    AiAssistantSetting::query()->update(['model_id' => 'acme/text-pro', 'reasoning_effort' => 'high', 'preferred_provider' => 'acme']);
+    AiAssistantSetting::query()->update(['model_id' => 'acme/text-pro', 'reasoning_effort' => 'high', 'preferred_providers' => ['acme']]);
 
     $this->putJson('/api/ai-assistant/settings/service', ['service' => 'openrouter'])->assertOk();
     expect(AiAssistantSetting::query()->first()->only(['model_id', 'reasoning_effort']))->toBe(['model_id' => 'acme/text-pro', 'reasoning_effort' => 'high'])
@@ -71,7 +71,7 @@ it('changing the service clears model, reserves, level and provider; saving the 
     expect($row->service)->toBe('anthropic')
         ->and($row->model_id)->toBe('')
         ->and($row->reasoning_effort)->toBeNull()
-        ->and($row->preferred_provider)->toBeNull()
+        ->and($row->preferred_providers)->toBe([])
         ->and(AiFallbackModel::query()->count())->toBe(0);
 
     // Back to OpenRouter the model is empty too: nobody picked it from the catalog (ADR 0031 rule 7)
