@@ -11,4 +11,7 @@ return [
     'price_missing' => 'Manca il prezzo salvato per :models. Salva prima il prezzo nella sezione del servizio.',
     'reserve_conflict' => 'La riserva in posizione :position non va con questo modello: :reason',
     'missing_inputs' => 'Il modello principale accetta anche :inputs: la riserva deve accettarli.',
+    'level_not_allowed' => 'Questo modello non prevede il livello di ragionamento :level.',
+    'provider_needs_openrouter' => 'Il fornitore si sceglie solo con OpenRouter.',
+    'provider_not_available' => 'Questo fornitore non serve il modello con i criteri di raccolta dati attuali.',
 ];
