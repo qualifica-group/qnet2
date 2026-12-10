@@ -1,0 +1,21 @@
+import type { ChainErrors, ChainField } from '@/features/ai-assistant-settings/chain/chain-types'
+import { validationErrors } from '@/features/ai-assistant-settings/validation-errors'
+
+const POSITION_ERROR_KEY = /^positions\.(\d+)\.(model_id|reasoning_effort|preferred_provider)$/
+
+/** The 422 of the chain section: one message per refused field of a position, plus the ones about the whole list. */
+export function chainErrors(error: unknown): { byPosition: ChainErrors; general: string | null } {
+  const byPosition: ChainErrors = {}
+  let general: string | null = null
+  for (const [key, message] of Object.entries(validationErrors(error))) {
+    const match = POSITION_ERROR_KEY.exec(key)
+    if (match) {
+      const index = Number(match[1])
+      byPosition[index] = { ...byPosition[index], [match[2] as ChainField]: message }
+    } else if (key === 'positions') {
+      general = message
+    }
+  }
+
+  return { byPosition, general }
+}
