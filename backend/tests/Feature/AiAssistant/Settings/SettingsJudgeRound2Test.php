@@ -83,7 +83,7 @@ it('refuses a JSON object where a list is expected (B1-1)', function () {
 });
 
 it('refuses a key too short to be shown by its last four characters (B1-3)', function () {
-    $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['anthropic' => 'abcd']])->assertUnprocessable()->assertJsonValidationErrors(['api_keys.anthropic']);
+    $this->putJson('/api/ai-assistant/service-keys/anthropic', ['api_key' => 'abcd'])->assertUnprocessable()->assertJsonValidationErrors(['api_key']);
 
     expect(AiServiceCredential::query()->where('service', 'anthropic')->exists())->toBeFalse();
 });

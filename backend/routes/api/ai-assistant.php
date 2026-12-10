@@ -10,6 +10,7 @@ use App\Http\Controllers\AiAssistant\AiConversationController;
 use App\Http\Controllers\AiAssistant\AiMessageController;
 use App\Http\Controllers\AiAssistant\AiPreviewController;
 use App\Http\Controllers\AiAssistant\AiProviderCatalogController;
+use App\Http\Controllers\AiAssistant\AiServiceKeyController;
 use App\Http\Controllers\AiAssistant\AiTurnController;
 use App\Http\Middleware\EnsureAiAssistantEnabled;
 use App\Policies\AiConversationPolicy;
@@ -37,6 +38,8 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('catalog/providers', [AiProviderCatalogController::class, 'index']);
     Route::get('costs', [AiAssistantCostsController::class, 'index']);
     Route::get('suggested-prices', AiAssistantSuggestedPricesController::class);
+    Route::put('service-keys/{service}', [AiServiceKeyController::class, 'update']);
+    Route::delete('service-keys/{service}', [AiServiceKeyController::class, 'destroy']);
 });
 
 Route::prefix('ai-assistant')->middleware('can:'.AiConversationPolicy::PERMISSION)->group(function () {
