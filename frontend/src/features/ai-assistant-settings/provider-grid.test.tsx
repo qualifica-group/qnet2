@@ -63,7 +63,7 @@ describe('ProviderGrid', () => {
     expect(row).toHaveTextContent('88.5 tok/s')
     expect(row).toHaveTextContent('99.5%')
     expect(row).toHaveTextContent('fp8')
-    expect(row).toHaveTextContent('$0.3')
+    expect(row).toHaveTextContent('0,30 $')
     expect(screen.getByTestId('row-quiet')).toHaveTextContent('-')
   })
 

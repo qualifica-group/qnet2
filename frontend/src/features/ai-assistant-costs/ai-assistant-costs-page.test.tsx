@@ -128,7 +128,7 @@ describe('AiAssistantCostsPage', () => {
     render(<AiAssistantCostsPage />, { wrapper })
 
     expect(await screen.findByText('Cost in the period')).toBeInTheDocument()
-    expect(screen.getAllByText('$1.75').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('1,75 $').length).toBeGreaterThan(0)
     expect(fetchReportMock).toHaveBeenCalledWith(currentMonthPeriod())
     expect(screen.getAllByText('3,400').length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: 'Cost per day' })).toHaveTextContent('2026-11-01,2026-11-02|Cost,7-day moving average')
@@ -136,10 +136,10 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getByRole('img', { name: 'Cost per model' })).toHaveTextContent('acme/text-pro')
     const byFunction = screen.getByRole('region', { name: 'By business function' })
     expect(within(byFunction).getByText('No function')).toBeInTheDocument()
-    expect(within(byFunction).getByText('$0.55')).toBeInTheDocument()
+    expect(within(byFunction).getByText('0,55 $')).toBeInTheDocument()
     expect(screen.getByText('Person no longer present')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'By model' })).getByText('acme/text-pro')).toBeInTheDocument()
-    expect(screen.getByText('$12.34')).toBeInTheDocument()
+    expect(screen.getByText('12,34 $')).toBeInTheDocument()
     expect(screen.getByText('No cap')).toBeInTheDocument()
   })
 
@@ -151,8 +151,25 @@ describe('AiAssistantCostsPage', () => {
     expect(within(split).getByText('Completed')).toBeInTheDocument()
     expect(within(split).getByText('Limit reached')).toBeInTheDocument()
     expect(screen.getByText('Average cost per request')).toBeInTheDocument()
-    expect(screen.getByText('$0.2917')).toBeInTheDocument()
-    expect(screen.queryByText('$0.291666666666')).not.toBeInTheDocument()
+    expect(screen.getByText('0,2917 $')).toBeInTheDocument()
+    expect(screen.queryByText('0,291666666666 $')).not.toBeInTheDocument()
+  })
+
+  it('shows the totals from the full-precision costs, not the sum of the rounded rows', async () => {
+    fetchReportMock.mockResolvedValue({
+      ...report,
+      totals: { ...report.totals, cost_usd: '0.062488000000' },
+      by_function: [
+        { business_function_id: 3, name: 'Sales', cost_usd: '0.031244000000', requests: 4 },
+        { business_function_id: 4, name: 'Support', cost_usd: '0.031244000000', requests: 4 },
+      ],
+    })
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    const byFunction = await screen.findByRole('region', { name: 'By business function' })
+    expect(within(byFunction).getAllByText('0,0312 $')).toHaveLength(2)
+    expect(screen.getAllByText('0,0625 $').length).toBeGreaterThan(0)
+    expect(screen.queryByText('0,0624 $')).not.toBeInTheDocument()
   })
 
   it('draws the cost per function as bars when fewer than 3 functions, as a radar from 3 on', async () => {
