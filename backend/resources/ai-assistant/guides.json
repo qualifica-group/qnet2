@@ -1015,7 +1015,7 @@
                 "rows": [
                   [
                     "**Riquadri**",
-                    "Costo del periodo, richieste, **costo medio per richiesta**, token in ingresso e in uscita, token letti dalla cache e token di ragionamento. Il costo è la somma di ogni chiamata al modello, riassunti compresi."
+                    "Costo del periodo, **chiamate al modello**, **costo medio per richiesta**, token in ingresso e in uscita, token letti dalla cache e token di ragionamento. Il costo è la somma di ogni chiamata al modello, riassunti compresi. Una **richiesta** è un turno: un messaggio dell'utente con la sua risposta; ogni richiesta può usare più chiamate al modello."
                   ],
                   [
                     "**Costo per giorno**",
@@ -1053,7 +1053,7 @@
                 "type": "list",
                 "items": [
                   "Le tabelle **Per funzione aziendale**, **Per modello** e **Prime 10 persone per costo** hanno le stesse funzioni delle altre tabelle di QNET2: ordina con un clic sull'intestazione e filtra le colonne.",
-                  "Ogni tabella ha richieste, token in ingresso, token in uscita e costo.",
+                  "Ogni tabella ha le chiamate al modello, token in ingresso, token in uscita e costo.",
                   "Una persona eliminata compare come **Persona non più presente**."
                 ]
               }
@@ -1132,7 +1132,7 @@
                 "items": [
                   "Vedi i modelli del **servizio in uso**. Con OpenRouter o Anthropic vedi prima la griglia delle **famiglie** di modelli (per esempio Opus, Sonnet e Haiku per Anthropic), con il numero di modelli e la data dell'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all'elenco. Con OpenAI l'elenco si apre direttamente sui modelli.",
                   "La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.",
-                  "L'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Clic sull'intestazione per ordinare per costo o per data.",
+                  "L'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Il controllo **Ordina per**, sopra la griglia, ordina per **Recenti** (predefinito) o per **Costo** (prezzo d'ingresso più prezzo d'uscita; i modelli senza prezzo vanno in fondo), e con OpenRouter anche per **Tendenza** e **Uso con strumenti**. Il clic sull'intestazione di una colonna ordina per quella colonna.",
                   "Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** esistono solo con OpenRouter e dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.",
                   "Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.",
                   "L'elenco arriva da QNET2, che lo legge dal servizio con la chiave salvata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare. Quando cambi il modello principale, il livello di ragionamento salvato resta solo se il nuovo modello lo offre.",
@@ -20941,7 +20941,7 @@
                 "rows": [
                   [
                     "**Tiles**",
-                    "Cost of the period, requests, **average cost per request**, input and output tokens, tokens read from the cache and reasoning tokens. The cost is the sum of every call to the model, summaries included."
+                    "Cost of the period, **model calls**, **average cost per request**, input and output tokens, tokens read from the cache and reasoning tokens. The cost is the sum of every call to the model, summaries included. A **request** is one turn: a message from the user with its reply; one request can use several model calls."
                   ],
                   [
                     "**Cost per day**",
@@ -20979,7 +20979,7 @@
                 "type": "list",
                 "items": [
                   "The **By business function**, **By model** and **Top 10 people by cost** tables work like the other tables of QNET2: click a header to sort and filter the columns.",
-                  "Each table has requests, input tokens, output tokens and cost.",
+                  "Each table has model calls, input tokens, output tokens and cost.",
                   "A deleted person appears as **Person no longer present**."
                 ]
               }
@@ -21058,7 +21058,7 @@
                 "items": [
                   "You see the models of the **service in force**. With OpenRouter or Anthropic you first see the grid of model **families** (for example Opus, Sonnet and Haiku for Anthropic), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With OpenAI the list opens straight on the models.",
                   "The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.",
-                  "The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. Click a header to sort by cost or by date.",
+                  "The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. The **Sort by** control above the grid sorts by **Most recent** (default) or by **Cost** (input price plus output price; models with no price go last), and with OpenRouter also by **Trend** and **Tool use**. Clicking a column header sorts by that column.",
                   "The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show \"—\". Both columns can be sorted.",
                   "Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.",
                   "The list comes from QNET2, which reads it from the service with the saved key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.",
