@@ -22,6 +22,7 @@ enum AiTurnErrorCode: string
     case SwitchedOff = 'switched_off';
     case LimitPerson = 'limit_person';
     case LimitTotal = 'limit_total';
+    case LimitBlocked = 'limit_blocked';
     case Internal = 'internal';
 
     public function message(string $locale): string
@@ -37,11 +38,18 @@ enum AiTurnErrorCode: string
             self::TurnTimeout => 'The assistant stopped: this request took too long.',
             self::StreamError => 'The model returned an error. Try again.',
             self::SwitchedOff => 'The AI assistant has been switched off.',
-            self::LimitPerson => 'You have reached your monthly assistant spending limit.',
-            self::LimitTotal => 'The company monthly assistant spending limit has been reached.',
+            self::LimitPerson => 'You have reached your assistant spending limit.',
+            self::LimitTotal => 'The company has reached the assistant spending limit.',
+            self::LimitBlocked => 'The assistant is not available to you. Ask whoever administers QNET2.',
             self::Internal => 'Something went wrong. Try again later.',
         };
 
         return __($text, [], $locale);
+    }
+
+    /** A spending limit stopped the turn: it closes `limit_reached` and the closer saves the data of the limit. */
+    public function isLimit(): bool
+    {
+        return in_array($this, [self::LimitPerson, self::LimitTotal, self::LimitBlocked], true);
     }
 }

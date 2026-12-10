@@ -65,7 +65,9 @@ final class AiTurnRunner
                 Log::error('AI agent turn crashed', ['exception' => $exception::class, 'turn_id' => $turnId]);
             }
 
-            $this->closer->close($run, $status, $code);
+            $limit = $exception instanceof AgentTurnLimitException ? $exception : null;
+
+            $this->closer->close($run, $status, $code, $limit?->resetsAt, $limit?->functionName);
         }
     }
 

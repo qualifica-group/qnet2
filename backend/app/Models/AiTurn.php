@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'ai_conversation_id', 'user_message_id', 'assistant_message_id', 'personal_access_token_id', 'status',
-    'locale', 'page_guide_text', 'guide_index', 'assistant_text', 'steps', 'preview', 'resume_state', 'usage', 'error_code', 'started_at', 'finished_at',
+    'locale', 'page_guide_text', 'guide_index', 'assistant_text', 'steps', 'preview', 'resume_state', 'usage', 'error_code', 'limit_resets_at', 'limit_function_name', 'started_at', 'finished_at',
 ])]
 class AiTurn extends BaseModel
 {
@@ -42,6 +42,7 @@ class AiTurn extends BaseModel
             'preview' => 'array',
             'resume_state' => 'array',
             'usage' => 'array',
+            'limit_resets_at' => 'datetime',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
         ];
