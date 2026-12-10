@@ -10,6 +10,9 @@ export type AiService = 'openrouter' | 'anthropic' | 'openai'
 /** Input types a model accepts; sheets and CSV are converted to text by the server and need no entry. */
 export type ModelInput = 'text' | 'document' | 'image' | 'audio'
 
+/** Output types a model produces; the assistant uses only the text. */
+export type ModelOutput = 'text' | 'image' | 'audio'
+
 export interface ModelPrices {
   input: string | null
   output: string | null
@@ -28,6 +31,7 @@ export interface ModelDescriptor {
   context_length: number
   max_output_tokens: number | null
   inputs: ModelInput[]
+  outputs: ModelOutput[]
   /** Empty: the model takes no reasoning level. */
   reasoning_levels: string[]
   reasoning_default: string | null

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { formatContext } from '@/features/ai-assistant-settings/catalog/catalog-format'
 import { ClientGrid } from '@/components/data-table/client-grid'
-import { ModelInputIcons } from '@/features/ai-assistant-settings/catalog/model-input-icons'
+import { ModelModalityIcons } from '@/features/ai-assistant-settings/catalog/model-modality-icons'
 import type { ModelDescriptor, ModelPrices } from '@/features/ai-assistant-settings/contracts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
 import { buildUsageColumns } from '@/features/ai-assistant-settings/usage-stats'
@@ -71,7 +71,15 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
         field: 'inputs',
         sortable: false,
         minWidth: 110,
-        cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelInputIcons inputs={data.inputs} /> : null),
+        cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelModalityIcons group="inputs" modalities={data.inputs} /> : null),
+      },
+      {
+        colId: 'outputs',
+        headerName: t('models.outputs'),
+        field: 'outputs',
+        sortable: false,
+        minWidth: 110,
+        cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelModalityIcons group="outputs" modalities={data.outputs} /> : null),
       },
       {
         colId: 'reasoning_levels',

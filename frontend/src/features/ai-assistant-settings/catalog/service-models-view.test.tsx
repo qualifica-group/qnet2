@@ -54,7 +54,7 @@ const prices = { input: null, output: null, cache_read: null, cache_write: null,
 
 function model(overrides: Partial<ModelDescriptor> & Pick<ModelDescriptor, 'id' | 'name' | 'family'>): ModelDescriptor {
   return {
-    released_at: '2026-11-09T19:49:41+00:00', context_length: 131072, max_output_tokens: 128000, inputs: ['text'],
+    released_at: '2026-11-09T19:49:41+00:00', context_length: 131072, max_output_tokens: 128000, inputs: ['text'], outputs: ['text'],
     reasoning_levels: [], reasoning_default: null, reasoning_required: false, supports_tools: true, prices,
     tool_usage_7d: null, trend_rank: null, ...overrides,
   }
@@ -63,7 +63,7 @@ function model(overrides: Partial<ModelDescriptor> & Pick<ModelDescriptor, 'id' 
 const models: ModelDescriptor[] = [
   model({
     id: 'anthropic/claude-fable-5.2', name: 'Claude Fable 5.2', family: 'Anthropic', context_length: 1000000,
-    inputs: ['text', 'image'], reasoning_levels: ['high', 'low'], trend_rank: 1, tool_usage_7d: 1500,
+    inputs: ['text', 'image'], outputs: ['text', 'audio'], reasoning_levels: ['high', 'low'], trend_rank: 1, tool_usage_7d: 1500,
     prices: { ...prices, input: '8', output: '40', cache_read: '0.2' },
   }),
   model({ id: 'anthropic/claude-old', name: 'Claude Old', family: 'Anthropic', released_at: null, max_output_tokens: null }),
@@ -123,6 +123,13 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(within(row).getByText('high, low')).toBeInTheDocument()
     expect(within(row).getByText('Images')).toHaveClass('sr-only')
     expect(within(row).queryByText('Documents')).not.toBeInTheDocument()
+    // "Output" sits next to "Input": one icon per output type, each with its name for screen readers
+    const outputColumn = screen.getAllByRole('columnheader').findIndex((header) => header.textContent === 'Output')
+    expect(outputColumn).toBeGreaterThan(-1)
+    const outputs = within(row).getAllByRole('cell')[outputColumn]
+    expect(within(outputs).getByText('Text')).toHaveClass('sr-only')
+    expect(within(outputs).getByText('Audio')).toHaveClass('sr-only')
+    expect(within(outputs).queryByText('Images')).not.toBeInTheDocument()
     const old = screen.getByText('Claude Old').closest('tr') as HTMLElement
     expect(within(old).getAllByText('-').length).toBeGreaterThanOrEqual(4)
     expect(screen.queryByText('GPT 7')).not.toBeInTheDocument()
@@ -142,6 +149,7 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(input({ data: models[0] })).toBe(8)
     expect(input({ data: models[1] })).toBeNull()
     expect(byId('inputs').sortable).toBe(false)
+    expect(byId('outputs').sortable).toBe(false)
   })
 
   it('shows trend and tool usage of each model, a dash outside the ranking, and the source under the grid', async () => {
