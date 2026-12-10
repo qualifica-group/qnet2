@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\AiMessage;
+use App\Models\AiTurn;
+use App\Services\AiAssistant\Agent\AgentMessageBuilder;
 use App\Models\Attachment;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -230,4 +232,17 @@ it('tells the model that an attached file could not be read instead of leaving i
     aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_png('pic.png')]])->assertStatus(202);
 
     expect(json_encode(attachments_sent_content()))->toContain('pic.png')->toContain('could not be read');
+});
+
+it('puts the text of the sheets of the current message in the entry the memory plans', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_csv(2)]])->assertStatus(202);
+
+    $turn = AiTurn::query()->sole()->load(['conversation', 'userMessage']);
+    $text = collect(app(AgentMessageBuilder::class)->input($turn, '', [], 100000)->entries)->last()->text;
+    expect($text)->toContain('Customer2')
+        ->and(substr_count(json_encode(aiapi_sent('chat/completions')[0]['messages']), 'Customer2'))->toBe(1);
 });
