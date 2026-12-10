@@ -312,3 +312,16 @@ it('gives the average cost per request, null without requests, and keeps the old
     expect($data['average_cost_per_request_usd'])->toBe('1.500000000000')
         ->and(array_keys($data))->toContain('period', 'totals', 'by_day', 'by_function', 'by_user', 'by_model', 'caps');
 });
+
+it('reads the day of the period in Italy: 23:30 UTC on 31 December is already 1 January', function () {
+    $this->travelTo('2026-12-31 23:30:00');
+    Sanctum::actingAs(aiapi_super_admin());
+    aicr_entry(User::factory()->create(), '2027-01-01', '1.000000000000');
+
+    $default = $this->getJson('/api/ai-assistant/costs')->assertOk();
+    $asked = $this->getJson('/api/ai-assistant/costs?from=2027-01-01&to=2027-01-01')->assertOk();
+
+    expect($default->json('data.period'))->toBe(['from' => '2027-01-01', 'to' => '2027-01-01'])
+        ->and($default->json('data.totals.cost_usd'))->toBe('1.000000000000')
+        ->and($asked->json('data.totals.cost_usd'))->toBe('1.000000000000');
+});

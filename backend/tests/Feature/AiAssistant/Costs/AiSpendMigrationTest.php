@@ -2,6 +2,7 @@
 
 use App\Enums\AiSpendPeriod;
 use App\Models\AiAssistantSetting;
+use App\Models\AiTurn;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,4 +68,15 @@ it('drops the new tables and indexes on the way back and creates them again', fu
     $indexes->up();
     expect(Schema::hasTable('ai_spend_limits'))->toBeTrue()
         ->and(Schema::hasIndex('ai_cost_entries', ['user_id', 'created_at', 'cost_usd']))->toBeTrue();
+});
+
+it('turns the two newer limit codes of the turns into codes the old code knows when it goes back', function () {
+    $codes = ['limit_function', 'limit_blocked', 'limit_total'];
+    foreach ($codes as $code) {
+        AiTurn::factory()->create(['error_code' => $code]);
+    }
+
+    (require database_path('migrations/2027_01_16_100000_add_limit_to_ai_turns.php'))->down();
+
+    expect(DB::table('ai_turns')->orderBy('id')->pluck('error_code')->all())->toBe(['limit_total', 'limit_person', 'limit_total']);
 });

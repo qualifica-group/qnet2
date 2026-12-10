@@ -282,3 +282,11 @@ it('no longer accepts or returns the amount for each person in the general secti
 
     expect(AiAssistantSetting::query()->firstOrFail()->spend_cap_person_usd)->toBe('5.00');
 });
+
+it('takes amounts as JSON numbers and ids as strings, never a 500', function () {
+    $anna = usl_person('Anna');
+
+    $this->putJson(USERS_LIMITS_URL, ['period' => 'daily', 'default_amount_usd' => 3, 'items' => [['id' => (string) $anna->id, 'amount_usd' => 2.5]]])->assertOk();
+
+    expect(usl_item($this->getJson(USERS_LIMITS_URL)->json('data.items'), $anna)['amount_usd'])->toBe('2.50');
+});

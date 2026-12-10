@@ -228,3 +228,11 @@ it('writes the changes and the resets in the activity log with the limit as subj
         ->and($rows->last()->properties['attributes'])->toHaveKeys(['reset_at', 'reset_by_id'])
         ->and($settings->properties['old']['spend_period_function'])->toBe('monthly');
 });
+
+it('takes amounts as JSON numbers and ids as strings, never a 500', function () {
+    $function = BusinessFunction::factory()->create();
+
+    $this->putJson(FUNCTIONS_URL, ['period' => 'monthly', 'items' => [['id' => (string) $function->id, 'amount_usd' => 2.5, 'member_amount_usd' => 1]]])->assertOk();
+
+    expect(fsl_row($function->id))->toMatchArray(['amount_usd' => '2.50', 'member_amount_usd' => '1.00']);
+});

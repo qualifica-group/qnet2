@@ -140,3 +140,7 @@ it('no longer accepts or returns the company amount in the general section', fun
 
     expect(AiAssistantSetting::query()->firstOrFail()->spend_cap_total_usd)->not->toBe('99.00');
 });
+
+it('takes the amount as a JSON number, never a 500', function () {
+    $this->putJson(COMPANY_URL, ['period' => 'daily', 'amount_usd' => 2.5])->assertOk()->assertJsonPath('data.amount_usd', '2.50');
+});
