@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AiPreviewOutcome;
+use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\ExpireAiPreview;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,4 +98,15 @@ it('confirms with the operating parameters in force, the ones the decision lock 
     aiapi_decide($turn, 'confirm')->assertStatus(202);
 
     expect($timeouts)->toBe([77]);
+});
+
+it('closes a preview opened by the previous version, whose saved state has no settings, instead of confirming it', function () {
+    [$turn] = aiapi_waiting_turn();
+    $turn->update(['resume_state' => ['messages' => []]]);
+
+    aiapi_decide($turn, 'confirm')->assertStatus(409);
+
+    expect($turn->fresh()->status)->toBe(AiTurnStatus::Cancelled)
+        ->and($turn->fresh()->preview['state'])->toBe('expired')
+        ->and(aiapi_sent('connector.test/assistant/confirm'))->toBe([]);
 });

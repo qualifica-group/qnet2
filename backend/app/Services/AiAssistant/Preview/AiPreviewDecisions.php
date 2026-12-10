@@ -116,7 +116,8 @@ final class AiPreviewDecisions
 
     /**
      * A turn waiting while its session token is gone (renewed, logged out, expired): the link has
-     * fallen, the preview arrives as expired and the turn closes cancelled (AC-009, D-20).
+     * fallen, the preview arrives as expired and the turn closes cancelled (AC-009, D-20). The same
+     * close ends a preview whose saved state predates the settings snapshot.
      */
     public function closeIfLinkLost(AiTurn $turn): bool
     {
@@ -124,7 +125,8 @@ final class AiPreviewDecisions
             return false;
         }
 
-        if (AssistantLink::tokenIsUsable($this->link->session($turn))) {
+        // A preview saved by the previous version has no settings snapshot: the turn can neither be confirmed nor resumed.
+        if (is_array($turn->resume_state['settings'] ?? null) && AssistantLink::tokenIsUsable($this->link->session($turn))) {
             return false;
         }
 
