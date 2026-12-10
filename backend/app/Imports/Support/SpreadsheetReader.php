@@ -2,10 +2,12 @@
 
 namespace App\Imports\Support;
 
+use DateInterval;
 use DateTimeInterface;
 use Generator;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\CSV\Options as CsvOptions;
 use OpenSpout\Reader\CSV\Reader as CsvSpreadsheetReader;
 use OpenSpout\Reader\XLSX\Reader as XlsxSpreadsheetReader;
 use Throwable;
@@ -146,7 +148,7 @@ final class SpreadsheetReader
      */
     private function openSpoutCells(string $absolutePath, string $extension, int $sheet): iterable
     {
-        $reader = $extension === 'xlsx' ? new XlsxSpreadsheetReader : new CsvSpreadsheetReader;
+        $reader = $extension === 'xlsx' ? new XlsxSpreadsheetReader : new CsvSpreadsheetReader(new CsvOptions(FIELD_DELIMITER: $this->csvDelimiter($absolutePath)));
 
         try {
             $reader->open($absolutePath);
@@ -185,8 +187,26 @@ final class SpreadsheetReader
             is_string($value) => $value,
             is_bool($value) => $value ? '1' : '0',
             $value instanceof DateTimeInterface => $value->format('Y-m-d H:i:s'),
+            // openspout gives a `[h]:mm:ss` cell as an interval whose hours are the total hours
+            $value instanceof DateInterval => ($value->invert ? '-' : '').($value->d * 24 + $value->h).$value->format(':%I:%S'),
             default => (string) $value,
         });
+    }
+
+    /**
+     * The delimiter of a CSV from its first line, outside quotes: `;` (Italian Excel) or tab when they outnumber the comma.
+     */
+    private function csvDelimiter(string $absolutePath): string
+    {
+        $handle = @fopen($absolutePath, 'rb');
+        $line = $handle === false ? '' : (string) preg_replace('/"[^"]*"/', '', (string) fgets($handle));
+        if ($handle !== false) {
+            fclose($handle);
+        }
+        $counts = [',' => substr_count($line, ','), ';' => substr_count($line, ';'), "\t" => substr_count($line, "\t")];
+        arsort($counts);
+
+        return (string) array_key_first($counts);
     }
 
     private function isBlank(array $cells): bool
