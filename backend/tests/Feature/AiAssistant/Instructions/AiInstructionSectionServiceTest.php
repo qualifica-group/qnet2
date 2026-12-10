@@ -25,7 +25,7 @@ function instructionMigration(): Migration
 function rowWithOldInstructions(string $text): void
 {
     Schema::table('ai_assistant_settings', fn (Blueprint $table) => $table->text('instructions')->default(''));
-    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true]);
     DB::table('ai_assistant_settings')->update(['instructions' => $text]);
 }
 

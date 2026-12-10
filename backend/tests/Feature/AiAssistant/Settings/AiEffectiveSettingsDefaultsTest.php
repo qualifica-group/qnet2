@@ -11,6 +11,7 @@ use App\Services\AiAssistant\Instructions\AiStartingInstructions;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiWritePolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -25,7 +26,9 @@ it('gives the snapshot of today when no new table has a row', function () {
         ->and($settings->fallbackModelIds)->toBe([])
         ->and($settings->reasoningEffort)->toBeNull()
         ->and($settings->preferredProvider)->toBeNull()
-        ->and($settings->routing['sort'])->toBe('throughput')
+        // REQUIREMENT CHANGED (tickets 15, 16): the sort had no effect and its column is gone
+        ->and($settings->routing)->not->toHaveKey('sort')
+        ->and(Schema::hasColumn('ai_assistant_settings', 'routing_sort'))->toBeFalse()
         ->and($settings->writePolicy)->toEqual(new AiWritePolicy)
         ->and($settings->operatingParameters->overrides())->toBe([])
         ->and($settings->operatingParameters->get('agent.max_model_calls'))->toBe(config('ai-assistant.agent.max_model_calls'))
