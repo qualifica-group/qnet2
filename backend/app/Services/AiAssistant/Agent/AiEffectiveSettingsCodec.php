@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Agent;
 
 use App\Enums\AiService;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\AiEmptyScreen;
 use App\Services\AiAssistant\Settings\AiInstructionSections;
@@ -31,7 +32,7 @@ final class AiEffectiveSettingsCodec
             'spend_cap_person_usd' => $settings->spendCapPersonUsd,
             'spend_cap_total_usd' => $settings->spendCapTotalUsd,
             'service' => $settings->service->value,
-            'fallback_model_ids' => $settings->fallbackModelIds,
+            'reserves' => array_map(fn (ChainPosition $reserve): array => $reserve->toArray(), $settings->reserves),
             'reasoning_effort' => $settings->reasoningEffort,
             'preferred_provider' => $settings->preferredProvider,
             'write_policy' => $settings->writePolicy->toArray(),
@@ -54,7 +55,7 @@ final class AiEffectiveSettingsCodec
             spendCapPersonUsd: $data['spend_cap_person_usd'],
             spendCapTotalUsd: $data['spend_cap_total_usd'],
             service: AiService::from($data['service']),
-            fallbackModelIds: $data['fallback_model_ids'],
+            reserves: array_map(fn (array $reserve): ChainPosition => new ChainPosition($reserve['model_id'], $reserve['reasoning_effort'], $reserve['preferred_provider']), $data['reserves']),
             reasoningEffort: $data['reasoning_effort'],
             preferredProvider: $data['preferred_provider'],
             writePolicy: AiWritePolicy::fromArray($data['write_policy']),
