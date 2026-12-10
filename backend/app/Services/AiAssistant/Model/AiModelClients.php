@@ -6,6 +6,8 @@ namespace App\Services\AiAssistant\Model;
 
 use App\Enums\AiService;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
+use App\Services\AiAssistant\Anthropic\AnthropicModelClient;
+use App\Services\AiAssistant\OpenAi\OpenAiResponsesClient;
 use Illuminate\Contracts\Container\Container;
 use LogicException;
 
@@ -18,6 +20,8 @@ final class AiModelClients
     /** @var array<string, class-string<AiModelClient>> */
     private const array ADAPTERS = [
         'openrouter' => OpenRouterAgentClient::class,
+        'anthropic' => AnthropicModelClient::class,
+        'openai' => OpenAiResponsesClient::class,
     ];
 
     public function __construct(private readonly Container $container) {}

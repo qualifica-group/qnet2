@@ -12,6 +12,7 @@ use App\Services\AiAssistant\Model\ToolCallPart;
 use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Model\ToolResultPart;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -233,3 +234,30 @@ it('reports a refusal and a cut by length with their own finish reason', functio
 
     expect(anthropic_client()->complete(anthropic_request())->finishReason)->toBe($finish);
 })->with([['max_tokens', 'length'], ['refusal', 'refusal'], ['pause_turn', 'pause_turn']]);
+
+it('reports a stream that began and broke as started and broken, with the usage declared so far', function () {
+    anthropic_fake(anthropic_sse([
+        ['type' => 'message_start', 'message' => ['model' => 'm', 'usage' => ['input_tokens' => 10, 'cache_read_input_tokens' => 90, 'output_tokens' => 1]]],
+        ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']],
+    ]));
+    $broken = null;
+    try {
+        anthropic_client()->complete(anthropic_request());
+    } catch (ModelCallException $e) {
+        $broken = $e;
+    }
+    expect($broken->responseStarted)->toBeTrue()
+        ->and($broken->brokenStream)->toBeTrue()
+        ->and($broken->usage->inputTokens)->toBe(100)
+        ->and($broken->usage->cacheReadTokens)->toBe(90);
+
+    Http::swap(new Factory);
+    anthropic_fake('{"type":"error","error":{"type":"overloaded_error","message":"x"}}', 529);
+    $refused = null;
+    try {
+        anthropic_client()->complete(anthropic_request());
+    } catch (ModelCallException $e) {
+        $refused = $e;
+    }
+    expect($refused->responseStarted)->toBeFalse()->and($refused->brokenStream)->toBeFalse();
+});
