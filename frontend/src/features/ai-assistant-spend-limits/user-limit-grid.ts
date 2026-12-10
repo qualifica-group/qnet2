@@ -1,6 +1,6 @@
 import type { ColDef } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
-import { AmountCell, ResetCell } from '@/features/ai-assistant-spend-limits/user-limit-cells'
+import { AmountCell, ResetCell } from '@/features/ai-assistant-spend-limits/limit-grid-cells'
 
 export interface UserLimitGridRow {
   id: number
@@ -36,7 +36,7 @@ export function userLimitColumns(t: TFunction, onOwnChange: (id: number, text: s
       minWidth: 140,
       sortable: false,
       cellRenderer: AmountCell,
-      cellRendererParams: { label: (name: string) => t('users.ownFor', { name }), onChange: onOwnChange },
+      cellRendererParams: { field: 'ownText', label: (name: string) => t('users.ownFor', { name }), onChange: onOwnChange },
     },
     text('effective', t('users.columns.effective'), { minWidth: 120 }),
     text('origin', t('users.columns.origin'), { flex: 1, minWidth: 140 }),

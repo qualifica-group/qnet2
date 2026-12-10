@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { amountToPayload, formatAmountText, isValidAmountText } from '@/features/ai-assistant-spend-limits/amount'
 import {
   useCompanySpendLimit,
   useResetCompanySpendLimit,
   useSaveCompanySpendLimit,
 } from '@/features/ai-assistant-spend-limits/hooks'
+import { resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import type { SpendPeriod } from '@/features/ai-assistant-spend-limits/types'
 
 interface CompanyDraft {
@@ -38,25 +38,13 @@ export function useCompanyLimitEditor() {
     const sent = { amount: amountText, period }
     save.mutate(
       { period, amount_usd: amountToPayload(amountText) },
-      {
-        onSuccess: () => {
-          // Only what was sent is cleared: a character typed while the save was running stays
-          setDraft((current) => ({
-            amount: current.amount === sent.amount ? undefined : current.amount,
-            period: current.period === sent.period ? undefined : current.period,
-          }))
-          toast.success(t('saved'))
-        },
-        onError: () => toast.error(t('saveError')),
-      },
+      // Only what was sent is cleared: a character typed while the save was running stays
+      saveCallbacks(t, () => setDraft((current) => ({ amount: unsent(current.amount, sent.amount), period: unsent(current.period, sent.period) }))),
     )
   }
 
   function resetNow() {
-    reset.mutate(undefined, {
-      onSuccess: () => toast.success(t('reset.done')),
-      onError: () => toast.error(t('reset.error')),
-    })
+    reset.mutate(undefined, resetCallbacks(t))
   }
 
   return {

@@ -1,6 +1,6 @@
 import type { ColDef } from 'ag-grid-community'
 import type { TFunction } from 'i18next'
-import { AmountCell, ResetCell } from '@/features/ai-assistant-spend-limits/function-grid-cells'
+import { AmountCell, ResetCell } from '@/features/ai-assistant-spend-limits/limit-grid-cells'
 
 /** What the grid shows of one function: texts already formatted, so the cells only draw. */
 export interface FunctionGridRow {
@@ -35,7 +35,7 @@ export function functionColumns(t: TFunction, actions: FunctionGridActions): Col
     flex: 1,
     sortable: false,
     cellRenderer: AmountCell,
-    cellRendererParams: { field: colId, columnLabel: t(`functions.columns.${colId}`), onChange },
+    cellRendererParams: { field: colId, label: (name: string) => `${name} — ${t(`functions.columns.${colId}`)}`, onChange },
   })
 
   return [

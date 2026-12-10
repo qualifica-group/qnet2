@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { amountToPayload, formatAmountText, isValidAmountText } from '@/features/ai-assistant-spend-limits/amount'
 import {
   useFunctionSpendLimits,
   useResetFunctionSpendLimit,
   useSaveFunctionSpendLimits,
 } from '@/features/ai-assistant-spend-limits/hooks'
+import { resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import type { FunctionSpendLimitRow, SpendPeriod } from '@/features/ai-assistant-spend-limits/types'
 
 /** The two amounts of a row as typed; a field not touched is absent. */
@@ -67,7 +67,7 @@ export function useFunctionLimitsEditor() {
   const setAmount = useCallback((id: number, amount: string) => setDrafts((current) => ({ ...current, [id]: { ...current[id], amount } })), [])
   const setMemberAmount = useCallback((id: number, member: string) => setDrafts((current) => ({ ...current, [id]: { ...current[id], member } })), [])
   const resetNow = useCallback(
-    (id: number) => resetFunction(id, { onSuccess: () => toast.success(t('reset.done')), onError: () => toast.error(t('reset.error')) }),
+    (id: number) => resetFunction(id, resetCallbacks(t)),
     [resetFunction, t],
   )
 
@@ -83,15 +83,11 @@ export function useFunctionLimitsEditor() {
           member_amount_usd: amountToPayload(memberText),
         })),
       },
-      {
-        onSuccess: () => {
-          // Only what was sent is cleared: a character typed while the save was running stays
-          setDrafts((current) => clearSent(current, sent.drafts))
-          setPeriodDraft((current) => (current === sent.period ? undefined : current))
-          toast.success(t('saved'))
-        },
-        onError: () => toast.error(t('saveError')),
-      },
+      // Only what was sent is cleared: a character typed while the save was running stays
+      saveCallbacks(t, () => {
+        setDrafts((current) => clearSent(current, sent.drafts))
+        setPeriodDraft((current) => unsent(current, sent.period))
+      }),
     )
   }
 
@@ -118,8 +114,8 @@ function clearSent(current: Record<number, RowDraft>, sent: Record<number, RowDr
   for (const [key, draft] of Object.entries(current)) {
     const id = Number(key)
     const kept: RowDraft = {
-      amount: draft.amount === sent[id]?.amount ? undefined : draft.amount,
-      member: draft.member === sent[id]?.member ? undefined : draft.member,
+      amount: unsent(draft.amount, sent[id]?.amount),
+      member: unsent(draft.member, sent[id]?.member),
     }
     if (kept.amount !== undefined || kept.member !== undefined) next[id] = kept
   }

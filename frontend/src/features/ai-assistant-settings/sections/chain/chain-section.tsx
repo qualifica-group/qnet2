@@ -23,7 +23,7 @@ const NO_REFUSALS: { byPosition: ChainErrors; general: string | null } = { byPos
  * provider, and the families → models view of the active service to add the next one. The server refuses a wrong
  * chain with one message per position, shown next to the position it is about.
  */
-export const ChainSection: SectionComponent<'chain'> = ({ data }) => {
+export const ChainSection: SectionComponent<'chain', { onDirtyChange: (dirty: boolean) => void }> = ({ data, onDirtyChange }) => {
   const { t } = useTranslation('aiAssistantSettings')
   const settings = useAiAssistantSettings()
   const service = settings.data?.sections.service.service ?? 'openrouter'
@@ -39,6 +39,7 @@ export const ChainSection: SectionComponent<'chain'> = ({ data }) => {
     defaultValues: toChainValues(data),
     toValues: toChainValues,
     toPayload: toChainPayload,
+    onDirtyChange,
     onSaved: () => setRefusals(NO_REFUSALS),
     onRefused: (error) => {
       const refused = chainErrors(error)

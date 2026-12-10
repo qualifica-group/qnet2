@@ -1,17 +1,13 @@
 import type { TFunction } from 'i18next'
+import { dateLocale, ITALIAN_TIME_ZONE } from '@/features/ai-assistant-spend-limits/format'
 import type { AiTurnErrorCode, AiTurnLimit } from '@/features/ai-assistant/types'
 
-/** Spending limits reset by Italian time whatever the browser clock says (spec 0458). */
-const LIMIT_TIME_ZONE = 'Europe/Rome'
-
-const LOCALE_BY_LANGUAGE: Readonly<Record<string, string>> = { it: 'it-IT', en: 'en-GB' }
-
 function resetParts(resetsAt: string, language: string): { date: string; time: string } {
-  const locale = LOCALE_BY_LANGUAGE[language] ?? LOCALE_BY_LANGUAGE.en
+  const locale = dateLocale(language)
   const instant = new Date(resetsAt)
   return {
-    date: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: LIMIT_TIME_ZONE }).format(instant),
-    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: LIMIT_TIME_ZONE }).format(instant),
+    date: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: ITALIAN_TIME_ZONE }).format(instant),
+    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ITALIAN_TIME_ZONE }).format(instant),
   }
 }
 

@@ -25,7 +25,7 @@ interface ProviderGridProps {
 
 /** Providers of the main model with speed, availability and prices; a box chooses each one and the numbered list sets the order. */
 export function ProviderGrid({ providers, excluded = [], zdr = false, speed, selected, onChange, disabled = false }: ProviderGridProps) {
-  // Own group per grid: two grids open at once must not share one radio selection
+  // Own name and ids per grid: two grids open at once must not share the radio of «Fastest» nor its labels
   const groupName = useId()
   const { t } = useTranslation(providerGridNamespace)
   const none = t('notAvailable')
@@ -70,7 +70,7 @@ export function ProviderGrid({ providers, excluded = [], zdr = false, speed, sel
       column('output', t('columns.output'), (p) => p.prices.output, (v) => formatPrice(v as string | null, none)),
       column('cacheRead', t('columns.cacheRead'), (p) => p.prices.cache_read, (v) => formatPrice(v as string | null, none)),
     ]
-    }, [none, t, disabled, toggle])
+  }, [none, t, disabled, toggle])
 
   return (
     <div className="space-y-2">
