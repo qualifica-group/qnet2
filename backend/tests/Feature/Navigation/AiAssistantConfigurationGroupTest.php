@@ -21,6 +21,7 @@ it('groups the AI assistant settings pages under Configurazione for a super-admi
         ->and(collect($group['children'])->pluck('route', 'key')->all())->toBe([
             'ai-assistant-settings' => '/dev/ai-assistant-settings',
             'ai-assistant-costs' => '/dev/ai-assistant-costs',
+            'ai-assistant-restrictions' => '/dev/ai-assistant-restrictions',
         ]);
 });
 
@@ -28,5 +29,5 @@ it('hides the AI settings group from anyone who is not a super-admin', function 
     Sanctum::actingAs(User::factory()->create());
 
     expect(navigationNodeKeys($this->getJson('/api/navigation')->json('data'))->all())
-        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs');
+        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions');
 });

@@ -136,6 +136,7 @@ export const navigation = {
   aiSettings: 'Impostazioni AI',
   aiAssistantSettings: 'Impostazioni assistente AI',
   aiAssistantCosts: 'Costi assistente AI',
+  aiAssistantRestrictions: 'Permessi AI',
   workspaces: 'App',
   develop: 'Develop',
   settings: 'Impostazioni',

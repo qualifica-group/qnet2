@@ -26,5 +26,14 @@ return [
             'permission' => null,
             'role' => 'super-admin',
         ],
+        [
+            // AI permissions (spec 0457): what the AI may not do for a role or a person.
+            'key' => 'ai-assistant-restrictions',
+            'label' => 'navigation.aiAssistantRestrictions',
+            'icon' => 'shield-check',
+            'route' => '/dev/ai-assistant-restrictions',
+            'permission' => null,
+            'role' => 'super-admin',
+        ],
     ],
 ];

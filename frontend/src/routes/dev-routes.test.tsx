@@ -29,6 +29,7 @@ describe('devRoutes', () => {
     '/dev/system-settings',
     '/dev/ai-assistant-settings',
     '/dev/ai-assistant-costs',
+    '/dev/ai-assistant-restrictions',
     '/dev/api-clients',
     '/dev/api-docs',
     '/dev/formalab',
