@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
+use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterUsage;
 use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
@@ -185,4 +186,57 @@ it('declares the usage it saw when the stream breaks after the cost was reported
     } catch (ModelCallException $exception) {
         expect($exception->usage->reportedCostUsd)->toBe('0.000300000000')->and($exception->usage->inputTokens)->toBe(80);
     }
+});
+
+it('moves to the next model when a 400 says the context is too long, and logs no text of the service (giro 2, F3-1)', function (string $message) {
+    Log::spy();
+    $body = json_encode(['error' => ['code' => 400, 'message' => $message]]);
+
+    try {
+        agent_client_call($body, 400);
+        $this->fail('expected an exception');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::Outage);
+    }
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ! str_contains(json_encode($context), 'tokens'));
+})->with([
+    'context length' => ["This endpoint's maximum context length is 8192 tokens. However, you requested about 9000 tokens"],
+    'too long' => ['The prompt is too long: 250000 tokens'],
+]);
+
+it('keeps a 400 for another reason as a request no model will accept (giro 2, F3-1)', function () {
+    try {
+        agent_client_call(json_encode(['error' => ['code' => 400, 'message' => 'Invalid tool schema']]), 400);
+        $this->fail('expected an exception');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::BadRequest);
+    }
+});
+
+it('reads the kind of an error in the middle of a 200 stream from its code (giro 2, F3-2)', function (int $code, ModelFailureKind $kind) {
+    $body = aiapi_sse([['error' => ['code' => $code, 'message' => 'x'], 'choices' => [['delta' => [], 'finish_reason' => 'error']]]]);
+
+    try {
+        agent_client_call($body);
+        $this->fail('expected an exception');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe($kind)->and($exception->brokenStream)->toBeTrue();
+    }
+})->with([
+    '403 key' => [403, ModelFailureKind::KeyRejected],
+    '400 request' => [400, ModelFailureKind::BadRequest],
+    '502 outage' => [502, ModelFailureKind::Outage],
+]);
+
+it('counts the cache writes and never a negative or non-numeric counter (giro 2, F4-1, F4-2)', function () {
+    $usage = OpenRouterUsage::normalize([
+        'prompt_tokens' => -5, 'completion_tokens' => [1, 2],
+        'prompt_tokens_details' => ['cached_tokens' => 40, 'cache_write_tokens' => 12],
+    ]);
+
+    expect($usage->cacheWriteTokens)->toBe(12)
+        ->and($usage->inputTokens)->toBe(0)
+        ->and($usage->outputTokens)->toBe(0)
+        ->and($usage->cacheReadTokens)->toBe(40);
 });
