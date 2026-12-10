@@ -3,7 +3,6 @@
 use App\Enums\AiService;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
-use App\Models\AiDirectModelPrice;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AgentRun;
 use App\Services\AiAssistant\Agent\DirectLinkPricing;
@@ -20,8 +19,10 @@ use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\NormalizedTokenUsage;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
 
@@ -30,13 +31,14 @@ uses(RefreshDatabase::class);
 /** @param  ?int  $modelMax  max output tokens of the catalog entry; null = the catalog has no entry */
 function link_client(AiModelClient $inner, ?int $modelMax = null): array
 {
-    AiDirectModelPrice::query()->create(['service' => AiService::Anthropic, 'model_id' => 'claude-x', 'input_usd_per_million' => '3', 'output_usd_per_million' => '15']);
+    Cache::flush();
+    aiapi_price_direct_model(AiService::Anthropic, 'claude-x');
     $catalog = Mockery::mock(ModelCatalog::class);
     $catalog->shouldReceive('find')->andReturn($modelMax === null ? null : new ModelDescriptor('claude-x', 'X', 'Anthropic', null, 100000, $modelMax, [ModelInput::Text], [], null, false, true, new ModelPrices(null, null, null, null, null)));
     $run = new AgentRun(AiTurn::factory()->create());
     $settings = new AiEffectiveSettings(true, 'claude-x', [], null, null, service: AiService::Anthropic);
 
-    return [new MeteredLinkClient($inner, $run, $settings, $catalog, app(AiSpendLedger::class), new DirectLinkPricing(AiService::Anthropic, new AiDirectCostCalculator)), $run];
+    return [new MeteredLinkClient($inner, $run, $settings, $catalog, app(AiSpendLedger::class), new DirectLinkPricing(AiService::Anthropic, new AiDirectCostCalculator, app(DirectModelPriceService::class))), $run];
 }
 
 function link_request(int $maxOutputTokens = 4096): ModelRequest

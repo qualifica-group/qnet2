@@ -46,6 +46,31 @@ class DirectModelPriceService
     }
 
     /**
+     * The price of a model of a direct service: the one of the equivalent model in the public OpenRouter
+     * catalog. Null is «prezzo non disponibile» (not listed, variable price, service without a direct price
+     * or catalog unreachable with nothing cached): the model cannot be chosen and a call on it fails.
+     */
+    public function priceOf(AiService $service, string $modelId): ?ModelPrices
+    {
+        return $this->publicPrices->forModel($service, $modelId);
+    }
+
+    /**
+     * The given models of a direct service that have no price in the public catalog.
+     *
+     * @param  list<string>  $modelIds
+     * @return list<string>
+     */
+    public function unavailable(AiService $service, array $modelIds): array
+    {
+        if ($service === AiService::OpenRouter) {
+            return [];
+        }
+
+        return array_values(array_filter($modelIds, fn (string $id): bool => $this->priceOf($service, $id) === null));
+    }
+
+    /**
      * Suggested prices for a model, or null when OpenRouter does not list the id: then the admin types them.
      */
     public function prefill(AiService $service, string $modelId): ?ModelPrices

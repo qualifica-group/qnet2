@@ -6,7 +6,6 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\ExpireAiPreview;
 use App\Models\AiCallAttempt;
 use App\Models\AiCostReservation;
-use App\Models\AiDirectModelPrice;
 use App\Models\AiFallbackModel;
 use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
@@ -31,7 +30,7 @@ it('stops the turn on the reserve without a price and records the attempt', func
     config()->set('ai-assistant.anthropic.base_url', 'https://anthropic.test');
     app(AiAssistantSettingsService::class)->current()->update(['service' => AiService::Anthropic->value, 'model_id' => 'claude-opus-5-5']);
     AiServiceCredential::query()->create(['service' => 'anthropic', 'api_key' => 'sk-fake-anthropic-key-0000']);
-    AiDirectModelPrice::query()->create(['service' => AiService::Anthropic, 'model_id' => 'claude-opus-5-5', 'input_usd_per_million' => '3', 'output_usd_per_million' => '15']);
+    aiapi_price_direct_model(AiService::Anthropic, 'claude-opus-5-5');
     AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'claude-haiku-4-5']);
     anthropic_fake(['{"type":"error","error":{"type":"overloaded_error","message":"x"}}'], 529);
     aiapi_fake_agent([]);
