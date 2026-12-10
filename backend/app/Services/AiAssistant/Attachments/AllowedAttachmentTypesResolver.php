@@ -7,6 +7,7 @@ namespace App\Services\AiAssistant\Attachments;
 use App\Services\AiAssistant\Catalog\ModelCatalogs;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 
 /**
@@ -21,9 +22,12 @@ final class AllowedAttachmentTypesResolver
         private readonly AiOperatingParametersService $parameters,
     ) {}
 
-    public function current(): AllowedAttachmentTypes
+    /**
+     * @param  ?AiEffectiveSettings  $effective  the settings the caller already read, so one answer is built from one reading
+     */
+    public function current(?AiEffectiveSettings $effective = null): AllowedAttachmentTypes
     {
-        $effective = $this->settings->effective();
+        $effective ??= $this->settings->effective();
 
         try {
             $inputs = $this->catalogs->for($effective->service)->find($effective->modelId)?->inputs ?? [];
