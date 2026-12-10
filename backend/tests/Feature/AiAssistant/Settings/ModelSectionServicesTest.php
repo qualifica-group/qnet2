@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AiService;
+use App\Models\AiDirectModelPrice;
 use App\Models\AiServiceCredential;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,12 +15,17 @@ uses(RefreshDatabase::class);
 
 // Spec 0456, story 34: the main model is one of the models of the service in force, and a reasoning level the
 // new model does not take is dropped when the model changes.
+// REQUIREMENT CHANGED (review of the spec 0456 follow-up, spec line 202): a main model of a direct service
+// needs a saved price, so the models of these tests have one.
 
 beforeEach(function () {
     Cache::flush();
     config()->set('ai-assistant.anthropic.base_url', 'https://anthropic.test');
     AiServiceCredential::query()->create(['service' => 'anthropic', 'api_key' => ANTHROPIC_TEST_KEY]);
     anthropic_fake([]);
+    foreach (['claude-opus-5-5', 'claude-haiku-4-5', 'claude-old'] as $modelId) {
+        AiDirectModelPrice::query()->create(['service' => AiService::Anthropic, 'model_id' => $modelId, 'input_usd_per_million' => '3', 'output_usd_per_million' => '15']);
+    }
     app(AiAssistantSettingsService::class)->current()->update(['service' => AiService::Anthropic->value, 'model_id' => 'claude-opus-5-5', 'reasoning_effort' => 'max']);
     Sanctum::actingAs(ais_super_admin());
 });

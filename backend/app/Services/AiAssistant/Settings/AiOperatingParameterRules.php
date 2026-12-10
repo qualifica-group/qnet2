@@ -12,6 +12,16 @@ namespace App\Services\AiAssistant\Settings;
 final class AiOperatingParameterRules
 {
     /**
+     * The fixed text when the models of the chain, each at the model timeout, do not fit in the turn duration.
+     */
+    public static function chainViolation(AiOperatingParameters $parameters, int $chainLength): ?string
+    {
+        return $chainLength * (int) $parameters->get('timeout_seconds') > (int) $parameters->get('agent.max_turn_seconds')
+            ? __('The models of the chain, each at the model timeout, must fit in the turn duration.')
+            : null;
+    }
+
+    /**
      * @param  int  $chainLength  main model plus fallbacks
      * @param  int|null  $processTimeout  seconds a queue process lives before it is killed
      * @param  int|null  $retryAfter  seconds after which the queue hands a job to another worker
@@ -38,8 +48,9 @@ final class AiOperatingParameterRules
         }
 
         // Step 3: every model of the chain may take its full timeout inside the turn
-        if ($chainLength * $model > $turn) {
-            $violations['agent.max_turn_seconds'] = __('The models of the chain, each at the model timeout, must fit in the turn duration.');
+        $chainText = self::chainViolation($parameters, $chainLength);
+        if ($chainText !== null) {
+            $violations['agent.max_turn_seconds'] = $chainText;
         }
 
         return $violations;

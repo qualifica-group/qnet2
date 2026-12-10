@@ -71,6 +71,7 @@ it('stops at the maximum number of rows and declares it in the text and in the d
             'rows_shown' => 3,
             'max_rows' => 3,
             'truncated' => true,
+            'other_sheets' => 0,
         ]);
     unlink($path);
 })->with(['xlsx', 'xls', 'csv']);
@@ -91,4 +92,31 @@ it('keeps a cell with a pipe or a line break on one table row', function () {
 
     expect($text)->toContain('| a\\|b c |');
     unlink($path);
+});
+
+it('counts the sheets after the first one, which are not read, and says so in the text', function () {
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setTitle('Commesse')->fromArray([['Code'], ['C1']]);
+    $spreadsheet->createSheet()->setTitle('Archivio')->fromArray([['Code'], ['Z9']]);
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xlsx';
+    (new XlsxWriter($spreadsheet))->save($path);
+    $spreadsheet->disconnectWorksheets();
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.xlsx', 10);
+
+    expect($table->sheet)->toBe('Commesse')
+        ->and($table->otherSheets)->toBe(1)
+        ->and($table->toArray()['other_sheets'])->toBe(1)
+        ->and($table->toText())->toContain('Only the first sheet was read: 1 other sheet(s) of the file were not read.')
+        ->and($table->toText())->not->toContain('Z9');
+    unlink($path);
+});
+
+it('has no other sheets in a CSV or in a workbook with one sheet', function () use ($orders) {
+    foreach (['csv', 'xlsx'] as $extension) {
+        $path = writeAttachmentFixture($extension, $orders);
+
+        expect((new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 10)->otherSheets)->toBe(0);
+        unlink($path);
+    }
 });

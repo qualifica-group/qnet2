@@ -15,12 +15,10 @@ use Illuminate\Support\Facades\Http;
  */
 final readonly class AnthropicConnection
 {
-    public const DEFAULT_BASE_URL = 'https://api.anthropic.com';
-
     public const DEFAULT_API_VERSION = '2026-10-21';
 
     public function __construct(
-        #[Config('ai-assistant.anthropic.base_url')] private string $baseUrl = self::DEFAULT_BASE_URL,
+        #[Config('ai-assistant.anthropic.base_url')] private string $baseUrl,
         private string $apiVersion = self::DEFAULT_API_VERSION,
     ) {}
 

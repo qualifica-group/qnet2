@@ -8,9 +8,9 @@ use App\Enums\AiService;
 use App\Http\Requests\AiAssistant\Sections\ServiceSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\ServiceSectionResource;
 use App\Models\AiAssistantSetting;
-use App\Models\AiFallbackModel;
 use App\Models\User;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
+use App\Services\AiAssistant\Fallback\FallbackChainService;
 use App\Services\AiAssistant\Prices\DirectModelPriceService;
 
 /**
@@ -18,11 +18,12 @@ use App\Services\AiAssistant\Prices\DirectModelPriceService;
  * prices of the direct services. Changing the service clears the main model, the reserves and the reasoning
  * level, so a model the new service does not have is never saved.
  */
-class ServiceSettingsSection extends PlaceholderSettingsSection
+class ServiceSettingsSection implements SettingsSection
 {
     public function __construct(
         private readonly AiServiceCredentialService $credentials,
         private readonly DirectModelPriceService $prices,
+        private readonly FallbackChainService $chain,
     ) {}
 
     public function key(): string
@@ -70,7 +71,7 @@ class ServiceSettingsSection extends PlaceholderSettingsSection
                 'reasoning_effort' => null,
                 'preferred_provider' => null,
             ]);
-            AiFallbackModel::query()->delete();
+            $this->chain->replace([], $actor);
         }
     }
 

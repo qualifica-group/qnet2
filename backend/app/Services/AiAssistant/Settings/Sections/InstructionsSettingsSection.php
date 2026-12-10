@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 
 /** The instructions of the assistant, one section at a time: they live in their own table, not on the row. */
-class InstructionsSettingsSection extends PlaceholderSettingsSection
+class InstructionsSettingsSection implements SettingsSection
 {
     public function __construct(private readonly AiInstructionSectionService $instructions) {}
 

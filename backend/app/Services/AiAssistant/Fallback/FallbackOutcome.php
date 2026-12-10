@@ -15,6 +15,7 @@ enum FallbackOutcome: string
     case Outage = 'outage';
     case KeyRejected = 'key_rejected';
     case BadRequest = 'bad_request';
+    case PriceMissing = 'price_missing';
 
     public static function fromFailure(ModelFailureKind $kind): self
     {

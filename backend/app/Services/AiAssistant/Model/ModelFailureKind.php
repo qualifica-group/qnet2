@@ -15,6 +15,8 @@ enum ModelFailureKind: string
     case Outage = 'outage';
     case KeyRejected = 'key_rejected';
     case BadRequest = 'bad_request';
+    /** A direct service with no saved price for the model: nothing was sent, the turn ends. */
+    case PriceMissing = 'price_missing';
 
     public function movesToNextModel(): bool
     {

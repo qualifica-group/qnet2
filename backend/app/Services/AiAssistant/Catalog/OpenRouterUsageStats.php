@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Catalog;
 
 use App\Enums\AiService;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Usage figures of OpenRouter (spec «migliorie dell'assistente AI», stories 20-21). Trend: position in
@@ -137,19 +134,6 @@ final class OpenRouterUsageStats
      */
     private function getJson(string $path, array $query, ?string $key): ?array
     {
-        try {
-            $response = $this->client($key)->get(config('ai-assistant.openrouter.base_url').$path, $query);
-        } catch (ConnectionException) {
-            return null;
-        }
-
-        return $response->successful() && is_array($response->json()) ? $response->json() : null;
-    }
-
-    private function client(?string $key): PendingRequest
-    {
-        $request = Http::acceptJson()->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'));
-
-        return $key === null ? $request : $request->withToken($key);
+        return OpenRouterHttp::get($path, $query, $key);
     }
 }

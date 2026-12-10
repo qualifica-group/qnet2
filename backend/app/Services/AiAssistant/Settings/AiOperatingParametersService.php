@@ -35,6 +35,15 @@ class AiOperatingParametersService
     }
 
     /**
+     * The fixed text when a chain of this many models, each at the saved model timeout, would not fit in the
+     * saved turn duration; null when it fits. The reserves are saved by their own section, so it asks here.
+     */
+    public function chainViolation(int $chainLength): ?string
+    {
+        return AiOperatingParameterRules::chainViolation($this->current(), $chainLength);
+    }
+
+    /**
      * @param  array<string, mixed>  $changes  name => new value; null restores the default of that name
      *
      * @throws ValidationException a name or value outside the list, or a combination the queue cannot carry

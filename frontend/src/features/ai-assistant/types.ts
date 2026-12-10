@@ -51,12 +51,14 @@ export interface AiMessageMention {
   label: string
 }
 
-/** What the server read of a spreadsheet attachment (ticket 20); `truncated` when it was cut at `max_rows`. */
+/** What the server read of a spreadsheet attachment (ticket 20); `truncated` when it was cut at `max_rows`, `other_sheets` when the workbook has more sheets. */
 export interface AiSheetTruncation {
   sheet: string
   rows_shown: number
   max_rows: number
   truncated: boolean
+  /** Sheets of the workbook after the first, which was the only one read; absent on files saved before this field. */
+  other_sheets?: number
 }
 
 export interface AiMessageAttachment {

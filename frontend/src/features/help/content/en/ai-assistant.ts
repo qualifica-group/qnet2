@@ -116,7 +116,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'The assistant reads only the first sheet of a spreadsheet and a maximum number of rows, shown under the field. If the sheet is longer, a notice with the rows read appears under the message and the rest is left out: split the file and attach it in parts.',
+          text: 'The assistant reads only the first sheet of a spreadsheet and a maximum number of rows, shown under the field. If the sheet is longer, a notice with the rows read appears under the message and the rest is left out: split the file and attach it in parts. If the file has more sheets, the notice says that only the first was read and gives its name: attach the others as separate files.',
         },
         {
           type: 'tip',

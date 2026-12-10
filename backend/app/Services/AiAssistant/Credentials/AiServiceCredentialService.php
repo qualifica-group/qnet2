@@ -18,6 +18,10 @@ use InvalidArgumentException;
  */
 class AiServiceCredentialService
 {
+    public const string EVENT_CHANGED = 'key_changed';
+
+    public const string EVENT_REMOVED = 'key_removed';
+
     /**
      * @return array<string, array{present: bool, last_four: string|null, updated_at: string|null, updated_by: array{id: int, name: string}|null}>
      */
@@ -55,10 +59,16 @@ class AiServiceCredentialService
         $removed = array_map(fn (string $service): string => $this->service($service)->value, $remove);
 
         // Step 2: save the non-empty keys, then remove the explicit ones
+        // One row of the activity log for each key changed or removed: the service and the action, never a value
         foreach (array_filter($keys, fn (string $key): bool => $key !== '') as $service => $key) {
-            AiServiceCredential::query()->updateOrCreate(['service' => $service], ['api_key' => $key, 'updated_by_id' => $actor?->id]);
+            activity()->withoutLogs(fn () => AiServiceCredential::query()->updateOrCreate(['service' => $service], ['api_key' => $key, 'updated_by_id' => $actor?->id]));
+            $this->record($actor, self::EVENT_CHANGED, $service);
         }
-        AiServiceCredential::query()->whereIn('service', $removed)->delete();
+        foreach ($removed as $service) {
+            if (AiServiceCredential::query()->where('service', $service)->delete() > 0) {
+                $this->record($actor, self::EVENT_REMOVED, $service);
+            }
+        }
 
         // Step 3: a new or removed key is no longer the one the service refused
         foreach ([...array_keys(array_filter($keys, fn (string $key): bool => $key !== '')), ...$removed] as $service) {
@@ -75,6 +85,12 @@ class AiServiceCredentialService
     public function isRejected(AiService $service): bool
     {
         return Cache::get(self::rejectedKey($service->value), false) === true;
+    }
+
+    private function record(?User $actor, string $event, string $service): void
+    {
+        activity()->causedBy($actor)->event($event)->useLog((new AiServiceCredential)->getTable())
+            ->withProperties(['service' => $service])->log($event);
     }
 
     private static function rejectedKey(string $service): string

@@ -28,13 +28,11 @@ use Throwable;
  */
 final class OpenAiResponsesClient implements AiModelClient
 {
-    public const string DEFAULT_BASE_URL = 'https://api.openai.com/v1';
-
     private const array OUTAGE_STATUSES = [408, 409, 429];
 
     public function __construct(
         private readonly ApiKeySource $keys,
-        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl = self::DEFAULT_BASE_URL,
+        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl,
     ) {}
 
     public function service(): AiService

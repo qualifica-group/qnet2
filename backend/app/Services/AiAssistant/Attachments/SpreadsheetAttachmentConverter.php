@@ -42,7 +42,9 @@ final class SpreadsheetAttachmentConverter
         unset($source);
         gc_collect_cycles();
 
-        return new SpreadsheetTable($this->sheetName($path, $fileName), $fileName, $headers, $rows, $maxRows, $truncated);
+        $sheets = $this->worksheetNames($path);
+
+        return new SpreadsheetTable($sheets[0] ?? $fileName, $fileName, $headers, $rows, $maxRows, $truncated, max(0, count($sheets) - 1));
     }
 
     /**
@@ -65,16 +67,21 @@ final class SpreadsheetAttachmentConverter
         }
     }
 
-    private function sheetName(string $path, string $fallback): string
+    /**
+     * The sheet names of the workbook, in order; none for a CSV (the file name stands in) or a file the reader cannot list.
+     *
+     * @return list<string>
+     */
+    private function worksheetNames(string $path): array
     {
         if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'csv') {
-            return $fallback;
+            return [];
         }
 
         try {
-            return IOFactory::createReaderForFile($path)->listWorksheetNames($path)[0] ?? $fallback;
+            return array_values(IOFactory::createReaderForFile($path)->listWorksheetNames($path));
         } catch (Throwable) {
-            return $fallback;
+            return [];
         }
     }
 }
