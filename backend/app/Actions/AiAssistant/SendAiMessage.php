@@ -8,6 +8,7 @@ use App\Enums\AiMessageRole;
 use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\RunAiTurn;
 use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\AiTurn;
 use App\Models\Attachment;
 use App\Models\User;
@@ -108,42 +109,13 @@ final class SendAiMessage
 
         try {
             return DB::transaction(function () use ($conversation, $session, $data, $mentions, &$stored): AiTurn {
-                // The person's row is the lock for the count over all their conversations. It is the FIRST statement:
-                // on InnoDB (REPEATABLE READ) a plain read taken before it would fix a snapshot older than the lock.
-                User::query()->whereKey($conversation->user_id)->lockForUpdate()->first();
-                // The conversation row (always after the person's) makes "one active turn" hold under concurrent requests.
-                AiConversation::query()->whereKey($conversation->id)->lockForUpdate()->first();
+                // Step 1: the locks and the limits on active turns
+                $this->assertRoomForTurn($conversation);
 
-                if ($conversation->turns()->whereIn('status', AiTurnStatus::activeValues())->exists()) {
-                    throw new AiTurnAlreadyActiveException;
-                }
+                // Step 2: the message with its mentions and files
+                $message = $this->storeMessage($conversation, $data, $mentions, $stored);
 
-                $active = AiTurn::query()->whereIn('status', AiTurnStatus::activeValues())
-                    ->whereHas('conversation', fn ($query) => $query->where('user_id', $conversation->user_id))->count();
-
-                if ($active >= (int) $this->parameters->current()->get('agent.max_active_turns_per_user')) {
-                    throw new AiTooManyActiveTurnsException;
-                }
-
-                $message = $conversation->messages()->create([
-                    'role' => AiMessageRole::User,
-                    'content' => $data->content,
-                    'mentions' => array_map(
-                        static fn (ResolvedAiMention $mention): array => ['module' => $mention->module, 'id' => $mention->id, 'label' => $mention->label],
-                        $mentions,
-                    ),
-                    'page_guide_key' => $data->pageGuideKey,
-                ]);
-
-                foreach ($data->files as $index => $file) {
-                    $attachment = $message->attach($file, self::ATTACHMENT_COLLECTION);
-                    $stored[] = $attachment;
-
-                    if (isset($data->sheets[$index])) {
-                        $attachment->forceFill(['metadata' => $data->sheets[$index]->metadata()])->save();
-                    }
-                }
-
+                // Step 3: the title of a new conversation and the queued turn
                 $conversation->update([
                     'last_message_at' => now(),
                     'title' => $conversation->title !== '' ? $conversation->title : $this->titleFrom($data->content),
@@ -166,6 +138,58 @@ final class SendAiMessage
 
             throw $exception;
         }
+    }
+
+    /**
+     * @throws AiTurnAlreadyActiveException
+     * @throws AiTooManyActiveTurnsException
+     */
+    private function assertRoomForTurn(AiConversation $conversation): void
+    {
+        // The person's row is the lock for the count over all their conversations. It is the FIRST statement:
+        // on InnoDB (REPEATABLE READ) a plain read taken before it would fix a snapshot older than the lock.
+        User::query()->whereKey($conversation->user_id)->lockForUpdate()->first();
+        // The conversation row (always after the person's) makes "one active turn" hold under concurrent requests.
+        AiConversation::query()->whereKey($conversation->id)->lockForUpdate()->first();
+
+        if ($conversation->turns()->whereIn('status', AiTurnStatus::activeValues())->exists()) {
+            throw new AiTurnAlreadyActiveException;
+        }
+
+        $active = AiTurn::query()->whereIn('status', AiTurnStatus::activeValues())
+            ->whereHas('conversation', fn ($query) => $query->where('user_id', $conversation->user_id))->count();
+
+        if ($active >= (int) $this->parameters->current()->get('agent.max_active_turns_per_user')) {
+            throw new AiTooManyActiveTurnsException;
+        }
+    }
+
+    /**
+     * @param  list<ResolvedAiMention>  $mentions
+     * @param  list<Attachment>  $stored  gets every file written, so a failure can delete the binaries
+     */
+    private function storeMessage(AiConversation $conversation, SendAiMessageData $data, array $mentions, array &$stored): AiMessage
+    {
+        $message = $conversation->messages()->create([
+            'role' => AiMessageRole::User,
+            'content' => $data->content,
+            'mentions' => array_map(
+                static fn (ResolvedAiMention $mention): array => ['module' => $mention->module, 'id' => $mention->id, 'label' => $mention->label],
+                $mentions,
+            ),
+            'page_guide_key' => $data->pageGuideKey,
+        ]);
+
+        foreach ($data->files as $index => $file) {
+            $attachment = $message->attach($file, self::ATTACHMENT_COLLECTION);
+            $stored[] = $attachment;
+
+            if (isset($data->sheets[$index])) {
+                $attachment->forceFill(['metadata' => $data->sheets[$index]->metadata()])->save();
+            }
+        }
+
+        return $message;
     }
 
     private function titleFrom(string $content): string

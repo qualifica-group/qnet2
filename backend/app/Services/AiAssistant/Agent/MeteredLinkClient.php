@@ -11,6 +11,7 @@ use App\Models\AiTurn;
 use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiReservation;
 use App\Services\AiAssistant\Costs\AiReservationTokenCap;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
@@ -55,24 +56,12 @@ final class MeteredLinkClient implements AiModelClient
     public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
     {
         // Step 1: the ceiling price of the model; a direct service without a saved price stops here, with no call
-        try {
-            $prices = $this->pricing->ceiling($request->modelId);
-        } catch (AgentModelException $exception) {
-            // Inside the chain, so the attempt is in the register and the turn ends with the fixed price error
-            throw $exception->errorCode === AiTurnErrorCode::ModelPriceMissing ? new ModelCallException(ModelFailureKind::PriceMissing) : $exception;
-        }
-
+        $prices = $this->ceiling($request->modelId);
         $model = $this->model($request->modelId);
         $request = $this->priced($request, $this->pricing->routing($prices), $model);
 
         // Step 2: reserve the highest cost this call can have; over a cap, no call is made
-        $bytes = strlen((string) json_encode([$request->system, NeutralHistory::toArray($request->messages), $request->tools], JSON_UNESCAPED_UNICODE));
-
-        try {
-            $reservation = $this->ledger->reserve($this->run->turn->userMessage, $bytes, $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens), $prices, $this->settings->operatingParameters);
-        } catch (AiSpendLimitReached $limit) {
-            throw new AgentTurnLimitException($limit->scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal);
-        }
+        $reservation = $this->reserve($request, $prices, $model);
 
         // Step 3: the call; a failure before any byte of the response charges nothing, one after it
         // may have been charged: it is settled with the declared cost, or the reservation, and flagged
@@ -106,10 +95,41 @@ final class MeteredLinkClient implements AiModelClient
         $this->run->addUsage($usage);
 
         if ($settlement->limitReached !== null) {
-            throw new AgentTurnLimitException($settlement->limitReached === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal);
+            throw $this->limitStop($settlement->limitReached);
         }
 
         return $response;
+    }
+
+    /**
+     * Inside the chain a missing price is an attempt in the register, and the turn ends with the fixed price error.
+     *
+     * @throws ModelCallException no price saved for the model
+     */
+    private function ceiling(string $modelId): AiPriceCeiling
+    {
+        try {
+            return $this->pricing->ceiling($modelId);
+        } catch (AgentModelException $exception) {
+            throw $exception->errorCode === AiTurnErrorCode::ModelPriceMissing ? new ModelCallException(ModelFailureKind::PriceMissing) : $exception;
+        }
+    }
+
+    private function reserve(ModelRequest $request, AiPriceCeiling $prices, ?ModelDescriptor $model): AiReservation
+    {
+        $bytes = strlen((string) json_encode([$request->system, NeutralHistory::toArray($request->messages), $request->tools], JSON_UNESCAPED_UNICODE));
+        $tokens = $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens);
+
+        try {
+            return $this->ledger->reserve($this->run->turn->userMessage, $bytes, $tokens, $prices, $this->settings->operatingParameters);
+        } catch (AiSpendLimitReached $limit) {
+            throw $this->limitStop($limit->scope);
+        }
+    }
+
+    private function limitStop(string $scope): AgentTurnLimitException
+    {
+        return new AgentTurnLimitException($scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal);
     }
 
     /** The catalog entry of the model, null when the catalog cannot say: then the turn maximum prices the reservation. */
