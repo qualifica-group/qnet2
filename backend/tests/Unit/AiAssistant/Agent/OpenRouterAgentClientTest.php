@@ -1,7 +1,7 @@
 <?php
 
-use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterUsage;
+use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
