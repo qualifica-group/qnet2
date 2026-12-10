@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\AiAssistant\Attachments;
+
+use App\Imports\Support\SpreadsheetReader;
+use App\Imports\Support\SpreadsheetReaderException;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Throwable;
+
+/**
+ * Turns an attached `.xlsx`, `.xls` or CSV into a text table for the model (spec 0456, ticket 20), with the
+ * readers of the imports. Only the first sheet is read, as in the imports. The extension of `$path` selects
+ * the reader.
+ */
+final class SpreadsheetAttachmentConverter
+{
+    /** shortcut: default until the "rows of a sheet" operating parameter is registered (phase B), then the caller passes it. */
+    public const int DEFAULT_MAX_ROWS = 200;
+
+    public function __construct(private readonly SpreadsheetReader $reader = new SpreadsheetReader) {}
+
+    /**
+     * @throws SpreadsheetReaderException the file cannot be read
+     */
+    public function convert(string $path, string $fileName, int $maxRows = self::DEFAULT_MAX_ROWS): SpreadsheetTable
+    {
+        // Step 1: read up to the maximum, then peek one row further to know whether the sheet goes on
+        $headers = [];
+        $rows = [];
+        $truncated = false;
+        $source = $this->reader->rows($path);
+        foreach ($source as $row) {
+            if (count($rows) === $maxRows) {
+                $truncated = true;
+                break;
+            }
+            $headers = $headers ?: array_keys($row);
+            $rows[] = array_values($row);
+        }
+
+        // openspout leaves cycles that keep the file open after an early stop (Windows cannot delete it): release them now
+        unset($source);
+        gc_collect_cycles();
+
+        return new SpreadsheetTable($this->sheetName($path, $fileName), $fileName, $headers, $rows, $maxRows, $truncated);
+    }
+
+    private function sheetName(string $path, string $fallback): string
+    {
+        if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'csv') {
+            return $fallback;
+        }
+
+        try {
+            return IOFactory::createReaderForFile($path)->listWorksheetNames($path)[0] ?? $fallback;
+        } catch (Throwable) {
+            return $fallback;
+        }
+    }
+}

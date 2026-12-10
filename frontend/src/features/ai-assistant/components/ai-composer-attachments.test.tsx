@@ -1,0 +1,115 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import i18n from 'i18next'
+import { aiAssistantAttachments } from '@/features/ai-assistant/attachments/attachments-i18n'
+import { AiChatPanel } from '@/features/ai-assistant/components/ai-chat-panel'
+import { AiSheetTruncationNotice } from '@/features/ai-assistant/components/ai-sheet-truncation-notice'
+import { buildAiConfig, renderWithProviders } from '@/features/ai-assistant/components/ai-test-support'
+import type { AiAssistantConfig } from '@/features/ai-assistant/types'
+
+vi.mock('@/features/ai-assistant/api', () => ({
+  AI_CONVERSATIONS_PAGE_SIZE: 30,
+  fetchAiAssistantConfig: vi.fn(),
+  fetchAiConversation: vi.fn(),
+  fetchAiConversations: vi.fn(),
+  createAiConversation: vi.fn(),
+  deleteAiConversation: vi.fn(),
+  downloadAiAttachment: vi.fn(),
+  sendAiMessage: vi.fn(),
+  fetchAiTurn: vi.fn(),
+}))
+vi.mock('@/features/ai-assistant/hooks/use-ai-page-guide', () => ({
+  useAiPageGuide: vi.fn(() => ({ locale: 'it', guideKey: 'general', guideText: 'GUIDE TEXT' })),
+}))
+vi.mock('@/features/for-select/api', () => ({ fetchForSelect: vi.fn() }))
+
+import { fetchAiAssistantConfig } from '@/features/ai-assistant/api'
+
+// Phase B registers the namespace in i18n/index.ts; until then the test registers it.
+beforeAll(() => {
+  for (const locale of ['it', 'en'] as const) {
+    i18n.addResourceBundle(locale, 'aiAssistantAttachments', aiAssistantAttachments[locale], true, true)
+  }
+})
+
+beforeEach(() => {
+  vi.mocked(fetchAiAssistantConfig).mockReset()
+})
+
+function Harness({ config }: { config: AiAssistantConfig }) {
+  vi.mocked(fetchAiAssistantConfig).mockResolvedValue(config)
+  const [id, setId] = useState<number | null>(null)
+  return <AiChatPanel variant="widget" conversationId={id} onConversationChange={setId} />
+}
+
+function configWith(limits: Record<string, unknown>): AiAssistantConfig {
+  const base = buildAiConfig()
+  return buildAiConfig({ limits: { ...base.limits, ...limits } })
+}
+
+async function renderComposer(config: AiAssistantConfig) {
+  renderWithProviders(<Harness config={config} />)
+  await screen.findByRole('textbox', { name: 'Scrivi un messaggio' })
+}
+
+const fileInput = () => document.querySelector('input[type="file"]') as HTMLInputElement
+const SHEET_TYPES = {
+  accepted_mimes: ['application/vnd.ms-excel', 'text/csv'],
+  accepted_extensions: ['xlsx', 'xls', 'csv'],
+}
+
+describe('composer attachments by allowed type (ticket 20)', () => {
+  it('offers the attach button for a text-only model, because sheets are always allowed', async () => {
+    await renderComposer(configWith(SHEET_TYPES))
+
+    expect(screen.getByRole('button', { name: 'Allega file' })).toBeInTheDocument()
+  })
+
+  it('builds the accept attribute from the allowed types', async () => {
+    await renderComposer(configWith({ ...SHEET_TYPES, accepted_mimes: [...SHEET_TYPES.accepted_mimes, 'application/pdf'] }))
+
+    expect(fileInput().accept).toBe('.xlsx,.xls,.csv,application/vnd.ms-excel,text/csv,application/pdf')
+  })
+
+  it('hides the button when no type is allowed', async () => {
+    await renderComposer(configWith({ accepted_mimes: [], accepted_extensions: [] }))
+
+    expect(screen.queryByRole('button', { name: 'Allega file' })).toBeNull()
+    expect(fileInput()).toBeNull()
+  })
+
+  it('accepts a sheet whatever MIME the browser reports and refuses a PDF the model cannot read', async () => {
+    await renderComposer(configWith(SHEET_TYPES))
+
+    fireEvent.change(fileInput(), { target: { files: [new File(['a,b'], 'elenco.csv', { type: 'application/octet-stream' })] } })
+    await waitFor(() => expect(screen.getByText('elenco.csv')).toBeInTheDocument())
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    fireEvent.change(fileInput(), { target: { files: [new File(['x'], 'scheda.pdf', { type: 'application/pdf' })] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('scheda.pdf')
+  })
+
+  it('warns that a sheet is read only in part, with the number of rows when known', async () => {
+    await renderComposer(configWith({ ...SHEET_TYPES, sheet_max_rows: 200 }))
+    expect(screen.queryByText(/legge solo le prime/)).toBeNull()
+
+    fireEvent.change(fileInput(), { target: { files: [new File(['a'], 'commesse.xlsx', { type: '' })] } })
+
+    expect(await screen.findByText(/prime 200 righe/)).toBeInTheDocument()
+  })
+})
+
+describe('AiSheetTruncationNotice', () => {
+  it('names the sheet and the rows read when it was cut', () => {
+    render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 200, truncated: true }} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Il foglio «Commesse» è troppo lungo: l\'assistente ne ha letto solo le prime 200 righe.')
+  })
+
+  it('renders nothing when the sheet was read whole', () => {
+    const { container } = render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, truncated: false }} />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+})
