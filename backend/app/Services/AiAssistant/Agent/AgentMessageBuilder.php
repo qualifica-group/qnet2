@@ -225,7 +225,7 @@ final class AgentMessageBuilder
             $index,
         );
 
-        return "<guide_index>\nUse read_guide only with a key listed here.\n".implode("\n", $lines)."\n</guide_index>";
+        return "<guide_index>\nUse read_guide with a key listed here, or search the guides listed here with a query.\n".implode("\n", $lines)."\n</guide_index>";
     }
 
     /**

@@ -72,6 +72,25 @@ it('refuses a call of read_guide without a text key', function () {
         ->and(gt_connector_calls())->toBe(0);
 });
 
+it('answers read_guide with a query by searching the guides of the index, with no request to the connector', function () {
+    aiapi_fake_agent([aiapi_tool_body('read_guide', ['{"query":"work orders commesse"}']), aiapi_text_body(['Apri Commesse.'])]);
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['guide_index' => [gt_entry('work-orders', 'Commesse')]])->assertStatus(202);
+
+    expect(gt_tool_messages(aiapi_sent('chat/completions')[1])[0]['content'])->toContain('work-orders')
+        ->and(gt_connector_calls())->toBe(0);
+});
+
+it('refuses read_guide with both a key and a query, and a query that is not a text', function (string $arguments) {
+    aiapi_fake_agent([aiapi_tool_body('read_guide', [$arguments]), aiapi_text_body(['Non lo trovo.'])]);
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['guide_index' => [gt_entry('work-orders', 'Commesse')]])->assertStatus(202);
+
+    expect(gt_tool_messages(aiapi_sent('chat/completions')[1])[0]['content'])->toBe(GuideTool::REFUSAL);
+})->with(['both' => '{"key":"work-orders","query":"commesse"}', 'not a text' => '{"query":["commesse"]}']);
+
 it('has no guide_index block when the message carries no index, and escapes what an entry says', function () {
     aiapi_fake_agent([aiapi_text_body(['one']), aiapi_text_body(['two'])]);
     $user = aiapi_user();

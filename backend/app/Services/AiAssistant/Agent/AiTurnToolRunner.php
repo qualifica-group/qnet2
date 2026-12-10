@@ -130,8 +130,8 @@ final class AiTurnToolRunner
     }
 
     /**
-     * `read_guide`: a local, read-only tool. The turn answers it from the guide bundle for a key of the
-     * index the message carried; the connector is never called and no data is read. Like any step it stays on the turn.
+     * `read_guide`: a local, read-only tool. The turn answers it from the guide bundle, for a key of the
+     * index the message carried or a text search over the guides of that index; the connector is never called and no data is read. Like any step it stays on the turn.
      */
     private function readGuide(AgentRun $run, ToolCallPart $call): ToolResultPart
     {
@@ -139,9 +139,14 @@ final class AiTurnToolRunner
         $step = $this->progress->openStep($run, $call->name, AssistantTools::operation($arguments));
 
         $key = $arguments->key ?? null;
+        $query = $arguments->query ?? null;
         $index = array_map(GuideIndexEntry::fromArray(...), $run->turn->guide_index ?? []);
-        $text = is_string($key) ? $this->guide->run($key, $index, $run->turn->locale) : GuideTool::REFUSAL;
-        $refused = $text === GuideTool::REFUSAL;
+        $text = match (true) {
+            is_string($key) && ! is_string($query) => $this->guide->run($key, $index, $run->turn->locale),
+            is_string($query) && ! is_string($key) => $this->guide->search($query, $index, $run->turn->locale),
+            default => GuideTool::REFUSAL,
+        };
+        $refused = in_array($text, [GuideTool::REFUSAL, GuideTool::SEARCH_REFUSAL], true);
 
         $this->progress->closeStep($run, $step, $refused ? AiTurnStepState::Failed : AiTurnStepState::Done);
 
