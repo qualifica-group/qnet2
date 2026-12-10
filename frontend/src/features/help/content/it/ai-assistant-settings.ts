@@ -92,7 +92,7 @@ const guide: HelpGuide = {
             'Se il salvataggio è rifiutato, il messaggio compare sotto la riga della posizione interessata (per esempio una riserva che non accetta gli stessi tipi di allegato del modello principale); i rifiuti che riguardano tutta la lista (numero di modelli, durata massima del turno) compaiono sotto l\'elenco. Un modello già presente nella catena non si aggiunge due volte, e con la catena piena **Aggiungi un modello** è spento.',
             'L\'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello. Se il servizio **rifiuta la chiave** (401 o 403) il turno finisce con un messaggio fisso e la pagina mostra l\'errore; con altri errori 4xx non si passa alla riserva, perché una risposta sbagliata non è un guasto.',
             'Il passaggio riparte dall\'ultima chiamata al modello: gli strumenti già eseguiti, le scritture comprese, non si ripetono. La catena si ferma quando finisce il tempo massimo del turno. Il costo di ogni tentativo resta nella pagina dei costi, con il modello che ha risposto.',
-            'Cambiare servizio svuota la catena (vedi **Servizio e chiavi**): dopo il salvataggio scegli di nuovo i modelli. Quando togli o sostituisci un modello, il livello salvato per quella posizione resta solo se il nuovo modello lo offre.',
+            'Cambiare servizio svuota la catena (vedi **Servizio e chiavi**): dopo il salvataggio scegli di nuovo i modelli. Un modello che aggiungi a una posizione, o con cui ne sostituisci un altro, parte con il livello e il fornitore predefiniti; un modello già presente nella catena conserva i suoi.',
           ],
         },
       ],
