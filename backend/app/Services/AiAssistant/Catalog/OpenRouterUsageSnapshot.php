@@ -22,6 +22,14 @@ final readonly class OpenRouterUsageSnapshot
     ) {}
 
     /**
+     * @param  array{trend_rank: array<string, int>, tool_usage_7d: array<string, int>, as_of: ?string, unavailable_reason: ?string}  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self($data['trend_rank'], $data['tool_usage_7d'], $data['as_of'], $data['unavailable_reason']);
+    }
+
+    /**
      * @return array{trend_rank: array<string, int>, tool_usage_7d: array<string, int>, as_of: ?string, unavailable_reason: ?string}
      */
     public function toArray(): array
