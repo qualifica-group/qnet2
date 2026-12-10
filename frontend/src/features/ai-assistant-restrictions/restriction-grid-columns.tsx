@@ -16,7 +16,7 @@ export function restrictionColumns<T extends RestrictionGridRow>(t: TFunction, o
         flex: 1,
         sortable: false,
         cellRenderer: ActionCell,
-        cellRendererParams: { action, actionLabel: t(`columns.${action}`), onToggle },
+        cellRendererParams: { action, actionLabel: t(`columns.${action}`), ownLabel: t('own.mark'), onToggle },
       }),
     ),
   ]

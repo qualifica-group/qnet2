@@ -8,6 +8,7 @@ export const aiAssistantRestrictions = {
   lastChange: '{{name}}, {{date}}',
   tabs: {
     roles: 'Groups',
+    users: 'People',
   },
   search: {
     label: 'Search by name',
@@ -15,6 +16,8 @@ export const aiAssistantRestrictions = {
   },
   columns: {
     name: 'Name',
+    roles: 'Roles',
+    reset: 'Own settings',
     read: 'Forbid reading',
     create: 'Forbid creating',
     update: 'Forbid editing',
@@ -27,6 +30,14 @@ export const aiAssistantRestrictions = {
   },
   roles: {
     hint: 'With "Forbid reading" ticked the other three boxes show as ticked and locked; clear it and they return as they were.',
+  },
+  users: {
+    hint: 'The box shows the effective state: a click creates an own setting opposite to what you see. "Back to group" removes the own settings of the row.',
+  },
+  own: {
+    mark: 'Set for the person',
+    backToGroup: 'Back to group',
+    onlyOwn: 'Only own settings',
   },
   leaveConfirm: {
     title: 'Unsaved changes',

@@ -15,6 +15,8 @@ const saveRolesMock = vi.fn()
 vi.mock('@/features/ai-assistant-restrictions/api', () => ({
   fetchRoleRestrictions: () => fetchRolesMock(),
   saveRoleRestrictions: (payload: unknown) => saveRolesMock(payload),
+  fetchUserRestrictions: () => Promise.resolve({ items: [] }),
+  saveUserRestrictions: vi.fn(),
 }))
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))

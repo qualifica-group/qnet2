@@ -8,6 +8,7 @@ export const aiAssistantRestrictions = {
   lastChange: '{{name}}, {{date}}',
   tabs: {
     roles: 'Gruppi',
+    users: 'Persone',
   },
   search: {
     label: 'Cerca per nome',
@@ -15,6 +16,8 @@ export const aiAssistantRestrictions = {
   },
   columns: {
     name: 'Nome',
+    roles: 'Ruoli',
+    reset: 'Impostazioni proprie',
     read: 'Vieta lettura',
     create: 'Vieta inserimento',
     update: 'Vieta modifica',
@@ -27,6 +30,14 @@ export const aiAssistantRestrictions = {
   },
   roles: {
     hint: 'Con «Vieta lettura» spuntata le altre tre caselle risultano spuntate e bloccate; se la togli tornano com’erano.',
+  },
+  users: {
+    hint: 'La casella mostra lo stato effettivo: un clic crea un’impostazione propria opposta a ciò che vedi. «Torna al gruppo» toglie le impostazioni proprie della riga.',
+  },
+  own: {
+    mark: 'Impostato per la persona',
+    backToGroup: 'Torna al gruppo',
+    onlyOwn: 'Solo impostazioni proprie',
   },
   leaveConfirm: {
     title: 'Modifiche non salvate',

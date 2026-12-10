@@ -1,10 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
-import { fetchRoleRestrictions, saveRoleRestrictions } from '@/features/ai-assistant-restrictions/api'
-import type { RoleRestrictionsList, RoleRestrictionsPayload } from '@/features/ai-assistant-restrictions/types'
+import {
+  fetchRoleRestrictions,
+  fetchUserRestrictions,
+  saveRoleRestrictions,
+  saveUserRestrictions,
+} from '@/features/ai-assistant-restrictions/api'
+import type {
+  RoleRestrictionsList,
+  RoleRestrictionsPayload,
+  UserRestrictionsList,
+  UserRestrictionsPayload,
+} from '@/features/ai-assistant-restrictions/types'
 
 export const aiRestrictionKeys = {
   roles: ['ai-assistant-restrictions', 'roles'] as const,
+  users: ['ai-assistant-restrictions', 'users'] as const,
 }
 
 export function useRoleRestrictions() {
@@ -20,5 +31,21 @@ export function useSaveRoleRestrictions() {
   return useMutation<RoleRestrictionsList, AxiosError, RoleRestrictionsPayload>({
     mutationFn: saveRoleRestrictions,
     onSuccess: (saved) => queryClient.setQueryData(aiRestrictionKeys.roles, saved),
+  })
+}
+
+export function useUserRestrictions() {
+  return useQuery<UserRestrictionsList, AxiosError>({
+    queryKey: aiRestrictionKeys.users,
+    queryFn: fetchUserRestrictions,
+  })
+}
+
+export function useSaveUserRestrictions() {
+  const queryClient = useQueryClient()
+
+  return useMutation<UserRestrictionsList, AxiosError, UserRestrictionsPayload>({
+    mutationFn: saveUserRestrictions,
+    onSuccess: (saved) => queryClient.setQueryData(aiRestrictionKeys.users, saved),
   })
 }
