@@ -400,7 +400,18 @@ it('does not pass an attachment the service cannot read to the next model (giro 
     } catch (ModelCallException $exception) {
         expect($exception->kind)->toBe(ModelFailureKind::BadRequest);
     }
-})->with(['invalid_image_format', 'invalid_image_url', 'image_parse_error']);
+})->with(['invalid_image', 'invalid_image_format', 'invalid_base64_image', 'image_too_large', 'image_parse_error', 'unsupported_image_media_type', 'empty_image_file']);
+
+it('passes an image refused by content policy to the next model: another service may take it', function () {
+    oai_fake([['type' => 'response.failed', 'response' => ['error' => ['code' => 'image_content_policy_violation', 'message' => 'x']]]]);
+
+    try {
+        oai_client()->complete(oai_request());
+        $this->fail('Expected ModelCallException');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::Outage);
+    }
+});
 
 it('turns a function call without arguments into arguments that are not an object, for the turn to refuse (giro 2, F3-5)', function () {
     oai_fake([['type' => 'response.output_item.done', 'item' => ['id' => 'fc_1', 'type' => 'function_call', 'call_id' => 'call_9', 'name' => 'run_read_code']], oai_completed()]);

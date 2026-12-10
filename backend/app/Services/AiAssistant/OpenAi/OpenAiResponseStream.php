@@ -18,8 +18,15 @@ final class OpenAiResponseStream
 {
     private const array KEY_ERRORS = ['invalid_api_key', 'invalid_organization', 'insufficient_permissions'];
 
-    /** Codes of a response the service refuses for what it was sent (the prompt or an attachment): no other model will accept it. */
-    private const array BAD_REQUEST_ERRORS = ['invalid_prompt', 'invalid_request_error', 'invalid_image_format', 'invalid_image_url', 'invalid_image_size', 'invalid_image_mode', 'image_parse_error'];
+    /**
+     * Codes of a response the service refuses for what it was sent (the prompt or an attachment): no other model will accept it.
+     * The image codes are those of `ResponseError.code`; a refusal by content policy stays an outage, another service may take it.
+     */
+    private const array BAD_REQUEST_ERRORS = [
+        'invalid_prompt', 'invalid_request_error', 'invalid_image', 'invalid_image_format', 'invalid_base64_image', 'invalid_image_url',
+        'image_too_large', 'image_too_small', 'image_parse_error', 'invalid_image_mode', 'image_file_too_large',
+        'unsupported_image_media_type', 'empty_image_file', 'failed_to_download_image', 'image_file_not_found',
+    ];
 
     /** A call that arrives without `arguments` is malformed: `null` is not an object, so the turn refuses it instead of running `{}`. */
     private const string NO_ARGUMENTS = 'null';
