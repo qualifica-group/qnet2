@@ -200,7 +200,7 @@ describe('AiAssistantSettingsPage', () => {
     await screen.findByText('Acme Text Pro')
 
     // REQUIREMENT CHANGED (ticket 07): the provider section is built too
-    expect(screen.getAllByRole('region')).toHaveLength(6)
+    expect(screen.getAllByRole('region')).toHaveLength(7)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 
