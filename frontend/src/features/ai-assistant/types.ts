@@ -203,6 +203,22 @@ export interface AiPreviewAction {
   code: string | null
 }
 
+/** What the chat shows of a preview (the server reads the Markdown of the connector): per action the title and the values; no note of the connector. */
+export interface AiPreviewView {
+  actions: AiPreviewViewAction[]
+  /** The consequences the actions have in common, shown once. */
+  consequences: string | null
+  /** Warnings and the reason a preview cannot be confirmed, as Markdown. */
+  notes: string[]
+}
+
+export interface AiPreviewViewAction {
+  title: string
+  /** Markdown table of the values that will be written. */
+  table: string | null
+  consequences: string | null
+}
+
 export interface AiPreview {
   /** The only thing sent back by confirm and cancel. */
   id: string
@@ -210,6 +226,8 @@ export interface AiPreview {
   confirmable: boolean
   /** Markdown from the connector (record, fields before and after, effects), never model text. */
   content: string
+  /** Null when the Markdown has no known shape: the card then shows `content`. */
+  view?: AiPreviewView | null
   expires_at: string
   state: AiPreviewState
   outcome: AiPreviewOutcome | null

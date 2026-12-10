@@ -102,8 +102,8 @@ describe('AiPreviewCard group', () => {
     const card = screen.getByRole('group', { name: 'Modifica da confermare' })
     const items = within(within(card).getByRole('list', { name: 'Azioni del gruppo' })).getAllByRole('listitem')
     expect(items).toHaveLength(3)
-    expect(items[0]).toHaveTextContent('Partita')
-    expect(items[1]).toHaveTextContent('Non partita')
+    expect(items[0]).toHaveTextContent('Scritta')
+    expect(items[1]).toHaveTextContent('Non scritta')
     expect(items[1]).toHaveTextContent('Limite orario di scritture raggiunto')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
@@ -280,5 +280,38 @@ describe('AiPreviewCard', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Non è stato possibile completare l\'operazione')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Conferma' })).toBeEnabled())
+  })
+})
+
+describe('AiPreviewCard with the view of the connector Markdown', () => {
+  const view = {
+    actions: [{ title: 'Creare una categoria', table: '| Campo | Valore |\n|---|---|\n| Nome | Prova |', consequences: null }],
+    consequences: null,
+    notes: [],
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('shows the view and not the Markdown of the connector', () => {
+    setup(turn({ preview: preview({ content: '### Anteprima · nulla è stato ancora salvato\n\nDELETE /api/x', view }) }))
+
+    const card = screen.getByRole('group', { name: 'Modifica da confermare' })
+    expect(card).toHaveTextContent('Creare una categoria')
+    expect(card).not.toHaveTextContent('nulla è stato ancora salvato')
+    expect(card).not.toHaveTextContent('DELETE')
+  })
+
+  it('shows the outcome of the action and the summary, once, after a confirmed group', () => {
+    const closed: AiPreview = { ...preview({ state: 'confirmed', outcome: 'succeeded', view }), actions: [{ number: 1, state: 'sent', code: null }] }
+    setup(turn({ status: 'completed', preview: closed }))
+
+    const card = screen.getByRole('group', { name: 'Modifica da confermare' })
+    expect(within(card).getAllByText('Scritta')).toHaveLength(1)
+    expect(within(card).queryByRole('list', { name: 'Azioni del gruppo' })).not.toBeInTheDocument()
+    expect(within(card).getByText('1 scritte su 1.')).toBeInTheDocument()
   })
 })

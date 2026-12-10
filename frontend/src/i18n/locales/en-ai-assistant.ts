@@ -75,6 +75,9 @@ export const aiAssistant = {
   },
   preview: {
     label: 'Change to confirm',
+    groupLead: 'Group of {{count}} actions. One confirmation authorises them all; each one is checked again on its own before it starts.',
+    actionHeading: 'Action {{number}} of {{total}}: {{title}}',
+    consequences: 'Consequences: {{text}}',
     notConfirmable: 'Required data is missing: this change cannot be confirmed. Cancel and try again with the missing data.',
     expiresIn: 'Expires in {{time}}',
     expired: 'Expired: nothing was written.',

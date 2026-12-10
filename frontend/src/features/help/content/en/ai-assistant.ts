@@ -135,11 +135,11 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'The card shows only what the system prepared, not what the assistant writes in its text: always check the values on the card.',
+            'The card shows only what the system prepared, not what the assistant writes in its text: always check the values on the card. For each action you see its title and the values that will be written; the consequences that are the same for every action appear once.',
             'The card is valid for **10 minutes**: the time left is always visible and, once over, it can no longer be confirmed. In that case nothing was written and you can repeat the request.',
             'If the card lacks required data, **Confirm** stays disabled and a line explains why: you can only cancel and repeat the request with the missing data.',
             'If you ask for many actions at once, beyond the number allowed without confirmation, **a single group card** appears with the list of all the actions and one **Confirm**: you confirm or cancel the whole group at once.',
-            'After **Confirm** the group card tells you, action by action, which ones **started**, which ones **did not start** (with the reason, for example the hourly or daily limit reached) and which ones have an **uncertain** outcome. A group that stopped half way does not undo the actions that already started: check the list to see what is left to do.',
+            'After **Confirm** each action shows its outcome: **Written**, **Not written** (with the reason, for example the hourly or daily limit reached) or **Outcome unknown: check**; if you cancel or the time runs out, each action shows **Cancelled** or **Expired**. A group that stopped half way does not undo the actions already written: check the outcome of each one to see what is left to do.',
             'There is a maximum number of actions per group, an hourly limit and a daily limit for each kind of action: if you reach one, the actions that do not start are marked as such and you can try again later. If the limit that is set does not allow the write at all (for example it is 0, or the group is larger than the limit), the card says so and there is nothing to wait for: change it in the assistant settings.',
             'If the record changed after the card, the change is not written: the assistant tells you and you can repeat the request.',
             'If after **Confirm** the outcome is uncertain (for example the answer did not arrive), QNet does not repeat the write by itself: the assistant reads the record again to check whether the change was applied and tells you the outcome in the conversation.',
