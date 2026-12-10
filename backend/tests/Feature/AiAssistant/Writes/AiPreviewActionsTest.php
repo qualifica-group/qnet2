@@ -1,0 +1,70 @@
+<?php
+
+use App\Enums\AiPreviewOutcome;
+use App\Jobs\AiAssistant\ExpireAiPreview;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Storage::fake('local');
+    aiapi_configure();
+    Queue::fake([ExpireAiPreview::class]);
+});
+
+/** The answer of the connector to the confirmation of a group, `azioni` as `group-outcome.ts` writes them. */
+function group_answer(string $esito, array $actions, ?string $code = null): string
+{
+    return json_encode([
+        'connettore' => array_filter(['esito' => $esito, 'codice' => $code]),
+        'dati' => ['azioni' => $actions],
+    ], JSON_THROW_ON_ERROR);
+}
+
+it('saves and returns the action by action outcome of a confirmed group', function (string $answer, string $state, string $outcome, array $expected) {
+    [$turn] = aiapi_waiting_turn(confirmResults: [$answer]);
+    Queue::fake();
+
+    aiapi_decide($turn, 'confirm')->assertStatus(202)
+        ->assertJsonPath('data.preview.state', $state)
+        ->assertJsonPath('data.preview.outcome', $outcome)
+        ->assertJsonPath('data.preview.actions', $expected);
+})->with([
+    'all sent' => [
+        group_answer('riuscita', [['numero' => 1, 'esito' => 'partita', 'id' => 5], ['numero' => 2, 'esito' => 'partita']]),
+        'confirmed', 'succeeded',
+        [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'sent', 'code' => null]],
+    ],
+    'partial group is no longer rejected' => [
+        group_answer('fallita', [['numero' => 1, 'esito' => 'partita'], ['numero' => 2, 'esito' => 'non_partita', 'codice' => 'limite_orario', 'testo' => 'x'], ['numero' => 3, 'esito' => 'non_partita', 'codice' => 'gruppo_interrotto']], 'gruppo_parziale'),
+        'confirmed', 'succeeded',
+        [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'not_sent', 'code' => 'limite_orario'], ['number' => 3, 'state' => 'not_sent', 'code' => 'gruppo_interrotto']],
+    ],
+    'an uncertain action makes the group uncertain' => [
+        group_answer('fallita', [['numero' => 1, 'esito' => 'partita'], ['numero' => 2, 'esito' => 'incerta', 'codice' => 'esito_incerto']], 'gruppo_parziale'),
+        'uncertain', 'uncertain',
+        [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'uncertain', 'code' => 'esito_incerto']],
+    ],
+    'nothing sent stays rejected' => [
+        group_answer('fallita', [['numero' => 1, 'esito' => 'non_partita', 'codice' => 'record_cambiato']], 'gruppo_parziale'),
+        'rejected', 'rejected',
+        [['number' => 1, 'state' => 'not_sent', 'code' => 'record_cambiato']],
+    ],
+]);
+
+it('has no actions for a single write or a malformed list', function (string $answer) {
+    [$turn] = aiapi_waiting_turn(confirmResults: [$answer]);
+    Queue::fake();
+
+    aiapi_decide($turn, 'confirm')->assertStatus(202)->assertJsonPath('data.preview.actions', null);
+})->with([
+    'single' => ['{"connettore":{"esito":"riuscita"},"dati":{"testo":"Scritto.","codice_http":201}}'],
+    'not a list' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":"x"}}'],
+    'unknown outcome' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":[{"numero":1,"esito":"boh"}]}}'],
+]);
+
+it('reads the outcome of an envelope without actions as before', function () {
+    expect(AiPreviewOutcome::fromEnvelope(['connettore' => ['esito' => 'fallita', 'codice' => 'anteprima_scaduta']]))->toBe(AiPreviewOutcome::Expired);
+});

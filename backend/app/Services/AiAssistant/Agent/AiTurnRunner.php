@@ -119,7 +119,7 @@ final class AiTurnRunner
 
         // Step 4: the credential of the person's link, the tools and the first messages
         $credential = $this->link->credential($run->turn);
-        $tools = $this->connector->tools($credential, $settings->operatingParameters);
+        $tools = $this->connector->tools($credential, $settings->writePolicy, $settings->operatingParameters);
         $prompt = $resumed === null ? $this->memory->messages($run, $settings, $tools) : new TurnPrompt($resumed->system, $resumed->messages, $tools);
 
         // Step 5: model rounds until a text answer
@@ -281,7 +281,7 @@ final class AiTurnRunner
         $index = $this->openStep($run, $call->name, AssistantTools::operation($arguments));
 
         try {
-            $result = $this->connector->call($credential, $call->name, $arguments, $settings->operatingParameters);
+            $result = $this->connector->call($credential, $settings->writePolicy, $call->name, $arguments, $settings->operatingParameters);
         } catch (ConnectorUnavailableException|ConnectorLinkRejectedException $exception) {
             $this->closeStep($run, $index, AiTurnStepState::Failed);
 

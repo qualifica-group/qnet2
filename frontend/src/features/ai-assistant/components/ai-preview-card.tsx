@@ -6,8 +6,7 @@ import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
 import { AiPreviewActions } from '@/features/ai-assistant/components/ai-preview-actions'
 import { useAiPreviewDecision } from '@/features/ai-assistant/hooks/use-ai-preview-decision'
 import { useNow } from '@/features/ai-assistant/hooks/use-now'
-import type { AiGroupPreview } from '@/features/ai-assistant/preview-group-contracts'
-import type { AiTurn } from '@/features/ai-assistant/types'
+import type { AiPreview, AiTurn } from '@/features/ai-assistant/types'
 
 const MS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
@@ -36,7 +35,7 @@ function failureText(error: unknown, t: TFunction): string | null {
 
 interface Props {
   turn: AiTurn
-  preview: AiGroupPreview
+  preview: AiPreview
 }
 
 /**

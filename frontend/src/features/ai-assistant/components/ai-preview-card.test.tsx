@@ -11,7 +11,6 @@ vi.mock('@/features/ai-assistant/api', () => ({ confirmAiPreview: vi.fn(), cance
 import { cancelAiPreview, confirmAiPreview } from '@/features/ai-assistant/api'
 import { AiPreviewCard } from '@/features/ai-assistant/components/ai-preview-card'
 import { aiAssistantKeys } from '@/features/ai-assistant/query-keys'
-import type { AiGroupPreview } from '@/features/ai-assistant/preview-group-contracts'
 import type { AiPreview, AiTurn } from '@/features/ai-assistant/types'
 
 const NOW = new Date('2026-11-26T10:00:00Z').getTime()
@@ -90,7 +89,7 @@ describe('AiPreviewCard group', () => {
   })
 
   it('shows for each action of a confirmed group sent, not sent or the fixed limit message', () => {
-    const closed: AiGroupPreview = {
+    const closed: AiPreview = {
       ...preview({ content: GROUP_CONTENT, state: 'rejected', outcome: 'rejected' }),
       actions: [
         { number: 1, state: 'sent', code: null },

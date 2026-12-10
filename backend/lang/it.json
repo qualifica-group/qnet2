@@ -369,6 +369,7 @@
     "You cancelled the change: nothing was written. The assistant could not go on with this request.": "Hai annullato la modifica: non è stato scritto nulla. L'assistente non ha potuto proseguire con questa richiesta.",
     "The assistant model accepts text only: attachments are not allowed.": "Il modello dell'assistente accetta solo testo: gli allegati non sono ammessi.",
     "The selected model is not available.": "Il modello selezionato non è disponibile.",
+    "The write policy is not valid.": "La politica delle scritture non è valida.",
     "The model list is not available. Try again later.": "L'elenco dei modelli non è disponibile. Riprova più tardi.",
     "The settings values are not valid.": "I valori delle impostazioni non sono validi.",
     "Not found.": "Non trovato.",

@@ -1,2 +1,4 @@
-/** Data of the writes section. Placeholder: the ticket that builds the section defines its fields here. */
-export type WritesSectionData = Record<string, never>
+import type { WritePolicyView } from '@/features/ai-assistant-writes/write-policy-form'
+
+/** Data of the writes section: the saved policy and the ceilings of the connector (null with a fixed reason when unknown). */
+export type WritesSectionData = WritePolicyView

@@ -80,7 +80,7 @@ it('D-19: the turn state shows the content of the connector, whatever the model 
         ->assertJsonPath('data.preview.state', 'open')
         ->assertJsonPath('data.preview.outcome', null);
 
-    expect(array_keys($state->json('data.preview')))->toBe(['id', 'confirmable', 'content', 'expires_at', 'state', 'outcome'])
+    expect(array_keys($state->json('data.preview')))->toBe(['id', 'confirmable', 'content', 'expires_at', 'state', 'outcome', 'actions'])
         ->and(json_encode($state->json()))->not->toContain('DELETE /api/clients/1');
 });
 

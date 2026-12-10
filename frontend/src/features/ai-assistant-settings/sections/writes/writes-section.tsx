@@ -1,4 +1,35 @@
+import { isAxiosError } from 'axios'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { useState } from 'react'
+import { useUpdateAiAssistantSettingsSection } from '@/features/ai-assistant-settings/hooks'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
+import { WritePolicySection, type WritePolicySaveError } from '@/features/ai-assistant-writes/write-policy-section'
 
-/** Writes section. Placeholder: registered, shows nothing until the ticket that owns it builds it. */
-export const WritesSection: SectionComponent<'writes'> = () => null
+/** The server names its refusal by key (`invalid`, `above_ceiling`); anything else is a failed save. */
+function refusalOf(error: unknown): WritePolicySaveError {
+  const keys = isAxiosError(error) ? Object.keys(error.response?.data?.errors ?? {}) : []
+  return keys.includes('above_ceiling') ? 'above_ceiling' : keys.includes('invalid') ? 'invalid' : 'generic'
+}
+
+/** Thresholds and limits of the writes of the assistant, under the ceilings of the connector. */
+export const WritesSection: SectionComponent<'writes'> = ({ data }) => {
+  const { t } = useTranslation('aiAssistantSettings')
+  const update = useUpdateAiAssistantSettingsSection('writes')
+  const [saveError, setSaveError] = useState<WritePolicySaveError>(null)
+
+  return (
+    <WritePolicySection
+      view={data}
+      isSaving={update.isPending}
+      saveError={saveError}
+      onSave={(policy) => {
+        setSaveError(null)
+        update.mutate(policy, {
+          onSuccess: () => toast.success(t('saved')),
+          onError: (error) => setSaveError(refusalOf(error)),
+        })
+      }}
+    />
+  )
+}

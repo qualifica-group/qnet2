@@ -99,7 +99,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Se chiedi una modifica a un record, l\'assistente non la fa subito: mostra nella conversazione una scheda con il record, il valore di ogni campo **prima e dopo** e gli effetti della modifica. La modifica avviene solo quando premi **Conferma**; con **Annulla** non viene scritto nulla.',
+          text: 'Le richieste piccole l\'assistente le esegue subito, senza chiedere conferma: l\'amministratore stabilisce quante (di partenza fino a 10 creazioni, 10 modifiche e 10 eliminazioni in 5 minuti) e te lo dice nella risposta. Una modifica che fa cadere parti o trascina altri record, e ogni richiesta oltre quel numero, passa invece da una scheda nella conversazione con il record, il valore di ogni campo **prima e dopo** e gli effetti. La modifica avviene solo quando premi **Conferma**; con **Annulla** non viene scritto nulla.',
         },
         {
           type: 'list',
@@ -107,7 +107,9 @@ const guide: HelpGuide = {
             'La scheda mostra solo ciò che il sistema ha preparato, non quello che l\'assistente scrive nel testo: controlla sempre i valori nella scheda.',
             'La scheda è valida per **10 minuti**: il tempo rimasto è sempre visibile e, scaduto, non si può più confermare. In quel caso non è stato scritto nulla e puoi ripetere la richiesta.',
             'Se alla scheda mancano dati obbligatori, **Conferma** resta disattivato e una riga lo spiega: puoi solo annullare e ripetere la richiesta con i dati mancanti.',
-            'Se chiedi più modifiche, le schede arrivano una alla volta: confermane o annullane una per continuare con la successiva.',
+            'Se chiedi molte azioni insieme oltre il numero consentito senza conferma, compare **un\'unica scheda di gruppo** con l\'elenco di tutte le azioni e un solo **Conferma**: confermi o annulli tutto il gruppo in una volta.',
+            'Dopo **Conferma** la scheda di gruppo dice, azione per azione, quali sono **partite**, quali **non partite** (con il motivo, per esempio il limite orario o giornaliero raggiunto) e quali hanno un esito **incerto**. Un gruppo fermato a metà non annulla le azioni già partite: controlla l\'elenco per sapere cosa resta da fare.',
+            'Esiste un massimo di azioni per gruppo, un limite orario e un limite giornaliero per ogni tipo di azione: se ne raggiungi uno, le azioni che non partono sono indicate come tali e puoi riprovare più tardi.',
             'Se il record è cambiato dopo la scheda, la modifica non viene scritta: l\'assistente te lo dice e puoi ripetere la richiesta.',
             'Se dopo **Conferma** l\'esito è incerto (per esempio la risposta non è arrivata), QNet non ripete la scrittura da solo: l\'assistente rilegge il record per verificare se la modifica è stata applicata e ti dice l\'esito nella conversazione.',
           ],

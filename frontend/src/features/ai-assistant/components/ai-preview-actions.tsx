@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import {
-  AI_PREVIEW_REASON_CODES,
-  type AiPreviewAction,
-  type AiPreviewActionState,
-} from '@/features/ai-assistant/preview-group-contracts'
+import { AI_PREVIEW_REASON_CODES } from '@/features/ai-assistant/preview-group-contracts'
+import type { AiPreviewAction, AiPreviewActionState } from '@/features/ai-assistant/types'
 
 const KNOWN_REASONS: readonly string[] = AI_PREVIEW_REASON_CODES
 const STATE_CLASS: Record<AiPreviewActionState, string> = {

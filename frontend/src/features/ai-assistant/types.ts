@@ -161,6 +161,20 @@ export type AiPreviewState = 'open' | 'confirmed' | 'cancelled' | 'expired' | 'r
 
 export type AiPreviewOutcome = 'succeeded' | 'rejected' | 'uncertain' | 'expired' | 'cancelled' | 'stale'
 
+/**
+ * What became of one action of a group preview (ADR 0030): `sent` is a write that went through,
+ * `uncertain` one whose answer was lost, `not_sent` every other way out, with the connector code of the reason.
+ */
+export type AiPreviewActionState = 'sent' | 'not_sent' | 'uncertain'
+
+export interface AiPreviewAction {
+  /** Position in the group, from 1, in the order of the preview. */
+  number: number
+  state: AiPreviewActionState
+  /** Connector code of the reason when the action did not start; never shown as it is. */
+  code: string | null
+}
+
 export interface AiPreview {
   /** The only thing sent back by confirm and cancel. */
   id: string
@@ -171,6 +185,8 @@ export interface AiPreview {
   expires_at: string
   state: AiPreviewState
   outcome: AiPreviewOutcome | null
+  /** Set only after a group was confirmed: one entry per action, in the order of the preview. */
+  actions?: AiPreviewAction[] | null
 }
 
 export interface AiTurn {

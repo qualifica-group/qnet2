@@ -6,5 +6,5 @@ namespace App\Http\Resources\AiAssistant\Sections;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Writes section. Placeholder: it passes the data of its section through as they are. */
+/** Writes section: the policy, the ceilings and why they may be unknown, as the section reads them. */
 class WritesSectionResource extends JsonResource {}

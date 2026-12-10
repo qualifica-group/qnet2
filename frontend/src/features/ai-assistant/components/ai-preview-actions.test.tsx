@@ -4,7 +4,7 @@ import i18n from '@/i18n'
 import { aiAssistantWrites as writesIt } from '@/i18n/locales/it-ai-assistant-writes'
 import { aiAssistantWrites as writesEn } from '@/i18n/locales/en-ai-assistant-writes'
 import { AiPreviewActions } from '@/features/ai-assistant/components/ai-preview-actions'
-import type { AiPreviewAction } from '@/features/ai-assistant/preview-group-contracts'
+import type { AiPreviewAction } from '@/features/ai-assistant/types'
 
 // Phase A: the namespace is registered by the page in phase B; the test registers it itself.
 beforeAll(() => {

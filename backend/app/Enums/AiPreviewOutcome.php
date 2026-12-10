@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Services\AiAssistant\Preview\AiPreviewActions;
+
 /**
  * What became of the write after the preview was settled (spec 0433, `AiPreviewOutcome`).
  * The connector answer to a confirmation maps to one of these; the other cases come from the clock and the button.
@@ -20,6 +22,8 @@ enum AiPreviewOutcome: string
     /**
      * Connector codes of a confirmation that did not write, by outcome; any other refusal is `rejected`.
      */
+    private const string PARTIAL_GROUP = 'gruppo_parziale';
+
     private const array CODES = [
         'esito_incerto' => self::Uncertain,
         'anteprima_scaduta' => self::Expired,
@@ -36,6 +40,15 @@ enum AiPreviewOutcome: string
 
         if (($connector['esito'] ?? null) === 'riuscita') {
             return self::Succeeded;
+        }
+
+        // A group that stopped half way is judged by its actions: unknown beats written beats nothing written.
+        if (($connector['codice'] ?? null) === self::PARTIAL_GROUP && ($actions = AiPreviewActions::fromEnvelope($envelope)) !== null) {
+            return match (true) {
+                AiPreviewActions::has($actions, AiPreviewActions::UNCERTAIN) => self::Uncertain,
+                AiPreviewActions::has($actions, AiPreviewActions::SENT) => self::Succeeded,
+                default => self::Rejected,
+            };
         }
 
         return self::CODES[(string) ($connector['codice'] ?? '')] ?? self::Rejected;

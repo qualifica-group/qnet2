@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
+use App\Services\AiAssistant\Agent\ConnectorClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -29,8 +30,6 @@ final readonly class AiWriteCeilings
 
     public const string REASON_MALFORMED = 'malformed';
 
-    private const array LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost'];
-
     public function __construct(
         public ?AiWritePolicy $policy = null,
         public ?string $reason = null,
@@ -47,22 +46,19 @@ final readonly class AiWriteCeilings
     public function read(string $credential): self
     {
         // Step 1: the connector is configured and the secret does not travel in the clear
-        $url = rtrim((string) config('ai-assistant.connector.url'), '/');
-        $secret = (string) config('ai-assistant.connector.secret');
-        if ($secret === '' || $url === '') {
+        if (! ConnectorClient::isConfigured()) {
             return new self(reason: self::REASON_NOT_CONFIGURED);
         }
-        $parts = parse_url($url);
-        if (($parts['scheme'] ?? '') === 'http' && ! in_array(trim((string) ($parts['host'] ?? ''), '[]'), self::LOOPBACK_HOSTS, true)) {
+        if (! ConnectorClient::isSafeTransport()) {
             return new self(reason: self::REASON_INSECURE);
         }
 
         // Step 2: one GET, no redirect (it would carry the secret elsewhere), the same headers as the entry
         try {
-            $response = Http::withHeaders($this->headers($secret, $credential))
+            $response = Http::withHeaders(['Accept' => 'application/json'] + ConnectorClient::authenticationHeaders($credential))
                 ->withoutRedirecting()
                 ->timeout((int) config('ai-assistant.connector.connect_timeout_seconds'))
-                ->get($url.self::PATH);
+                ->get(rtrim((string) config('ai-assistant.connector.url'), '/').self::PATH);
         } catch (ConnectionException) {
             return $this->unknown(self::REASON_UNREACHABLE);
         }
@@ -81,23 +77,6 @@ final readonly class AiWriteCeilings
         } catch (InvalidArgumentException) {
             return $this->unknown(self::REASON_MALFORMED);
         }
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function headers(string $secret, string $credential): array
-    {
-        $headers = [
-            'Accept' => 'application/json',
-            'x-assistant-secret' => $secret,
-            'x-assistant-link-credential' => $credential,
-        ];
-        if (filled(config('ai-assistant.connector.host'))) {
-            $headers['Host'] = (string) config('ai-assistant.connector.host');
-        }
-
-        return $headers;
     }
 
     /** Sanitized log: the reason only, never the secret, the credential, the URL or a body. */
