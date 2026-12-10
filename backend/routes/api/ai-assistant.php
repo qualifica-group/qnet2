@@ -9,6 +9,7 @@ use App\Http\Controllers\AiAssistant\AiConversationController;
 use App\Http\Controllers\AiAssistant\AiMessageController;
 use App\Http\Controllers\AiAssistant\AiPreviewController;
 use App\Http\Controllers\AiAssistant\AiProviderCatalogController;
+use App\Http\Controllers\AiAssistant\AiRestrictionController;
 use App\Http\Controllers\AiAssistant\AiServiceKeyController;
 use App\Http\Controllers\AiAssistant\AiTurnController;
 use App\Http\Middleware\EnsureAiAssistantEnabled;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Spec 0433: settings, model lists and costs for the `super-admin` only (no assignable permission);
+// Specs 0433, 0457: settings, model lists, costs and restrictions for the `super-admin` only (no assignable permission);
 // they do not depend on the surface switches, so the admin can fix them while the assistant is off.
 Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('settings', [AiAssistantSettingsController::class, 'show']);
@@ -38,6 +39,8 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('costs', [AiAssistantCostsController::class, 'index']);
     Route::put('service-keys/{service}', [AiServiceKeyController::class, 'update']);
     Route::delete('service-keys/{service}', [AiServiceKeyController::class, 'destroy']);
+    Route::get('restrictions/roles', [AiRestrictionController::class, 'roles']);
+    Route::put('restrictions/roles', [AiRestrictionController::class, 'updateRoles']);
 });
 
 Route::prefix('ai-assistant')->middleware('can:'.AiConversationPolicy::PERMISSION)->group(function () {

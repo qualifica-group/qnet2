@@ -16,6 +16,7 @@ use App\Http\Resources\UserResource;
 use App\Models\JobRole;
 use App\Models\User;
 use App\Services\AbilitiesService;
+use App\Services\AiAssistant\Restrictions\AiRestrictionService;
 use App\Services\Auth\OnboardingService;
 use App\Services\AuthService;
 use App\Services\AvatarService;
@@ -168,6 +169,14 @@ class AuthController extends BaseApiController
     public function abilities(Request $request, AbilitiesService $abilities): JsonResponse
     {
         return $this->ok($abilities->for($request->user()));
+    }
+
+    /**
+     * Azioni vietate all'AI per l'utente autenticato (spec 0457): stato effettivo, senza l'origine.
+     */
+    public function aiRestrictions(Request $request, AiRestrictionService $restrictions): JsonResponse
+    {
+        return $this->ok(['forbidden' => $restrictions->forbiddenFor($request->user())]);
     }
 
     /**
