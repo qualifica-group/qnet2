@@ -62,4 +62,10 @@ describe('OperatingParametersForm', () => {
     rerender(<OperatingParametersForm parameters={parameters} saving onSave={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
   })
+
+  it('locks the fields while saving, so an edit made meanwhile is not lost', () => {
+    render(<OperatingParametersForm parameters={parameters} saving onSave={vi.fn()} />)
+
+    expect(screen.getByLabelText('Model calls per turn')).toBeDisabled()
+  })
 })

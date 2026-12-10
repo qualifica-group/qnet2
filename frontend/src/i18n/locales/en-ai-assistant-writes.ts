@@ -33,6 +33,8 @@ export const aiAssistantWrites = {
     dayLimit: 'Daily limit, per kind',
     classes: { creazione: 'Creations', modifica: 'Changes', eliminazione: 'Deletions' },
     ceiling: 'maximum {{max}}',
+    range: 'allowed from {{min}} to {{max}}',
+    minimum: 'minimum {{min}}',
     ceilingUnknown: {
       not_configured: 'Connector not configured: the maximums are unknown.',
       insecure: 'The connection to the connector is not secure: the maximums are unknown.',

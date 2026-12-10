@@ -64,6 +64,8 @@ export function OperatingParametersForm({ parameters, saving, onSave, serverErro
     <Form {...form}>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">{t('description')}</p>
+        {/* Locked while saving: the answer remounts the form, an edit made meanwhile would be lost */}
+        <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
         {groups.map((group) => (
           <section key={group} className="flex flex-col gap-3">
             <h3 className="text-base font-medium">{t(`groups.${group}`, { defaultValue: group })}</h3>
@@ -95,6 +97,7 @@ export function OperatingParametersForm({ parameters, saving, onSave, serverErro
             </div>
           </section>
         ))}
+        </fieldset>
         <div>
           <Button type="submit" disabled={saving}>
             {saving ? t('saving') : t('save')}
