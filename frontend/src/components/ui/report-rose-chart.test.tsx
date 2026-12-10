@@ -249,4 +249,10 @@ describe('ReportRoseChart', () => {
     expect(impl).toMatch(/var\(--chart-1\)/)
     expect(impl).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
   })
+
+  it('stacks chart, readout and legend with no extra gap, like the other report charts', () => {
+    const impl = readSource('report-rose-chart-impl.tsx')
+
+    expect(impl).toMatch(/<figure className="m-0 flex flex-col">/)
+  })
 })

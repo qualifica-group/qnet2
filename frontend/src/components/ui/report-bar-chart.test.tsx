@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 
 import { ReportBarChart, type ReportBarChartPoint } from '@/components/ui/report-bar-chart'
 
@@ -147,5 +147,65 @@ describe('ReportBarChart', () => {
     const axisValues = money.mock.calls.map(([value]) => value)
 
     expect(Math.max(...axisValues)).toBeLessThan(1)
+  })
+  describe('fitLabels', () => {
+    const LONG = 'deepseek/deepseek-v4-flash-0731'
+    const MANY = Array.from({ length: 9 }, (_, index) => ({ label: `${LONG}-${index}`, value: index + 1 }))
+    const tickTexts = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value')).map((node) => node.textContent)
+
+    it('keeps the labels as they were by default', async () => {
+      const { container } = render(<ReportBarChart title="Cost" points={MANY} />)
+      await screen.findByRole('list')
+
+      expect(tickTexts(container)).not.toContain(`${LONG}-0`.slice(0, 15) + '\u2026')
+      expect(container.querySelector('[style*="min-height"]')).toBeNull()
+    })
+
+    it('shortens long labels on the right with an ellipsis and labels every category', async () => {
+      const { container } = render(<ReportBarChart title="Cost" points={MANY} fitLabels />)
+      await screen.findByRole('list')
+
+      const ticks = tickTexts(container)
+      expect(ticks).toHaveLength(9)
+      for (const tick of ticks) {
+        expect(tick).toBe('deepseek/deepseek-v4-\u2026')
+      }
+    })
+
+    it('does not touch short labels and keeps the full name in the readout', async () => {
+      const { container } = render(<ReportBarChart title="Cost" points={[...POINTS, MANY[0]]} fitLabels />)
+      const list = await screen.findByRole('list')
+
+      expect(tickTexts(container)).toContain('Consulenza')
+      expect(within(list).getAllByRole('listitem')[3]).toHaveTextContent(`${MANY[0].label}: 1`)
+    })
+
+    it('shows the label given by formatLabel on the axis and the full name in the tooltip', async () => {
+      const points = [
+        { label: 'deepseek/deepseek-v4-flash-0731', value: 2 },
+        { label: 'deepseek/deepseek-v4.1-flash-1017', value: 1 },
+        { label: 'gpt-5.5', value: 1 },
+      ]
+      const { container } = render(
+        <ReportBarChart title="Cost" points={points} fitLabels formatLabel={(label) => label.slice(label.indexOf('/') + 1)} />,
+      )
+      const list = await screen.findByRole('list')
+
+      const ticks = tickTexts(container)
+      expect(ticks).toEqual(['deepseek-v4-flash-0731', 'deepseek-v4.1-flash-1\u2026', 'gpt-5.5'])
+      expect(new Set(ticks).size).toBe(3)
+      expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('deepseek/deepseek-v4-flash-0731: 2')
+
+      fireEvent.mouseMove(container.querySelector('.recharts-wrapper') ?? container, { clientX: 200, clientY: 20 })
+      expect(await screen.findByText('deepseek/deepseek-v4-flash-0731', { selector: '.recharts-tooltip-label' })).toBeInTheDocument()
+    })
+
+    it('grows the chart with the number of categories', async () => {
+      const { container } = render(<ReportBarChart title="Cost" points={MANY} fitLabels />)
+      await screen.findByRole('list')
+
+      expect(container.querySelector('[aria-hidden="true"]')).toHaveStyle({ minHeight: '284px' })
+    })
   })
 })

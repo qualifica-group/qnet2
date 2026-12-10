@@ -34,6 +34,13 @@ const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
 const CHART_MARGIN = { top: 4, right: 8, bottom: 0, left: 4 } as const
 /** Width recharts reserves for the category axis's labels, in px. */
 const CATEGORY_AXIS_WIDTH = 96
+/** With `fitLabels`: width of the category axis, in px. */
+const FIT_CATEGORY_AXIS_WIDTH = 128
+/** With `fitLabels`: the longest category label, ellipsis included, that fits the axis width at the tick font size. */
+const CATEGORY_LABEL_MAX_CHARS = 22
+/** With `fitLabels`: vertical room per category and the fixed part (value axis, margins), in px. */
+const POINT_HEIGHT = 28
+const CHART_CHROME_HEIGHT = 32
 
 interface ReportBarChartImplProps {
   title: string
@@ -42,12 +49,18 @@ interface ReportBarChartImplProps {
   allowDecimals: boolean
   color?: string
   formatShare?: (value: number) => string
+  fitLabels: boolean
+  formatLabel?: (label: string) => string
   highlight: boolean
   animated: boolean
 }
 
 function defaultFormatValue(value: number): string {
   return value.toLocaleString()
+}
+
+function shortenLabel(label: string): string {
+  return label.length > CATEGORY_LABEL_MAX_CHARS ? `${label.slice(0, CATEGORY_LABEL_MAX_CHARS - 1)}\u2026` : label
 }
 
 /**
@@ -62,6 +75,8 @@ export default function ReportBarChartImpl({
   allowDecimals,
   color = SERIES_COLOR,
   formatShare,
+  fitLabels,
+  formatLabel,
   highlight: highlighted,
   animated,
 }: ReportBarChartImplProps) {
@@ -87,7 +102,12 @@ export default function ReportBarChartImpl({
   return (
     <figure className="m-0 flex flex-col">
       {/* The chart itself is decorative for assistive tech: the data is exposed as text below. */}
-      <div aria-hidden className="h-48 w-full sm:h-64">
+      <div
+        aria-hidden
+        className="h-48 w-full sm:h-64"
+        // Content-driven minimum, as in `comparison-bar-chart-impl`: h-48/sm:h-64 stay the floor for few points.
+        style={fitLabels ? { minHeight: points.length * POINT_HEIGHT + CHART_CHROME_HEIGHT } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             // The readout below is the keyboard layer once the highlight is on: one tab stop, not two
@@ -114,7 +134,10 @@ export default function ReportBarChartImpl({
             <YAxis
               type="category"
               dataKey="label"
-              width={CATEGORY_AXIS_WIDTH}
+              width={fitLabels ? FIT_CATEGORY_AXIS_WIDTH : CATEGORY_AXIS_WIDTH}
+              // Every category keeps its label (recharts drops colliding ones by default); the full name stays in the tooltip.
+              interval={fitLabels ? 0 : undefined}
+              tickFormatter={fitLabels ? (label: string) => shortenLabel(formatLabel ? formatLabel(label) : label) : undefined}
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
