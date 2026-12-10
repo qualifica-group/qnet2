@@ -17,9 +17,13 @@ return [
         'summary' => 'List the models the assistant can use',
         'description' => 'Reads OpenRouter from the backend (cached for a few minutes) and returns only models with tool calling and text-only input and output, with context length and prices in dollars per million tokens (input, output, cache read), the flag of the chosen model, search on id and name, and offset and limit (default 50, max 100). 503 when OpenRouter is not reachable. Reserved to the super-admin role.',
     ],
-    'GET /ai-assistant/models/providers' => [
-        'summary' => 'List the providers without data retention of a model',
-        'description' => 'Takes model_id (author/slug) in the query and returns the providers of that model that keep no prompts and support tools, with availability, prices per million tokens and, when OpenRouter publishes them, speed and latency (null otherwise). 503 when OpenRouter is not reachable. Reserved to the super-admin role.',
+    'GET /ai-assistant/catalog/providers' => [
+        'summary' => 'List the OpenRouter providers of a model',
+        'description' => 'Takes service (only openrouter) and model (author/slug) in the query and returns the providers of that model that match the data collection criteria already saved in the settings (no prompt retention, tool support), with availability, prices per million tokens and, when OpenRouter publishes them and the key is present, speed and latency (null otherwise). The answer is cached for a few minutes. 422 for an invalid service or model; 503 when OpenRouter is not reachable. Reserved to the super-admin role.',
+    ],
+    'GET /ai-assistant/suggested-prices' => [
+        'summary' => 'Get the suggested prices of a model of a direct service',
+        'description' => 'Takes service (anthropic or openai) and model_id in the query and returns prices (dollars per million tokens: input, output, cache read) read from the public OpenRouter catalog, to prefill the price form of the model; prices is null when the catalog does not list the model. The browser never calls OpenRouter. 422 for an invalid service or model. Reserved to the super-admin role.',
     ],
     'GET /ai-assistant/conversations' => [
         'summary' => 'List my AI assistant conversations',
