@@ -64,7 +64,7 @@ export function ChainProviderControl({ modelId, name, level, value, routing, dis
   const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const [open, setOpen] = useState(false)
   const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, routing.requireParameters, level, open || value.length > 0)
-  const nameOf = (tag: string) => catalog.data?.items.find((provider) => provider.tag === tag)?.name ?? tag
+  const nameOf = (tag: string) => [...(catalog.data?.items ?? []), ...(catalog.data?.excluded ?? [])].find((provider) => provider.tag === tag)?.name ?? tag
   const label = value.length === 0 ? t('providerFastest') : value.length === 1 ? nameOf(value[0]) : t('providerMore', { name: nameOf(value[0]), count: value.length - 1 })
 
   return (
@@ -84,7 +84,7 @@ export function ChainProviderControl({ modelId, name, level, value, routing, dis
       {open ? (
         <div className="basis-full">
           {catalog.data ? (
-            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} selected={value} onChange={onChange} disabled={disabled} />
+            <ProviderGrid providers={catalog.data.items} excluded={catalog.data.excluded} zdr={routing.zdr} speed={catalog.data.speed} selected={value} onChange={onChange} disabled={disabled} />
           ) : (
             <p role="status" className="text-xs text-muted-foreground">
               {catalog.isError ? t('providerLoadError') : t('providerLoading')}

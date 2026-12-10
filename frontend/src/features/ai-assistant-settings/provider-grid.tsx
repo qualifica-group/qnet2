@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { ClientGrid } from '@/components/data-table/client-grid'
-import type { ModelProvider, ProviderSpeed } from '@/features/ai-assistant-settings/contracts'
+import type { ExcludedProvider, ModelProvider, ProviderSpeed } from '@/features/ai-assistant-settings/contracts'
 import { ProviderChoiceCell, type ProviderRow } from '@/features/ai-assistant-settings/provider-choice-cell'
 import { ProviderOrderList } from '@/features/ai-assistant-settings/provider-order-list'
 import { providerGridNamespace } from '@/features/ai-assistant-settings/provider-grid-texts'
@@ -12,6 +12,10 @@ const COLUMNS_DOMAIN = 'ai-assistant-providers'
 
 interface ProviderGridProps {
   providers: ModelProvider[]
+  /** Serve the model but are out of the data rules. */
+  excluded?: ExcludedProvider[]
+  /** Only zero-retention providers are allowed: an excluded one is then certainly refused, otherwise it only may be. */
+  zdr?: boolean
   speed: ProviderSpeed
   /** Tags of the preferred providers in the order they are tried; empty is "Fastest at the moment". */
   selected: string[]
@@ -20,13 +24,18 @@ interface ProviderGridProps {
 }
 
 /** Providers of the main model with speed, availability and prices; a box chooses each one and the numbered list sets the order. */
-export function ProviderGrid({ providers, speed, selected, onChange, disabled = false }: ProviderGridProps) {
+export function ProviderGrid({ providers, excluded = [], zdr = false, speed, selected, onChange, disabled = false }: ProviderGridProps) {
   // Own group per grid: two grids open at once must not share one radio selection
   const groupName = useId()
   const { t } = useTranslation(providerGridNamespace)
   const none = t('notAvailable')
   const rows = useMemo<ProviderRow[]>(() => providers.map((provider) => ({ ...provider, chosen: selected.includes(provider.tag) })), [providers, selected])
-  const nameOf = (tag: string) => providers.find((provider) => provider.tag === tag)?.name ?? tag
+  const nameOf = (tag: string) => providers.find((provider) => provider.tag === tag)?.name ?? excluded.find((provider) => provider.tag === tag)?.name ?? tag
+  const noticeOf = (tag: string) => {
+    if (providers.some((provider) => provider.tag === tag)) return null
+    if (excluded.some((provider) => provider.tag === tag)) return t(zdr ? 'notice.notAllowed' : 'notice.unverifiable')
+    return t('notice.gone')
+  }
   const toggle = useCallback(
     (tag: string, chosen: boolean) => onChange(chosen ? [...selected, tag] : selected.filter((current) => current !== tag)),
     [selected, onChange],
@@ -83,7 +92,7 @@ export function ProviderGrid({ providers, speed, selected, onChange, disabled = 
       </label>
 
       {selected.length > 0 ? (
-        <ProviderOrderList selected={selected} nameOf={nameOf} disabled={disabled} onChange={onChange} />
+        <ProviderOrderList selected={selected} nameOf={nameOf} noticeOf={noticeOf} disabled={disabled} onChange={onChange} />
       ) : null}
 
       {speed !== 'available' ? (

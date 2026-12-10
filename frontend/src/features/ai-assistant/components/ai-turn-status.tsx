@@ -5,6 +5,7 @@ import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
 import { AiPreviewCard } from '@/features/ai-assistant/components/ai-preview-card'
 import { BubbleAvatar } from '@/features/ai-assistant/components/ai-message-bubble'
 import { AI_WIDGET_REPLY_CLASS } from '@/features/ai-assistant/components/ai-widget-styles'
+import { turnErrorText } from '@/features/ai-assistant/limit-text'
 import { AI_TURN_ERROR_CODES, type AiTurn, type AiTurnErrorCode, type AiTurnStep } from '@/features/ai-assistant/types'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +36,7 @@ function StepIcon({ state }: Pick<AiTurnStep, 'state'>) {
  * the server text. While waiting for the confirmation the preview card is shown.
  */
 export function AiTurnStatus({ turn }: { turn: AiTurn }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { status } = turn
 
   const stoppedWithoutReply = status === 'failed' || status === 'cancelled' || status === 'limit_reached'
@@ -80,7 +81,7 @@ export function AiTurnStatus({ turn }: { turn: AiTurn }) {
       {preview ? <AiPreviewCard key={preview.id} turn={turn} preview={preview} /> : null}
       {stoppedWithoutReply ? (
         <p role="alert" className="text-xs text-destructive">
-          {code ? t(`aiAssistant.turn.errors.${code}`) : t(`aiAssistant.turn.stopped.${status}`)}
+          {code ? turnErrorText(t, code, turn.limit, i18n.language) : t(`aiAssistant.turn.stopped.${status}`)}
         </p>
       ) : null}
     </TurnBubble>

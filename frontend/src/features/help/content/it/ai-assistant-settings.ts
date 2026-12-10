@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-settings',
   title: 'Impostazioni assistente AI',
   summary:
-    'Qui il super-admin governa l\'assistente AI: sceglie il servizio e ne applica le chiavi, sceglie il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola i tetti di spesa, le scritture e i parametri di esercizio e accende o spegne l\'assistente.',
+    'Qui il super-admin governa l\'assistente AI: sceglie il servizio e ne applica le chiavi, sceglie il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola le scritture e i parametri di esercizio e accende o spegne l\'assistente. I limiti di spesa stanno nella pagina **Limiti di spesa AI**.',
   sections: [
     {
       id: 'overview',
@@ -16,19 +16,19 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'I riquadri della pagina sono nell\'ordine in cui conviene compilarli: **Servizio e chiavi** è il primo, perché il resto dipende dal servizio scelto, e **Generale** è il secondo. Ogni riquadro ha il proprio pulsante **Salva**, che salva solo quel riquadro. Fanno eccezione le **chiavi** dei servizi: si applicano da sole, senza **Salva** (vedi **Servizio e chiavi**). La pagina non mostra mai una chiave già applicata.',
+          text: 'I riquadri della pagina sono nell\'ordine in cui conviene compilarli: **Servizio e chiavi** è il primo, perché il resto dipende dal servizio scelto, e **Generale** è il secondo. Ogni riquadro con numeri, testi o con la catena dei modelli ha il proprio pulsante **Salva**, che salva solo quel riquadro. **Servizio e chiavi** e **Instradamento** invece si salvano da soli, appena cambi un controllo, e non hanno **Salva**; anche le **chiavi** dei servizi si applicano da sole (vedi **Servizio e chiavi**). La pagina non mostra mai una chiave già applicata.',
         },
       ],
     },
     {
-      id: 'switch-and-caps',
-      title: 'Interruttore generale e tetti di spesa',
+      id: 'switch-and-limits',
+      title: 'Interruttore generale e limiti di spesa',
       blocks: [
         {
           type: 'list',
           items: [
             'Con l\'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.',
-            'Ogni **Tetto di spesa** mensile (**Per persona** e **Totale**) è in dollari: il simbolo **$** sta in coda al campo e basta scrivere la cifra, per esempio 25 oppure 25,50 (due decimali). Lascia vuoto un campo per nessun tetto.',
+            'I **limiti di spesa** (dell\'azienda, delle funzioni e di ogni persona) non sono più qui: si regolano nella pagina **Limiti di spesa AI**, con il loro periodo e il pulsante **Azzera ora**.',
             'Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina.',
           ],
         },
@@ -43,8 +43,8 @@ const guide: HelpGuide = {
           items: [
             'Apri il riquadro **Servizio e chiavi**: elenca OpenRouter, Anthropic e OpenAI, ognuno con il suo pulsante di scelta e il suo campo **Chiave**.',
             'Nel campo della chiave del servizio incolla o scrivi la chiave che ti ha dato il servizio: resta visibile mentre la scrivi.',
-            'Premi il segno ✓ (**Applica la chiave**) o il tasto Invio: la chiave è applicata subito, senza **Salva**. Per scartare ciò che hai scritto premi il segno ✗ (**Scarta la chiave scritta**) o il tasto Esc.',
-            'Per far usare un servizio all\'assistente scegli il suo pulsante di scelta e premi **Salva**.',
+            'I due segni stanno dentro il campo, a destra, e una chiave lunga non finisce sotto di essi. Premi il segno ✓ (**Applica la chiave**) o il tasto Invio: la chiave è applicata subito, senza **Salva**. Per scartare ciò che hai scritto premi il segno ✗ (**Scarta la chiave scritta**) o il tasto Esc.',
+            'Per far usare un servizio all\'assistente scegli il suo pulsante di scelta: la scelta si salva subito, senza **Salva**. Durante il salvataggio il controllo non si può modificare; se il salvataggio non riesce, la scelta torna al servizio di prima e compare un messaggio.',
           ],
         },
         {
@@ -60,7 +60,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'Cambiare servizio azzera il **Modello principale**, i **Modelli di riserva** e il **Livello di ragionamento**; il cambio vale al salvataggio. Dopo il salvataggio scegli di nuovo il modello, perché un servizio non ha i modelli dell\'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita.',
+          text: 'Cambiare servizio azzera il **Modello principale**, i **Modelli di riserva** e il **Livello di ragionamento**. Se nella catena c\'è almeno un modello, salvato o scelto e non ancora salvato, compare la finestra **Cambiare servizio?**: dice quale servizio lasci, che i modelli verranno cancellati e che l\'assistente resta fermo finché non ne scegli uno. Con **Cambia servizio** confermi; con **Annulla** la scelta torna al servizio di prima e non si salva nulla. Senza modelli il cambio è immediato. Dopo il cambio scegli di nuovo il modello, perché un servizio non ha i modelli dell\'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita.',
         },
       ],
     },
@@ -87,7 +87,8 @@ const guide: HelpGuide = {
           items: [
             'Ogni riga mostra la posizione, il nome del modello, il **Livello di ragionamento** e, con OpenRouter, il **Fornitore**. Un modello non più presente nel catalogo compare con il suo identificativo e la scritta «non nel catalogo».',
             'Il **Livello di ragionamento** è un menu che compare solo se il modello lo prevede, con i soli livelli che il modello ammette (**Massimo**, **Molto alto**, **Alto**, **Medio**, **Basso**, **Minimo**, **Nessuno**). Il livello che il modello usa di partenza è già scelto e porta l\'etichetta «predefinito»; se il modello non ha un livello di partenza (accade con i modelli Anthropic) e non ne hai scelto uno, il menu dice **Predefinito**. I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi.',
-            'Il **Fornitore** esiste solo con OpenRouter. Il pulsante della riga dice la scelta (di partenza **Il più veloce al momento**: ogni richiesta va al fornitore con più token al secondo in quel momento). Premilo: sotto la riga si apre la tabella dei fornitori che servono quel modello, con **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi. Fai clic su una riga per fissare quel fornitore: gli altri subentrano se non è disponibile. Latenza e token al secondo compaiono solo con una chiave OpenRouter applicata e sono valori degli ultimi 30 minuti. La tabella rispetta i criteri di **Instradamento**: non vedi i fornitori che non puoi usare. Con **Richiedi il supporto degli strumenti** acceso la tabella mostra solo i fornitori che dichiarano gli strumenti e, se la riga ha un livello di ragionamento, anche il ragionamento: cambiando il livello l\'elenco cambia, e il salvataggio rifiuta un fornitore che non lo regge. Con Anthropic e OpenAI la riga non ha il fornitore.',
+            'I **Fornitori** esistono solo con OpenRouter. Il pulsante della riga dice la scelta: il nome del primo fornitore scelto e quanti altri ce ne sono (per esempio «DeepInfra +2»), oppure **Il più veloce al momento** quando non ne hai scelto alcuno (ogni richiesta va al fornitore con più token al secondo in quel momento). Premilo: sotto la riga si apre la tabella dei fornitori che servono quel modello, con **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi. Ogni riga ha una **casella con la spunta** (**Scegli** seguito dal nome del fornitore), azionabile anche da tastiera: la spunta aggiunge il fornitore in fondo all\'elenco numerato che sta sopra la tabella, toglierla lo rimuove. Puoi scegliere più fornitori per lo stesso modello e decidere chi viene prima trascinandoli con la maniglia **Sposta il fornitore** o, da tastiera, con Spazio e le frecce; **Togli … dall\'elenco** rimuove un fornitore dall\'elenco. Se il primo non è disponibile subentrano gli altri scelti e poi gli altri fornitori ammessi. Per tornare a **Il più veloce al momento** con un gesto usa il pulsante dedicato, senza togliere ogni spunta. L\'elenco ha un massimo di fornitori e non ammette doppioni. Il modello principale e ogni modello di riserva hanno il loro ordine. Un fornitore già salvato prima di questa novità è il primo del nuovo elenco. Latenza e token al secondo compaiono solo con una chiave OpenRouter applicata e sono valori degli ultimi 30 minuti. La tabella rispetta i criteri di **Instradamento**: non vedi i fornitori che non puoi usare, e dopo un cambio in **Instradamento** gli elenchi aperti si aggiornano da soli. Con **Richiedi il supporto degli strumenti** acceso la tabella mostra solo i fornitori che dichiarano gli strumenti e, se la riga ha un livello di ragionamento, anche il ragionamento: cambiando il livello l\'elenco cambia, e il salvataggio rifiuta un fornitore che non lo regge. Con Anthropic e OpenAI la riga non ha il fornitore.',
+            'Un fornitore già scelto che le regole sui dati non ammettono più resta nell\'elenco con un avviso scritto, non solo colorato: **Non ammesso dalle regole sui dati**; **Politica sui dati non verificabile: potrebbe essere escluso** quando è attiva la sola **Raccolta dei dati: Non consentire**, perché OpenRouter non pubblica la politica del singolo fornitore; **Non più disponibile per questo modello** quando non serve più quel modello. Puoi tenerlo, spostarlo o toglierlo, e il salvataggio non è impedito. Se riapri le regole l\'avviso sparisce da solo. Un fornitore escluso dalle regole sui dati non riceve mai la richiesta, nemmeno se è il primo.',
             'Ogni posizione chiama il proprio modello con il proprio livello e il proprio fornitore: passando a una riserva, l\'assistente non porta con sé quelli del modello principale.',
             'Se il salvataggio è rifiutato, il messaggio compare sotto la riga della posizione interessata (per esempio una riserva che non accetta gli stessi tipi di allegato del modello principale); i rifiuti che riguardano tutta la lista (numero di modelli, durata massima del turno) compaiono sotto l\'elenco. Un modello già presente nella catena non si aggiunge due volte, e con la catena piena **Aggiungi un modello** è spento.',
             'L\'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello. Se il servizio **rifiuta la chiave** (401 o 403) il turno finisce con un messaggio fisso e la pagina mostra l\'errore; con altri errori 4xx non si passa alla riserva, perché una risposta sbagliata non è un guasto.',
@@ -130,7 +131,7 @@ const guide: HelpGuide = {
             'Il prezzo compare nelle colonne di prezzo della tabella dei modelli.',
             'Un modello che il catalogo pubblico non elenca non ha un prezzo: la tabella lo mostra comunque, ma non si può scegliere. Sotto la tabella una riga dice **Prezzo non disponibile, modelli non selezionabili**, seguita dai nomi.',
             'Un modello senza prezzo non entra nella catena: se lo hai già nella catena, il salvataggio è rifiutato con il messaggio «Il prezzo di … non è disponibile: scegli un altro modello» sotto la sua riga, e devi sostituirlo.',
-            'I tetti di spesa mensili contano anche questi costi.',
+            'I limiti di spesa contano anche questi costi.',
           ],
         },
       ],
@@ -140,11 +141,15 @@ const guide: HelpGuide = {
       title: 'Instradamento',
       blocks: [
         {
+          type: 'paragraph',
+          text: 'Le tre impostazioni si salvano da sole, appena le cambi: il controllo non si può modificare durante il salvataggio e, se il salvataggio non riesce, torna al valore di prima con un messaggio. Le modifiche non salvate delle altre sezioni restano dove sono.',
+        },
+        {
           type: 'table',
           headers: ['Impostazione', 'Significato'],
           rows: [
             ['**Solo conservazione zero dei dati**', 'Le richieste arrivano solo a fornitori che non conservano i prompt.'],
-            ['**Raccolta dei dati**', '"Non consentire" esclude i fornitori che potrebbero raccogliere dati.'],
+            ['**Raccolta dei dati**', '"Non consentire" esclude i fornitori che usano i dati per l\'addestramento; i fornitori rimasti possono comunque conservarli.'],
             ['**Richiedi il supporto degli strumenti**', 'Esclude i fornitori che ignorano un parametro della richiesta, come gli strumenti.'],
           ],
         },
@@ -195,7 +200,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La sezione **Scritture** regola quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Per ogni tipo (**Creazioni**, **Modifiche**, **Eliminazioni**) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti). Oltre la soglia l\'assistente mostra un\'unica scheda di gruppo con un solo **Conferma**. Il gruppo può avere al massimo il numero di azioni indicato in **Azioni al massimo in un gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo.',
+          text: 'La sezione **Scritture** regola quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Ha due riquadri distinti, perché la domanda e il divieto sono cose diverse. In ogni riquadro **Creazioni**, **Modifiche** ed **Eliminazioni** sono le intestazioni di colonna, scritte una volta sola.',
+        },
+        {
+          type: 'table',
+          headers: ['Riquadro', 'Che cosa regola'],
+          rows: [
+            ['**Quando chiedere conferma**', 'Le tre soglie **Senza conferma**, i **Minuti su cui contare** (di partenza 5) e le **Azioni massime in una sola conferma**. Fino a questi numeri, contati su quei minuti per ogni persona, l\'assistente scrive subito. Oltre, mostra un\'unica scheda di gruppo con un solo **Conferma** e aspetta. Con 0 chiede sempre. Il numero di minuti nel testo segue il campo.'],
+            ['**Blocco di sicurezza**', 'Due righe: **Nell\'ultima ora** e **Nelle ultime 24 ore**. Oltre questi numeri l\'assistente non scrive più per quella persona, nemmeno con **Conferma**. Le due finestre sono mobili: contano gli ultimi 60 minuti e le ultime 24 ore, non l\'ora o il giorno di calendario.'],
+          ],
         },
         {
           type: 'list',
@@ -210,7 +223,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Le azioni dell\'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per i limiti orari e giornalieri.',
+          text: 'Le azioni dell\'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per il blocco di sicurezza.',
         },
       ],
     },

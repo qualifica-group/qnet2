@@ -10,7 +10,7 @@ interface AmountCellParams extends ICellRendererParams<UserLimitGridRow> {
 
 export function AmountCell({ data, label, onChange }: AmountCellParams) {
   if (!data) return null
-  return <SpendAmountField compact label={label(data.name)} value={data.ownText} onChange={(text) => onChange(data.id, text)} />
+  return <SpendAmountField hideLabel label={label(data.name)} value={data.ownText} onChange={(text) => onChange(data.id, text)} />
 }
 
 interface ResetCellParams extends ICellRendererParams<UserLimitGridRow> {

@@ -5,9 +5,9 @@ use App\Enums\AiTurnStatus;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
 use App\Models\AiMessage;
-use App\Models\AiSpendCounter;
 use App\Models\AiTurn;
 use App\Models\BusinessFunction;
+use App\Services\AiAssistant\Costs\AiSpendSubject;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -19,6 +19,7 @@ beforeEach(function () {
     aiapi_configure();
 });
 
+// Requirement changed (spec 0458): the spent amount is read from the cost ledger, there is no counter row.
 function costs_cap(string $field, string $value): void
 {
     app(AiAssistantSettingsService::class)->current()->update([$field => $value]);
@@ -42,7 +43,7 @@ it('D-7: every model call is reserved, priced with the ceiling, settled with usa
         ->and((int) $entries[1]->cached_tokens)->toBe(40)
         ->and($entries[0]->shares()->count())->toBe(1)
         ->and(AiCostReservation::query()->count())->toBe(0)
-        ->and(AiSpendCounter::query()->where('user_id', $user->id)->value('spent_usd'))->toStartWith('0.0017');
+        ->and(aic_spent(AiSpendSubject::person($user->id)))->toStartWith('0.0017');
 });
 
 it('D-7: the cost shares follow the functions photographed on the message of the turn', function () {
@@ -76,8 +77,8 @@ it('AC-010: a monthly cap too small for the next call closes the turn limit_reac
         ->and(AiCostReservation::query()->count())->toBe(0)
         ->and(AiMessage::query()->where('content', 'keep me')->exists())->toBeTrue();
 })->with([
-    'person' => ['spend_cap_person_usd', 'limit_person', 'You have reached your monthly assistant spending limit.'],
-    'total' => ['spend_cap_total_usd', 'limit_total', 'The company monthly assistant spending limit has been reached.'],
+    'person' => ['spend_cap_person_usd', 'limit_person', 'You have reached your assistant spending limit.'],
+    'total' => ['spend_cap_total_usd', 'limit_total', 'The company has reached the assistant spending limit.'],
 ]);
 
 it('AC-010: a call whose real cost passes the cap closes the turn limit_reached before any tool runs', function () {
@@ -108,7 +109,7 @@ it('a model call that fails without a cost frees its reservation and writes no l
     expect(AiTurn::query()->sole()->status)->toBe(AiTurnStatus::Failed)
         ->and(AiCostReservation::query()->count())->toBe(0)
         ->and(AiCostEntry::query()->count())->toBe(0)
-        ->and(AiSpendCounter::query()->sum('spent_usd'))->toEqual(0);
+        ->and(aic_spent(AiSpendSubject::company()))->toBe('0.000000000000');
 })->with([500, 429]);
 
 // REQUIREMENT CHANGED (spec 0433, D-7: "se fallisce con un costo dichiarato, si registra quello"): once part of the
@@ -125,7 +126,7 @@ it('an error in the middle of the stream settles the call at the reservation and
         ->and(AiCostReservation::query()->count())->toBe(0)
         ->and($entry->signal)->toBe('cost_missing')
         ->and($entry->cost_usd)->toBe($entry->reserved_usd)
-        ->and(AiSpendCounter::query()->where('user_id', $user->id)->value('spent_usd'))->toBe($entry->reserved_usd);
+        ->and(aic_spent(AiSpendSubject::person($user->id)))->toBe($entry->reserved_usd);
 });
 
 it('an error in the middle of the stream records the cost the provider declared', function () {

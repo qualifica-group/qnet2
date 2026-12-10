@@ -4,7 +4,6 @@ use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use App\Models\AiCostEntry;
 use App\Models\AiMessage;
-use App\Models\AiSpendCounter;
 use App\Models\AiTurn;
 use App\Models\BusinessFunction;
 use App\Models\User;
@@ -175,10 +174,12 @@ it('returns an empty report with zero totals when nothing was spent', function (
         ->and($data['by_user'])->toBe([])->and($data['by_model'])->toBe([]);
 });
 
+// Requirement changed (spec 0458): the spent amount is summed from the ledger, there is no month counter row to seed.
 it('reports the month spent and the caps in force', function () {
     Sanctum::actingAs(aiapi_super_admin());
-    AiSpendCounter::query()->create(['period' => '2026-11', 'user_id' => AiSpendCounter::TOTAL_USER_ID, 'spent_usd' => '12.340000000000']);
-    AiSpendCounter::query()->create(['period' => '2026-10', 'user_id' => AiSpendCounter::TOTAL_USER_ID, 'spent_usd' => '99']);
+    $ada = User::factory()->create();
+    aicr_entry($ada, '2026-11-20', '12.340000000000');
+    aicr_entry($ada, '2026-10-20', '99')->forceFill(['created_at' => '2026-10-20 10:00:00'])->save();
     app(AiAssistantSettingsService::class)->current()->update(['spend_cap_person_usd' => '5.00', 'spend_cap_total_usd' => null]);
 
     $caps = $this->getJson('/api/ai-assistant/costs')->assertOk()->json('data.caps');

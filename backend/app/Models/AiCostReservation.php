@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A reserved maximum cost of a model call that is still open (spec 0433, D-7).
  */
-#[Fillable(['period', 'user_id', 'amount_usd', 'conversation_id', 'business_function_ids'])]
+#[Fillable(['user_id', 'amount_usd', 'conversation_id', 'business_function_ids'])]
 class AiCostReservation extends Model
 {
     public const UPDATED_AT = null;
