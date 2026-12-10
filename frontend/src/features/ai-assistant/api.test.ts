@@ -62,6 +62,20 @@ describe('ai-assistant api', () => {
     expect(form.get('locale')).toBe('it')
   })
 
+  it('sends the guide index as guide_index[N][key|title|group|path], and nothing when there is none', () => {
+    const base = { content: 'hi', mentions: [], files: [], pageGuideKey: null, pageGuideText: null, locale: 'it' as const }
+    const form = buildAiMessageFormData({
+      ...base,
+      guideIndex: [{ key: 'work-orders', title: 'Commesse', group: 'Produzione', path: 'Produzione > Commesse' }],
+    })
+
+    expect(form.get('guide_index[0][key]')).toBe('work-orders')
+    expect(form.get('guide_index[0][title]')).toBe('Commesse')
+    expect(form.get('guide_index[0][group]')).toBe('Produzione')
+    expect(form.get('guide_index[0][path]')).toBe('Produzione > Commesse')
+    expect(buildAiMessageFormData(base).has('guide_index[0][key]')).toBe(false)
+  })
+
   // REQUIREMENT CHANGED (spec 0433 D-15): the POST answers 202 with the turn, no SSE stream.
   it('posts the message as plain multipart and unwraps the 202 payload', async () => {
     const started = { user_message: { id: 1 }, turn: { id: 2, status: 'queued' } }

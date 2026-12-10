@@ -55,6 +55,12 @@ export function buildAiMessageFormData(input: SendAiMessageInput): FormData {
   if (input.pageGuideText) {
     form.append('page_guide_text', input.pageGuideText)
   }
+  input.guideIndex?.forEach((entry, index) => {
+    form.append(`guide_index[${index}][key]`, entry.key)
+    form.append(`guide_index[${index}][title]`, entry.title)
+    form.append(`guide_index[${index}][group]`, entry.group)
+    form.append(`guide_index[${index}][path]`, entry.path)
+  })
   form.append('locale', input.locale)
   return form
 }

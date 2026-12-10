@@ -81,6 +81,7 @@ export function useAiComposer({
           files: values.files,
           pageGuideKey: guide.guideKey,
           pageGuideText: guide.guideText,
+          guideIndex: guide.guideIndex,
           locale: guide.locale,
         },
         conversationId,
