@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
@@ -11,14 +11,14 @@ import type { AiAssistantSettings, AiModelsPage } from '@/features/ai-assistant-
 /** Spec 0433: the super-admin page. The API module is mocked: the browser never reaches OpenRouter. */
 
 const fetchSettingsMock = vi.fn()
-const updateSettingsMock = vi.fn()
+const updateSectionMock = vi.fn()
 const fetchModelsMock = vi.fn()
 const fetchProvidersMock = vi.fn()
 const hasRoleMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiAssistantSettings: () => fetchSettingsMock(),
-  updateAiAssistantSettings: (payload: unknown) => updateSettingsMock(payload),
+  updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
   fetchAiModels: (search: string, limit: number) => fetchModelsMock(search, limit),
   fetchAiModelProviders: (modelId: string) => fetchProvidersMock(modelId),
 }))
@@ -29,15 +29,21 @@ vi.mock('@/features/auth/use-abilities', () => ({
 
 const SECRET = 'sk-or-must-never-appear'
 
+// REQUIREMENT CHANGED (ticket 03): the settings come as sections and each section saves itself with its own button.
 const settings: AiAssistantSettings = {
-  enabled: true,
-  model_id: 'deepseek/deepseek-v4-flash-0731',
-  instructions: '## Ruolo\nAiuta.',
-  instructions_max_chars: 8000,
-  spend_cap_person_usd: null,
-  spend_cap_total_usd: '120.00',
-  routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
-  openrouter_key_present: true,
+  sections: {
+    general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
+    service: { openrouter_key_present: true },
+    model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
+    fallbacks: {},
+    reasoning: {},
+    provider: {},
+    routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
+    instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
+    empty_screen: {},
+    writes: {},
+    advanced: {},
+  },
   updated_at: null,
   updated_by: null,
 }
@@ -96,7 +102,10 @@ describe('AiAssistantSettingsPage', () => {
         pricing: { prompt: '0.07', completion: '0.14', input_cache_read: '0.014' },
       },
     ])
-    updateSettingsMock.mockImplementation(async (payload: object) => ({ ...settings, ...payload }))
+    updateSectionMock.mockImplementation(async (section: keyof AiAssistantSettings['sections'], payload: object) => ({
+      ...settings,
+      sections: { ...settings.sections, [section]: { ...settings.sections[section], ...payload } },
+    }))
   })
 
   it('redirects a user without the super-admin role and calls no endpoint', async () => {
@@ -120,33 +129,63 @@ describe('AiAssistantSettingsPage', () => {
     expect(container.textContent).not.toContain(SECRET)
   })
 
-  it('saves the chosen model and the edited instructions, with empty caps sent as null', async () => {
+  it('saves the model section alone, with only its own field', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     fireEvent.click(await screen.findByRole('radio', { name: /Acme Text Pro/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Instructions' }), { target: { value: 'Breve.' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Model' })).getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateSettingsMock).toHaveBeenCalledTimes(1))
-    expect(updateSettingsMock.mock.calls[0][0]).toEqual({
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
+    expect(updateSectionMock).toHaveBeenCalledWith('model', { model_id: 'acme/text-pro' })
+  })
+
+  it('saves the instructions and the caps, empty caps sent as null', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    await screen.findByText('Acme Text Pro')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Instructions' }), { target: { value: 'Breve.' } })
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Additional instructions' })).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(2))
+    expect(updateSectionMock).toHaveBeenCalledWith('instructions', { instructions: 'Breve.' })
+    expect(updateSectionMock).toHaveBeenCalledWith('general', {
       enabled: true,
-      model_id: 'acme/text-pro',
-      instructions: 'Breve.',
       spend_cap_person_usd: null,
       spend_cap_total_usd: '120.00',
-      routing: settings.routing,
     })
   })
 
-  it('blocks a save with instructions over the limit and sends nothing', async () => {
-    fetchSettingsMock.mockResolvedValue({ ...settings, instructions_max_chars: 5 })
+  it('saves the routing section with its four values', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Routing' })).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('routing', settings.sections.routing))
+  })
+
+  it('blocks a save with instructions over the limit and sends nothing', async () => {
+    fetchSettingsMock.mockResolvedValue({
+      ...settings,
+      sections: { ...settings.sections, instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 5 } },
+    })
+    render(<AiAssistantSettingsPage />, { wrapper })
+    await screen.findByText('Acme Text Pro')
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Additional instructions' })).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByText('The instructions can have at most 5 characters.')).toBeInTheDocument()
-    expect(updateSettingsMock).not.toHaveBeenCalled()
+    expect(updateSectionMock).not.toHaveBeenCalled()
+  })
+
+  it('shows only the cards of the sections already built, not the placeholders', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    await screen.findByText('Acme Text Pro')
+
+    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 
   it('tells the model list is unavailable without hiding the rest of the page', async () => {
@@ -155,6 +194,6 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
 
     expect(await screen.findByText('The model list is not available. Try again later.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save settings' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Routing' })).getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 })

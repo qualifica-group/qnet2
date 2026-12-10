@@ -7,11 +7,11 @@ return [
     ],
     'GET /ai-assistant/settings' => [
         'summary' => 'Get the AI assistant settings',
-        'description' => 'Returns the single settings row: general switch, chosen model, additional instructions and their length limit, monthly spend caps, OpenRouter routing, whether the OpenRouter key is present on the server (never its value) and who changed the settings last and when. The row is created with the initial values on first read. Reserved to the super-admin role (403 otherwise).',
+        'description' => 'Returns the settings as sections, in the order of the page: general (switch and monthly spend caps), service (whether the OpenRouter key is present on the server, never its value), model, fallbacks, reasoning, provider, routing, instructions (with their length limit), empty_screen, writes and advanced, plus who changed the settings last and when. A section not built yet is an empty object. The row is created with the initial values on first read. Reserved to the super-admin role (403 otherwise).',
     ],
-    'PUT /ai-assistant/settings' => [
-        'summary' => 'Save the AI assistant settings',
-        'description' => 'Changes the fields sent (enabled, model_id, instructions, spend_cap_person_usd, spend_cap_total_usd, routing) and records author and date in the activity log. A changed model_id must be in the filtered model list, otherwise 422 with "The selected model is not available." (503 when OpenRouter cannot confirm it); the saved model is accepted without asking OpenRouter. Reserved to the super-admin role.',
+    'PUT /ai-assistant/settings/{section}' => [
+        'summary' => 'Save one section of the AI assistant settings',
+        'description' => 'Validates and saves the fields sent for the section named in the path (404 for an unknown section; 422 with the fixed text "The settings values are not valid." and the errors per field for a rejected value) and records author and date in the activity log. Answers the same body as the read. In the model section a changed model_id must be in the filtered model list, otherwise 422 with "The selected model is not available." (503 when OpenRouter cannot confirm it); the saved model is accepted without asking OpenRouter. Reserved to the super-admin role.',
     ],
     'GET /ai-assistant/models' => [
         'summary' => 'List the models the assistant can use',
