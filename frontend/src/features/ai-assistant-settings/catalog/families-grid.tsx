@@ -22,7 +22,7 @@ export function FamiliesGrid({ families, onOpenFamily }: FamiliesGridProps) {
         colId: 'latest_release_at',
         headerName: t('families.latestRelease'),
         field: 'latest_release_at',
-        sort: 'desc',
+        initialSort: 'desc',
         minWidth: 140,
         valueFormatter: ({ value }) => (value ? formatDate(value) : none),
       },

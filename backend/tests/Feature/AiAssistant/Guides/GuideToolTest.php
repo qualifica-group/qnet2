@@ -3,7 +3,11 @@
 use App\Services\AiAssistant\Guides\GuideBundleReader;
 use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Guides\GuideTool;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
 
 function guide_tool_index(string ...$keys): array
 {
@@ -43,6 +47,12 @@ it('cuts the guide to the configured size', function () {
     config(['ai-assistant.guide_max_chars' => 200]);
 
     expect(mb_strlen(app(GuideTool::class)->run('work-orders', guide_tool_index('work-orders'), 'it')))->toBe(200);
+});
+
+it('cuts the guide to the size saved in the advanced settings', function () {
+    app(AiOperatingParametersService::class)->save(['guide_max_chars' => 1000]);
+
+    expect(mb_strlen(app(GuideTool::class)->run('work-orders', guide_tool_index('work-orders'), 'it')))->toBe(1000);
 });
 
 it('never calls the connector or any other service', function () {

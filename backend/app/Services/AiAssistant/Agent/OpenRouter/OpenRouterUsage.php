@@ -19,11 +19,18 @@ final class OpenRouterUsage
     public static function normalize(array $usage): NormalizedTokenUsage
     {
         return new NormalizedTokenUsage(
-            inputTokens: (int) ($usage['prompt_tokens'] ?? 0),
-            outputTokens: (int) ($usage['completion_tokens'] ?? 0),
-            cacheReadTokens: (int) ($usage['prompt_tokens_details']['cached_tokens'] ?? 0),
-            reasoningTokens: (int) ($usage['completion_tokens_details']['reasoning_tokens'] ?? 0),
+            inputTokens: self::count($usage['prompt_tokens'] ?? null),
+            outputTokens: self::count($usage['completion_tokens'] ?? null),
+            cacheReadTokens: self::count($usage['prompt_tokens_details']['cached_tokens'] ?? null),
+            cacheWriteTokens: self::count($usage['prompt_tokens_details']['cache_write_tokens'] ?? null),
+            reasoningTokens: self::count($usage['completion_tokens_details']['reasoning_tokens'] ?? null),
             reportedCostUsd: AiMoney::fromNonNegative($usage['cost'] ?? null),
         );
+    }
+
+    /** A counter that is not a number of zero or more counts as zero. */
+    private static function count(mixed $value): int
+    {
+        return is_numeric($value) ? max(0, (int) $value) : 0;
     }
 }

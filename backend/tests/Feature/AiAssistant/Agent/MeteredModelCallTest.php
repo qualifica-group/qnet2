@@ -10,6 +10,7 @@ use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\AgentRun;
 use App\Services\AiAssistant\Agent\MeteredModelCall;
+use App\Services\AiAssistant\Agent\TurnModelCall;
 use App\Services\AiAssistant\Agent\TurnPrompt;
 use App\Services\AiAssistant\Catalog\ModelCatalogs;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
@@ -158,6 +159,11 @@ it('ends the turn with the fixed model code when no model of the chain is availa
 
     expect(AiCallAttempt::query()->count())->toBe(2)->and(AiCostReservation::query()->count())->toBe(0);
     Http::assertNothingSent();
+});
+
+// Giudice giro 2, A2-4: the turn and the summary of its memory share the chain of a run, so one instance serves both.
+it('serves the turn and its memory with one instance of the model call', function () {
+    expect(app(TurnModelCall::class))->toBe(app(TurnModelCall::class));
 });
 
 function metered_call_with(OpenRouterCatalog $catalog): MeteredModelCall

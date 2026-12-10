@@ -8,9 +8,9 @@ use App\Services\AiAssistant\Fallback\FallbackChainValidator;
 // ADR 0031 rules 1 and 3: the chain is checked when it is saved, with a fixed text for each refusal.
 
 /** @param  list<ModelInput>  $inputs */
-function descriptor(string $id, array $inputs = [ModelInput::Text]): ModelDescriptor
+function descriptor(string $id, array $inputs = [ModelInput::Text], string $family = 'acme'): ModelDescriptor
 {
-    return new ModelDescriptor($id, $id, 'acme', null, 100000, null, $inputs, [], null, false, true, new ModelPrices);
+    return new ModelDescriptor($id, $id, $family, null, 100000, null, $inputs, [], null, false, true, new ModelPrices);
 }
 
 function catalogOf(ModelDescriptor ...$models): array
@@ -79,4 +79,23 @@ it('reports every problem of the list, not only the first', function () {
 
     expect(codes((new FallbackChainValidator)->validate($main, ['x/y', 'a/main', 'a/one'], $catalog)))
         ->toBe([[1, 'unknown_model'], [2, 'same_as_main']]);
+});
+
+// Giudice giro 2, A4-1: the audio of the main model is an input the reserve must take too.
+it('refuses a reserve without the audio the main model takes', function () {
+    $main = descriptor('a/main', [ModelInput::Text, ModelInput::Audio]);
+    $catalog = catalogOf($main, descriptor('a/no-audio'), descriptor('a/audio', [ModelInput::Text, ModelInput::Audio]));
+
+    $rejections = (new FallbackChainValidator)->validate($main, ['a/no-audio', 'a/audio'], $catalog);
+
+    expect(codes($rejections))->toBe([[1, 'missing_inputs']])
+        ->and($rejections[0]->message)->toBe(__('ai_fallback.missing_inputs', ['inputs' => 'audio']));
+});
+
+// Giudice giro 2, A4-2: the chain of OpenRouter mixes families; the validator must not look at them.
+it('accepts reserves of other families than the main model', function () {
+    $main = descriptor('a/main', family: 'alpha');
+    $catalog = catalogOf($main, descriptor('b/one', family: 'beta'), descriptor('c/two', family: 'gamma'));
+
+    expect((new FallbackChainValidator)->validate($main, ['b/one', 'c/two'], $catalog))->toBe([]);
 });

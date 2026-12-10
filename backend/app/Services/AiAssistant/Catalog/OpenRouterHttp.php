@@ -20,10 +20,16 @@ final class OpenRouterHttp
      */
     public static function get(string $path, array $query = [], ?string $key = null): ?array
     {
-        $request = Http::acceptJson()->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))->withoutRedirecting();
+        $send = fn (?string $token) => Http::acceptJson()->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))->withoutRedirecting()
+            ->when(filled($token), fn ($request) => $request->withToken($token))
+            ->get(config('ai-assistant.openrouter.base_url').$path, $query);
 
         try {
-            $response = (filled($key) ? $request->withToken($key) : $request)->get(config('ai-assistant.openrouter.base_url').$path, $query);
+            $response = $send($key);
+            // A refused key must not hide a public list: the call that uses the key fails with its own, exact code
+            if (filled($key) && in_array($response->status(), [401, 403], true)) {
+                $response = $send(null);
+            }
         } catch (ConnectionException) {
             return null;
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Guides;
 
 use App\Services\AiAssistant\Model\ToolDefinition;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 
 /**
  * Local read-only tool: the in-app guide of a page the person can see, by key (spec 0456). It reads the
@@ -17,7 +18,7 @@ final class GuideTool
 
     public const string REFUSAL = 'This guide is not available: use only a key from the guide index.';
 
-    public function __construct(private readonly GuideBundleReader $reader) {}
+    public function __construct(private readonly GuideBundleReader $reader, private readonly AiOperatingParametersService $parameters) {}
 
     public function definition(): ToolDefinition
     {
@@ -60,7 +61,7 @@ final class GuideTool
         }
         $text = implode("\n\n", array_filter($parts, static fn (string $part): bool => $part !== ''));
 
-        return mb_substr($text, 0, (int) config('ai-assistant.guide_max_chars'));
+        return mb_substr($text, 0, (int) $this->parameters->current()->get('guide_max_chars'));
     }
 
     /**

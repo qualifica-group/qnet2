@@ -89,9 +89,11 @@ export function useAiComposer({
       })
       onTurnStarted(turn)
     } catch (error) {
-      // Step 3: the POST was refused, nothing was saved: give everything back
+      // Step 3: the POST was refused, nothing was saved: give the draft back, unless a new one was started meanwhile
       const result = classifyAiSendError(error)
-      form.reset(values)
+      if (!form.getValues('content')) {
+        form.reset(values)
+      }
       for (const [field, message] of Object.entries(result.fieldErrors)) {
         form.setError(field as keyof AiComposerValues, { message })
       }
