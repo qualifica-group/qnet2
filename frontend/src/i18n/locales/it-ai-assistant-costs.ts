@@ -27,6 +27,7 @@ export const aiAssistantCosts = {
     noCap: 'Nessun tetto',
   },
   charts: {
+    total: 'Totale',
     byDay: 'Costo per giorno',
     byFunction: 'Costo per funzione aziendale',
     movingAverage: 'Media mobile a 7 giorni',
