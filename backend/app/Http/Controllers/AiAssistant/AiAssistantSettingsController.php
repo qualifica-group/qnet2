@@ -7,7 +7,7 @@ namespace App\Http\Controllers\AiAssistant;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Resources\AiAssistant\AiAssistantSettingsResource;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
-use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
+use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Settings\Sections\AiSettingsSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -56,7 +56,7 @@ class AiAssistantSettingsController extends BaseApiController
             ));
         } catch (ValidationException $exception) {
             return $this->fail(__('The settings values are not valid.'), Response::HTTP_UNPROCESSABLE_ENTITY, $exception->errors());
-        } catch (OpenRouterCatalogUnavailableException) {
+        } catch (ModelCatalogUnavailableException) {
             return $this->fail(__('The model list is not available. Try again later.'), Response::HTTP_SERVICE_UNAVAILABLE);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
