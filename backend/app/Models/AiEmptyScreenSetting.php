@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Single-row text and three suggestions of the empty chat screen (spec 0456).
+ * Text and three suggestions of the empty chat screen, one row per language (spec 0456, ticket 10).
  */
-#[Fillable(['text', 'suggestions'])]
+#[Fillable(['locale', 'text', 'suggestions'])]
 class AiEmptyScreenSetting extends Model
 {
     use LogsModelActivity;
