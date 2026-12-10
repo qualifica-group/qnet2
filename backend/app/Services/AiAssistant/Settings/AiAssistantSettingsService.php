@@ -6,7 +6,6 @@ namespace App\Services\AiAssistant\Settings;
 
 use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
-use App\Models\AiEmptyScreenSetting;
 use App\Models\AiFallbackModel;
 use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
@@ -23,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class AiAssistantSettingsService
 {
+    public function __construct(private readonly AiEmptyScreenService $emptyScreens) {}
+
     /**
      * The settings in force, from the settings row alone (no further query): what the cost caps and the
      * pages read. The fields kept in the other tables carry their defaults; `forTurn()` fills them.
@@ -68,7 +69,6 @@ class AiAssistantSettingsService
     private function withTables(AiEffectiveSettings $row): AiEffectiveSettings
     {
         $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
-        $screen = AiEmptyScreenSetting::query()->first();
 
         return new AiEffectiveSettings(
             enabled: $row->enabled,
@@ -84,7 +84,7 @@ class AiAssistantSettingsService
             writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
             operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
             instructionSections: $saved !== [] ? new AiInstructionSections($saved) : $row->instructionSections,
-            emptyScreen: $screen === null ? null : new AiEmptyScreen($screen->text, $screen->suggestions),
+            emptyScreen: $this->emptyScreens->get(app()->getLocale()),
             surfaces: $row->surfaces,
         );
     }

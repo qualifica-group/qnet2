@@ -31,7 +31,7 @@ it('gives the snapshot of today when no new table has a row', function () {
         ->and($settings->operatingParameters->get('agent.max_model_calls'))->toBe(config('ai-assistant.agent.max_model_calls'))
         ->and($settings->instructionSections->compose())->toBe(AiDefaultInstructions::TEXT)
         ->and($settings->instructions)->toBe(AiDefaultInstructions::TEXT)
-        ->and($settings->emptyScreen)->toBeNull()
+        ->and($settings->emptyScreen->suggestions)->toHaveCount(3)
         ->and($settings->surfaces->floatingEnabled)->toBeTrue()
         ->and($settings->surfaces->pageEnabled)->toBeFalse();
 });
@@ -43,7 +43,7 @@ it('reads the saved values of the new tables', function () {
     AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'a']);
     AiOperatingParameterSetting::query()->create(['values' => ['agent.max_model_calls' => 3]]);
     AiInstructionSection::query()->create(['section' => 'role', 'content' => 'Solo ruolo']);
-    AiEmptyScreenSetting::query()->create(['text' => 'Ciao', 'suggestions' => ['uno', 'due', 'tre']]);
+    AiEmptyScreenSetting::query()->create(['locale' => app()->getLocale(), 'text' => 'Ciao', 'suggestions' => ['uno', 'due', 'tre']]);
     AiWritePolicySetting::query()->create([
         'threshold_create' => 1, 'threshold_modify' => 2, 'threshold_delete' => 3,
         'hour_limit_create' => 4, 'hour_limit_modify' => 5, 'hour_limit_delete' => 6,

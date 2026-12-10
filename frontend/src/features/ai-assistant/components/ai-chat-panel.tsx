@@ -115,7 +115,11 @@ function AiChatBody({
         </p>
       ) : isEmpty ? (
         <div className="flex min-h-0 flex-1 overflow-y-auto">
-          <AiEmptyState onPickSuggestion={composer.setDraft} />
+          <AiEmptyState
+            text={config.empty_screen?.text}
+            suggestions={config.empty_screen?.suggestions}
+            onPickSuggestion={composer.setDraft}
+          />
         </div>
       ) : (
         <AiMessageList messages={messages} turn={shownTurn} />

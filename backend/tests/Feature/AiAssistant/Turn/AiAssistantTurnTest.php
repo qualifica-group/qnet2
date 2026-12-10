@@ -5,6 +5,7 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\RunAiTurn;
 use App\Models\AiAssistantSetting;
 use App\Models\AiMessage;
+use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
 use App\Models\Company;
 use App\Models\User;
@@ -451,7 +452,8 @@ it('AC-015: the secret, the credential and the keys appear in no response and no
 });
 
 it('without the model key or the connector secret answers 503 not_configured and writes nothing', function (string $key) {
-    config()->set($key, null);
+    // REQUIREMENT CHANGED (spec 0456): the model key is the saved credential, no longer a configuration value
+    $key === 'model key' ? AiServiceCredential::query()->delete() : config()->set($key, null);
     Http::fake();
     $user = aiapi_user();
 
@@ -461,7 +463,7 @@ it('without the model key or the connector secret answers 503 not_configured and
 
     Http::assertNothingSent();
     expect(AiMessage::query()->count())->toBe(0)->and(AiTurn::query()->count())->toBe(0);
-})->with(['ai-assistant.openrouter.api_key', 'ai-assistant.connector.secret']);
+})->with(['model key', 'ai-assistant.connector.secret']);
 
 it('the turn route belongs to its conversation and to its owner', function () {
     Queue::fake();
