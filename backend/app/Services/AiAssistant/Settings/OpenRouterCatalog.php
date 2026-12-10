@@ -8,13 +8,11 @@ use App\Enums\AiService;
 use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\OpenRouterHttp;
 use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
 use App\Services\AiAssistant\Costs\AiMoney;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Read-only view of OpenRouter for the settings page (spec 0433, 0456): the models the
@@ -180,30 +178,8 @@ class OpenRouterCatalog implements ModelCatalog
      */
     private function get(string $path, array $query = []): array
     {
-        try {
-            $response = $this->client()->get(config('ai-assistant.openrouter.base_url').$path, $query);
-        } catch (ConnectionException) {
-            throw new OpenRouterCatalogUnavailableException;
-        }
-
-        $body = $response->successful() ? $response->json() : null;
-
-        if (! is_array($body)) {
-            throw new OpenRouterCatalogUnavailableException;
-        }
-
-        return $body;
-    }
-
-    private function client(): PendingRequest
-    {
-        $request = Http::acceptJson()
-            ->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))
-            ->withoutRedirecting();
-        $key = $this->keys->keyFor(AiService::OpenRouter);
-
         // The key only unlocks speed and latency; the lists are public.
-        return filled($key) ? $request->withToken($key) : $request;
+        return OpenRouterHttp::get($path, $query, $this->keys->keyFor(AiService::OpenRouter)) ?? throw new OpenRouterCatalogUnavailableException;
     }
 
     /**

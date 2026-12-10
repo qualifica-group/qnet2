@@ -18,7 +18,7 @@ use App\Services\AiAssistant\Prices\DirectModelPriceService;
  * prices of the direct services. Changing the service clears the main model, the reserves and the reasoning
  * level, so a model the new service does not have is never saved.
  */
-class ServiceSettingsSection extends PlaceholderSettingsSection
+class ServiceSettingsSection implements SettingsSection
 {
     public function __construct(
         private readonly AiServiceCredentialService $credentials,

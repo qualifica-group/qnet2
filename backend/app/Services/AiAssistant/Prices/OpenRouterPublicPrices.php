@@ -6,9 +6,8 @@ namespace App\Services\AiAssistant\Prices;
 
 use App\Enums\AiService;
 use App\Services\AiAssistant\Catalog\ModelPrices;
-use Illuminate\Http\Client\ConnectionException;
+use App\Services\AiAssistant\Catalog\OpenRouterHttp;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Prices of the models of Anthropic and OpenAI read from the public OpenRouter catalog (no key), to
@@ -43,14 +42,7 @@ final class OpenRouterPublicPrices
      */
     private function fetch(): ?array
     {
-        try {
-            $response = Http::acceptJson()->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))
-                ->get(config('ai-assistant.openrouter.base_url').'/models');
-        } catch (ConnectionException) {
-            return null;
-        }
-
-        $models = $response->successful() ? $response->json('data') : null;
+        $models = OpenRouterHttp::get('/models')['data'] ?? null;
         if (! is_array($models)) {
             return null;
         }

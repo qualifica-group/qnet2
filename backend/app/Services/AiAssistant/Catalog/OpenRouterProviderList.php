@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Catalog;
 
 use App\Enums\AiService;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\Http;
 
 /**
  * The providers that serve one model on OpenRouter (spec 0456, "Fornitori del modello"), filtered by the data
@@ -129,27 +126,6 @@ final class OpenRouterProviderList
      */
     private function get(string $path, ?string $key): array
     {
-        try {
-            $response = $this->client($key)->get(config('ai-assistant.openrouter.base_url').$path);
-        } catch (ConnectionException) {
-            throw new ModelCatalogUnavailableException;
-        }
-
-        $body = $response->successful() ? $response->json() : null;
-
-        if (! is_array($body)) {
-            throw new ModelCatalogUnavailableException;
-        }
-
-        return $body;
-    }
-
-    private function client(?string $key): PendingRequest
-    {
-        $request = Http::acceptJson()
-            ->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))
-            ->withoutRedirecting();
-
-        return filled($key) ? $request->withToken($key) : $request;
+        return OpenRouterHttp::get($path, key: $key) ?? throw new ModelCatalogUnavailableException;
     }
 }

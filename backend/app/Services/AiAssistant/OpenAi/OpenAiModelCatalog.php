@@ -11,6 +11,7 @@ use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Catalog\OpenRouterHttp;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
@@ -41,7 +42,7 @@ final class OpenAiModelCatalog implements ModelCatalog
 
     public function __construct(
         private readonly ApiKeySource $keys,
-        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl = OpenAiResponsesClient::DEFAULT_BASE_URL,
+        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl,
     ) {}
 
     public function service(): AiService
@@ -126,12 +127,7 @@ final class OpenAiModelCatalog implements ModelCatalog
      */
     private function routerModels(): ?array
     {
-        try {
-            $response = $this->client()->get(config('ai-assistant.openrouter.base_url').'/models', ['supported_parameters' => 'tools']);
-        } catch (ConnectionException) {
-            return null;
-        }
-        $data = $response->successful() ? $response->json('data') : null;
+        $data = OpenRouterHttp::get('/models', ['supported_parameters' => 'tools'])['data'] ?? null;
 
         return is_array($data) ? array_values(array_filter($data, 'is_array')) : null;
     }

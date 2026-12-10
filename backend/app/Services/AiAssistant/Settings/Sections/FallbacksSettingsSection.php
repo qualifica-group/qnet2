@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  * The reserve models of the chain (ADR 0031): up to four, of the active service, in the order they are tried.
  * They live in their own table, so the save is made here; a refusal comes back by position of the reserve.
  */
-class FallbacksSettingsSection extends PlaceholderSettingsSection
+class FallbacksSettingsSection implements SettingsSection
 {
     public function __construct(
         private readonly FallbackChainService $chain,

@@ -1,8 +1,5 @@
 <?php
 
-use App\Services\AiAssistant\Anthropic\AnthropicConnection;
-use App\Services\AiAssistant\OpenAi\OpenAiResponsesClient;
-
 return [
 
     /*
@@ -49,11 +46,11 @@ return [
     */
 
     'anthropic' => [
-        'base_url' => env('AI_ASSISTANT_ANTHROPIC_BASE_URL') ?: AnthropicConnection::DEFAULT_BASE_URL,
+        'base_url' => env('AI_ASSISTANT_ANTHROPIC_BASE_URL') ?: 'https://api.anthropic.com',
     ],
 
     'openai' => [
-        'base_url' => env('AI_ASSISTANT_OPENAI_BASE_URL') ?: OpenAiResponsesClient::DEFAULT_BASE_URL,
+        'base_url' => env('AI_ASSISTANT_OPENAI_BASE_URL') ?: 'https://api.openai.com/v1',
     ],
 
     /*
