@@ -2,20 +2,7 @@
 export const modelSection = {
   model: {
     title: 'Modello',
-    description: 'Solo modelli con chiamata di strumenti e ingresso e uscita esclusivamente testo. I prezzi sono in dollari per milione di token.',
-    search: 'Cerca modelli',
-    searchPlaceholder: 'Nome o id',
-    list: 'Modelli',
-    loadError: 'L\'elenco dei modelli non è disponibile. Riprova più tardi.',
-    empty: 'Nessun modello corrisponde alla ricerca.',
-    showMore: 'Mostra altri',
-    context: 'Contesto',
-    tokens: '{{count}} token',
-    input: 'Ingresso',
-    output: 'Uscita',
-    cacheRead: 'Lettura da cache',
-    notAvailable: '-',
-    current: 'Scelto: {{id}}',
+    description: 'Scegli il modello principale: prima una famiglia, poi un modello. Sono elencati solo i modelli con chiamata di strumenti e uscita testo; i prezzi sono in dollari per milione di token.',
     validation: {
       required: 'Scegli un modello.',
     },

@@ -43,19 +43,6 @@ export interface AiModelPricing {
   request: string | null
 }
 
-export interface AiModelOption {
-  id: string
-  name: string
-  context_length: number
-  pricing: AiModelPricing
-  selected: boolean
-}
-
-export interface AiModelsPage {
-  items: AiModelOption[]
-  pagination: { total: number | null; offset: number; limit: number }
-}
-
 export interface AiModelProvider {
   name: string
   tag: string

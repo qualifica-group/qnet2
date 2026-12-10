@@ -27,10 +27,12 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'L\'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Cerca per nome o id.',
-            'Ogni riga mostra i prezzi in **dollari per milione di token** (ingresso, uscita, lettura da cache) e la dimensione del contesto.',
-            'Sotto l\'elenco, i **fornitori senza conservazione dei dati** del modello scelto, con disponibilità e, quando OpenRouter li pubblica, velocità e latenza.',
-            'L\'elenco arriva da QNET2, che lo legge da OpenRouter e lo tiene per pochi minuti. Se OpenRouter non risponde compare un messaggio e puoi riprovare più tardi.',
+            'Con OpenRouter attivo vedi prima la griglia delle **famiglie** di modelli (per esempio Anthropic, OpenAI), con il numero di modelli e la data dell\'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all\'elenco.',
+            'La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.',
+            'L\'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, immagini, documenti, audio, video) e livelli di ragionamento. Clic sull\'intestazione per ordinare per costo o per data.',
+            'Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l\'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L\'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.',
+            'Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.',
+            'L\'elenco arriva da QNET2, che lo legge da OpenRouter e lo tiene per pochi minuti. Se OpenRouter non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall\'elenco non si può salvare.',
           ],
         },
       ],

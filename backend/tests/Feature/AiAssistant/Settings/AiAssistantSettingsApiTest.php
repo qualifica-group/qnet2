@@ -18,7 +18,7 @@ const AIS_SECTION_KEYS = [
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
-const AIS_PLACEHOLDER_KEYS = ['provider', 'fallbacks', 'reasoning', 'advanced'];
+const AIS_PLACEHOLDER_KEYS = ['fallbacks', 'reasoning', 'advanced'];
 
 it('AC-002: answers 403 to every non super-admin, even with every permission, and 401 anonymous', function () {
     $this->getJson('/api/ai-assistant/settings')->assertUnauthorized();
@@ -44,7 +44,7 @@ it('GET settings answers the sections in order, with the initial values and the 
     expect(array_keys($sections))->toBe(AIS_SECTION_KEYS)
         ->and(array_keys($sections['general']))->toBe(['enabled', 'spend_cap_person_usd', 'spend_cap_total_usd'])
         ->and($sections['general']['enabled'])->toBeTrue()
-        ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731'])
+        ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731', 'service' => 'openrouter'])
         ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
         ->and($sections['instructions']['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
         ->and(mb_strlen($sections['instructions']['instructions']))->toBeLessThanOrEqual($sections['instructions']['instructions_max_chars'])

@@ -8,6 +8,7 @@ use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AiAssistant\AiAssistantModelProvidersRequest;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelFamily;
+use App\Services\AiAssistant\Catalog\OpenRouterUsageStats;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 use Illuminate\Http\JsonResponse;
@@ -20,19 +21,32 @@ use Throwable;
  */
 class AiAssistantModelCatalogController extends BaseApiController
 {
-    public function __construct(private readonly OpenRouterCatalog $catalog) {}
+    public function __construct(
+        private readonly OpenRouterCatalog $catalog,
+        private readonly OpenRouterUsageStats $usage,
+    ) {}
 
     /**
-     * GET /api/ai-assistant/models: the whole list (no pagination) and the families as an aggregate.
+     * GET /api/ai-assistant/models: the whole list (no pagination) and the families as an aggregate. Each
+     * model carries its trend and tool usage; `as_of` and `unavailable_reason` say where those come from.
      */
     public function index(): JsonResponse
     {
         try {
+            // Step 1: the list first, so a failure of the usage figures never hides it
             $models = $this->catalog->models();
+            $usage = $this->usage->get();
 
+            // Step 2: models with their usage, families, and the source of the figures
             return $this->ok([
-                'models' => array_map(fn (ModelDescriptor $model): array => $model->toArray(), $models),
+                'models' => array_map(fn (ModelDescriptor $model): array => [
+                    ...$model->toArray(),
+                    'trend_rank' => $usage->trendRank[$model->id] ?? null,
+                    'tool_usage_7d' => $usage->toolUsage7d[$model->id] ?? null,
+                ], $models),
                 'families' => array_map(fn (ModelFamily $family): array => $family->toArray(), ModelFamily::aggregate($models)),
+                'as_of' => $usage->asOf,
+                'unavailable_reason' => $usage->unavailableReason,
             ]);
         } catch (OpenRouterCatalogUnavailableException) {
             return $this->unavailable();

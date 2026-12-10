@@ -27,10 +27,12 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'The list shows only models that can call tools and read and write **text only**. Search by name or id.',
-            'Each row shows the prices in **dollars per million tokens** (input, output, cache read) and the context size.',
-            'Below the list, the **providers without data retention** of the chosen model, with availability and, when OpenRouter publishes them, speed and latency.',
-            'The list comes from QNET2, which reads it from OpenRouter and keeps it for a few minutes. If OpenRouter does not answer, you see a message and can try again later.',
+            'With OpenRouter active you first see the grid of model **families** (for example Anthropic, OpenAI), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list.',
+            'The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.',
+            'The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, images, documents, audio, video) and the reasoning levels. Click a header to sort by cost or by date.',
+            'The **Trend** and **Tool use (7 days)** columns tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
+            'Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.',
+            'The list comes from QNET2, which reads it from OpenRouter and keeps it for a few minutes. If OpenRouter does not answer, you see a message and can try again later. A model outside the list cannot be saved.',
           ],
         },
       ],
