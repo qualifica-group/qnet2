@@ -153,33 +153,59 @@ it('sends the level and adaptive thinking only where the model declares them', f
     'model unknown to the catalog' => ['claude-unlisted', 'high', []],
 ]);
 
-it('keeps the thinking blocks and sends them back unchanged before the rest of the message', function () {
+it('sends the assistant message back as the service sent it: the order of the blocks, each text apart', function () {
     anthropic_fake([anthropic_stream([
-        [['type' => 'thinking', 'thinking' => '', 'signature' => ''], [['type' => 'thinking_delta', 'thinking' => 'Pen'], ['type' => 'thinking_delta', 'thinking' => 'so'], ['type' => 'signature_delta', 'signature' => 'SIG==']]],
+        [['type' => 'thinking', 'thinking' => '', 'signature' => ''], [['type' => 'thinking_delta', 'thinking' => 'Pen'], ['type' => 'thinking_delta', 'thinking' => 'so'], ['type' => 'signature_delta', 'signature' => 'SIG1==']]],
+        [['type' => 'text', 'text' => ''], [['type' => 'text_delta', 'text' => 'Cerco.']]],
         [['type' => 'redacted_thinking', 'data' => 'OPAQUE'], []],
-        [['type' => 'tool_use', 'id' => 'toolu_A', 'name' => 'list_records', 'input' => (object) []], [['type' => 'input_json_delta', 'partial_json' => '{}']]],
+        [['type' => 'thinking', 'thinking' => '', 'signature' => ''], [['type' => 'signature_delta', 'signature' => 'SIG2==']]],
+        [['type' => 'tool_use', 'id' => 'toolu_A', 'name' => 'list_records', 'input' => (object) []], [['type' => 'input_json_delta', 'partial_json' => '{"module":"leads"}']]],
+        [['type' => 'text', 'text' => ''], [['type' => 'text_delta', 'text' => 'Poi.']]],
+        [['type' => 'tool_use', 'id' => 'toolu_B', 'name' => 'list_records', 'input' => (object) []], [['type' => 'input_json_delta', 'partial_json' => '{"module":"tasks"}']]],
     ], 'tool_use'), anthropic_text_stream()]);
 
     $response = anthropic_client()->complete(anthropic_request());
 
-    $blocks = [['type' => 'thinking', 'thinking' => 'Penso', 'signature' => 'SIG=='], ['type' => 'redacted_thinking', 'data' => 'OPAQUE']];
-    expect($response->text)->toBe('')
-        ->and($response->providerState)->toBe(['anthropic' => ['thinking' => $blocks]]);
+    expect($response->text)->toBe('Cerco.Poi.');
 
     $history = [
         NeutralMessage::user('Ciao'),
-        new NeutralMessage(NeutralRole::Assistant, [new TextPart('Ok'), new ToolCallPart('toolu_A', 'list_records', '{}')], $response->providerState),
-        new NeutralMessage(NeutralRole::User, [new ToolResultPart('toolu_A', 'r')]),
+        new NeutralMessage(NeutralRole::Assistant, [new TextPart($response->text), ...$response->toolCalls], $response->providerState),
+        new NeutralMessage(NeutralRole::User, [new ToolResultPart('toolu_A', 'r'), new ToolResultPart('toolu_B', 'r')]),
         new NeutralMessage(NeutralRole::Assistant, [new TextPart('Altro')], ['openrouter' => ['reasoning' => 'not mine']]),
     ];
     anthropic_client()->complete(anthropic_request($history));
 
-    $sent = Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/v1/messages'))->last()[0]->body();
-    $sent = json_decode($sent, true);
-    expect($sent['messages'][1]['content'][0])->toBe($blocks[0])
-        ->and($sent['messages'][1]['content'][1])->toBe($blocks[1])
-        ->and($sent['messages'][1]['content'][2]['type'])->toBe('text')
-        ->and($sent['messages'][3]['content'])->toBe([['type' => 'text', 'text' => 'Altro']]);
+    $sent = json_decode(Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/v1/messages'))->last()[0]->body(), true);
+    expect($sent['messages'][1]['content'])->toBe([
+        ['type' => 'thinking', 'thinking' => 'Penso', 'signature' => 'SIG1=='],
+        ['type' => 'text', 'text' => 'Cerco.'],
+        ['type' => 'redacted_thinking', 'data' => 'OPAQUE'],
+        ['type' => 'thinking', 'thinking' => '', 'signature' => 'SIG2=='],
+        ['type' => 'tool_use', 'id' => 'toolu_A', 'name' => 'list_records', 'input' => ['module' => 'leads']],
+        ['type' => 'text', 'text' => 'Poi.'],
+        ['type' => 'tool_use', 'id' => 'toolu_B', 'name' => 'list_records', 'input' => ['module' => 'tasks']],
+    ])->and($sent['messages'][3]['content'])->toBe([['type' => 'text', 'text' => 'Altro']]);
+});
+
+it('keeps a call with no arguments an object after the state of the turn is saved and read back', function () {
+    anthropic_fake([anthropic_stream([
+        [['type' => 'thinking', 'thinking' => '', 'signature' => ''], [['type' => 'signature_delta', 'signature' => 'SIG==']]],
+        [['type' => 'tool_use', 'id' => 'toolu_A', 'name' => 'list_records', 'input' => (object) []], [['type' => 'input_json_delta', 'partial_json' => '{}']]],
+    ], 'tool_use'), anthropic_text_stream()]);
+
+    $response = anthropic_client()->complete(anthropic_request());
+    $saved = json_decode(json_encode($response->providerState), true);
+
+    anthropic_client()->complete(anthropic_request([
+        NeutralMessage::user('Ciao'),
+        new NeutralMessage(NeutralRole::Assistant, $response->toolCalls, $saved),
+        new NeutralMessage(NeutralRole::User, [new ToolResultPart('toolu_A', 'r')]),
+    ]));
+
+    $body = Http::recorded(fn (Request $r) => str_ends_with($r->url(), '/v1/messages'))->last()[0]->body();
+    expect($body)->toContain('{"type":"tool_use","id":"toolu_A","name":"list_records","input":{}}')
+        ->and(json_decode($body, true)['messages'][1]['content'][0])->toBe(['type' => 'thinking', 'thinking' => '', 'signature' => 'SIG==']);
 });
 
 it('maps every failure to the class of the chain of fallbacks without leaking the key or the body', function (int $status, ?string $type, string $message, ModelFailureKind $kind) {

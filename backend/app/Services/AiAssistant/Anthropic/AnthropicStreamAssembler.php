@@ -139,22 +139,31 @@ final class AnthropicStreamAssembler
     {
         $text = '';
         $calls = [];
-        $thinking = [];
+        $content = [];
+        $thinks = false;
         ksort($this->blocks);
 
+        // The message goes back as it came, block by block, when it carries reasoning; a call keeps only its id there:
+        // its arguments come from the call itself, since a saved `{}` reads back as `[]`.
         foreach ($this->blocks as $block) {
             switch ($block['type']) {
                 case 'text':
-                    $text .= $block['text'] ?? '';
+                    if (($block['text'] ?? '') !== '') {
+                        $text .= $block['text'];
+                        $content[] = ['type' => 'text', 'text' => (string) $block['text']];
+                    }
                     break;
                 case 'tool_use':
                     $calls[] = new ToolCallPart((string) $block['id'], (string) $block['name'], $this->arguments($block));
+                    $content[] = ['type' => 'tool_use', 'id' => (string) $block['id']];
                     break;
                 case 'thinking':
-                    $thinking[] = ['type' => 'thinking', 'thinking' => (string) ($block['thinking'] ?? ''), 'signature' => (string) ($block['signature'] ?? '')];
+                    $thinks = true;
+                    $content[] = ['type' => 'thinking', 'thinking' => (string) ($block['thinking'] ?? ''), 'signature' => (string) ($block['signature'] ?? '')];
                     break;
                 case 'redacted_thinking':
-                    $thinking[] = ['type' => 'redacted_thinking', 'data' => (string) $block['data']];
+                    $thinks = true;
+                    $content[] = ['type' => 'redacted_thinking', 'data' => (string) $block['data']];
                     break;
             }
         }
@@ -167,7 +176,7 @@ final class AnthropicStreamAssembler
             finishReason: self::FINISH[$stop] ?? $stop,
             usage: $this->normalisedUsage(),
             model: $this->model,
-            providerState: $thinking === [] ? [] : [AnthropicRequestBuilder::STATE_KEY => ['thinking' => $thinking]],
+            providerState: $thinks ? [AnthropicRequestBuilder::STATE_KEY => ['content' => $content]] : [],
         );
     }
 

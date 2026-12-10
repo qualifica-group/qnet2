@@ -126,18 +126,33 @@ final class AnthropicRequestBuilder
      */
     private function assistantContent(NeutralMessage $message): array
     {
-        $blocks = (array) ($message->providerState[self::STATE_KEY]['thinking'] ?? []);
-
+        $blocks = [];
+        $calls = [];
         foreach ($message->parts as $part) {
             if ($part instanceof TextPart && $part->text !== '') {
                 $blocks[] = ['type' => 'text', 'text' => $part->text];
             } elseif ($part instanceof ToolCallPart) {
                 $input = json_decode($part->arguments);
-                $blocks[] = ['type' => 'tool_use', 'id' => $part->id, 'name' => $part->name, 'input' => is_object($input) ? $input : new stdClass];
+                $blocks[] = $calls[$part->id] = ['type' => 'tool_use', 'id' => $part->id, 'name' => $part->name, 'input' => is_object($input) ? $input : new stdClass];
             }
         }
 
-        return array_values($blocks);
+        $kept = $message->providerState[self::STATE_KEY]['content'] ?? null;
+        if (! is_array($kept) || $kept === []) {
+            return $blocks;
+        }
+
+        // With reasoning the service wants the message back exactly as it sent it: same blocks, same order.
+        $replay = [];
+        foreach ($kept as $block) {
+            if (($block['type'] ?? null) !== 'tool_use') {
+                $replay[] = $block;
+            } elseif (isset($calls[$block['id'] ?? ''])) {
+                $replay[] = $calls[$block['id']];
+            }
+        }
+
+        return $replay;
     }
 
     /**
