@@ -74,10 +74,14 @@ class AiServiceCredentialService
             }
         });
 
-        // Step 3: a new or removed key is no longer the one the service refused
-        foreach ([...array_keys(array_filter($keys, fn (string $key): bool => $key !== '')), ...$removed] as $service) {
-            Cache::forget(self::rejectedKey($service));
-        }
+        // Step 3: a new or removed key is no longer the one the service refused; after the commit of the outermost
+        // transaction, so a rollback of a later step leaves the flag with the key that comes back
+        $changed = [...array_keys(array_filter($keys, fn (string $key): bool => $key !== '')), ...$removed];
+        DB::afterCommit(function () use ($changed): void {
+            foreach ($changed as $service) {
+                Cache::forget(self::rejectedKey($service));
+            }
+        });
     }
 
     /** A fingerprint of the saved key (never the key): a rejection counts only for the key it was answered to. */
@@ -94,14 +98,17 @@ class AiServiceCredentialService
      */
     public function markRejected(AiService $service, ?string $usedFingerprint): void
     {
-        if ($usedFingerprint === $this->fingerprint($service)) {
-            Cache::forever(self::rejectedKey($service->value), true);
+        if ($usedFingerprint !== null && $usedFingerprint === $this->fingerprint($service)) {
+            Cache::forever(self::rejectedKey($service->value), $usedFingerprint);
         }
     }
 
+    /** The flag holds the fingerprint of the refused key: a different key, or none, is not refused. */
     public function isRejected(AiService $service): bool
     {
-        return Cache::get(self::rejectedKey($service->value), false) === true;
+        $refused = Cache::get(self::rejectedKey($service->value));
+
+        return $refused !== null && $refused === $this->fingerprint($service);
     }
 
     private function record(?User $actor, string $event, string $service): void

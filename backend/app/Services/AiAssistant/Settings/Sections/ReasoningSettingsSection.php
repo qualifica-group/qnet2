@@ -45,11 +45,13 @@ class ReasoningSettingsSection extends RowSettingsSection
 
     /**
      * @throws ValidationException when the level is not one the main model allows
+     * @throws ModelCatalogUnavailableException when the service cannot confirm the main model
      */
     public function save(AiAssistantSetting $row, array $validated, User $actor): void
     {
         $level = $validated['reasoning_effort'];
-        $main = $this->main($row);
+        // Restoring the default needs no catalog
+        $main = $level === null ? null : $this->main($row);
 
         if ($level !== null && ($main === null || AiReasoningLevel::sanitize($main, $level) === null)) {
             throw ValidationException::withMessages(['reasoning_effort' => __('The main model does not allow this reasoning level.')]);
@@ -63,12 +65,9 @@ class ReasoningSettingsSection extends RowSettingsSection
         return ['reasoning_effort' => $validated['reasoning_effort']];
     }
 
+    /** @throws ModelCatalogUnavailableException the service does not answer: the save is not refused as a wrong level */
     private function main(AiAssistantSetting $row): ?ModelDescriptor
     {
-        try {
-            return $this->catalog->main($row, $this->catalog->models($row));
-        } catch (ModelCatalogUnavailableException) {
-            return null;
-        }
+        return $this->catalog->main($row, $this->catalog->models($row));
     }
 }

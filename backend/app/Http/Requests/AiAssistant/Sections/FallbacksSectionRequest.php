@@ -13,7 +13,7 @@ class FallbacksSectionRequest extends SettingsSectionRequest
     public function rules(): array
     {
         return [
-            'reserves' => ['present', 'array'],
+            'reserves' => ['present', 'array', 'list'],
             'reserves.*' => ['required', 'string', 'max:120'],
         ];
     }

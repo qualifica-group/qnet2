@@ -27,6 +27,9 @@ final readonly class AiWritePolicy
 
     private const array CLASSES = ['creazione' => 'create', 'modifica' => 'modify', 'eliminazione' => 'delete'];
 
+    /** The columns of the table are `unsignedInteger`: a larger value would fail at the database, not at the validation. */
+    private const int COLUMN_MAX = 4_294_967_295;
+
     private const array SCALARS = ['finestra_ms' => 'windowMs', 'gruppo_massimo' => 'maxGroup'];
 
     private const array PER_CLASS = ['soglia' => 'threshold', 'limite_ora' => 'hourLimit', 'limite_giorno' => 'dayLimit'];
@@ -44,12 +47,12 @@ final readonly class AiWritePolicy
         public array $dayLimit = ['create' => 300, 'modify' => 300, 'delete' => 30],
     ) {
         $this->assertRange($windowMs, self::WINDOW_MIN_MS, self::WINDOW_MAX_MS);
-        $this->assertRange($maxGroup, 1, PHP_INT_MAX);
+        $this->assertRange($maxGroup, 1, self::COLUMN_MAX);
         foreach ([$threshold, $hourLimit, $dayLimit] as $perClass) {
             if (array_keys($perClass) !== array_values(self::CLASSES)) {
                 throw new InvalidArgumentException('The write policy needs one value per class.');
             }
-            array_walk($perClass, fn (mixed $value) => $this->assertRange($value, 0, PHP_INT_MAX));
+            array_walk($perClass, fn (mixed $value) => $this->assertRange($value, 0, self::COLUMN_MAX));
         }
     }
 

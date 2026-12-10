@@ -65,15 +65,21 @@ class DirectModelPriceService
         $this->assertDirect($service);
         $rows = Validator::make(['rows' => $rows], $this->rules(), $this->messages())->validate()['rows'];
 
+        // Only the rows that differ are written, so the activity log records the real changes and a price list sent again leaves no trace
         DB::transaction(function () use ($service, $rows): void {
-            AiDirectModelPrice::query()->where('service', $service->value)->delete();
+            // The index of the table compares ids without case: so does the match
+            $saved = AiDirectModelPrice::query()->where('service', $service->value)->get()->keyBy(fn (AiDirectModelPrice $price): string => mb_strtolower($price->model_id));
+            $kept = [];
             foreach ($rows as $row) {
-                $values = [];
+                $values = ['model_id' => $row['model_id']];
                 foreach (self::PRICE_FIELDS as $field => $column) {
                     $values[$column] = $row['prices'][$field] ?? null;
                 }
-                AiDirectModelPrice::query()->create(['service' => $service, 'model_id' => $row['model_id']] + $values);
+                $key = mb_strtolower($row['model_id']);
+                $kept[$key] = true;
+                ($saved->get($key) ?? new AiDirectModelPrice(['service' => $service]))->fill($values)->save();
             }
+            $saved->reject(fn (AiDirectModelPrice $price, string $key): bool => isset($kept[$key]))->each->delete();
         });
     }
 
@@ -100,7 +106,7 @@ class DirectModelPriceService
     {
         $rules = [
             'rows' => ['array'],
-            'rows.*.model_id' => ['required', 'string', 'max:120', 'distinct'],
+            'rows.*.model_id' => ['required', 'string', 'max:120', 'distinct:ignore_case'],
             'rows.*.prices' => ['required', 'array'],
             'rows.*.prices.input' => ['required', ...self::PRICE_RULES],
             'rows.*.prices.output' => ['required', ...self::PRICE_RULES],
