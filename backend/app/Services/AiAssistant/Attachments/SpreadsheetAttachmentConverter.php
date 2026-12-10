@@ -60,7 +60,7 @@ final class SpreadsheetAttachmentConverter
         $headers = null;
         $rows = [];
         $truncated = false;
-        $source = $this->reader->cells($path, $limit, $index);
+        $source = $this->reader->cells($path, null, $index);
         foreach ($source as $cells) {
             if (implode('', $cells) === '') {
                 continue;

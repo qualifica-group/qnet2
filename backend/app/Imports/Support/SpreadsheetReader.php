@@ -28,7 +28,7 @@ use Throwable;
  * structurally duplicated header cell (byte-identical name) is flagged in
  * `columns`, distinct from ColumnMapper's normalized/alias matching against
  * the domain's mappable fields. No formula is ever evaluated (openspout reads
- * values, not formulas; the xls path is opened with `setReadDataOnly(true)`)
+ * values, not formulas; the xls path keeps formulas as text)
  * and rows beyond `imports.max_rows` abort the read defensively.
  */
 final class SpreadsheetReader
@@ -119,11 +119,12 @@ final class SpreadsheetReader
      * Every row of one sheet (0-based) as trimmed strings, the header row first, blank rows included: the
      * rows exactly as the file holds them, for readers that choose their own header and limits. Sheet 0 is
      * what `rows()` and `analyze()` read (multi-sheet workbooks are out of scope for the imports). Dispatches
-     * by extension to the format-specific engine; every engine yields the same shape.
+     * by extension to the format-specific engine; every engine yields the same shape. A null `$maxRows` reads
+     * an xls without a physical row cap (the caller counts the non-blank rows itself).
      *
      * @return iterable<int, array<int, string>>
      */
-    public function cells(string $absolutePath, int $maxRows, int $sheet = 0): iterable
+    public function cells(string $absolutePath, ?int $maxRows, int $sheet = 0): iterable
     {
         $extension = Str::lower(pathinfo($absolutePath, PATHINFO_EXTENSION));
 
