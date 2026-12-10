@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\AiService;
+use App\Enums\AiTurnErrorCode;
+use App\Services\AiAssistant\Agent\AgentTurnLimitException;
 use App\Services\AiAssistant\Fallback\FallbackChain;
 use App\Services\AiAssistant\Fallback\FallbackLink;
 use App\Services\AiAssistant\Fallback\FallbackOutcome;
@@ -227,4 +229,77 @@ it('starts the next call of the turn from the model that answered', function () 
 
 it('reports the service of the main client', function () {
     expect(chainOf([['main/model', scriptedClient('x')]])->service())->toBe(AiService::OpenRouter);
+});
+
+// Giudice giro 2, A3-4: a broken stream already recovered by a reserve does not label the next exhaustion.
+it('does not carry the broken stream of a recovered call into the next call', function () {
+    $calls = 0;
+    $reserve = new class(function () use (&$calls) {
+        return ++$calls === 1;
+    }) implements AiModelClient
+    {
+        public function __construct(private Closure $answers) {}
+
+        public function service(): AiService
+        {
+            return AiService::OpenRouter;
+        }
+
+        public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
+        {
+            if (($this->answers)()) {
+                return new ModelResponse('ok', [], 'stop', new NormalizedTokenUsage);
+            }
+            throw new ModelCallException(ModelFailureKind::Outage);
+        }
+    };
+    $chain = chainOf([['main/model', scriptedClient(ModelFailureKind::Outage, null, true)], ['res/one', $reserve]]);
+    $chain->complete(chainRequest());
+
+    try {
+        $chain->complete(chainRequest());
+        $this->fail('expected an exception');
+    } catch (ModelCallException $e) {
+        expect($e->brokenStream)->toBeFalse();
+    }
+});
+
+// Giudice giro 2, A1-5: a call charged and then stopped by a monthly cap is still an attempt of the register.
+it('records the attempt of a call that ends with a monthly cap', function () {
+    $limit = new class implements AiModelClient
+    {
+        public function service(): AiService
+        {
+            return AiService::OpenRouter;
+        }
+
+        public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
+        {
+            throw new AgentTurnLimitException(AiTurnErrorCode::LimitTotal, callMade: true);
+        }
+    };
+    $chain = chainOf([['main/model', $limit], ['res/one', scriptedClient('never')]]);
+
+    expect(fn () => $chain->complete(chainRequest()))->toThrow(AgentTurnLimitException::class)
+        ->and($chain->attempts())->toHaveCount(1)
+        ->and($chain->attempts()[0]->outcome)->toBe(FallbackOutcome::Answered);
+});
+
+it('registers no attempt for a monthly cap that stops the call before it is made', function () {
+    $limit = new class implements AiModelClient
+    {
+        public function service(): AiService
+        {
+            return AiService::OpenRouter;
+        }
+
+        public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
+        {
+            throw new AgentTurnLimitException(AiTurnErrorCode::LimitTotal);
+        }
+    };
+    $chain = chainOf([['main/model', $limit]]);
+
+    expect(fn () => $chain->complete(chainRequest()))->toThrow(AgentTurnLimitException::class)
+        ->and($chain->attempts())->toBe([]);
 });

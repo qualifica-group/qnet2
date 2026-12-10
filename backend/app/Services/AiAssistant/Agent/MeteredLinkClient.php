@@ -96,7 +96,7 @@ final class MeteredLinkClient implements AiModelClient
         $this->run->addUsage($usage, $settlement->entry->cost_usd);
 
         if ($settlement->limitReached !== null) {
-            throw $this->limitStop($settlement->limitReached);
+            throw $this->limitStop($settlement->limitReached, callMade: true);
         }
 
         return $response;
@@ -133,9 +133,9 @@ final class MeteredLinkClient implements AiModelClient
         }
     }
 
-    private function limitStop(string $scope): AgentTurnLimitException
+    private function limitStop(string $scope, bool $callMade = false): AgentTurnLimitException
     {
-        return new AgentTurnLimitException($scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal);
+        return new AgentTurnLimitException($scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal, $callMade);
     }
 
     /** The catalog entry of the model, null when the catalog cannot say: then the turn maximum prices the reservation. */

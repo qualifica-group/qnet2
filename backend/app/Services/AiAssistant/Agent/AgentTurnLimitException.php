@@ -8,11 +8,12 @@ use App\Enums\AiTurnErrorCode;
 use RuntimeException;
 
 /**
- * A cap of the turn (model calls, tool calls, duration) was reached.
+ * A cap of the turn (model calls, tool calls, duration) was reached. `callMade` tells that a monthly cap
+ * stopped the turn after the cost of a model call that was made, not before it.
  */
 final class AgentTurnLimitException extends RuntimeException
 {
-    public function __construct(public readonly AiTurnErrorCode $errorCode)
+    public function __construct(public readonly AiTurnErrorCode $errorCode, public readonly bool $callMade = false)
     {
         parent::__construct('The turn reached a cap.');
     }
