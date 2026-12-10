@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Catalog;
 
 use App\Enums\AiService;
+use App\Services\AiAssistant\Credentials\DatabaseApiKeySource;
 use Illuminate\Container\Attributes\Bind;
 
 /**
@@ -12,7 +13,7 @@ use Illuminate\Container\Attributes\Bind;
  * catalogs ask this and never read `config()` or the database themselves, so the source can change
  * without touching them.
  */
-#[Bind(ConfigApiKeySource::class)]
+#[Bind(DatabaseApiKeySource::class)]
 interface ApiKeySource
 {
     /**

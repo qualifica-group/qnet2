@@ -8,6 +8,20 @@ import { aiAssistantSettings as aiAssistantSettingsEn } from '@/i18n/locales/en-
 import { aiAssistantSettings as aiAssistantSettingsIt } from '@/i18n/locales/it-ai-assistant-settings'
 import { aiAssistantCosts as aiAssistantCostsEn } from '@/i18n/locales/en-ai-assistant-costs'
 import { aiAssistantCosts as aiAssistantCostsIt } from '@/i18n/locales/it-ai-assistant-costs'
+import { aiAssistantAdvanced as aiAssistantAdvancedEn } from '@/i18n/locales/en-ai-assistant-advanced'
+import { aiAssistantAdvanced as aiAssistantAdvancedIt } from '@/i18n/locales/it-ai-assistant-advanced'
+import { aiAssistantInstructions as aiAssistantInstructionsEn } from '@/i18n/locales/en-ai-assistant-instructions'
+import { aiAssistantInstructions as aiAssistantInstructionsIt } from '@/i18n/locales/it-ai-assistant-instructions'
+import { aiAssistantWrites as aiAssistantWritesEn } from '@/i18n/locales/en-ai-assistant-writes'
+import { aiAssistantWrites as aiAssistantWritesIt } from '@/i18n/locales/it-ai-assistant-writes'
+import { aiServiceKeys as aiServiceKeysEn } from '@/i18n/locales/en-ai-service-keys'
+import { aiServiceKeys as aiServiceKeysIt } from '@/i18n/locales/it-ai-service-keys'
+import { aiAssistantCatalog } from '@/features/ai-assistant-settings/catalog/catalog-translations'
+import { aiAssistantAttachments } from '@/features/ai-assistant/attachments/attachments-i18n'
+import { providerGridNamespace, providerGridTexts } from '@/features/ai-assistant-settings/provider-grid-texts'
+import { usageStatsEn, usageStatsIt } from '@/features/ai-assistant-settings/usage-stats-i18n'
+import { reasoningLevelLocales } from '@/features/ai-assistant-settings/reasoning-level-locales'
+import { fallbackListTexts } from '@/features/ai-assistant-settings/fallback-list-texts'
 import { systemHealth as systemHealthEn } from '@/i18n/locales/en-system-health'
 import { systemHealth as systemHealthIt } from '@/i18n/locales/it-system-health'
 import { systemSettings as systemSettingsEn } from '@/i18n/locales/en-system-settings'
@@ -61,8 +75,8 @@ void i18n.use(initReactI18next).init({
     // breadcrumb can resolve `migrations:nav.label` app-wide — before the lazy
     // migrations feature module is ever loaded. See features/migrations/i18n.ts.
     // `systemHealth`, `systemSettings`, `workspaces` and `onboarding` are separate namespaces for the same reason (en.ts/it.ts at the size limit).
-    en: { translation: en, migrations: migrationsEn, systemHealth: systemHealthEn, systemSettings: systemSettingsEn, aiAssistantSettings: aiAssistantSettingsEn, aiAssistantCosts: aiAssistantCostsEn, workspaces: workspacesEn, onboarding: onboardingEn, maintenance: maintenanceEn, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.en])) },
-    it: { translation: it, migrations: migrationsIt, systemHealth: systemHealthIt, systemSettings: systemSettingsIt, aiAssistantSettings: aiAssistantSettingsIt, aiAssistantCosts: aiAssistantCostsIt, workspaces: workspacesIt, onboarding: onboardingIt, maintenance: maintenanceIt, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.it])) },
+    en: { translation: en, migrations: migrationsEn, systemHealth: systemHealthEn, systemSettings: systemSettingsEn, aiAssistantSettings: aiAssistantSettingsEn, aiAssistantCosts: aiAssistantCostsEn, aiServiceKeys: aiServiceKeysEn, aiAssistantCatalog: aiAssistantCatalog.en, [providerGridNamespace]: providerGridTexts.en, aiAssistantAdvanced: aiAssistantAdvancedEn, aiAssistantInstructions: aiAssistantInstructionsEn, aiAssistantUsage: usageStatsEn, aiAssistantReasoning: reasoningLevelLocales.en, aiAssistantAttachments: aiAssistantAttachments.en, aiAssistantWrites: aiAssistantWritesEn, aiAssistantFallbacks: fallbackListTexts.en, workspaces: workspacesEn, onboarding: onboardingEn, maintenance: maintenanceEn, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.en])) },
+    it: { translation: it, migrations: migrationsIt, systemHealth: systemHealthIt, systemSettings: systemSettingsIt, aiAssistantSettings: aiAssistantSettingsIt, aiAssistantCosts: aiAssistantCostsIt, aiServiceKeys: aiServiceKeysIt, aiAssistantCatalog: aiAssistantCatalog.it, [providerGridNamespace]: providerGridTexts.it, aiAssistantAdvanced: aiAssistantAdvancedIt, aiAssistantInstructions: aiAssistantInstructionsIt, aiAssistantUsage: usageStatsIt, aiAssistantReasoning: reasoningLevelLocales.it, aiAssistantAttachments: aiAssistantAttachments.it, aiAssistantWrites: aiAssistantWritesIt, aiAssistantFallbacks: fallbackListTexts.it, workspaces: workspacesIt, onboarding: onboardingIt, maintenance: maintenanceIt, ...Object.fromEntries(integrationResources.map((r) => [r.namespace, r.it])) },
   },
   lng: defaultLocale,
   fallbackLng: fallbackLocale,

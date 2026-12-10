@@ -4,6 +4,7 @@ use App\Http\Controllers\AiAssistant\AiAssistantConfigController;
 use App\Http\Controllers\AiAssistant\AiAssistantCostsController;
 use App\Http\Controllers\AiAssistant\AiAssistantModelCatalogController;
 use App\Http\Controllers\AiAssistant\AiAssistantSettingsController;
+use App\Http\Controllers\AiAssistant\AiAssistantSuggestedPricesController;
 use App\Http\Controllers\AiAssistant\AiAttachmentController;
 use App\Http\Controllers\AiAssistant\AiConversationController;
 use App\Http\Controllers\AiAssistant\AiMessageController;
@@ -34,6 +35,7 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('models', [AiAssistantModelCatalogController::class, 'index']);
     Route::get('models/providers', [AiAssistantModelCatalogController::class, 'providers']);
     Route::get('costs', [AiAssistantCostsController::class, 'index']);
+    Route::get('suggested-prices', AiAssistantSuggestedPricesController::class);
 });
 
 Route::prefix('ai-assistant')->middleware('can:'.AiConversationPolicy::PERMISSION)->group(function () {

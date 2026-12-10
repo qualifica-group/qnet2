@@ -45,8 +45,8 @@ final class AnthropicModelClient implements AiModelClient
         try {
             $response = $this->connection->request($key)
                 ->withOptions(['stream' => true])
-                ->timeout((int) config('ai-assistant.timeout_seconds'))
-                ->connectTimeout((int) config('ai-assistant.connect_timeout_seconds'))
+                ->timeout($request->timeoutSeconds)
+                ->connectTimeout($request->connectTimeoutSeconds)
                 ->post($this->connection->url('/v1/messages'), $this->payload($request));
 
             if (! $response->successful()) {

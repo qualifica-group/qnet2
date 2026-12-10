@@ -111,7 +111,7 @@ function anthropic_request(array $messages = [], array $overrides = []): ModelRe
 {
     return new ModelRequest(...($overrides + [
         'modelId' => 'claude-opus-5-5', 'system' => 'SYSTEM PREFIX', 'messages' => $messages ?: [NeutralMessage::user('Ciao')],
-        'tools' => [], 'maxOutputTokens' => 4096,
+        'tools' => [], 'maxOutputTokens' => 4096, 'timeoutSeconds' => 120, 'connectTimeoutSeconds' => 10,
     ]));
 }
 
