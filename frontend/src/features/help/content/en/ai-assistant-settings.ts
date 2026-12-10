@@ -52,6 +52,7 @@ const guide: HelpGuide = {
             'Each service has its own key. The keys of the services that are not active stay saved: you can switch between services without entering them again.',
             'After saving, the key can no longer be read. The page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.',
             'Leave the field empty to keep the saved key. To replace it, type a new one. To delete it, press **Remove the key**: the key is removed when you save, and **Cancel the removal** stops the operation.',
+            'With Anthropic or OpenAI this section also holds the **prices of the models**: see **Anthropic and OpenAI: prices**.',
             'The key never appears in the settings history, in the logs or in the server answers.',
             'If the key of the active service is missing or the service rejects it, the page says so and the chat answers with a fixed message. Enter a valid key.',
           ],
@@ -69,12 +70,31 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'With OpenRouter active you first see the grid of model **families** (for example Anthropic, OpenAI), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list.',
+            'You see the models of the **service in force**. With OpenRouter or Anthropic you first see the grid of model **families** (for example Opus, Sonnet and Haiku for Anthropic), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With OpenAI the list opens straight on the models.',
             'The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.',
             'The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. Click a header to sort by cost or by date.',
-            'The **Trend** and **Tool use (7 days)** columns tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
+            'The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
             'Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.',
-            'The list comes from QNET2, which reads it from OpenRouter and keeps it for the time set in **Advanced**. If OpenRouter does not answer, you see a message and can try again later. A model outside the list cannot be saved.',
+            'The list comes from QNET2, which reads it from the service with the saved key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.',
+            'Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model. The prices that count for the cost are saved in **Service and keys** (see below).',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'direct-prices',
+      title: 'Anthropic and OpenAI: prices',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'With Anthropic or OpenAI active, the cost of every reply is computed from the **prices per million tokens** you save in the **Service and keys** section: input, output and, if the service has them, cache read and write. **Input and output are required for every model the assistant uses**, the main one and the reserves: without them the section cannot be saved and, if a price is missing, the assistant stops with a fixed message and calls nothing.',
+        },
+        {
+          type: 'list',
+          items: [
+            'For the models you already chose, the section offers **Set the prices of** the model: the price is filled in with the one of the public OpenRouter catalog, when it lists the model, and you can correct it. Other models are added by their id.',
+            'Cache read and write are optional: when empty, the input price applies.',
+            'The monthly spend caps count these costs as well. With OpenRouter active the cost is the one OpenRouter reports and there are no prices to set.',
           ],
         },
       ],
@@ -91,7 +111,7 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'In the **Fallback models** section press **Add a fallback**.',
-            'Choose the model from the same view as the main model.',
+            'Choose the model from the same view as the main model (the same for the three services).',
             'With the **Move up** and **Move down** arrows put the fallbacks in the order you want: the assistant tries the first one, then the second.',
             'Press **Save**. To delete a fallback use **Remove from the fallbacks**.',
           ],
@@ -99,6 +119,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
+            'With Anthropic and OpenAI every fallback needs its own prices, like the main model (see **Anthropic and OpenAI: prices**).',
             'A fallback must accept at least the same attachment types as the main model. If it does not, the save is refused.',
             'The assistant switches to the fallback after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model.',
             'If the service **rejects the key** (401 or 403), the turn ends with a fixed message and the page shows the error. The assistant does not switch to the fallback.',
@@ -123,6 +144,7 @@ const guide: HelpGuide = {
           items: [
             'The level the model uses by default is already selected and carries the **Default** label.',
             'If the main model has no reasoning levels, the section says so and does not show the selector.',
+            'When you change the main model, the saved level is kept only if the new model offers it.',
             'The level applies only to the main model. The fallbacks use their own default level.',
             'Reasoning tokens are paid as output tokens: you see them in the costs page.',
           ],

@@ -61,6 +61,7 @@ export const aiAssistant = {
       model_unavailable: 'The assistant could not reach the model. Try again later.',
       key_rejected: 'The assistant could not use the model service: the key was rejected. Ask an administrator to check it.',
       model_bad_request: 'The assistant stopped: the model refused this request.',
+      model_price_missing: 'The assistant stopped: the price of the model is not set. Ask an administrator to set it.',
       connector_unavailable: 'The assistant could not reach its tools. Try again later.',
       link_lost: 'Your session changed. Send your message again.',
       too_many_steps: 'The assistant stopped: this request needed too many steps.',
@@ -132,7 +133,7 @@ export const aiAssistant = {
     contentTooLong: 'The message exceeds {{max}} characters.',
     tooManyFiles: 'You can attach at most {{max}} files.',
     fileTooLarge: '"{{name}}" exceeds the maximum size of {{max}} MB.',
-    fileType: '"{{name}}" is not an allowed format (PDF, PNG, JPG, WEBP).',
+    fileType: '"{{name}}" is not a format the current model allows.',
     tooManyMentions: 'You can mention at most {{max}} records.',
   },
   mentionModules: {

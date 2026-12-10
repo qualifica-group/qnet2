@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Agent;
 
+use App\Enums\AiService;
 use App\Enums\AiTurnErrorCode;
 use App\Models\AiCallAttempt;
 use App\Models\AiConversation;
+use App\Services\AiAssistant\Catalog\ModelCatalogs;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
+use App\Services\AiAssistant\Costs\AiDirectCostCalculator;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Fallback\FallbackAttempt;
@@ -20,7 +23,6 @@ use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\AiReasoningLevel;
-use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use WeakMap;
 
 /**
@@ -38,9 +40,10 @@ final class MeteredModelCall implements TurnModelCall
 
     public function __construct(
         private readonly AiModelClients $clients,
-        private readonly OpenRouterCatalog $catalog,
+        private readonly ModelCatalogs $catalogs,
         private readonly AiSpendLedger $ledger,
         private readonly AiServiceCredentialService $credentials,
+        private readonly AiDirectCostCalculator $calculator,
     ) {
         $this->chains = new WeakMap;
     }
@@ -73,12 +76,21 @@ final class MeteredModelCall implements TurnModelCall
     private function chain(AgentRun $run, AiEffectiveSettings $settings): FallbackChain
     {
         $client = $this->clients->for($settings->service);
+        $catalog = $this->catalogs->for($settings->service);
+        $pricing = $this->pricing($settings);
         $links = array_map(
-            fn (string $modelId): FallbackLink => new FallbackLink($modelId, new MeteredLinkClient($client, $run, $settings, $this->catalog, $this->ledger)),
+            fn (string $modelId): FallbackLink => new FallbackLink($modelId, new MeteredLinkClient($client, $run, $settings, $catalog, $this->ledger, $pricing)),
             $settings->modelChain(),
         );
 
         return new FallbackChain($links, $run->startedAt - $run->carriedSeconds + (int) $settings->operatingParameters->get('agent.max_turn_seconds'));
+    }
+
+    private function pricing(AiEffectiveSettings $settings): LinkPricing
+    {
+        return $settings->service === AiService::OpenRouter
+            ? new OpenRouterLinkPricing($this->catalogs->openRouter(), (bool) $settings->routing['zdr'])
+            : new DirectLinkPricing($settings->service, $this->calculator);
     }
 
     /**
@@ -108,7 +120,7 @@ final class MeteredModelCall implements TurnModelCall
     private function reasoningLevel(AiEffectiveSettings $settings): ?string
     {
         try {
-            $main = $this->catalog->find($settings->modelId);
+            $main = $this->catalogs->for($settings->service)->find($settings->modelId);
         } catch (ModelCatalogUnavailableException) {
             return null;
         }

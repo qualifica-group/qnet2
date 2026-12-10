@@ -97,7 +97,6 @@ it('sends the reasoning level of the request, or no reasoning at all', function 
     $options = new OpenRouterReasoningOptions;
 
     expect($options->reasoning(or_request(extra: ['reasoningEffort' => 'high'])))->toBe(['effort' => 'high'])
-        ->and($options->reasoning(or_request(extra: ['reasoningMaxTokens' => 2048])))->toBeNull()
         ->and($options->reasoning(or_request()))->toBeNull();
 });
 

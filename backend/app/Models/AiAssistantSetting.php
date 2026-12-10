@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'enabled', 'model_id',
-    'routing_zdr', 'routing_data_collection', 'routing_require_parameters', 'routing_sort',
+    'routing_zdr', 'routing_data_collection', 'routing_require_parameters',
     'spend_cap_person_usd', 'spend_cap_total_usd', 'updated_by_id',
     'service', 'reasoning_effort', 'preferred_provider', 'floating_enabled', 'page_enabled',
 ])]
@@ -54,7 +54,7 @@ class AiAssistantSetting extends Model
     /**
      * The routing block in the OpenRouter `provider` parameter shape.
      *
-     * @return array{zdr: bool, data_collection: string, require_parameters: bool, sort: string}
+     * @return array{zdr: bool, data_collection: string, require_parameters: bool}
      */
     public function routing(): array
     {
@@ -62,7 +62,6 @@ class AiAssistantSetting extends Model
             'zdr' => $this->routing_zdr,
             'data_collection' => $this->routing_data_collection,
             'require_parameters' => $this->routing_require_parameters,
-            'sort' => $this->routing_sort,
         ];
     }
 }

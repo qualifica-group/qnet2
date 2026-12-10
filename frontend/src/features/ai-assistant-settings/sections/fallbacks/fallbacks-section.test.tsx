@@ -43,7 +43,7 @@ function settings(reserves: string[]): AiAssistantSettings {
       fallbacks: { reserves },
       reasoning: { reasoning_effort: null },
       provider: {},
-      routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
+      routing: { zdr: true, data_collection: 'deny', require_parameters: true },
       instructions: { instructions: '', instructions_max_chars: 8000 },
       empty_screen: {},
       writes: {},

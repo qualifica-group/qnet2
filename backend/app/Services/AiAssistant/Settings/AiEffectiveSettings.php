@@ -16,7 +16,7 @@ use App\Enums\AiService;
 final readonly class AiEffectiveSettings
 {
     /**
-     * @param  array{zdr: bool, data_collection: string, require_parameters: bool, sort: string}  $routing
+     * @param  array{zdr: bool, data_collection: string, require_parameters: bool}  $routing
      * @param  list<string>  $fallbackModelIds
      * @param  string|null  $preferredProvider  null: the fastest provider at the moment (OpenRouter only)
      */

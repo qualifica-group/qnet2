@@ -10,9 +10,11 @@ import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types
 
 const updateSectionMock = vi.fn()
 const suggestedMock = vi.fn()
+const settingsMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
+  fetchAiAssistantSettings: () => settingsMock(),
 }))
 vi.mock('@/features/ai-assistant-settings/service-keys/suggested-prices', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/ai-assistant-settings/service-keys/suggested-prices')>()),
@@ -47,6 +49,7 @@ beforeAll(async () => {
 beforeEach(() => {
   updateSectionMock.mockReset()
   suggestedMock.mockReset().mockResolvedValue(null)
+  settingsMock.mockReset().mockResolvedValue({ sections: {} })
   updateSectionMock.mockImplementation(async () => saved(data))
 })
 
@@ -113,6 +116,32 @@ describe('ServiceSection', () => {
       service: 'anthropic',
       direct_prices: [{ service: 'anthropic', model_id: 'claude-sonnet-4-5', prices: { input: '3', output: '15', cache_read: '0.3', cache_write: null } }],
     })
+  })
+
+  it('offers the prices of the chosen models that have none, prefilled from the catalog', async () => {
+    settingsMock.mockResolvedValue({ sections: { model: { model_id: 'claude-sonnet-4-5', service: 'anthropic' }, fallbacks: { reserves: ['claude-haiku-4-5', 'claude-opus-5-5'] } } })
+    suggestedMock.mockImplementation(async (_service: string, modelId: string) => (modelId === 'claude-sonnet-4-5' ? { input: '3', output: '15', cache_read: '0.3', cache_write: null, reasoning: null } : null))
+    const saved = { service: 'anthropic' as const, model_id: 'claude-haiku-4-5', prices: { input: '1', output: '5', cache_read: null, cache_write: null, reasoning: null } }
+    renderSection({ ...data, service: 'anthropic', direct_prices: [saved] })
+
+    expect(await screen.findByRole('button', { name: 'Set the prices of claude-opus-5-5' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Set the prices of claude-haiku-4-5' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Set the prices of claude-sonnet-4-5' }))
+
+    const editor = await screen.findByRole('group', { name: /claude-sonnet-4-5/ })
+    expect(within(editor).getByLabelText('Input')).toHaveValue('3')
+    expect(within(editor).getByLabelText('Output')).toHaveValue('15')
+    expect(screen.queryByRole('button', { name: 'Set the prices of claude-sonnet-4-5' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer the chosen models of another service while the service is being changed', async () => {
+    settingsMock.mockResolvedValue({ sections: { model: { model_id: 'claude-sonnet-4-5', service: 'anthropic' }, fallbacks: { reserves: [] } } })
+    renderSection({ ...data, service: 'anthropic' })
+
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }))
+
+    await waitFor(() => expect(settingsMock).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: /Set the prices of/ })).not.toBeInTheDocument()
   })
 
   it.each([

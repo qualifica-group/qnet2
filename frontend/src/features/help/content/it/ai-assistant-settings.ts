@@ -52,6 +52,7 @@ const guide: HelpGuide = {
             'Ogni servizio ha la sua chiave. Le chiavi dei servizi non attivi restano salvate: puoi passare da un servizio all\'altro senza inserirle di nuovo.',
             'Dopo il salvataggio la chiave non si legge più. La pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l\'autore dell\'ultima modifica.',
             'Lascia il campo vuoto per mantenere la chiave salvata. Per sostituirla, scrivine una nuova. Per toglierla, premi **Rimuovi la chiave**: la chiave si rimuove al salvataggio, e **Annulla la rimozione** ferma l\'operazione.',
+            'Con Anthropic o OpenAI questa sezione contiene anche i **prezzi dei modelli**: vedi **Anthropic e OpenAI: i prezzi**.',
             'La chiave non compare mai nella cronologia delle impostazioni, nei log e nelle risposte del server.',
             'Se la chiave del servizio attivo manca o il servizio la rifiuta, la pagina lo dice e la chat risponde con un messaggio fisso. Inserisci una chiave valida.',
           ],
@@ -69,12 +70,31 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'Con OpenRouter attivo vedi prima la griglia delle **famiglie** di modelli (per esempio Anthropic, OpenAI), con il numero di modelli e la data dell\'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all\'elenco.',
+            'Vedi i modelli del **servizio in uso**. Con OpenRouter o Anthropic vedi prima la griglia delle **famiglie** di modelli (per esempio Opus, Sonnet e Haiku per Anthropic), con il numero di modelli e la data dell\'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all\'elenco. Con OpenAI l\'elenco si apre direttamente sui modelli.',
             'La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.',
             'L\'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Clic sull\'intestazione per ordinare per costo o per data.',
-            'Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l\'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L\'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.',
+            'Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** esistono solo con OpenRouter e dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l\'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L\'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.',
             'Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.',
-            'L\'elenco arriva da QNET2, che lo legge da OpenRouter e lo tiene per il tempo fissato in **Avanzate**. Se OpenRouter non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall\'elenco non si può salvare.',
+            'L\'elenco arriva da QNET2, che lo legge dal servizio con la chiave salvata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall\'elenco non si può salvare. Quando cambi il modello principale, il livello di ragionamento salvato resta solo se il nuovo modello lo offre.',
+            'Anthropic e OpenAI non hanno le colonne di uso. L\'elenco Anthropic non mostra prezzi (il servizio non li pubblica); quello OpenAI prende contesto, ingressi e livelli dal catalogo pubblico di OpenRouter e ne mostra i prezzi quando elenca il modello. I prezzi che contano per il costo si salvano in **Servizio e chiavi** (vedi sotto).',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'direct-prices',
+      title: 'Anthropic e OpenAI: i prezzi',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Con Anthropic o OpenAI attivo, il costo di ogni risposta si calcola dai **prezzi per milione di token** che salvi nella sezione **Servizio e chiavi**: ingresso, uscita e, se il servizio li ha, lettura e scrittura della cache. **Ingresso e uscita sono obbligatori per ogni modello che l\'assistente usa**, quello principale e le riserve: senza, la sezione non si salva e, se un prezzo manca, l\'assistente si ferma con un messaggio fisso e non chiama nulla.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Per i modelli che hai già scelto la sezione propone **Imposta i prezzi di** quel modello: il prezzo è precompilato con quello del catalogo pubblico di OpenRouter, quando elenca il modello, e puoi correggerlo. Gli altri modelli si aggiungono con il loro identificativo.',
+            'Lettura e scrittura della cache sono facoltative: se vuote vale il prezzo d\'ingresso.',
+            'I tetti di spesa mensili contano anche questi costi. Con OpenRouter attivo il costo è quello che OpenRouter comunica e non ci sono prezzi da impostare.',
           ],
         },
       ],
@@ -91,7 +111,7 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Nella sezione **Modelli di riserva** premi **Aggiungi una riserva**.',
-            'Scegli il modello dalla stessa vista del modello principale.',
+            'Scegli il modello dalla stessa vista del modello principale (la stessa per i tre servizi).',
             'Con le frecce **Sposta più in alto** e **Sposta più in basso** metti le riserve nell\'ordine che vuoi: l\'assistente prova la prima, poi la seconda.',
             'Premi **Salva**. Per togliere una riserva usa **Togli dalle riserve**.',
           ],
@@ -99,6 +119,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
+            'Con Anthropic e OpenAI ogni riserva ha bisogno dei suoi prezzi, come il modello principale (vedi **Anthropic e OpenAI: i prezzi**).',
             'Una riserva deve accettare almeno gli stessi tipi di allegato del modello principale. Se non li accetta, il salvataggio è rifiutato.',
             'L\'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello.',
             'Se il servizio **rifiuta la chiave** (401 o 403), il turno finisce con un messaggio fisso e la pagina mostra l\'errore. L\'assistente non passa alla riserva.',
@@ -123,6 +144,7 @@ const guide: HelpGuide = {
           items: [
             'Il livello che il modello usa di partenza è già selezionato e porta l\'etichetta **Predefinito**.',
             'Se il modello principale non ha livelli di ragionamento, la sezione lo dice e non mostra il selettore.',
+            'Quando cambi il modello principale, il livello salvato resta solo se il nuovo modello lo offre.',
             'Il livello vale solo per il modello principale. Le riserve usano il loro livello predefinito.',
             'I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi.',
           ],

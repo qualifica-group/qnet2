@@ -61,6 +61,7 @@ export const aiAssistant = {
       model_unavailable: 'L\'assistente non ha raggiunto il modello. Riprova più tardi.',
       key_rejected: 'L\'assistente non ha potuto usare il servizio del modello: la chiave è stata rifiutata. Chiedi a un amministratore di controllarla.',
       model_bad_request: 'L\'assistente si è fermato: il modello ha rifiutato questa richiesta.',
+      model_price_missing: 'L\'assistente si è fermato: il prezzo del modello non è impostato. Chiedi a un amministratore di impostarlo.',
       connector_unavailable: 'L\'assistente non ha raggiunto i suoi strumenti. Riprova più tardi.',
       link_lost: 'La tua sessione è cambiata. Invia di nuovo il messaggio.',
       too_many_steps: 'L\'assistente si è fermato: la richiesta richiedeva troppi passaggi.',
@@ -132,7 +133,7 @@ export const aiAssistant = {
     contentTooLong: 'Il messaggio supera i {{max}} caratteri.',
     tooManyFiles: 'Puoi allegare al massimo {{max}} file.',
     fileTooLarge: '"{{name}}" supera la dimensione massima di {{max}} MB.',
-    fileType: '"{{name}}" non è un formato ammesso (PDF, PNG, JPG, WEBP).',
+    fileType: '"{{name}}" non è un formato ammesso dal modello in uso.',
     tooManyMentions: 'Puoi menzionare al massimo {{max}} record.',
   },
   mentionModules: {

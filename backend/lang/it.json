@@ -340,6 +340,7 @@
     "The main model does not allow this reasoning level.": "Il modello principale non ammette questo livello di ragionamento.",
     "The assistant could not reach the model. Try again later.": "L'assistente non ha raggiunto il modello. Riprova più tardi.",
     "The assistant stopped: the model refused this request.": "L'assistente si è fermato: il modello ha rifiutato questa richiesta.",
+    "The assistant stopped: the price of the model is not set. Ask an administrator to set it.": "L'assistente si è fermato: il prezzo del modello non è impostato. Chiedi a un amministratore di impostarlo.",
     "The assistant could not reach its tools. Try again later.": "L'assistente non ha raggiunto i suoi strumenti. Riprova più tardi.",
     "Your session changed. Send your message again.": "La tua sessione è cambiata. Invia di nuovo il messaggio.",
     "The assistant stopped: this request needed too many steps.": "L'assistente si è fermato: la richiesta richiedeva troppi passaggi.",
