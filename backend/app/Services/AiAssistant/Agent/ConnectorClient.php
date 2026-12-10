@@ -38,6 +38,9 @@ final class ConnectorClient
 
     private const int TOOLS_CACHE_SECONDS = 300;
 
+    /** The same result the connector gives when it does not know whether a write happened: the model reports it and never repeats. */
+    public const string UNCERTAIN_RESULT = '{"connettore":{"esito":"incerto","codice":"esito_incerto"},"dati":null}';
+
     public const string REJECTED_RESULT = '{"connettore":{"esito":"fallita","codice":"richiesta_non_valida"},"dati":null}';
 
     public static function isConfigured(): bool
@@ -101,7 +104,7 @@ final class ConnectorClient
      */
     public function call(string $credential, AiWritePolicy $policy, string $name, object $arguments, ?AiOperatingParameters $parameters = null): array
     {
-        $result = $this->rpc($credential, $policy, 'tools/call', ['name' => $name, 'arguments' => $arguments], $parameters ?? new AiOperatingParameters);
+        $result = $this->rpc($credential, $policy, 'tools/call', ['name' => $name, 'arguments' => $arguments], $parameters ?? new AiOperatingParameters, $name === AssistantTools::PREPARE_WRITE);
         $text = $result['content'][0]['text'] ?? null;
 
         return is_string($text)
@@ -171,19 +174,28 @@ final class ConnectorClient
 
     /**
      * @param  array<string, mixed>  $params
+     * @param  bool  $mayWrite  the call may apply a write at once: a lost answer is then an uncertain outcome, not an outage
      * @return array<string, mixed> the JSON-RPC `result`; a JSON-RPC `error` of tools/call becomes a fixed rejected result
      */
-    private function rpc(string $credential, AiWritePolicy $policy, string $method, array $params, AiOperatingParameters $parameters): array
+    private function rpc(string $credential, AiWritePolicy $policy, string $method, array $params, AiOperatingParameters $parameters, bool $mayWrite = false): array
     {
         $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params], JSON_THROW_ON_ERROR);
 
         try {
             $response = $this->post($credential, $policy, self::MCP_PATH, $body, $parameters);
-        } catch (ConnectionException) {
+        } catch (ConnectionException $exception) {
+            if ($mayWrite && $this->requestWasSent($exception)) {
+                return $this->uncertainResult('connection');
+            }
+
             $this->unavailable('connection');
         }
 
         if (! $response->successful()) {
+            if ($mayWrite && $response->serverError()) {
+                return $this->uncertainResult('http_status', ['status' => $response->status()]);
+            }
+
             $this->unavailable('http_status', ['status' => $response->status()]);
         }
 
@@ -195,6 +207,17 @@ final class ConnectorClient
         }
 
         return is_array($message['result'] ?? null) ? $message['result'] : $this->unavailable('no_result');
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    private function uncertainResult(string $reason, array $context = []): array
+    {
+        Log::warning('AI agent connector write without a usable answer', ['reason' => $reason] + $context);
+
+        return ['content' => [['text' => self::UNCERTAIN_RESULT]], 'isError' => true];
     }
 
     /**
