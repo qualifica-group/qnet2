@@ -21,17 +21,6 @@ vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => false, hasRole: (role: string) => hasRoleMock(role), roles: [], isLoading: false }),
 }))
-// recharts needs layout: the charts are covered by their own tests.
-vi.mock('@/components/ui/trend-line-chart', () => ({
-  TrendLineChart: ({ title, months, series }: { title: string; months: string[]; series: { label: string }[] }) => (
-    <div role="img" aria-label={title}>{months.join(',')}|{series.map((item) => item.label).join(',')}</div>
-  ),
-}))
-vi.mock('@/components/ui/report-stacked-column-chart', () => ({
-  ReportStackedColumnChart: ({ title, categories, series }: { title: string; categories: string[]; series: { label: string; values: number[] }[] }) => (
-    <div role="img" aria-label={title}>{categories.join(',')}|{series.map((item) => `${item.label}:${item.values.join('/')}`).join(',')}</div>
-  ),
-}))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
 // AG Grid draws nothing in jsdom (no layout): a stub prints each row through the real column definitions.
 vi.mock('ag-grid-react', () => ({
@@ -47,11 +36,6 @@ vi.mock('ag-grid-react', () => ({
         ))}
       </tbody>
     </table>
-  ),
-}))
-vi.mock('@/components/ui/report-bar-chart', () => ({
-  ReportBarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
-    <div role="img" aria-label={title} data-chart="bar">{points.map((point) => point.label).join(',')}</div>
   ),
 }))
 
@@ -126,9 +110,14 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getAllByText('1,75 $').length).toBeGreaterThan(0)
     expect(fetchReportMock).toHaveBeenCalledWith(currentMonthPeriod())
     expect(screen.getAllByText('3,400').length).toBeGreaterThan(0)
-    expect(screen.getByRole('img', { name: 'Cost per day' })).toHaveTextContent('2026-11-01,2026-11-02|Cost,7-day moving average')
-    expect(screen.getByRole('img', { name: 'Cost per business function' })).toHaveTextContent('Sales,No function')
-    expect(screen.getByRole('img', { name: 'Cost per model' })).toHaveTextContent('acme/text-pro')
+    const perDay = screen.getByRole('group', { name: 'Cost per day' })
+    expect(within(perDay).getAllByRole('img').map((day) => day.getAttribute('aria-label'))).toEqual([
+      '2026-11-01: Cost 1,50\u00a0$, 7-day moving average 1,50\u00a0$',
+      '2026-11-02: Cost 0,00\u00a0$, 7-day moving average 0,75\u00a0$',
+    ])
+    const perFunction = screen.getByRole('group', { name: 'Cost per business function' })
+    expect(within(perFunction).getAllByRole('img').map((bar) => bar.getAttribute('aria-label'))).toEqual(['Sales: 1,20\u00a0$, 68.6%', 'No function: 0,55\u00a0$, 31.4%'])
+    expect(within(screen.getByRole('group', { name: 'Cost per model' })).getByRole('img', { name: 'acme/text-pro: 1,75\u00a0$, 100%' })).toBeInTheDocument()
     const byFunction = screen.getByRole('region', { name: 'By business function' })
     expect(within(byFunction).getByText('No function')).toBeInTheDocument()
     expect(within(byFunction).getByText('0,55 $')).toBeInTheDocument()
@@ -141,7 +130,11 @@ describe('AiAssistantCostsPage', () => {
   it('shows requests per day by outcome, the period split and the average cost per request', async () => {
     render(<AiAssistantCostsPage />, { wrapper })
 
-    expect(await screen.findByRole('img', { name: 'Requests per day by outcome' })).toHaveTextContent('2026-11-01,2026-11-02|Completed:3/0,Failed:1/0,Limit reached:0/2')
+    const perOutcome = await screen.findByRole('group', { name: 'Requests per day by outcome' })
+    expect(within(perOutcome).getAllByRole('img').map((day) => day.getAttribute('aria-label'))).toEqual([
+      '2026-11-01: Completed 3, Failed 1, Limit reached 0',
+      '2026-11-02: Completed 0, Failed 0, Limit reached 2',
+    ])
     const split = screen.getByRole('region', { name: 'Requests by outcome' })
     expect(within(split).getByText('Completed')).toBeInTheDocument()
     expect(within(split).getByText('Limit reached')).toBeInTheDocument()
@@ -169,7 +162,9 @@ describe('AiAssistantCostsPage', () => {
 
   it('draws the cost per function as bars when fewer than 3 functions, as a rose from 3 on', async () => {
     const { unmount } = render(<AiAssistantCostsPage />, { wrapper })
-    expect(await screen.findByRole('img', { name: 'Cost per business function' })).toHaveAttribute('data-chart', 'bar')
+    const bars = await screen.findByRole('group', { name: 'Cost per business function' })
+    expect(within(bars).getByRole('img', { name: /^Sales: 1,20/ })).toBeInTheDocument()
+    expect(bars.querySelector('svg')).toBeNull()
     unmount()
 
     fetchReportMock.mockResolvedValue({
@@ -181,7 +176,7 @@ describe('AiAssistantCostsPage', () => {
     expect(within(rose).getByRole('img', { name: 'Sales: 1,20\u00a0$, 64.9%, Previous period: 0,90\u00a0$' })).toBeInTheDocument()
     expect(within(rose).getByRole('img', { name: /^No function: 0,55\u00a0\$/ })).toBeInTheDocument()
     expect(within(rose).getByText('1,85 $')).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: 'Cost per business function' })).not.toBeInTheDocument()
+    expect(rose.tagName.toLowerCase()).toBe('svg')
   })
 
   it('keeps the tile labels readable: at most 4 tiles per row on wide screens', async () => {
@@ -240,8 +235,9 @@ describe('AiAssistantCostsPage', () => {
 
     render(<AiAssistantCostsPage />, { wrapper })
 
-    expect(await screen.findByRole('img', { name: 'Cost per day' })).not.toHaveTextContent('2026-11-01')
-    expect(screen.getByRole('img', { name: 'Requests per day by outcome' })).not.toHaveTextContent('2026-11-01')
+    expect(await screen.findAllByText('No cost in this period.')).not.toHaveLength(0)
+    expect(screen.queryByRole('group', { name: 'Cost per day' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Requests per day by outcome' })).not.toBeInTheDocument()
   })
 
   it('asks again when the period changes and never when it is inverted', async () => {

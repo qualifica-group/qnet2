@@ -4,6 +4,7 @@ use App\Enums\AiService;
 use App\Services\AiAssistant\Agent\AiEffectiveSettingsCodec;
 use App\Services\AiAssistant\Agent\NeutralHistory;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Model\AttachmentPart;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Model\NeutralRole;
@@ -28,7 +29,7 @@ function snapshot_settings(): AiEffectiveSettings
         enabled: true, modelId: 'vendor/main',
         routing: ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'],
         spendCapPersonUsd: '5.00', spendCapTotalUsd: null, service: AiService::Anthropic,
-        fallbackModelIds: ['vendor/second', 'vendor/third'], reasoningEffort: 'high', preferredProvider: 'acme',
+        reserves: [new ChainPosition('vendor/second', 'low', 'beta'), new ChainPosition('vendor/third')], reasoningEffort: 'high', preferredProvider: 'acme',
         writePolicy: new AiWritePolicy(['create' => 3, 'modify' => 4, 'delete' => 5], 120_000, 20, ['create' => 1, 'modify' => 2, 'delete' => 3], ['create' => 4, 'modify' => 5, 'delete' => 6]),
         operatingParameters: new AiOperatingParameters(['agent.max_model_calls' => 7, 'memory.bytes_per_token' => 2.5]),
         instructionSections: new AiInstructionSections(['role' => 'A role', 'format' => 'A format']),
@@ -44,7 +45,7 @@ it('gives the same settings back after the JSON of the saved state', function ()
 
     expect($back)->toEqual($settings)
         ->and($back->operatingParameters->get('agent.max_model_calls'))->toBe(7)
-        ->and($back->modelChain())->toBe(['vendor/main', 'vendor/second', 'vendor/third']);
+        ->and($back->chain())->toEqual([new ChainPosition('vendor/main', 'high', 'acme'), new ChainPosition('vendor/second', 'low', 'beta'), new ChainPosition('vendor/third')]);
 });
 
 it('gives back the settings without an empty screen', function () {
@@ -60,6 +61,16 @@ it('has a line for every field of the snapshot, so a new field is never lost acr
     expect($saved)->toHaveCount(count($fields))
         ->and(array_map(fn (string $key): string => str_replace('_', '', $key), $saved))
         ->toEqualCanonicalizing(array_map(fn (string $field): string => strtolower($field), $fields));
+});
+
+it('reads a snapshot saved before the reserves had their own level and provider', function () {
+    $old = AiEffectiveSettingsCodec::toArray(snapshot_settings());
+    unset($old['reserves']);
+    $old['fallback_model_ids'] = ['vendor/second', 'vendor/third'];
+
+    $back = AiEffectiveSettingsCodec::fromArray(json_decode(json_encode($old), true));
+
+    expect($back->reserves)->toEqual([new ChainPosition('vendor/second'), new ChainPosition('vendor/third')]);
 });
 
 it('keeps the history of a turn through JSON, every kind of part and the state of the service', function () {
