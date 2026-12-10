@@ -15,17 +15,17 @@ vi.mock('ag-grid-react', () => ({
     columnDefs,
     rowData,
     onRowClicked,
-    getRowClass,
+    rowClassRules,
   }: {
     columnDefs: ColDef<ModelProvider>[]
     rowData: ModelProvider[]
     onRowClicked: (event: { data: ModelProvider }) => void
-    getRowClass: (params: { data: ModelProvider }) => string | undefined
+    rowClassRules: Record<string, (params: { data: ModelProvider }) => boolean>
   }) => (
     <table>
       <tbody>
         {rowData.map((row) => (
-          <tr key={row.tag} className={getRowClass({ data: row })} data-testid={`row-${row.tag}`} onClick={() => onRowClicked({ data: row })}>
+          <tr key={row.tag} className={Object.entries(rowClassRules).filter(([, applies]) => applies({ data: row })).map(([name]) => name).join(' ')} data-testid={`row-${row.tag}`} onClick={() => onRowClicked({ data: row })}>
             {columnDefs.map((def) => (
               <td key={def.colId}>
                 {(def.valueFormatter as (p: { value: unknown; data: ModelProvider }) => string)({
@@ -85,6 +85,15 @@ describe('ProviderGrid', () => {
     expect(screen.getByTestId('row-quiet')).toHaveClass('ag-row-selected')
     fireEvent.click(screen.getByTestId('row-fast'))
     expect(onChange).toHaveBeenCalledWith('fast')
+  })
+
+  it('moves the mark when the preferred provider changes (rules are re-evaluated, classes never pile up)', () => {
+    const { rerender } = render(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred="fast" onChange={() => {}} />)
+    expect(screen.getByTestId('row-fast')).toHaveClass('ag-row-selected')
+
+    rerender(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred="quiet" onChange={() => {}} />)
+    expect(screen.getByTestId('row-fast')).not.toHaveClass('ag-row-selected')
+    expect(screen.getByTestId('row-quiet')).toHaveClass('ag-row-selected')
   })
 
   it('says with a fixed text when speed figures are missing', () => {
