@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ReportBarChart } from '@/components/ui/report-bar-chart'
 import { ReportRadarChart } from '@/components/ui/report-radar-chart'
+import { ReportStackedColumnChart } from '@/components/ui/report-stacked-column-chart'
 import { StatStackedBar } from '@/components/ui/stat-stacked-bar'
 import { chartToneColor } from '@/components/ui/stat-chart-tokens'
 import { StatCard } from '@/components/ui/stat-card'
@@ -76,14 +77,16 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           formatValue={formatUsdNumber}
           emptyLabel={t('charts.empty')}
         />
-        <TrendLineChart
+        <ReportStackedColumnChart
           title={t('charts.requestsByOutcome')}
-          months={report.daily.map((day) => day.date)}
+          categories={report.daily.map((day) => day.date)}
           series={OUTCOMES.map((outcome) => ({
             key: outcome.key,
             label: t(outcome.label),
             values: report.daily.map((day) => day[outcome.key]),
+            color: chartToneColor(outcome.tone),
           }))}
+          formatValue={formatCount}
           emptyLabel={t('charts.emptyRequests')}
         />
         <ReportRadarChart

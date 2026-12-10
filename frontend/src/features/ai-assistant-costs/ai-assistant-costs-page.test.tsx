@@ -27,6 +27,11 @@ vi.mock('@/components/ui/trend-line-chart', () => ({
     <div role="img" aria-label={title}>{months.join(',')}|{series.map((item) => item.label).join(',')}</div>
   ),
 }))
+vi.mock('@/components/ui/report-stacked-column-chart', () => ({
+  ReportStackedColumnChart: ({ title, categories, series }: { title: string; categories: string[]; series: { label: string; values: number[] }[] }) => (
+    <div role="img" aria-label={title}>{categories.join(',')}|{series.map((item) => `${item.label}:${item.values.join('/')}`).join(',')}</div>
+  ),
+}))
 vi.mock('@/components/ui/report-radar-chart', () => ({
   ReportRadarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
     <div role="img" aria-label={title}>{points.map((point) => point.label).join(',')}</div>
@@ -141,7 +146,7 @@ describe('AiAssistantCostsPage', () => {
   it('shows requests per day by outcome, the period split and the average cost per request', async () => {
     render(<AiAssistantCostsPage />, { wrapper })
 
-    expect(await screen.findByRole('img', { name: 'Requests per day by outcome' })).toHaveTextContent('Completed,Failed,Limit reached')
+    expect(await screen.findByRole('img', { name: 'Requests per day by outcome' })).toHaveTextContent('2026-11-01,2026-11-02|Completed:3/0,Failed:1/0,Limit reached:0/2')
     const split = screen.getByRole('region', { name: 'Requests by outcome' })
     expect(within(split).getByText('Completed')).toBeInTheDocument()
     expect(within(split).getByText('Limit reached')).toBeInTheDocument()
