@@ -5,6 +5,8 @@ import { normalizeHelpLocale } from '@/features/help/help-content-loader'
 import { useHelpCurrentGuideKey } from '@/features/help/hooks/use-help-current-guide-key'
 import { useHelpGuide } from '@/features/help/hooks/use-help-guide'
 import { useHelpVisibleGuides } from '@/features/help/hooks/use-help-visible-guides'
+import type { GuideIndexEntry } from '@/features/ai-assistant/guide-contracts'
+import { buildGuideIndex } from '@/features/ai-assistant/guide-index'
 import { serializeHelpGuide } from '@/features/ai-assistant/guide-text'
 
 export interface AiPageGuide {
@@ -13,6 +15,8 @@ export interface AiPageGuide {
   guideKey: string | null
   /** Plain-text guide truncated to `maxChars`, `null` until loaded or if none exists. */
   guideText: string | null
+  /** The guides the person can see, to be read on request (spec 0456). */
+  guideIndex: GuideIndexEntry[]
 }
 
 /**
@@ -33,5 +37,7 @@ export function useAiPageGuide(maxChars: number, forceGeneral = false): AiPageGu
     [guide, maxChars],
   )
 
-  return { locale, guideKey: guide ? guideKey : null, guideText }
+  const guideIndex = useMemo(() => buildGuideIndex(guides), [guides])
+
+  return { locale, guideKey: guide ? guideKey : null, guideText, guideIndex }
 }

@@ -1,3 +1,5 @@
+import type { GuideIndexEntry } from '@/features/ai-assistant/guide-contracts'
+
 /** Frozen data contract of spec 0347 (`GET/POST /api/ai-assistant/*`). */
 export const AI_MENTION_MODULE_KEYS = [
   'companies',
@@ -115,6 +117,8 @@ export interface SendAiMessageInput {
   files: File[]
   pageGuideKey: string | null
   pageGuideText: string | null
+  /** The guides the person can see (spec 0456); the assistant reads one by key. */
+  guideIndex?: GuideIndexEntry[]
   locale: 'it' | 'en'
 }
 

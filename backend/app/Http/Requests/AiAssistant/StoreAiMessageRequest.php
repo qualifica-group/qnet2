@@ -5,6 +5,7 @@ namespace App\Http\Requests\AiAssistant;
 use App\Actions\AiAssistant\SendAiMessageData;
 use App\Models\AiConversation;
 use App\Services\AiAssistant\AiModelCapabilities;
+use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +22,9 @@ class StoreAiMessageRequest extends FormRequest
     public const array LOCALES = ['it', 'en'];
 
     private const int GUIDE_KEY_MAX_CHARS = 100;
+
+    /** Upper bound of the guide index, well above the guides authored today. */
+    private const int GUIDE_INDEX_MAX_ENTRIES = 200;
 
     public function authorize(): bool
     {
@@ -54,6 +58,11 @@ class StoreAiMessageRequest extends FormRequest
             ],
             'page_guide_key' => ['nullable', 'string', 'max:'.self::GUIDE_KEY_MAX_CHARS],
             'page_guide_text' => ['nullable', 'string', 'max:'.(int) config('ai-assistant.guide_max_chars')],
+            'guide_index' => ['sometimes', 'array', 'max:'.self::GUIDE_INDEX_MAX_ENTRIES],
+            'guide_index.*.key' => ['required', 'string', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', 'max:'.GuideIndexEntry::KEY_MAX, 'distinct'],
+            'guide_index.*.title' => ['required', 'string', 'max:'.GuideIndexEntry::TEXT_MAX],
+            'guide_index.*.group' => ['required', 'string', 'max:'.GuideIndexEntry::TEXT_MAX],
+            'guide_index.*.path' => ['required', 'string', 'max:'.GuideIndexEntry::TEXT_MAX],
             'locale' => ['required', Rule::in(self::LOCALES)],
         ];
     }
@@ -81,6 +90,10 @@ class StoreAiMessageRequest extends FormRequest
             pageGuideKey: $validated['page_guide_key'] ?? null,
             pageGuideText: $validated['page_guide_text'] ?? null,
             locale: (string) $validated['locale'],
+            guideIndex: array_values(array_map(
+                static fn (array $entry): GuideIndexEntry => GuideIndexEntry::fromArray($entry),
+                $validated['guide_index'] ?? [],
+            )),
         );
     }
 
