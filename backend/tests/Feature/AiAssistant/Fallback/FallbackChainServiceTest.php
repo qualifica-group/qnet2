@@ -54,3 +54,19 @@ it('refuses an invalid list with the rejections and leaves the saved list unchan
 
     expect($service->reserveIds())->toBe(['a/one']);
 });
+
+it('leaves the saved list unchanged when its activity row cannot be written', function () {
+    $main = serviceModel('a/main');
+    $catalog = [$main, serviceModel('a/one'), serviceModel('a/two')];
+    $service = app(FallbackChainService::class);
+    $service->save($main, ['a/one'], $catalog);
+
+    \Spatie\Activitylog\Models\Activity::creating(fn () => throw new RuntimeException('log down'));
+    try {
+        expect(fn () => $service->save($main, ['a/two'], $catalog))->toThrow(RuntimeException::class);
+    } finally {
+        \Spatie\Activitylog\Models\Activity::flushEventListeners();
+    }
+
+    expect($service->reserveIds())->toBe(['a/one']);
+});

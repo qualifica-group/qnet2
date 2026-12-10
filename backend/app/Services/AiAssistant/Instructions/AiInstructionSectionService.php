@@ -8,6 +8,7 @@ use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
 use App\Services\AiAssistant\Settings\AiInstructionSections;
 use App\Services\AiAssistant\Settings\AiOperatingParameters;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -70,9 +71,11 @@ class AiInstructionSectionService
 
     public function restoreAll(): void
     {
-        foreach (AiInstructionSections::KEYS as $section) {
-            $this->restore($section);
-        }
+        DB::transaction(function (): void {
+            foreach (AiInstructionSections::KEYS as $section) {
+                $this->restore($section);
+            }
+        });
     }
 
     public function maxChars(): int

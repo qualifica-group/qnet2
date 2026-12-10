@@ -60,20 +60,21 @@ final class FallbackChainService
      */
     public function replace(array $reserveIds, ?User $actor = null): void
     {
-        $before = $this->reserveIds();
+        // The list and its activity row are one change: if the row cannot be written the list stays as it was
+        DB::transaction(function () use ($reserveIds, $actor): void {
+            $before = $this->reserveIds();
 
-        DB::transaction(function () use ($reserveIds): void {
             activity()->withoutLogs(function () use ($reserveIds): void {
                 AiFallbackModel::query()->delete();
                 foreach ($reserveIds as $index => $modelId) {
                     AiFallbackModel::query()->create(['position' => $index + 1, 'model_id' => $modelId]);
                 }
             });
-        });
 
-        if ($before !== $reserveIds) {
-            activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
-                ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
-        }
+            if ($before !== $reserveIds) {
+                activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
+                    ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
+            }
+        });
     }
 }

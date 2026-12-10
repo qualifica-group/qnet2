@@ -8,6 +8,7 @@ use App\Enums\AiService;
 use App\Models\AiServiceCredential;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -60,15 +61,18 @@ class AiServiceCredentialService
 
         // Step 2: save the non-empty keys, then remove the explicit ones
         // One row of the activity log for each key changed or removed: the service and the action, never a value
-        foreach (array_filter($keys, fn (string $key): bool => $key !== '') as $service => $key) {
-            activity()->withoutLogs(fn () => AiServiceCredential::query()->updateOrCreate(['service' => $service], ['api_key' => $key, 'updated_by_id' => $actor?->id]));
-            $this->record($actor, self::EVENT_CHANGED, $service);
-        }
-        foreach ($removed as $service) {
-            if (AiServiceCredential::query()->where('service', $service)->delete() > 0) {
-                $this->record($actor, self::EVENT_REMOVED, $service);
+        // One transaction: a key never changes without its row in the activity log, nor half of the keys
+        DB::transaction(function () use ($keys, $removed, $actor): void {
+            foreach (array_filter($keys, fn (string $key): bool => $key !== '') as $service => $key) {
+                activity()->withoutLogs(fn () => AiServiceCredential::query()->updateOrCreate(['service' => $service], ['api_key' => $key, 'updated_by_id' => $actor?->id]));
+                $this->record($actor, self::EVENT_CHANGED, $service);
             }
-        }
+            foreach ($removed as $service) {
+                if (AiServiceCredential::query()->where('service', $service)->delete() > 0) {
+                    $this->record($actor, self::EVENT_REMOVED, $service);
+                }
+            }
+        });
 
         // Step 3: a new or removed key is no longer the one the service refused
         foreach ([...array_keys(array_filter($keys, fn (string $key): bool => $key !== '')), ...$removed] as $service) {

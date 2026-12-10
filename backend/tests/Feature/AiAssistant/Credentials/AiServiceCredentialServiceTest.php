@@ -77,3 +77,18 @@ it('reads the key of the service from the database source', function () {
 
     expect((new DatabaseApiKeySource)->keyFor(AiService::OpenRouter))->toBe(SERVICE_FAKE_KEY);
 });
+
+it('keeps the saved key when the activity row of the change cannot be written', function () {
+    $service = app(AiServiceCredentialService::class);
+    $service->apply([AiService::OpenAi->value => SERVICE_FAKE_KEY], [], null);
+
+    Activity::creating(fn () => throw new RuntimeException('log down'));
+    try {
+        expect(fn () => $service->apply([AiService::OpenAi->value => SERVICE_FAKE_KEY.'-new', AiService::Anthropic->value => SERVICE_FAKE_KEY], [], null))->toThrow(RuntimeException::class);
+    } finally {
+        Activity::flushEventListeners();
+    }
+
+    expect(AiServiceCredential::query()->count())->toBe(1)
+        ->and(AiServiceCredential::query()->where('service', 'openai')->first()->api_key)->toBe(SERVICE_FAKE_KEY);
+});

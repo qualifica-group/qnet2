@@ -168,3 +168,23 @@ it('rolls back the drop of the instructions column with the text rebuilt from th
     $drop->up();
     expect(Schema::hasColumn('ai_assistant_settings', 'instructions'))->toBeFalse();
 });
+
+it('restores every section or none', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+    $service->save('role', 'Testo cambiato.');
+
+    $calls = 0;
+    AiInstructionSection::saving(function () use (&$calls) {
+        if (++$calls === 3) {
+            throw new RuntimeException('database down');
+        }
+    });
+    try {
+        expect(fn () => $service->restoreAll())->toThrow(RuntimeException::class);
+    } finally {
+        AiInstructionSection::flushEventListeners();
+    }
+
+    expect($service->effective()->get('role'))->toBe('Testo cambiato.');
+});
