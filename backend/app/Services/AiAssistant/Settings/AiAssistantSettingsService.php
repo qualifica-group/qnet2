@@ -6,11 +6,11 @@ namespace App\Services\AiAssistant\Settings;
 
 use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
-use App\Models\AiFallbackModel;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
 use App\Models\User;
 use App\Services\AiAssistant\Catalog\ApiKeySource;
+use App\Services\AiAssistant\Fallback\FallbackChainService;
 use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 use App\Services\AiAssistant\Settings\Sections\SettingsSection;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +83,7 @@ class AiAssistantSettingsService
             spendCapPersonUsd: $row->spendCapPersonUsd,
             spendCapTotalUsd: $row->spendCapTotalUsd,
             service: $row->service,
-            fallbackModelIds: AiFallbackModel::query()->orderBy('position')->pluck('model_id')->all(),
+            reserves: app(FallbackChainService::class)->reserves(),
             reasoningEffort: $row->reasoningEffort,
             preferredProvider: $row->preferredProvider,
             writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,

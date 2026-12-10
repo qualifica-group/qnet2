@@ -29,6 +29,8 @@ export interface AiCostFunction {
   name: string | null
   cost_usd: string
   requests: number
+  /** Cost of the previous period of the same length, for the dashed contour of the rose. */
+  previous_cost_usd: string
 }
 
 export interface AiCostUser {

@@ -10,6 +10,7 @@ use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\AgentRun;
 use App\Services\AiAssistant\Agent\MeteredModelCall;
 use App\Services\AiAssistant\Agent\TurnPrompt;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,7 +150,7 @@ it('ends with the unavailable text when every model is down', function () {
 function fallback_unit(): array
 {
     $turn = AiTurn::factory()->create();
-    $settings = new AiEffectiveSettings(true, FALLBACK_MAIN, ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null, fallbackModelIds: [FALLBACK_RESERVE]);
+    $settings = new AiEffectiveSettings(true, FALLBACK_MAIN, ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null, reserves: [new ChainPosition(FALLBACK_RESERVE)]);
 
     return [app(MeteredModelCall::class), new AgentRun($turn), $settings];
 }
