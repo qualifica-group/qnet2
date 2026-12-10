@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { z } from 'zod'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
 import type { InstructionSectionKey, UpdateAiAssistantSettingsV2Payload } from '@/features/ai-assistant-settings/contracts'
 
@@ -39,22 +42,18 @@ interface InstructionSectionsEditorProps {
   onSave: (patch: InstructionPatch) => Promise<void>
 }
 
-/** The instructions of the assistant, one text box per section, each with its own "restore default". */
+/** The instructions of the assistant, one text box per section, each with its own "restore default". Remount it (`key`) when the saved sections change: the form starts from them. */
 export function InstructionSectionsEditor({ sections, maxChars, onSave }: InstructionSectionsEditorProps) {
   const { t } = useTranslation('aiAssistantInstructions')
-  const [drafts, setDrafts] = useState<SectionTexts>(sections)
   const [busy, setBusy] = useState(false)
-
-  // New saved text from the API replaces the drafts (state adjusted during render, not in an effect)
-  const [seen, setSeen] = useState(sections)
-  if (seen !== sections) {
-    setSeen(sections)
-    setDrafts(sections)
-  }
-
-  const text = (key: InstructionSectionKey) => drafts[key] ?? ''
-  const changed = INSTRUCTION_SECTION_KEYS.filter((key) => text(key) !== (sections[key] ?? ''))
-  const tooLong = INSTRUCTION_SECTION_KEYS.some((key) => text(key).length > maxChars)
+  const schema = z.object(
+    Object.fromEntries(INSTRUCTION_SECTION_KEYS.map((key) => [key, z.string().max(maxChars, t('tooLong', { max: maxChars }))])),
+  )
+  const form = useForm<Record<InstructionSectionKey, string>>({
+    resolver: zodResolver(schema),
+    mode: 'onChange',
+    defaultValues: Object.fromEntries(INSTRUCTION_SECTION_KEYS.map((key) => [key, sections[key] ?? ''])) as Record<InstructionSectionKey, string>,
+  })
 
   async function send(patch: InstructionPatch) {
     setBusy(true)
@@ -68,56 +67,63 @@ export function InstructionSectionsEditor({ sections, maxChars, onSave }: Instru
     }
   }
 
+  const save = form.handleSubmit((values) => {
+    const changed = INSTRUCTION_SECTION_KEYS.filter((key) => values[key] !== (sections[key] ?? ''))
+    return send({ instruction_sections: Object.fromEntries(changed.map((key) => [key, values[key]])) })
+  })
+
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="instruction-sections-title">
-      <div>
-        <h2 id="instruction-sections-title" className="text-base font-medium">{t('title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('description')}</p>
-      </div>
-      {INSTRUCTION_SECTION_KEYS.map((key) => (
-        <div key={key} className="flex flex-col gap-1">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor={`instruction-${key}`}>{t(`sections.${key}`)}</Label>
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => send({ reset_instruction_sections: [key] })}>
-              {t('restoreSection')}
-            </Button>
+    <Form {...form}>
+      <section className="contents" aria-labelledby="instruction-sections-title">
+        <form noValidate onSubmit={save} className="flex flex-col gap-3">
+          <div>
+            <h2 id="instruction-sections-title" className="text-base font-medium">{t('title')}</h2>
+            <p className="text-sm text-muted-foreground">{t('description')}</p>
           </div>
-          <Textarea
-            id={`instruction-${key}`}
-            rows={8}
-            value={text(key)}
-            aria-invalid={text(key).length > maxChars}
-            onChange={(event) => setDrafts((current) => ({ ...current, [key]: event.target.value }))}
-          />
-          <p className={text(key).length > maxChars ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
-            {text(key).length > maxChars ? t('tooLong', { max: maxChars }) : t('counter', { count: text(key).length, max: maxChars })}
-          </p>
-        </div>
-      ))}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          disabled={busy || tooLong || changed.length === 0}
-          onClick={() => send({ instruction_sections: Object.fromEntries(changed.map((key) => [key, text(key)])) })}
-        >
-          {t('save')}
-        </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button type="button" variant="outline" disabled={busy}>{t('restoreAll')}</Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('restoreAllTitle')}</AlertDialogTitle>
-              <AlertDialogDescription>{t('restoreAllDescription')}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-              <AlertDialogAction onClick={() => send({ reset_instruction_sections: INSTRUCTION_SECTION_KEYS })}>{t('confirm')}</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </section>
+          {INSTRUCTION_SECTION_KEYS.map((key) => (
+            <FormField
+              key={key}
+              control={form.control}
+              name={key}
+              render={({ field, fieldState }) => (
+                <FormItem className="gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel>{t(`sections.${key}`)}</FormLabel>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => send({ reset_instruction_sections: [key] })}>
+                      {t('restoreSection')}
+                    </Button>
+                  </div>
+                  <FormControl>
+                    <Textarea rows={8} {...field} />
+                  </FormControl>
+                  {fieldState.error ? null : <FormDescription className="text-xs">{t('counter', { count: field.value.length, max: maxChars })}</FormDescription>}
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )}
+            />
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy || !form.formState.isDirty || Object.keys(form.formState.errors).length > 0}>
+              {t('save')}
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="outline" disabled={busy}>{t('restoreAll')}</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('restoreAllTitle')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('restoreAllDescription')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => send({ reset_instruction_sections: INSTRUCTION_SECTION_KEYS })}>{t('confirm')}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </form>
+      </section>
+    </Form>
   )
 }

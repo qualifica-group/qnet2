@@ -12,7 +12,6 @@ import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types
 
 /** Spec 0433: the super-admin page. The API module is mocked: the browser never reaches OpenRouter. */
 
-// The namespace of the instructions editor is registered here until the registration of the texts wires it (phase B).
 i18n.addResourceBundle('it', 'aiAssistantInstructions', itInstructions, true, true)
 i18n.addResourceBundle('en', 'aiAssistantInstructions', enInstructions, true, true)
 
@@ -159,6 +158,7 @@ describe('AiAssistantSettingsPage', () => {
     await screen.findByText('Acme Text Pro')
     fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Breve.' } })
 
+    await waitFor(() => expect(within(screen.getByRole('region', { name: enInstructions.title })).getByRole('button', { name: enInstructions.save })).toBeEnabled())
     fireEvent.click(within(screen.getByRole('region', { name: enInstructions.title })).getByRole('button', { name: enInstructions.save }))
     fireEvent.click(within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Save' }))
 

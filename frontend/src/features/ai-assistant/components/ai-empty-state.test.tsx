@@ -17,7 +17,7 @@ describe('AiEmptyState', () => {
     for (const suggestion of SUGGESTIONS) {
       expect(screen.getByRole('button', { name: suggestion })).toBeInTheDocument()
     }
-    expect(screen.queryByRole('button', { name: 'Come si usa questa pagina?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Come si crea una nuova commessa?' })).toBeNull()
   })
 
   it('passes the clicked suggestion to the draft', () => {
@@ -32,16 +32,20 @@ describe('AiEmptyState', () => {
   it('falls back to the texts of today when nothing is configured', () => {
     renderWithProviders(<AiEmptyState onPickSuggestion={vi.fn()} />)
 
-    expect(screen.getByText(/Chiedimi come usare questa pagina/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Come si usa questa pagina?' })).toBeInTheDocument()
+    expect(screen.getByText(/Chiedimi di leggere o cambiare i tuoi dati/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Come si crea una nuova commessa?' })).toBeInTheDocument()
     expect(screen.getAllByRole('button')).toHaveLength(3)
   })
 
   it('falls back when the configured values are empty or null', () => {
     renderWithProviders(<AiEmptyState text={null} suggestions={[]} onPickSuggestion={vi.fn()} />)
 
-    expect(screen.getByText(/Chiedimi come usare questa pagina/)).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(3)
+    expect(screen.getByText('Chiedimi di leggere o cambiare i tuoi dati, oppure come si fa qualcosa in QNET2')).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Mostrami le mie attività aperte di questa settimana',
+      'Sposta al prossimo lunedì la scadenza della mia attività più urgente',
+      'Come si crea una nuova commessa?',
+    ])
   })
 
   it('keeps the notice about data sent to an external service', () => {

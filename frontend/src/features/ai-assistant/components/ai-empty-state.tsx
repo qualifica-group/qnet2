@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-const SUGGESTION_KEYS = ['usePage', 'summarize', 'draft'] as const
+const SUGGESTION_KEYS = ['read', 'write', 'guide'] as const
 
 interface Props {
   /** Text and suggestions saved by the administrator; absent or empty: the texts of the app. */

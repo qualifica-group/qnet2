@@ -46,7 +46,7 @@ function setup(current: AiTurn = turn()) {
   return { queryClient, ...view }
 }
 
-// Phase A: the namespace is registered by the page in phase B; the test registers it itself.
+// The test registers the namespace itself, so it does not depend on the order of the app bootstrap.
 beforeAll(() => {
   i18n.addResourceBundle('it', 'aiAssistantWrites', writesIt, true, true)
   i18n.addResourceBundle('en', 'aiAssistantWrites', writesEn, true, true)

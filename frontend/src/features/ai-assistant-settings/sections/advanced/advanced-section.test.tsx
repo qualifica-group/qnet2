@@ -68,6 +68,7 @@ describe('AdvancedSection', () => {
 
 
     expect(await screen.findByText('Too long for the queue.')).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Queue timeout too high.')
+    expect(screen.getByText('Queue timeout too high.')).toHaveAttribute('role', 'alert')
+    expect(screen.getByText('Too long for the queue.')).toHaveAttribute('role', 'alert')
   })
 })

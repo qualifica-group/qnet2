@@ -28,11 +28,11 @@ export const aiAssistant = {
   },
   empty: {
     title: 'Come posso aiutarti?',
-    description: 'Chiedimi come usare questa pagina, oppure menziona un record con @ per ragionare sui suoi dati.',
+    description: 'Chiedimi di leggere o cambiare i tuoi dati, oppure come si fa qualcosa in QNET2',
     suggestions: {
-      usePage: 'Come si usa questa pagina?',
-      summarize: 'Riassumi i punti principali del record che menzionerò.',
-      draft: 'Aiutami a scrivere una email di risposta al cliente.',
+      read: 'Mostrami le mie attività aperte di questa settimana',
+      write: 'Sposta al prossimo lunedì la scadenza della mia attività più urgente',
+      guide: 'Come si crea una nuova commessa?',
     },
   },
   messages: {

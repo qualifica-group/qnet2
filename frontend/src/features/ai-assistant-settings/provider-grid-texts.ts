@@ -1,4 +1,4 @@
-/** Texts of `ProviderGrid` (namespace `aiAssistantProviderGrid`). Registered in the translation system in phase B. */
+/** Texts of `ProviderGrid` (namespace `aiAssistantProviderGrid`). Registered in `i18n/index.ts`. */
 export const providerGridNamespace = 'aiAssistantProviderGrid'
 
 export const providerGridTexts = {

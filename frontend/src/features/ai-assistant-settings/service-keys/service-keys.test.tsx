@@ -128,7 +128,13 @@ describe('PriceEditor', () => {
 
     fireEvent.change(screen.getByLabelText('Input'), { target: { value: '1.25' } })
     expect(onChange).toHaveBeenCalledWith({ ...draft, input: '1.25' })
-    expect(screen.getByRole('alert')).toHaveTextContent('Input and output are required before saving.')
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('Input and output are required before saving.')
+    for (const name of ['Input', 'Output']) {
+      expect(screen.getByLabelText(name)).toHaveAttribute('aria-invalid', 'true')
+      expect(screen.getByLabelText(name).getAttribute('aria-describedby')).toContain(alert.id)
+    }
+    expect(screen.getByLabelText('Cache read')).not.toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByText('The OpenRouter catalog does not list this model: enter the prices by hand.')).toBeInTheDocument()
   })
 

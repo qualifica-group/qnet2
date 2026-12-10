@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ModelPrices } from '@/features/ai-assistant-settings/contracts'
-import { initialPriceDraft, isPriceDraftComplete, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
+import { initialPriceDraft, isPriceDraftComplete, isPriceFieldInvalid, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
 
 const FIELDS = [
   { name: 'input', label: 'prices.input' },
@@ -26,6 +26,7 @@ export function PriceEditor({ modelId, draft, suggested, onChange }: PriceEditor
   const { t } = useTranslation('aiServiceKeys')
   const baseId = useId()
   const incomplete = !isPriceDraftComplete(draft)
+  const errorId = `${baseId}-error`
 
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border border-border bg-card p-3">
@@ -40,6 +41,8 @@ export function PriceEditor({ modelId, draft, suggested, onChange }: PriceEditor
               type="text"
               inputMode="decimal"
               autoComplete="off"
+              aria-invalid={isPriceFieldInvalid(draft, name)}
+              aria-describedby={isPriceFieldInvalid(draft, name) ? errorId : undefined}
               value={draft[name]}
               onChange={(event) => onChange({ ...draft, [name]: event.target.value })}
             />
@@ -57,7 +60,7 @@ export function PriceEditor({ modelId, draft, suggested, onChange }: PriceEditor
         <p className="text-xs text-muted-foreground">{t('prices.notSuggested')}</p>
       )}
       {incomplete ? (
-        <span role="alert" className="text-xs text-destructive">
+        <span id={errorId} role="alert" className="text-xs text-destructive">
           {t('prices.required')}
         </span>
       ) : null}

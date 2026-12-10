@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { formatContext } from '@/features/ai-assistant-settings/catalog/catalog-format'
-import { CatalogGrid } from '@/features/ai-assistant-settings/catalog/catalog-grid'
+import { ClientGrid } from '@/components/data-table/client-grid'
 import { ModelInputIcons } from '@/features/ai-assistant-settings/catalog/model-input-icons'
 import type { ModelDescriptor, ModelPrices } from '@/features/ai-assistant-settings/contracts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
@@ -23,7 +23,7 @@ interface ModelsGridProps {
 type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 
 /**
- * Second level of a service view: newest first by default; prices and dates sort as numbers and dates. The price
+ * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. The price
  * columns appear only when the service lists prices (Anthropic does not: they are set on the service section).
  */
 export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onSelectModel, label }: ModelsGridProps) {
@@ -57,7 +57,6 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
         colId: 'released_at',
         headerName: t('models.releasedAt'),
         field: 'released_at',
-        sort: 'desc',
         minWidth: 120,
         valueFormatter: ({ value }) => (value ? formatDate(value) : none),
       },
@@ -83,10 +82,12 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
   }, [i18n.language, none, priced, showFamily, showUsage, t, tUsage])
 
   return (
-    <CatalogGrid<ModelDescriptor>
+    <ClientGrid<ModelDescriptor>
       columnDefs={columnDefs}
       getRowId={(model) => model.id}
       label={label}
+      maxRows={12}
+      minRows={3}
       onRowActivate={onSelectModel}
       rowClassRules={{ 'bg-accent': ({ data }) => data?.id === selectedModelId }}
       rowData={models}

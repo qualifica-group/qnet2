@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import i18n from '@/i18n'
 import { aiAssistantAdvanced as en } from '@/i18n/locales/en-ai-assistant-advanced'
 import { OperatingParametersForm } from '@/features/ai-assistant-advanced/operating-parameters-form'
@@ -28,25 +28,29 @@ describe('OperatingParametersForm', () => {
     expect(screen.getAllByText('Default: 600')).toHaveLength(1)
   })
 
-  it('sends only what changed', () => {
+  it('sends only what changed', async () => {
     const onSave = vi.fn()
     render(<OperatingParametersForm parameters={parameters} saving={false} onSave={onSave} />)
 
     fireEvent.change(screen.getByLabelText('Model calls per turn'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(onSave).toHaveBeenCalledWith({ 'agent.max_model_calls': 5 })
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ 'agent.max_model_calls': 5 }))
   })
 
-  it('does not send and tells the range when a value does not fit', () => {
+  it('does not send and tells the range when a value does not fit, wired as an accessible error', async () => {
     const onSave = vi.fn()
     render(<OperatingParametersForm parameters={parameters} saving={false} onSave={onSave} />)
 
     fireEvent.change(screen.getByLabelText('Model calls per turn'), { target: { value: '99' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
+    const message = await screen.findByText('Enter a number between 1 and 50.')
     expect(onSave).not.toHaveBeenCalled()
-    expect(screen.getByText('Enter a number between 1 and 50.')).toBeInTheDocument()
+    expect(message).toHaveAttribute('role', 'alert')
+    const field = screen.getByLabelText('Model calls per turn')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field.getAttribute('aria-describedby')).toContain(message.id)
   })
 
   it('shows the error the server gave for a field, and disables Save while saving', () => {

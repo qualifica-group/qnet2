@@ -10,7 +10,7 @@ export const aiAssistantCosts = {
   },
   totals: {
     cost: 'Costo del periodo',
-    requests: 'Richieste',
+    requests: 'Chiamate al modello',
     inputTokens: 'Token in ingresso',
     outputTokens: 'Token in uscita',
     cacheRead: 'Token letti dalla cache',
@@ -48,7 +48,7 @@ export const aiAssistantCosts = {
     function: 'Funzione aziendale',
     user: 'Persona',
     model: 'Modello',
-    requests: 'Richieste',
+    requests: 'Chiamate al modello',
     inputTokens: 'Token in ingresso',
     outputTokens: 'Token in uscita',
     cost: 'Costo',

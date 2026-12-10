@@ -6,7 +6,7 @@ import { ServiceKeyField } from '@/features/ai-assistant-settings/service-keys/s
 import { ServiceSelector } from '@/features/ai-assistant-settings/service-keys/service-selector'
 import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
-import { AI_SERVICES, serviceSchema, toServicePayload, toServiceValues, type ServiceFormValues } from '@/features/ai-assistant-settings/sections/service/service-form'
+import { AI_SERVICES, chosenModelIdsOf, serviceSchema, toServicePayload, toServiceValues, type ServiceFormValues } from '@/features/ai-assistant-settings/sections/service/service-form'
 import { ServicePrices } from '@/features/ai-assistant-settings/sections/service/service-prices'
 import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
@@ -27,7 +27,7 @@ export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
   const changed = service !== data.service
   const sections = useAiAssistantSettings().data?.sections
   // The chosen models belong to the saved service: while the service is being changed they are not offered
-  const chosenModelIds = changed || !sections ? NO_MODELS : [sections.model?.model_id, ...(sections.fallbacks?.reserves ?? [])].filter((id): id is string => Boolean(id))
+  const chosenModelIds = changed ? NO_MODELS : chosenModelIdsOf(sections)
 
   return (
     <SectionForm form={form} onSubmit={onSubmit} isPending={isPending} title={tSettings('service.title')} description={tSettings('service.description')} contentClassName="flex flex-col gap-4">
