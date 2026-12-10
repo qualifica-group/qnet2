@@ -112,7 +112,7 @@ final class FallbackChain implements AiModelClient
         );
     }
 
-    /** The reasoning level and the preferred provider belong to the main model; a reserve takes the fastest provider. */
+    /** A reserve answers with the level and the provider of its own position; the common routing rules stay. */
     private function forReserve(ModelRequest $request, FallbackLink $link): ModelRequest
     {
         return new ModelRequest(
@@ -123,6 +123,8 @@ final class FallbackChain implements AiModelClient
             $request->maxOutputTokens,
             $request->timeoutSeconds,
             $request->connectTimeoutSeconds,
+            $link->reasoningEffort,
+            $link->preferredProvider,
             routing: $request->routing,
             sessionId: $request->sessionId,
         );
