@@ -58,7 +58,6 @@ const settings: AiAssistantSettings = {
       direct_prices: [],
     },
     model: { model_id: 'deepseek/deepseek-v4-flash-0731', service: 'openrouter' },
-    fallbacks: {},
     fallbacks: { reserves: [] },
     reasoning: { reasoning_effort: null },
     provider: { preferred_provider: null, service: 'openrouter', model_id: 'deepseek/deepseek-v4-flash-0731', zdr: true, data_collection: 'deny' },
@@ -186,8 +185,8 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    // REQUIREMENT CHANGED (ticket 07): the provider section is built too
-    expect(screen.getAllByRole('region')).toHaveLength(7)
+    // REQUIREMENT CHANGED (tickets 07, 18, 19): the provider, reserves and reasoning sections are built too
+    expect(screen.getAllByRole('region')).toHaveLength(9)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })
