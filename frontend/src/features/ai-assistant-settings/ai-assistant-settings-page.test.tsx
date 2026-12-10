@@ -68,7 +68,7 @@ const settings: AiAssistantSettings = {
       en: { text: 'Ask me for data', suggestions: ['Read A', 'Write B', 'Guide C'] },
     },
     writes: {},
-    advanced: {},
+    advanced: { parameters: [], surfaces: { floating_enabled: false, page_enabled: false } },
   },
   updated_at: null,
   updated_by: null,
@@ -186,7 +186,7 @@ describe('AiAssistantSettingsPage', () => {
     await screen.findByText('Acme Text Pro')
 
     // REQUIREMENT CHANGED (ticket 07): the provider section is built too
-    expect(screen.getAllByRole('region')).toHaveLength(7)
+    expect(screen.getAllByRole('region')).toHaveLength(8)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })

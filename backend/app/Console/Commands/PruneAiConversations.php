@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AiConversation;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Console\Command;
 
 /**
@@ -17,9 +18,9 @@ class PruneAiConversations extends Command
 
     protected $description = 'Delete AI assistant conversations idle for more than the retention period';
 
-    public function handle(): int
+    public function handle(AiOperatingParametersService $parameters): int
     {
-        $cutoff = now()->subDays((int) config('ai-assistant.retention_days'));
+        $cutoff = now()->subDays((int) $parameters->current()->get('retention_days'));
         $deleted = 0;
 
         // Step 1: walk the expired conversations in chunks (each delete shrinks the set)

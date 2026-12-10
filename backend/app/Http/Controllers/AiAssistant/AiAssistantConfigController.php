@@ -9,6 +9,7 @@ use App\Services\AiAssistant\AiModelCapabilities;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiEmptyScreenService;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -23,6 +24,7 @@ class AiAssistantConfigController extends BaseApiController
         private readonly AiMentionRegistry $registry,
         private readonly AiModelCapabilities $capabilities,
         private readonly AiAssistantSettingsService $settings,
+        private readonly AiOperatingParametersService $parameters,
         private readonly AiEmptyScreenService $emptyScreens,
     ) {}
 
@@ -30,24 +32,25 @@ class AiAssistantConfigController extends BaseApiController
     {
         try {
             $settings = $this->settings->effective();
+            $limits = $this->parameters->current();
             $configured = OpenRouterAgentClient::isConfigured() && ConnectorClient::isConfigured();
 
             return $this->ok([
-                'floating_enabled' => (bool) config('ai-assistant.floating_enabled'),
-                'page_enabled' => (bool) config('ai-assistant.page_enabled'),
+                'floating_enabled' => $settings->surfaces->floatingEnabled,
+                'page_enabled' => $settings->surfaces->pageEnabled,
                 'enabled' => $settings->enabled,
                 'configured' => $configured,
                 'driver' => $configured ? 'openrouter' : null,
                 'model' => $configured ? $settings->modelId : null,
                 'limits' => [
-                    'max_message_chars' => (int) config('ai-assistant.max_message_chars'),
-                    'guide_max_chars' => (int) config('ai-assistant.guide_max_chars'),
-                    'max_mentions' => (int) config('ai-assistant.max_mentions'),
-                    'max_files' => (int) config('ai-assistant.max_files'),
-                    'max_file_size_kb' => (int) config('ai-assistant.max_file_size_kb'),
+                    'max_message_chars' => (int) $limits->get('max_message_chars'),
+                    'guide_max_chars' => (int) $limits->get('guide_max_chars'),
+                    'max_mentions' => (int) $limits->get('max_mentions'),
+                    'max_files' => (int) $limits->get('max_files'),
+                    'max_file_size_kb' => (int) $limits->get('max_file_size_kb'),
                     'accepts_attachments' => $this->capabilities->acceptsAttachments(),
                     'accepted_mimes' => array_values((array) config('ai-assistant.accepted_mimes')),
-                    'poll_interval_ms' => (int) config('ai-assistant.agent.poll_interval_ms'),
+                    'poll_interval_ms' => (int) $limits->get('agent.poll_interval_ms'),
                 ],
                 'empty_screen' => $this->emptyScreens->get(app()->getLocale())->toArray(),
                 'mention_modules' => $this->registry->availableModules($request->user()),

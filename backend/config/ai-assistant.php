@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\AiAssistant\Anthropic\AnthropicConnection;
+use App\Services\AiAssistant\OpenAi\OpenAiResponsesClient;
+
 // Types the drivers can forward; AI_ASSISTANT_ACCEPTED_MIMES can only narrow this list (a local
 // model may read images but not PDFs), never widen it.
 $supportedMimes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
@@ -12,14 +15,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | The floating chat and the /ai-assistant page are switched on separately
-    | and are both OFF by default. With both off every /api/ai-assistant
+    | on the settings page ("Avanzate"); these are the values until it saves them, both OFF. With both off every /api/ai-assistant
     | endpoint except /config answers 404; with the page off its menu item is
     | hidden. The `ai-assistant.use` permission is still required on top.
     |
     */
 
-    'floating_enabled' => (bool) env('AI_ASSISTANT_FLOATING_ENABLED', false),
-    'page_enabled' => (bool) env('AI_ASSISTANT_PAGE_ENABLED', false),
+    'floating_enabled' => false,
+    'page_enabled' => false,
 
     /*
     |--------------------------------------------------------------------------
@@ -42,39 +45,72 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Direct services (spec 0456)
+    |--------------------------------------------------------------------------
+    |
+    | Base address of the Anthropic and OpenAI APIs: infrastructure (a proxy, a local compatible
+    | server), not a page setting. The keys are the ones saved on the settings page.
+    |
+    */
+
+    'anthropic' => [
+        'base_url' => env('AI_ASSISTANT_ANTHROPIC_BASE_URL') ?: AnthropicConnection::DEFAULT_BASE_URL,
+    ],
+
+    'openai' => [
+        'base_url' => env('AI_ASSISTANT_OPENAI_BASE_URL') ?: OpenAiResponsesClient::DEFAULT_BASE_URL,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Limits
     |--------------------------------------------------------------------------
     */
 
     // Read and connect timeouts of every call to the model.
-    'timeout_seconds' => (int) env('AI_ASSISTANT_TIMEOUT_SECONDS', 120),
-    'connect_timeout_seconds' => (int) env('AI_ASSISTANT_CONNECT_TIMEOUT_SECONDS', 10),
+    'timeout_seconds' => 120,
+    'connect_timeout_seconds' => 10,
 
-    'max_message_chars' => (int) env('AI_ASSISTANT_MAX_MESSAGE_CHARS', 8000),
-    'guide_max_chars' => (int) env('AI_ASSISTANT_GUIDE_MAX_CHARS', 40000),
-    'max_mentions' => (int) env('AI_ASSISTANT_MAX_MENTIONS', 5),
+    'max_message_chars' => 8000,
+    'guide_max_chars' => 40000,
+    'max_mentions' => 5,
 
-    'max_files' => (int) env('AI_ASSISTANT_MAX_FILES', 4),
-    'max_file_size_kb' => (int) env('AI_ASSISTANT_MAX_FILE_SIZE_KB', 10240),
+    'max_files' => 4,
+    'max_file_size_kb' => 10240,
     'accepted_mimes' => array_values(array_intersect(
         $supportedMimes,
         array_map('trim', explode(',', (string) (env('AI_ASSISTANT_ACCEPTED_MIMES') ?: implode(',', $supportedMimes)))),
     )),
 
-    'retention_days' => (int) env('AI_ASSISTANT_RETENTION_DAYS', 30),
+    'retention_days' => 30,
 
     // Memory of the conversation (spec 0433, D-5). The old part is summarised when the request passes
     // `summary_threshold_percent` of the model's context window; the last `keep_recent_turns` turns
     // always stay whole; after `max_summaries` summaries a new conversation is proposed.
     // `bytes_per_token` is the prudent divisor of the token estimate (2.0 overestimates on purpose).
     'memory' => [
-        'summary_threshold_percent' => (int) env('AI_ASSISTANT_SUMMARY_THRESHOLD_PERCENT', 70),
-        'keep_recent_turns' => (int) env('AI_ASSISTANT_KEEP_RECENT_TURNS', 2),
-        'max_summaries' => (int) env('AI_ASSISTANT_MAX_SUMMARIES', 3),
-        'summary_max_words' => (int) env('AI_ASSISTANT_SUMMARY_MAX_WORDS', 300),
-        'bytes_per_token' => (float) env('AI_ASSISTANT_BYTES_PER_TOKEN', 2.0),
+        'summary_threshold_percent' => 70,
+        'keep_recent_turns' => 2,
+        'max_summaries' => 3,
+        'summary_max_words' => 300,
+        'bytes_per_token' => 2.0,
         // Window used when OpenRouter does not list the model or the list is unreachable: small on purpose.
-        'fallback_context_tokens' => (int) env('AI_ASSISTANT_FALLBACK_CONTEXT_TOKENS', 32000),
+        'fallback_context_tokens' => 32000,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Queue process (infrastructure)
+    |--------------------------------------------------------------------------
+    |
+    | Seconds the queue process of a turn lives before it is killed. The longest turn (turn duration
+    | plus the model and connector timeouts, all set on the settings page) must stay under it, and it
+    | must stay under the `retry_after` of the queue connection. Not a page setting: it is the worker's.
+    |
+    */
+
+    'queue' => [
+        'process_timeout_seconds' => (int) env('AI_ASSISTANT_QUEUE_PROCESS_TIMEOUT', 900),
     ],
 
     /*
@@ -86,33 +122,33 @@ return [
     | Model, routing and additional instructions come from the settings row
     | (`settings` below, AiAssistantSettingsService::effective()). The OpenRouter
     | key and base URL are the ones of the `openrouter` section above. The job
-    | timeout is derived from these values and must stay under the queue `retry_after`.
+    | job runs under `queue.process_timeout_seconds` (above); the longest turn must fit under it.
     |
     */
 
     'agent' => [
         // Caps per turn: a cap reached closes the turn with a fixed text.
-        'max_model_calls' => (int) env('AI_ASSISTANT_AGENT_MAX_MODEL_CALLS', 8),
-        'max_tool_calls' => (int) env('AI_ASSISTANT_AGENT_MAX_TOOL_CALLS', 12),
-        'max_turn_seconds' => (int) env('AI_ASSISTANT_AGENT_MAX_TURN_SECONDS', 600),
-        'max_output_tokens' => (int) env('AI_ASSISTANT_AGENT_MAX_OUTPUT_TOKENS', 4096),
+        'max_model_calls' => 8,
+        'max_tool_calls' => 12,
+        'max_turn_seconds' => 600,
+        'max_output_tokens' => 4096,
 
         // `reasoning.max_tokens` for a model that reasons; the call always sends less than `max_output_tokens`.
         'reasoning_max_tokens' => (int) env('AI_ASSISTANT_AGENT_REASONING_MAX_TOKENS', 2048),
 
         // Turns not yet final one person may have at once, over all their conversations: one more is refused with 409.
-        'max_active_turns_per_user' => (int) env('AI_ASSISTANT_AGENT_MAX_ACTIVE_TURNS_PER_USER', 3),
+        'max_active_turns_per_user' => 3,
 
         // A turn left queued or running longer than the longest job plus this margin is closed as failed.
-        'stale_margin_seconds' => (int) env('AI_ASSISTANT_AGENT_STALE_MARGIN_SECONDS', 120),
+        'stale_margin_seconds' => 120,
 
         // Life of a write preview: the one of the connector (10 minutes) minus a margin, so QNET2 always
         // expires first (the stricter side) and the delayed job of the expiry fires at that instant.
-        'preview_ttl_seconds' => (int) env('AI_ASSISTANT_PREVIEW_TTL_SECONDS', 600),
-        'preview_margin_seconds' => (int) env('AI_ASSISTANT_PREVIEW_MARGIN_SECONDS', 5),
+        'preview_ttl_seconds' => 600,
+        'preview_margin_seconds' => 5,
 
         // How often the browser reads the turn state, reported by GET /config.
-        'poll_interval_ms' => (int) env('AI_ASSISTANT_AGENT_POLL_INTERVAL_MS', 1500),
+        'poll_interval_ms' => 1500,
     ],
 
     /*
@@ -132,8 +168,8 @@ return [
         'host' => env('AI_ASSISTANT_CONNECTOR_HOST'),
         'secret' => env('AI_ASSISTANT_CONNECTOR_SECRET'),
         'protocol_version' => '2025-06-18',
-        'timeout_seconds' => (int) env('AI_ASSISTANT_CONNECTOR_TIMEOUT_SECONDS', 90),
-        'connect_timeout_seconds' => (int) env('AI_ASSISTANT_CONNECTOR_CONNECT_TIMEOUT_SECONDS', 5),
+        'timeout_seconds' => 90,
+        'connect_timeout_seconds' => 5,
     ],
 
     /*
@@ -158,9 +194,9 @@ return [
         // super-admin changes them on the settings page. Empty: no cap.
         'default_spend_cap_total_usd' => env('AI_ASSISTANT_DEFAULT_SPEND_CAP_TOTAL_USD', 20) === '' ? null : env('AI_ASSISTANT_DEFAULT_SPEND_CAP_TOTAL_USD', 20),
         'default_spend_cap_person_usd' => env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5) === '' ? null : env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5),
-        'instructions_max_chars' => (int) env('AI_ASSISTANT_INSTRUCTIONS_MAX_CHARS', 8000),
-        'models_cache_seconds' => (int) env('AI_ASSISTANT_MODELS_CACHE_SECONDS', 300),
-        'catalog_timeout_seconds' => (int) env('AI_ASSISTANT_CATALOG_TIMEOUT_SECONDS', 10),
+        'instructions_max_chars' => 8000,
+        'models_cache_seconds' => 300,
+        'catalog_timeout_seconds' => 10,
     ],
 
     /*
@@ -176,9 +212,9 @@ return [
     */
 
     'costs' => [
-        'input_margin_tokens' => (int) env('AI_ASSISTANT_COST_INPUT_MARGIN_TOKENS', 1000),
-        'reservation_ttl_minutes' => (int) env('AI_ASSISTANT_COST_RESERVATION_TTL_MINUTES', 30),
-        'report_max_days' => (int) env('AI_ASSISTANT_COST_REPORT_MAX_DAYS', 366),
+        'input_margin_tokens' => 1000,
+        'reservation_ttl_minutes' => 30,
+        'report_max_days' => 366,
     ],
 
 ];

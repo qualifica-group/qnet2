@@ -125,6 +125,16 @@ class NavigationService
     }
 
     /**
+     * A `feature` is a config key, or `[class, method]` of a service that answers from saved settings.
+     *
+     * @param  string|array{0: class-string, 1: string}  $feature
+     */
+    private function featureEnabled(string|array $feature): bool
+    {
+        return is_array($feature) ? (bool) app($feature[0])->{$feature[1]}() : (bool) config($feature);
+    }
+
+    /**
      * An item with no permission is public to authenticated users. An
      * additional, optional `role` (spec 0013) gates the item to users holding
      * that Spatie role — combined with the permission check (both must pass).
@@ -134,7 +144,7 @@ class NavigationService
      */
     private function isAllowed(array $item, User $user): bool
     {
-        if (isset($item['feature']) && ! config($item['feature'])) {
+        if (isset($item['feature']) && ! $this->featureEnabled($item['feature'])) {
             return false;
         }
 

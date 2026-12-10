@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\AiAssistant;
 
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -61,7 +62,7 @@ class IndexAiAssistantCostsRequest extends FormRequest
             $from = is_string($value) ? date_create_immutable($value) : false;
             $to = is_string($this->input('to')) ? date_create_immutable($this->input('to')) : false;
 
-            if ($from !== false && $to !== false && $from->diff($to)->days >= (int) config('ai-assistant.costs.report_max_days')) {
+            if ($from !== false && $to !== false && $from->diff($to)->days >= (int) app(AiOperatingParametersService::class)->current()->get('costs.report_max_days')) {
                 $fail(__('The period is too long.'));
             }
         };

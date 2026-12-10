@@ -9,6 +9,7 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\RunAiTurn;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AiTurnRunner;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Console\Command;
 
 /**
@@ -24,9 +25,9 @@ class CloseStaleAiTurns extends Command
 
     protected $description = 'Close the AI assistant turns stuck in the queue or in execution';
 
-    public function handle(AiTurnRunner $runner): int
+    public function handle(AiTurnRunner $runner, AiOperatingParametersService $parameters): int
     {
-        $cutoff = now()->subSeconds(RunAiTurn::timeoutSeconds() + (int) config('ai-assistant.agent.stale_margin_seconds'));
+        $cutoff = now()->subSeconds(RunAiTurn::timeoutSeconds() + (int) $parameters->current()->get('agent.stale_margin_seconds'));
 
         $ids = AiTurn::query()
             ->whereIn('status', [AiTurnStatus::Queued->value, AiTurnStatus::Running->value])

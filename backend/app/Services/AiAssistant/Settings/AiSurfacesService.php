@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
-use App\Models\User;
-
 /**
- * Reads and saves the two switches of the assistant surfaces, the floating window and the page
- * (spec 0456, ADR 0029). They live on the settings row; a never-saved switch follows the configuration.
+ * Reads the two switches of the assistant surfaces, the floating window and the page (spec 0456, ADR 0029).
+ * They live on the settings row and are saved with the "advanced" section; a never-saved switch follows the configuration.
  */
 class AiSurfacesService
 {
@@ -19,14 +17,9 @@ class AiSurfacesService
         return $this->settings->effective()->surfaces;
     }
 
-    public function save(AiSurfaces $surfaces, User $actor): AiSurfaces
+    /** Named for the menu configuration: `[AiSurfacesService::class, 'pageEnabled']` is a `feature` of a menu item. */
+    public function pageEnabled(): bool
     {
-        $setting = $this->settings->current();
-        $setting->floating_enabled = $surfaces->floatingEnabled;
-        $setting->page_enabled = $surfaces->pageEnabled;
-        $setting->updated_by_id = $actor->id;
-        $setting->save();
-
-        return $surfaces;
+        return $this->current()->pageEnabled;
     }
 }
