@@ -53,6 +53,11 @@ final class AiOperatingParameterRules
             $violations['agent.max_turn_seconds'] = $chainText;
         }
 
+        // Step 4: the preview lives for the lifetime minus the margin, so the margin leaves some of it
+        if ((int) $parameters->get('agent.preview_margin_seconds') >= (int) $parameters->get('agent.preview_ttl_seconds')) {
+            $violations['agent.preview_margin_seconds'] = __('The preview margin must be shorter than the preview lifetime.');
+        }
+
         return $violations;
     }
 }
