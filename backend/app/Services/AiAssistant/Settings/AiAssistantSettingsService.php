@@ -49,7 +49,8 @@ class AiAssistantSettingsService
      */
     public function forTurn(): AiEffectiveSettings
     {
-        return $this->snapshot($this->current(), true);
+        // One transaction: the row and the tables are read from the same state, never half before and half after a save
+        return DB::transaction(fn (): AiEffectiveSettings => $this->snapshot($this->current(), true));
     }
 
     private function snapshot(AiAssistantSetting $setting, bool $withTables): AiEffectiveSettings
@@ -113,7 +114,8 @@ class AiAssistantSettingsService
 
     /**
      * Saves one section: the section applies its values, then the row is stamped with the author and saved
-     * once, so the activity log records who changed what and when. Everything runs in one transaction.
+     * once, so the activity log records who changed what and when. Everything runs in one transaction, with the
+     * settings row locked: it is the lock of every save, also of the tables the sections keep apart.
      *
      * @param  array<string, mixed>  $validated  values validated by the request of the section
      *
@@ -122,7 +124,8 @@ class AiAssistantSettingsService
     public function saveSection(SettingsSection $section, array $validated, User $actor): AiAssistantSetting
     {
         return DB::transaction(function () use ($section, $validated, $actor): AiAssistantSetting {
-            $row = $this->current();
+            // The row is locked until commit: two saves of different sections never validate on a state the other is changing
+            $row = AiAssistantSetting::query()->with('updatedBy')->lockForUpdate()->findOrFail($this->current()->getKey());
 
             $section->save($row, $validated, $actor);
             $row->updated_by_id = $actor->id;
