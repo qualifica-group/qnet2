@@ -185,6 +185,7 @@ describe('trend', () => {
     const markers = Array.from(container.querySelectorAll('.recharts-line-dots circle'))
     expect(markers.map((marker) => marker.getAttribute('r'))).toEqual(['2', '2', '4'])
     expect(markers.map((marker) => marker.getAttribute('fill-opacity'))).toEqual(['0.35', '0.35', '1'])
+    expect(Array.from(container.querySelectorAll('.recharts-line-curve')).map((line) => line.getAttribute('stroke-opacity'))).toEqual(['0.35', '0.35'])
   })
 })
 

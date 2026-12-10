@@ -20,18 +20,18 @@ export interface RosePetal {
 export const ROSE_MAX_PETALS = 12
 export const ROSE_OTHERS_KEY = "others"
 
-/** Petals ordered by value, the smallest folded into "Others" past `maxPetals`. Nothing positive to draw gives no petal. */
+/** Petals ordered by value, the smallest folded into "Others" past `maxPetals`. Nothing positive to draw (current or previous) gives no petal. */
 export function buildRosePetals(points: ReportRoseChartPoint[], othersLabel: string, maxPetals = ROSE_MAX_PETALS): RosePetal[] {
   const sorted = points
     .map((point) => ({ key: point.key, label: point.label, value: point.value, previous: point.previousValue ?? 0 }))
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => b.value - a.value || b.previous - a.previous)
   const total = sorted.reduce((sum, item) => sum + item.value, 0)
 
-  if (total <= 0) {
+  if (total <= 0 && sorted.every((item) => item.previous <= 0)) {
     return []
   }
 
-  const withShare = (item: (typeof sorted)[number], isOthers: boolean): RosePetal => ({ ...item, share: item.value / total, isOthers })
+  const withShare = (item: (typeof sorted)[number], isOthers: boolean): RosePetal => ({ ...item, share: total > 0 ? item.value / total : 0, isOthers })
 
   if (sorted.length <= maxPetals) {
     return sorted.map((item) => withShare(item, false))

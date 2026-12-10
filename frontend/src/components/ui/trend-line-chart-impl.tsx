@@ -139,6 +139,7 @@ export default function TrendLineChartImpl({
                   stroke={color}
                   strokeWidth={item.dashed ? 1.5 : 2}
                   strokeDasharray={item.dashed ? REFERENCE_DASH : undefined}
+                  strokeOpacity={highlight.activeKey === null ? 1 : CHART_DIMMED_OPACITY}
                   dot={item.dashed ? false : highlighted ? marker(color) : { r: MARKER_RADIUS }}
                   connectNulls={false}
                   isAnimationActive={animate}

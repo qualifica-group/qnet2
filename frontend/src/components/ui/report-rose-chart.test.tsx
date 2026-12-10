@@ -72,6 +72,12 @@ describe('buildRosePetals', () => {
     expect(result.some((petal) => petal.label === 'F14')).toBe(false)
   })
 
+  it('keeps the petals when nothing was spent now but something before, with zero share', () => {
+    const result = buildRosePetals([{ ...row(1, 0), previousValue: 4 }, { ...row(2, 0), previousValue: 6 }], 'Others')
+
+    expect(result.map((petal) => [petal.key, petal.value, petal.previous, petal.share])).toEqual([['f2', 0, 6, 0], ['f1', 0, 4, 0]])
+  })
+
   it('has no petal when nothing was spent', () => {
     expect(buildRosePetals([row(1, 0)], 'Others')).toEqual([])
   })
@@ -188,6 +194,24 @@ describe('ReportRoseChart', () => {
     const { container } = await renderRose()
 
     expect(container.querySelector('svg[tabindex]')).toBeNull()
+  })
+
+  it('draws the dashed contour of the previous period when the current one is zero', async () => {
+    const { container } = await renderRose([{ ...row(1, 0), previousValue: 4 }, { ...row(2, 0), previousValue: 2 }])
+
+    expect(screen.queryByText('No cost')).not.toBeInTheDocument()
+    expect(petals(container)).toHaveLength(2)
+    expect(container.querySelectorAll('[data-previous]')).toHaveLength(2)
+  })
+
+  it('gives the Others petal the intensity of its share, like the others', async () => {
+    const rows = [row(1, 2), row(2, 1), row(3, 1), row(4, 1)]
+    const { container } = render(<ReportRoseChart {...props(rows)} maxPetals={2} />)
+    await screen.findByRole('list', { name: 'Cost per function' })
+
+    const fills = petals(container).map((petal) => petal.querySelector('path')?.getAttribute('fill'))
+    expect(fills[0]).not.toContain(' 100%')
+    // Others holds 3 of 5: the largest share, so the full intensity
   })
 
   it('shows a placeholder and loads no chart without a positive value', () => {

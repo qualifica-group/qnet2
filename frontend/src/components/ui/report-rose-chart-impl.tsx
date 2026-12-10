@@ -61,7 +61,7 @@ export default function ReportRoseChartImpl({
     const inner = Number(shape.innerRadius)
     const outer = Number(shape.outerRadius)
     const base = petal.isOthers ? OTHERS_SERIES_COLOR : color
-    const intensity = petal.isOthers || largestShare === 0 ? MIN_INTENSITY_PERCENT : MIN_INTENSITY_PERCENT + ((100 - MIN_INTENSITY_PERCENT) * petal.share) / largestShare
+    const intensity = largestShare === 0 ? MIN_INTENSITY_PERCENT : MIN_INTENSITY_PERCENT + ((100 - MIN_INTENSITY_PERCENT) * petal.share) / largestShare
     const middle = ((shape.midAngle ?? 0) * Math.PI) / 180
     const shift = state === "active" ? `translate(${(DETACH_DISTANCE * Math.cos(middle)).toFixed(2)}px, ${(-DETACH_DISTANCE * Math.sin(middle)).toFixed(2)}px)` : undefined
     const sector = { cx: shape.cx, cy: shape.cy, innerRadius: inner, startAngle: shape.startAngle, endAngle: shape.endAngle }
