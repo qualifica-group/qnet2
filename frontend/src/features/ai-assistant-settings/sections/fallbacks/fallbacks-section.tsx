@@ -12,6 +12,7 @@ import { reserveErrorsByPosition } from '@/features/ai-assistant-settings/sectio
 import { describeReserves } from '@/features/ai-assistant-settings/sections/fallbacks/reserve-descriptors'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
 import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
+import { useFollowServerValues } from '@/features/ai-assistant-settings/sections/use-section-form'
 
 interface FallbacksFormValues {
   reserves: string[]
@@ -28,10 +29,12 @@ export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
   const catalog = useServiceCatalog(service)
   const update = useUpdateAiAssistantSettingsSection('fallbacks')
   const form = useForm<FallbacksFormValues>({ defaultValues: { reserves: data.reserves } })
+  useFollowServerValues(form, { reserves: data.reserves })
   const reserves = useWatch({ control: form.control, name: 'reserves' })
   const [picked, setPicked] = useState<Record<string, ModelDescriptor>>({})
   const [picking, setPicking] = useState(false)
   const [refusals, setRefusals] = useState<Record<number, string>>({})
+  const [pickNotice, setPickNotice] = useState<'main' | 'present' | null>(null)
 
   const mainModelId = settings.data?.sections.model.model_id ?? null
   const known = { ...Object.fromEntries((catalog.data?.models ?? []).map((model) => [model.id, model])), ...picked }
@@ -39,6 +42,15 @@ export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
   const setReserves = (ids: string[]) => {
     form.setValue('reserves', ids, { shouldDirty: true })
     setRefusals({})
+  }
+
+  const pick = (model: ModelDescriptor) => {
+    const notice = model.id === mainModelId ? 'main' : reserves.includes(model.id) ? 'present' : null
+    setPickNotice(notice)
+    if (notice !== null) return
+    setPicked((current) => ({ ...current, [model.id]: model }))
+    setReserves([...reserves, model.id])
+    setPicking(false)
   }
 
   const onSubmit = form.handleSubmit((values) => {
@@ -73,25 +85,32 @@ export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
           errors={refusals}
           disabled={update.isPending}
           onChange={setReserves}
-          onAdd={() => setPicking(true)}
+          onAdd={() => {
+            setPicking(true)
+            setPickNotice(null)
+          }}
         />
         {picking ? (
           <div className="flex flex-col gap-2 rounded-lg border bg-card p-2">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-sm font-semibold">{t('fallbacks.pickTitle')}</h4>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setPicking(false)}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => {
+                  setPicking(false)
+                  setPickNotice(null)
+                }}>
                 {t('fallbacks.pickClose')}
               </Button>
             </div>
             <ServiceCatalogView
               service={service}
               selectedModelId={mainModelId}
-              onSelectModel={(model) => {
-                setPicked((current) => ({ ...current, [model.id]: model }))
-                if (!reserves.includes(model.id)) setReserves([...reserves, model.id])
-                setPicking(false)
-              }}
+              onSelectModel={pick}
             />
+            {pickNotice ? (
+              <p role="alert" className="text-sm text-destructive">
+                {t(`fallbacks.pickRefused.${pickNotice}`)}
+              </p>
+            ) : null}
           </div>
         ) : null}
     </SectionForm>

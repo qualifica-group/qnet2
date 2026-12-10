@@ -26,7 +26,7 @@ describe('service form round trip', () => {
       ],
     } as unknown as ServiceSectionData
 
-    const sent = toServicePayload(toServiceValues(data))
+    const sent = toServicePayload(toServiceValues(data), { prices: true })
 
     expect(sent.direct_prices).toEqual(data.direct_prices)
   })

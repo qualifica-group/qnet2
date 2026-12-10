@@ -13,6 +13,9 @@ import {
   buildWritePolicySchema,
   policyToForm,
   validateWritePolicyForm,
+  MS_PER_MINUTE,
+  WINDOW_MAX_MS,
+  WINDOW_MIN_MS,
 } from '@/features/ai-assistant-writes/write-policy-form'
 
 const CLASS_SUFFIX = { creazione: 'create', modifica: 'modify', eliminazione: 'delete' } as const
@@ -33,10 +36,14 @@ interface FieldProps {
   label: string
   ceiling: number | null
   unit?: number
+  /** Smallest value the contract takes; also tells it next to the field when it is not zero. */
+  min?: number
+  /** Largest value of the contract, when it is a small number worth telling. */
+  max?: number
   control: Control<WritePolicyFormValues>
 }
 
-function PolicyField({ field, label, ceiling, unit = 1, control }: FieldProps) {
+function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, control }: FieldProps) {
   const { t } = useTranslation('aiAssistantWrites')
   return (
     <FormField
@@ -46,8 +53,9 @@ function PolicyField({ field, label, ceiling, unit = 1, control }: FieldProps) {
         <FormItem className="gap-1 text-xs">
           <FormLabel className="text-xs">{label}</FormLabel>
           <FormControl>
-            <Input type="number" min={0} {...input} />
+            <Input type="number" min={min} step={unit === 1 ? 1 : 'any'} {...input} />
           </FormControl>
+          {min > 0 ? <FormDescription className="text-xs">{max === undefined ? t('section.minimum', { min }) : t('section.range', { min, max })}</FormDescription> : null}
           {ceiling !== null ? <FormDescription className="text-xs">{t('section.ceiling', { max: ceiling / unit })}</FormDescription> : null}
           <FormMessage className="text-xs" />
         </FormItem>
@@ -107,13 +115,16 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
           ) : null}
         </header>
         <form noValidate onSubmit={save} className="flex flex-col gap-3">
+          {/* Locked while saving: the answer replaces the values, an edit made meanwhile would be lost */}
+          <fieldset disabled={isSaving} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
           {perClassFields(t('section.threshold'), 'threshold', 'soglia')}
           <div className="grid gap-3 sm:grid-cols-2">
-            <PolicyField field="window_minutes" label={t('section.window')} ceiling={ceilings?.finestra_ms ?? null} unit={60_000} control={form.control} />
-            <PolicyField field="max_group" label={t('section.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} control={form.control} />
+            <PolicyField field="window_minutes" label={t('section.window')} ceiling={ceilings?.finestra_ms ?? null} unit={MS_PER_MINUTE} min={WINDOW_MIN_MS / MS_PER_MINUTE} max={WINDOW_MAX_MS / MS_PER_MINUTE} control={form.control} />
+            <PolicyField field="max_group" label={t('section.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} min={1} control={form.control} />
           </div>
           {perClassFields(t('section.hourLimit'), 'hour_limit', 'limite_ora')}
           {perClassFields(t('section.dayLimit'), 'day_limit', 'limite_giorno')}
+          </fieldset>
           {saveError ? (
             <p role="alert" className="text-xs text-destructive">
               {t(`section.errors.${saveError}`)}

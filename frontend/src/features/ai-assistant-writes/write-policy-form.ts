@@ -36,7 +36,7 @@ const EMPTY_POLICY: WritePolicy = {
 
 export const WINDOW_MIN_MS = 60_000
 export const WINDOW_MAX_MS = 3_600_000
-const MS_PER_MINUTE = 60_000
+export const MS_PER_MINUTE = 60_000
 
 const CLASS_SUFFIX: Record<WriteClass, string> = { creazione: 'create', modifica: 'modify', eliminazione: 'delete' }
 const GROUPS = [
@@ -69,9 +69,15 @@ export function policyToForm(policy: WritePolicy): WritePolicyFormValues {
   return values as WritePolicyFormValues
 }
 
-/** An integer of digits only: blank, decimals, signs and exponents are not numbers here. */
-function toInteger(text: string): number | null {
-  return /^\d{1,9}$/.test(text.trim()) ? Number(text.trim()) : null
+/** Up to 15 digits, so the value is always a safe integer. */
+const INTEGER_PATTERN = /^\d{1,15}$/
+/** Minutes may carry decimals (a window of 90 s is 1.5): six are less than a millisecond. */
+const DECIMAL_PATTERN = /^\d{1,15}(\.\d{1,6})?$/
+
+/** The value in the unit of the contract (rounded to the millisecond for minutes): blank, signs and exponents are not numbers here. */
+function toContractValue(text: string, unit: number): number | null {
+  const trimmed = text.trim()
+  return (unit === 1 ? INTEGER_PATTERN : DECIMAL_PATTERN).test(trimmed) ? Math.round(Number(trimmed) * unit) : null
 }
 
 /**
@@ -84,15 +90,15 @@ export function validateWritePolicyForm(
 ): WritePolicyValidation {
   const errors: Partial<Record<WritePolicyField, WritePolicyFieldError>> = {}
   const read = (field: WritePolicyField, min: number, max: number, ceiling: number | null, unit = 1): number => {
-    const value = toInteger(form[field])
-    if (value === null || value * unit < min || value * unit > max) {
+    const value = toContractValue(form[field], unit)
+    if (value === null || value < min || value > max) {
       errors[field] = 'invalid'
       return 0
     }
-    if (ceiling !== null && value * unit > ceiling) {
+    if (ceiling !== null && value > ceiling) {
       errors[field] = 'above_ceiling'
     }
-    return value * unit
+    return value
   }
 
   const window = read('window_minutes', WINDOW_MIN_MS, WINDOW_MAX_MS, ceilings?.finestra_ms ?? null, MS_PER_MINUTE)

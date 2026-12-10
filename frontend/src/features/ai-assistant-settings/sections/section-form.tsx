@@ -37,7 +37,12 @@ export function SectionForm<TValues extends FieldValues>({
             <CardTitle id={titleId} className="text-base">{title}</CardTitle>
             {description ? <CardDescription>{description}</CardDescription> : null}
           </CardHeader>
-          <CardContent className={cn('p-0', contentClassName)}>{children}</CardContent>
+          <CardContent className="p-0">
+            {/* Disabled while saving: the answer refills the form, an edit made meanwhile would be lost */}
+            <fieldset disabled={isPending} className={cn('m-0 min-w-0 border-0 p-0', contentClassName)}>
+              {children}
+            </fieldset>
+          </CardContent>
           <div className="flex justify-end">
             <Button type="submit" disabled={isPending}>
               {t(isPending ? 'actions.saving' : 'actions.save')}

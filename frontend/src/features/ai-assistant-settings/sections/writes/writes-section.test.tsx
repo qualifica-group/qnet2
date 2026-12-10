@@ -31,13 +31,14 @@ beforeEach(() => {
   updateSectionMock.mockReset()
 })
 
+function view(ceilings: WritePolicy | null = POLICY, policy: WritePolicy = POLICY) {
+  return { policy, ceilings, ceilings_reason: ceilings ? null : 'unreachable' }
+}
+
 function setup(ceilings: WritePolicy | null = POLICY) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <WritesSection data={{ policy: POLICY, ceilings, ceilings_reason: ceilings ? null : 'unreachable' }} />
-    </QueryClientProvider>,
-  )
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return render(<WritesSection data={view(ceilings)} />, { wrapper })
 }
 
 function refusal(reason: 'invalid' | 'above_ceiling'): AxiosError {
@@ -68,5 +69,32 @@ describe('WritesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
+  })
+
+  it('shows the policy the server answers after another save, instead of sending the old values back', async () => {
+    updateSectionMock.mockResolvedValue({ sections: { writes: view() } })
+    const { rerender } = setup()
+
+    rerender(<WritesSection data={view(POLICY, { ...POLICY, gruppo_massimo: 7 })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('writes', { ...POLICY, gruppo_massimo: 7 }))
+  })
+
+  it('locks the fields while the save is in progress', async () => {
+    updateSectionMock.mockReturnValue(new Promise(() => {}))
+    setup()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toBeDisabled())
+  })
+
+  it('tells the real minimum of the fields that cannot be zero', () => {
+    setup()
+
+    expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toHaveAttribute('min', '1')
+    expect(screen.getByRole('spinbutton', { name: /^Finestra/ })).toHaveAttribute('min', '1')
+    expect(screen.getByRole('spinbutton', { name: /^Senza conferma.*Creazioni/ })).toHaveAttribute('min', '0')
   })
 })
