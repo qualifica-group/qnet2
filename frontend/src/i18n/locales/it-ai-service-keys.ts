@@ -1,4 +1,4 @@
-/** Traduzioni italiane (namespace `aiServiceKeys`, spec 0456): servizio del modello, chiavi e prezzi dei servizi diretti. */
+/** Traduzioni italiane (namespace `aiServiceKeys`, spec 0456): servizio del modello e chiavi. */
 export const aiServiceKeys = {
   service: {
     label: 'Servizio del modello',
@@ -29,22 +29,5 @@ export const aiServiceKeys = {
     removeError: 'La chiave non è stata rimossa. Riprova.',
     rejected: 'La chiave Ã¨ stata rifiutata dal servizio. Inseriscine una valida.',
     missing: 'Manca la chiave del servizio attivo.',
-  },
-  prices: {
-    section: 'Prezzi dei modelli',
-    modelId: 'Identificativo del modello',
-    addModel: 'Aggiungi modello',
-    removeModel: 'Rimuovi il modello',
-    addChosen: 'Imposta i prezzi di {{model}}',
-    title: 'Prezzi di {{model}}',
-    hint: 'Dollari per milione di token.',
-    input: 'Input',
-    output: 'Output',
-    cacheRead: 'Lettura dalla cache',
-    cacheWrite: 'Scrittura nella cache',
-    required: 'Input e output sono obbligatori prima del salvataggio.',
-    suggested: 'Prezzi proposti dal catalogo pubblico di OpenRouter.',
-    useSuggested: 'Usa i prezzi proposti',
-    notSuggested: 'Nessun prezzo suggerito: il listino pubblico di OpenRouter, da cui vengono i suggerimenti, non elenca questo modello. Inserisci i prezzi a mano.',
   },
 }

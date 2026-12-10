@@ -7,6 +7,7 @@ use App\Services\AiAssistant\Anthropic\AnthropicModelClient;
 use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -27,7 +28,7 @@ function anthropic_key_source(?string $key = ANTHROPIC_TEST_KEY): ApiKeySource
 
 function anthropic_catalog(?string $key = ANTHROPIC_TEST_KEY): AnthropicModelCatalog
 {
-    return new AnthropicModelCatalog(anthropic_key_source($key), new AnthropicConnection('https://anthropic.test'));
+    return new AnthropicModelCatalog(anthropic_key_source($key), new AnthropicConnection('https://anthropic.test'), app(DirectModelPriceService::class));
 }
 
 function anthropic_caps(array $override = []): array
@@ -102,7 +103,7 @@ function anthropic_fake(string|array $body, int $status = 200): void
 function anthropic_client(?string $key = ANTHROPIC_TEST_KEY): AnthropicModelClient
 {
     $connection = new AnthropicConnection('https://anthropic.test');
-    $catalog = new AnthropicModelCatalog(anthropic_key_source($key), $connection);
+    $catalog = new AnthropicModelCatalog(anthropic_key_source($key), $connection, app(DirectModelPriceService::class));
 
     return new AnthropicModelClient(anthropic_key_source($key), $connection, $catalog);
 }

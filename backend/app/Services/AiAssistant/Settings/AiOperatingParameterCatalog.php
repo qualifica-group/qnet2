@@ -40,6 +40,8 @@ final class AiOperatingParameterCatalog
         'memory.fallback_context_tokens' => [self::INT, 4000, 1000000, 'tokens', 'memory'],
         'max_message_chars' => [self::INT, 500, 100000, 'characters', 'messages'],
         'guide_max_chars' => [self::INT, 1000, 200000, 'characters', 'messages'],
+        'guide_search_max_results' => [self::INT, 1, 20, 'results', 'messages'],
+        'guide_search_max_chars' => [self::INT, 500, 100000, 'characters', 'messages'],
         'max_mentions' => [self::INT, 0, 20, 'mentions', 'messages'],
         'settings.instructions_max_chars' => [self::INT, 1000, 100000, 'characters', 'messages'],
         'max_files' => [self::INT, 0, 20, 'files', 'attachments'],

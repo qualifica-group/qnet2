@@ -18,6 +18,17 @@ describe('guide bundle', () => {
     expect(locales.it.general?.title).toBeTruthy()
   })
 
+  it('gives every guide a title and a summary in both languages, for the assistant index', () => {
+    const { locales } = buildGuideBundle()
+    const empty = (['it', 'en'] as const).flatMap((locale) =>
+      Object.entries(locales[locale])
+        .filter(([, guide]) => guide.title.trim() === '' || guide.summary.trim() === '')
+        .map(([key]) => `${locale}:${key}`),
+    )
+
+    expect(empty).toEqual([])
+  })
+
   it('is in step with the guides: run `npm run export:ai-guides` when this fails', () => {
     expect(readFileSync(BUNDLE_FILE, 'utf8').replaceAll('\r\n', '\n')).toBe(serializeGuideBundle(buildGuideBundle()))
   })

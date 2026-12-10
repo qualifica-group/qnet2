@@ -2,6 +2,7 @@
 
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Prices\OpenRouterPublicPrices;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +11,8 @@ require_once __DIR__.'/AnthropicTestHelpers.php';
 
 beforeEach(function () {
     Cache::flush();
+    // An empty public price list: the catalog asks no one for prices and lists the models without them
+    Cache::put(OpenRouterPublicPrices::CACHE_KEY, [], 300);
     config(['ai-assistant.settings.models_cache_seconds' => 300]);
 });
 

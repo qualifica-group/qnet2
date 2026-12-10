@@ -62,7 +62,7 @@ describe('HelpPanel current guide resolution', () => {
       Promise.resolve(buildFakeHelpGuide(key)),
     )
 
-    renderPanel('/settings')
+    renderPanel('/unmapped-page')
 
     await waitFor(() => {
       expect(loadHelpGuideMock).toHaveBeenCalledWith('it', 'general')

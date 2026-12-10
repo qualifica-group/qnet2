@@ -36,7 +36,7 @@ vi.mock('@/features/help/help-content-loader', async () => {
   return { ...actual, loadHelpGuide: (locale: HelpLocale, key: string) => loadHelpGuideMock(locale, key) }
 })
 
-function renderPanel(pathname = '/settings') {
+function renderPanel(pathname = '/unmapped-page') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>

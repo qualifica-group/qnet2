@@ -11,6 +11,7 @@ export const HELP_GUIDE_KEYS: readonly string[] = [
   GENERAL_HELP_KEY,
   'dashboard',
   'notifications',
+  'settings',
   'projects',
   'campaigns',
   'leads',

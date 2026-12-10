@@ -9,10 +9,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useServiceCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
 import { MODEL_ORDERS, USAGE_ORDERS, sortModels, type ModelOrder } from '@/features/ai-assistant-settings/catalog/catalog-order'
 import { filterModels, modelsOfFamily } from '@/features/ai-assistant-settings/catalog/catalog-search'
+import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import type { CatalogViewProps } from '@/features/ai-assistant-settings/catalog/catalog-view-props'
 import { FamiliesGrid } from '@/features/ai-assistant-settings/catalog/families-grid'
 import { ModelsGrid } from '@/features/ai-assistant-settings/catalog/models-grid'
 import { UsageSourceNote } from '@/features/ai-assistant-settings/usage-source-note'
+
+const isUnpriced = (model: ModelDescriptor) => model.prices.input === null || model.prices.output === null
 
 /**
  * The view of one service (spec 0456): for OpenRouter the families grid, one click to the models of a family, a
@@ -39,6 +42,12 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
     if (flat) return sortModels(models, order)
     return sortModels(chosenFamily === null ? [] : modelsOfFamily(models, chosenFamily), order)
   }, [chosenFamily, flat, models, order, search, searching])
+
+  const unpriced = service === 'openrouter' ? [] : shown.filter(isUnpriced)
+  // A direct service bills by the OpenRouter price: a model without one would leave the caps depending on an unknown cost
+  const selectModel = (model: ModelDescriptor) => {
+    if (!isUnpriced(model) || service === 'openrouter') onSelectModel(model)
+  }
 
   if (isLoading) {
     return <Skeleton aria-busy="true" aria-label={t('loading')} className="h-48 w-full" />
@@ -87,12 +96,13 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
             key={order}
             label={searching ? t('searchResults') : flat ? t('models.title') : t('models.titleOfFamily', { family: chosenFamily })}
             models={shown}
-            onSelectModel={onSelectModel}
+            onSelectModel={selectModel}
             selectedModelId={selectedModelId}
             showFamily={(searching || flat) && familyColumn}
             showUsage={service === 'openrouter'}
           />
           {service === 'openrouter' ? <UsageSourceNote stats={data} /> : null}
+          {unpriced.length === 0 ? null : <p className="text-xs text-muted-foreground">{t('models.unpriced', { names: unpriced.map((model) => model.name).join(', ') })}</p>}
         </>
       ) : (
         <>

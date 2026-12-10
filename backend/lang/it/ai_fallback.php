@@ -8,7 +8,7 @@ return [
     'unknown_model' => 'Il modello non esiste nel servizio attivo.',
     'duplicate' => 'Questo modello è già nell\'elenco delle riserve.',
     'same_as_main' => 'La riserva non può essere il modello principale.',
-    'price_missing' => 'Manca il prezzo salvato per :models. Salva prima il prezzo nella sezione del servizio.',
+    'price_missing' => 'Il prezzo di :models non è disponibile: scegli un altro modello.',
     'reserve_conflict' => 'La riserva in posizione :position non va con questo modello: :reason',
     'missing_inputs' => 'Il modello principale accetta anche :inputs: la riserva deve accettarli.',
     'level_not_allowed' => 'Questo modello non prevede il livello di ragionamento :level.',

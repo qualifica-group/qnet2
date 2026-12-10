@@ -78,7 +78,6 @@ const settings: AiAssistantSettings = {
         openai: { present: false, last_four: null, updated_at: null, updated_by: null },
       },
       key_error: null,
-      direct_prices: [],
     },
     chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null }] },
     routing: { zdr: true, data_collection: 'deny', require_parameters: true },

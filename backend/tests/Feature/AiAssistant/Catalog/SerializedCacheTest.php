@@ -6,6 +6,7 @@ use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\OpenRouterUsageSnapshot;
 use App\Services\AiAssistant\Catalog\OpenRouterUsageStats;
 use App\Services\AiAssistant\OpenAi\OpenAiModelCatalog;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
@@ -75,7 +76,7 @@ it('serves the OpenAI model list from a serializing cache as descriptors, twice'
         'openai.test/v1/models' => Http::response(['data' => [['id' => 'gpt-9', 'created' => 1700000000]]]),
         'openrouter.test/api/v1/models*' => Http::response(['data' => [sc_router_model('openai/gpt-9')]]),
     ]);
-    $catalog = new OpenAiModelCatalog(sc_keys(), 'https://openai.test/v1');
+    $catalog = new OpenAiModelCatalog(sc_keys(), 'https://openai.test/v1', app(DirectModelPriceService::class));
 
     $first = $catalog->models();
     $second = $catalog->models();

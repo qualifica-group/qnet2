@@ -1,4 +1,4 @@
-/** English translations (namespace `aiServiceKeys`, spec 0456): model service, keys and prices of the direct services. */
+/** English translations (namespace `aiServiceKeys`, spec 0456): model service and keys. */
 export const aiServiceKeys = {
   service: {
     label: 'Model service',
@@ -29,22 +29,5 @@ export const aiServiceKeys = {
     removeError: 'The key was not removed. Try again.',
     rejected: 'The service rejected the key. Enter a valid one.',
     missing: 'The key of the active service is missing.',
-  },
-  prices: {
-    section: 'Model prices',
-    modelId: 'Model id',
-    addModel: 'Add model',
-    removeModel: 'Remove the model',
-    addChosen: 'Set the prices of {{model}}',
-    title: 'Prices of {{model}}',
-    hint: 'Dollars per million tokens.',
-    input: 'Input',
-    output: 'Output',
-    cacheRead: 'Cache read',
-    cacheWrite: 'Cache write',
-    required: 'Input and output are required before saving.',
-    suggested: 'Prices suggested by the public OpenRouter catalog.',
-    useSuggested: 'Use the suggested prices',
-    notSuggested: 'No suggested price: the OpenRouter public price list, which the suggestions come from, does not list this model. Enter the prices by hand.',
   },
 }

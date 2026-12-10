@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Models\AiAssistantSetting;
-use App\Models\AiDirectModelPrice;
 use App\Models\AiEmptyScreenSetting;
 use App\Models\AiFallbackModel;
 use App\Models\AiInstructionSection;
@@ -27,7 +26,6 @@ class AiAssistantServiceProvider extends ServiceProvider
             'ai_assistant_setting' => AiAssistantSetting::class,
             'ai_service_credential' => AiServiceCredential::class,
             'ai_fallback_model' => AiFallbackModel::class,
-            'ai_direct_model_price' => AiDirectModelPrice::class,
             'ai_operating_parameter_setting' => AiOperatingParameterSetting::class,
             'ai_instruction_section' => AiInstructionSection::class,
             'ai_empty_screen_setting' => AiEmptyScreenSetting::class,

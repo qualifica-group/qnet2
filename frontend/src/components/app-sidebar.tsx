@@ -25,9 +25,7 @@ import { WorkspaceBrand } from '@/features/workspaces/components/workspace-brand
 import { useWorkspaceNav } from '@/features/workspaces/use-workspace-nav'
 import { env } from '@/config/env'
 import { onboardingAnchor } from '@/features/onboarding/steps'
-
-const NOTIFICATIONS_ROUTE = '/notifications'
-const SETTINGS_ROUTE = '/settings'
+import { NOTIFICATIONS_ROUTE, SETTINGS_ROUTE } from '@/features/help/help-footer-guides'
 
 export function AppSidebar() {
   const { t } = useTranslation()
