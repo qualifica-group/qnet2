@@ -25,6 +25,7 @@ export function useHelpVisibleGuides(): { guides: HelpVisibleGuide[]; isLoading:
       groupLabel: null,
       groupIcon: null,
       icon: null,
+      parentLabels: [],
     }
     return [general, ...flattenVisibleHelpGuides(items, t)]
   }, [items, t])

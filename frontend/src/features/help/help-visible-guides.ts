@@ -12,6 +12,8 @@ export interface HelpVisibleGuide {
   groupIcon: string | null
   /** This guide's own menu icon name (`NavigationItem.icon`), or `null`. */
   icon: string | null
+  /** Labels of the routed parent modules between the group and this guide (e.g. `Leads` for `Importazioni`). */
+  parentLabels: string[]
 }
 
 /**
@@ -29,7 +31,7 @@ export function flattenVisibleHelpGuides(
   translate: (key: string) => string,
 ): HelpVisibleGuide[] {
   const entries: HelpVisibleGuide[] = []
-  walk(items, null, null, translate, entries)
+  walk(items, null, null, [], translate, entries)
   return entries
 }
 
@@ -37,6 +39,7 @@ function walk(
   items: NavigationItem[],
   groupLabel: string | null,
   groupIcon: string | null,
+  parentLabels: string[],
   translate: (key: string) => string,
   entries: HelpVisibleGuide[],
 ): void {
@@ -44,13 +47,14 @@ function walk(
     if (item.type === 'section') {
       // A section node (e.g. Amministrazione) never carries an icon of its
       // own (backend config), same as the sidebar's `NavSection`: no icon.
-      walk(item.children, translate(item.label), item.icon, translate, entries)
+      walk(item.children, translate(item.label), item.icon, [], translate, entries)
       continue
     }
 
     const isPureGroup = item.route === null && item.children.length > 0
     const childGroupLabel = isPureGroup ? translate(item.label) : groupLabel
     const childGroupIcon = isPureGroup ? item.icon : groupIcon
+    const childParentLabels = isPureGroup ? [] : [...parentLabels, translate(item.label)]
 
     if (item.route && HELP_GUIDE_KEYS.includes(item.key)) {
       entries.push({
@@ -60,11 +64,12 @@ function walk(
         groupLabel,
         groupIcon,
         icon: item.icon,
+        parentLabels,
       })
     }
 
     if (item.children.length > 0) {
-      walk(item.children, childGroupLabel, childGroupIcon, translate, entries)
+      walk(item.children, childGroupLabel, childGroupIcon, childParentLabels, translate, entries)
     }
   }
 }

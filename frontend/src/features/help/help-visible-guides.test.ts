@@ -79,6 +79,13 @@ describe('flattenVisibleHelpGuides (AC-004)', () => {
     expect(guides.find((guide) => guide.key === 'imports')?.groupLabel).toBe('nav.marketingLeads')
   })
 
+  it('lists the routed parent modules between the group and a nested guide', () => {
+    const guides = flattenVisibleHelpGuides(TREE, translate)
+    expect(guides.find((guide) => guide.key === 'imports')?.parentLabels).toEqual(['nav.leads'])
+    expect(guides.find((guide) => guide.key === 'leads')?.parentLabels).toEqual([])
+    expect(guides.find((guide) => guide.key === 'users')?.parentLabels).toEqual([])
+  })
+
   it('carries each guide\'s own menu icon (AC-014)', () => {
     const guides = flattenVisibleHelpGuides(TREE, translate)
     expect(guides.find((guide) => guide.key === 'users')?.icon).toBe('users')

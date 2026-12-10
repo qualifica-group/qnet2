@@ -19,6 +19,6 @@ export function buildGuideIndex(guides: readonly HelpVisibleGuide[]): GuideIndex
     key: guide.key,
     title: clip(guide.label),
     group: clip(guide.groupLabel ?? guide.label),
-    path: clip(guide.groupLabel ? `${guide.groupLabel}${MENU_PATH_SEPARATOR}${guide.label}` : guide.label),
+    path: clip([guide.groupLabel, ...guide.parentLabels, guide.label].filter((label) => label !== null).join(MENU_PATH_SEPARATOR)),
   }))
 }

@@ -3,7 +3,7 @@ import { buildGuideIndex, GUIDE_INDEX_TEXT_MAX } from '@/features/ai-assistant/g
 import type { HelpVisibleGuide } from '@/features/help/help-visible-guides'
 
 function visible(overrides: Partial<HelpVisibleGuide>): HelpVisibleGuide {
-  return { key: 'work-orders', label: 'Commesse', route: '/work-orders', groupLabel: 'Produzione', groupIcon: null, icon: null, ...overrides }
+  return { key: 'work-orders', label: 'Commesse', route: '/work-orders', groupLabel: 'Produzione', groupIcon: null, icon: null, parentLabels: [], ...overrides }
 }
 
 describe('buildGuideIndex', () => {
@@ -11,6 +11,14 @@ describe('buildGuideIndex', () => {
     expect(buildGuideIndex([visible({})])).toEqual([
       { key: 'work-orders', title: 'Commesse', group: 'Produzione', path: 'Produzione > Commesse' },
     ])
+  })
+
+  it('puts the parent module of a nested guide in the menu path', () => {
+    const entries = buildGuideIndex([
+      visible({ key: 'imports', label: 'Importazioni', groupLabel: 'Marketing Leads', parentLabels: ['Leads'] }),
+    ])
+
+    expect(entries[0]).toEqual({ key: 'imports', title: 'Importazioni', group: 'Marketing Leads', path: 'Marketing Leads > Leads > Importazioni' })
   })
 
   it('uses the title as group and path of a top-level guide, and for the general guide', () => {

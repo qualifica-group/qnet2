@@ -4,7 +4,7 @@ import { resolveCurrentHelpGuideKey } from '@/features/help/help-current-guide'
 import type { HelpVisibleGuide } from '@/features/help/help-visible-guides'
 
 const GUIDES: HelpVisibleGuide[] = [
-  { key: GENERAL_HELP_KEY, label: 'General', route: null, groupLabel: null, groupIcon: null, icon: null },
+  { key: GENERAL_HELP_KEY, label: 'General', route: null, groupLabel: null, groupIcon: null, icon: null, parentLabels: [] },
   {
     key: 'request-management',
     label: 'Request management',
@@ -12,6 +12,7 @@ const GUIDES: HelpVisibleGuide[] = [
     groupLabel: null,
     groupIcon: null,
     icon: null,
+    parentLabels: [],
   },
   {
     key: 'field-change-requests',
@@ -20,6 +21,7 @@ const GUIDES: HelpVisibleGuide[] = [
     groupLabel: null,
     groupIcon: null,
     icon: null,
+    parentLabels: [],
   },
 ]
 
