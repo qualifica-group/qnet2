@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "npm run export:ai-guides",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "export:ai-guides": "node scripts/export-ai-guides.mjs",
