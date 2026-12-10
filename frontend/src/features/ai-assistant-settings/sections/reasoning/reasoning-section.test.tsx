@@ -14,6 +14,8 @@ const fetchSettingsMock = vi.fn()
 const updateSectionMock = vi.fn()
 let catalogModels: ModelDescriptor[] = []
 const requestedServices: string[] = []
+let catalogFails = false
+const refetchCatalogMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiAssistantSettings: () => fetchSettingsMock(),
@@ -24,7 +26,8 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
 vi.mock('@/features/ai-assistant-settings/catalog/catalog-api', () => ({
   useServiceCatalog: (service: string) => {
     requestedServices.push(service)
-    return { data: { models: catalogModels, families: [] }, isLoading: false, isError: false }
+    if (catalogFails) return { data: undefined, isLoading: false, isError: true, refetch: refetchCatalogMock }
+    return { data: { models: catalogModels, families: [] }, isLoading: false, isError: false, refetch: refetchCatalogMock }
   },
 }))
 
@@ -52,6 +55,7 @@ describe('ReasoningSection', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     requestedServices.length = 0
+    catalogFails = false
     await i18n.changeLanguage('en')
   })
 
@@ -84,6 +88,16 @@ describe('ReasoningSection', () => {
     renderSection(null)
 
     expect(await screen.findByText('The main model takes no reasoning level.')).toBeTruthy()
+  })
+
+  it('says the catalog is not available, with a retry, instead of "the model takes no levels"', async () => {
+    catalogFails = true
+    renderSection(null)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The levels of the model could not be loaded.')
+    expect(screen.queryByText('The main model takes no reasoning level.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetchCatalogMock).toHaveBeenCalled()
   })
 
   it('saves the level chosen', async () => {

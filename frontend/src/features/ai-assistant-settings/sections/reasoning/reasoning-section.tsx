@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useWatch } from 'react-hook-form'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServiceCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
 import { useAiAssistantSettings } from '@/features/ai-assistant-settings/hooks'
@@ -33,6 +34,8 @@ export const ReasoningSection: SectionComponent<'reasoning'> = ({ data }) => {
   const mainModelId = settings.data?.sections.model.model_id
   const model = catalog.data?.models.find((candidate) => candidate.id === mainModelId) ?? null
   const loading = settings.isLoading || catalog.isLoading
+  const failed = settings.isError || catalog.isError
+  const retry = () => void Promise.all([settings.isError ? settings.refetch() : null, catalog.isError ? catalog.refetch() : null])
 
   return (
     <SectionForm
@@ -45,6 +48,13 @@ export const ReasoningSection: SectionComponent<'reasoning'> = ({ data }) => {
     >
       {loading ? (
         <Skeleton aria-busy="true" className="h-10 w-full" />
+      ) : failed ? (
+        <div className="flex items-center gap-2" role="alert">
+          <p className="text-sm text-destructive">{t('reasoning.loadError')}</p>
+          <Button type="button" variant="secondary" size="sm" onClick={retry}>
+            {t('reasoning.retry')}
+          </Button>
+        </div>
       ) : model !== null && allowedReasoningLevels(model).length > 0 ? (
         <ReasoningLevelSelect
           model={model}
