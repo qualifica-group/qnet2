@@ -6,12 +6,13 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Enums\AiService;
 use App\Http\Controllers\Abstract\BaseApiController;
-use App\Http\Requests\AiAssistant\ApplyServiceKeyRequest;
+use App\Http\Requests\AiAssistant\UpdateServiceKeyRequest;
 use App\Http\Resources\AiAssistant\AiAssistantSettingsResource;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -29,10 +30,17 @@ class AiServiceKeyController extends BaseApiController
     /**
      * PUT /api/ai-assistant/service-keys/{service}
      */
-    public function update(ApplyServiceKeyRequest $request, AiService $service): JsonResponse
+    public function update(string $service): JsonResponse
     {
+        $target = AiService::tryFrom($service);
+        if ($target === null) {
+            return $this->fail(__('Not found.'), Response::HTTP_NOT_FOUND);
+        }
+
         try {
-            $this->credentials->apply([$service->value => $request->validated('api_key')], [], $request->user());
+            // Resolving the request validates the key only for a known service
+            $request = app(UpdateServiceKeyRequest::class);
+            $this->credentials->apply([$target->value => $request->validated('api_key')], [], $request->user());
 
             return $this->ok(new AiAssistantSettingsResource($this->settings->current()));
         } catch (Throwable $exception) {
@@ -43,10 +51,15 @@ class AiServiceKeyController extends BaseApiController
     /**
      * DELETE /api/ai-assistant/service-keys/{service}
      */
-    public function destroy(Request $request, AiService $service): JsonResponse
+    public function destroy(Request $request, string $service): JsonResponse
     {
+        $target = AiService::tryFrom($service);
+        if ($target === null) {
+            return $this->fail(__('Not found.'), Response::HTTP_NOT_FOUND);
+        }
+
         try {
-            $this->credentials->apply([], [$service->value], $request->user());
+            $this->credentials->apply([], [$target->value], $request->user());
 
             return $this->ok(new AiAssistantSettingsResource($this->settings->current()));
         } catch (Throwable $exception) {

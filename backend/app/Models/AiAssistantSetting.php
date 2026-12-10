@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\AiService;
 use App\Models\Concerns\LogsModelActivity;
 use App\Observers\AiAssistantSettingObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -49,6 +50,14 @@ class AiAssistantSetting extends Model
     public function updatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by_id');
+    }
+
+    /**
+     * A row just created has no `service` loaded: the column default (OpenRouter) applies.
+     */
+    public function activeService(): AiService
+    {
+        return AiService::tryFrom((string) $this->service) ?? AiService::OpenRouter;
     }
 
     /**

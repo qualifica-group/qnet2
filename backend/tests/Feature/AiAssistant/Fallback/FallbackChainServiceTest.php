@@ -30,7 +30,7 @@ it('saves the reserves at positions 1 to 4 in the given order', function () {
 
     expect(AiFallbackModel::query()->orderBy('position')->pluck('model_id', 'position')->all())
         ->toBe([1 => 'a/two', 2 => 'a/one'])
-        ->and($service->reserveIds())->toBe(['a/two', 'a/one']);
+        ->and(array_map(fn ($r) => $r->modelId, $service->reserves()))->toBe(['a/two', 'a/one']);
 });
 
 it('replaces the previous list, and an empty list clears it', function () {
@@ -40,10 +40,10 @@ it('replaces the previous list, and an empty list clears it', function () {
 
     checkAndReplace($service, $main, ['a/one', 'a/two'], $catalog);
     checkAndReplace($service, $main, ['a/two'], $catalog);
-    expect($service->reserveIds())->toBe(['a/two']);
+    expect(array_map(fn ($r) => $r->modelId, $service->reserves()))->toBe(['a/two']);
 
     checkAndReplace($service, $main, [], $catalog);
-    expect($service->reserveIds())->toBe([])->and(AiFallbackModel::query()->count())->toBe(0);
+    expect(array_map(fn ($r) => $r->modelId, $service->reserves()))->toBe([])->and(AiFallbackModel::query()->count())->toBe(0);
 });
 
 it('refuses an invalid list with the rejections and leaves the saved list unchanged', function () {
@@ -59,7 +59,7 @@ it('refuses an invalid list with the rejections and leaves the saved list unchan
         expect(array_map(fn ($r) => $r->code, $e->rejections))->toBe(['same_as_main']);
     }
 
-    expect($service->reserveIds())->toBe(['a/one']);
+    expect(array_map(fn ($r) => $r->modelId, $service->reserves()))->toBe(['a/one']);
 });
 
 it('leaves the saved list unchanged when its activity row cannot be written', function () {
@@ -75,5 +75,5 @@ it('leaves the saved list unchanged when its activity row cannot be written', fu
         Activity::flushEventListeners();
     }
 
-    expect($service->reserveIds())->toBe(['a/one']);
+    expect(array_map(fn ($r) => $r->modelId, $service->reserves()))->toBe(['a/one']);
 });

@@ -134,7 +134,7 @@ class ChainSettingsSection implements SettingsSection
     private function priceErrors(AiAssistantSetting $row, array $positions): array
     {
         $ids = array_map(fn (ChainPosition $position): string => $position->modelId, $positions);
-        $unavailable = $this->prices->unavailable(AiService::tryFrom((string) $row->service) ?? AiService::OpenRouter, $ids);
+        $unavailable = $this->prices->unavailable($row->activeService(), $ids);
         $errors = [];
         foreach ($positions as $index => $position) {
             if (in_array($position->modelId, $unavailable, true)) {
@@ -199,7 +199,7 @@ class ChainSettingsSection implements SettingsSection
         if ($position->preferredProvider === null || $position->preferredProvider === $saved?->preferredProvider) {
             return null;
         }
-        if ((AiService::tryFrom((string) $row->service) ?? AiService::OpenRouter) !== AiService::OpenRouter) {
+        if ($row->activeService() !== AiService::OpenRouter) {
             return __('ai_fallback.provider_needs_openrouter');
         }
 

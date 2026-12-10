@@ -45,10 +45,10 @@ esac
 # Una guida in-app e' la fonte dell'assistente AI: rigenera il pacchetto letto dal backend (spec 0456, ticket 12).
 case "$FILE_PATH" in
   *frontend/src/features/help/content/*.ts)
-    if [ -d "frontend/node_modules" ]; then
-      (cd frontend && npm run --silent export:ai-guides >/dev/null) \
-        || fail "Export guide AI: la rigenerazione di backend/resources/ai-assistant/guides.json e' fallita. Esegui 'cd frontend && npm run export:ai-guides'."
-    fi
+    [ -d "frontend/node_modules" ] \
+      || fail "Export guide AI: frontend/node_modules manca, quindi backend/resources/ai-assistant/guides.json NON e' stato rigenerato e resta vecchio. Esegui 'cd frontend && npm ci && npm run export:ai-guides'."
+    (cd frontend && npm run --silent export:ai-guides >/dev/null) \
+      || fail "Export guide AI: la rigenerazione di backend/resources/ai-assistant/guides.json e' fallita. Esegui 'cd frontend && npm run export:ai-guides'."
     ;;
 esac
 
