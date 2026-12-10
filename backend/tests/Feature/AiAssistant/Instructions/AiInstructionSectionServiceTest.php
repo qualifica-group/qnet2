@@ -144,3 +144,27 @@ it('migrates nothing when there is no settings row', function () {
 
     expect(AiInstructionSection::query()->count())->toBe(0);
 });
+
+it('seeds the seven sections from its own copy of the starting text, not from a class of the application', function () {
+    rowWithOldInstructions('');
+
+    instructionMigration()->up();
+
+    $copy = file_get_contents(database_path('migrations/data/2027_01_07_ai_instruction_sections.it.txt'));
+    expect(AiInstructionSection::query()->pluck('content', 'section')->all())->toBe(AiInstructionSections::fromText($copy)->all())
+        ->and(file_get_contents(database_path('migrations/2027_01_07_100000_seed_ai_instruction_sections_from_settings_row.php')))->not->toContain('AiStartingInstructions');
+});
+
+it('rolls back the drop of the instructions column with the text rebuilt from the sections', function () {
+    $drop = require database_path('migrations/2027_01_08_100000_drop_instructions_from_ai_assistant_settings.php');
+    app(AiAssistantSettingsService::class)->current();
+    AiInstructionSection::query()->delete();
+    AiInstructionSection::query()->create(['section' => 'role', 'content' => 'Sei un assistente.']);
+    AiInstructionSection::query()->create(['section' => 'format', 'content' => 'Breve.']);
+
+    $drop->down();
+
+    expect(DB::table('ai_assistant_settings')->value('instructions'))->toBe("## Ruolo\nSei un assistente.\n\n## Formato\nBreve.");
+    $drop->up();
+    expect(Schema::hasColumn('ai_assistant_settings', 'instructions'))->toBeFalse();
+});
