@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\AssistantLink;
 use App\Models\Campaign;
 use App\Models\Registry;
 use App\Models\Source;
 use App\Models\User;
+use App\Services\McpLinks\AssistantLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
@@ -118,4 +120,21 @@ it('does not show a change made with the client key as made with MCP AI', functi
 
     expect($activity->properties->has('mcp_link_id'))->toBeFalse()
         ->and(mcpOriginCreatedEntry($leadId, $key)['via'])->toBeNull();
+});
+
+it('shows a change made through the link of the AI assistant as made with QNET AI, not as MCP AI', function () {
+    $user = mcpOriginLeadUser();
+    [$client, $key] = createApiClientWithKey();
+    config(['mcp-link.assistant_client_id' => $client->id]);
+    $session = $user->createToken('web');
+    $credential = app(AssistantLinkService::class)->credentialFor($user, $session->accessToken);
+    $linkToken = callWithToken('POST', '/api/mcp/links/exchange', $key, ['credential' => $credential])->assertOk()->json('data.token');
+
+    $leadId = callWithToken('POST', '/api/leads', $linkToken, mcpOriginLeadPayload())->assertCreated()->json('data.id');
+
+    $activity = Activity::query()->where('subject_type', 'lead')->where('subject_id', $leadId)->latest('id')->firstOrFail();
+
+    expect($activity->causer_id)->toBe($user->id)
+        ->and($activity->properties->get('mcp_link_id'))->toBe(AssistantLink::query()->sole()->mcp_link_id)
+        ->and(mcpOriginCreatedEntry($leadId, $session->plainTextToken)['via'])->toBe('assistant');
 });

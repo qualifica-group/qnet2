@@ -12,12 +12,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Single-row settings of the AI assistant (spec 0433). Audited through
  * LogsModelActivity (author and date of every change). It never holds the
- * OpenRouter key. Read and written only through AiAssistantSettingsService.
+ * key of any service (they live in AiServiceCredential). Read and written only through AiAssistantSettingsService.
  */
 #[Fillable([
     'enabled', 'model_id', 'instructions',
     'routing_zdr', 'routing_data_collection', 'routing_require_parameters', 'routing_sort',
     'spend_cap_person_usd', 'spend_cap_total_usd', 'updated_by_id',
+    'service', 'reasoning_effort', 'preferred_provider', 'floating_enabled', 'page_enabled',
 ])]
 class AiAssistantSetting extends Model
 {
@@ -32,6 +33,8 @@ class AiAssistantSetting extends Model
             'enabled' => 'boolean',
             'routing_zdr' => 'boolean',
             'routing_require_parameters' => 'boolean',
+            'floating_enabled' => 'boolean',
+            'page_enabled' => 'boolean',
             'spend_cap_person_usd' => 'decimal:2',
             'spend_cap_total_usd' => 'decimal:2',
         ];
