@@ -18,7 +18,7 @@ const AIS_SECTION_KEYS = [
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
-const AIS_PLACEHOLDER_KEYS = ['provider', 'fallbacks', 'reasoning', 'empty_screen', 'writes', 'advanced'];
+const AIS_PLACEHOLDER_KEYS = ['provider', 'fallbacks', 'reasoning', 'writes', 'advanced'];
 
 it('AC-002: answers 403 to every non super-admin, even with every permission, and 401 anonymous', function () {
     $this->getJson('/api/ai-assistant/settings')->assertUnauthorized();
