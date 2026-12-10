@@ -66,8 +66,7 @@ it('lists the OpenAI models with no price, asks the price list once and does not
     expect($first)->toHaveCount(3)->and($first[0]->prices->input)->toBeNull()
         ->and(outage_openrouter_requests())->toBe(2);
 
-    // OpenRouter is back and the short outage window is over: the next request shows the prices
-    $this->travel(config('ai-assistant.settings.public_prices_failure_seconds') + 1)->seconds();
+    // OpenRouter is back: the next request shows the prices
     Http::swap(new Factory);
     Http::fake($own() + ['openrouter.test/*' => Http::response(['data' => [$router]])]);
     $second = collect($catalog()->models())->firstWhere('id', 'gpt-6-a');
@@ -88,21 +87,15 @@ it('takes the price of the dated model, not of its alias, and never of a variant
         ->and($service->priceOf(AiService::OpenAi, 'gpt-4o:batch'))->toBeNull();
 });
 
-it('finds the price again with the same instance once OpenRouter is back and the outage window is over', function () {
+it('does not remember an outage: the price is found again by the next request, even with the same instance', function () {
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
     config()->set('ai-assistant.settings.models_cache_seconds', 300);
-    config()->set('ai-assistant.settings.public_prices_failure_seconds', 60);
     Http::swap(new Factory);
     Http::fake(['openrouter.test/*' => Http::sequence()->push([], 503)->push(['data' => [['id' => 'openai/gpt-5', 'pricing' => ['prompt' => '0.00000125', 'completion' => '0.00001']]]])]);
     // A long-lived instance, like the one a queue worker keeps
     $service = app(DirectModelPriceService::class);
 
     expect($service->priceOf(AiService::OpenAi, 'gpt-5'))->toBeNull()
-        ->and($service->priceOf(AiService::OpenAi, 'gpt-5'))->toBeNull()
-        ->and(outage_openrouter_requests())->toBe(1);
-
-    $this->travel(61)->seconds();
-
-    expect($service->priceOf(AiService::OpenAi, 'gpt-5')?->input)->toBe('1.25');
+        ->and($service->priceOf(AiService::OpenAi, 'gpt-5')?->input)->toBe('1.25');
 });

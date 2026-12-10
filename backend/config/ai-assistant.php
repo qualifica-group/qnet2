@@ -186,8 +186,6 @@ return [
         'default_spend_cap_person_usd' => env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5) === '' ? null : env('AI_ASSISTANT_DEFAULT_SPEND_CAP_PERSON_USD', 5),
         'instructions_max_chars' => 8000,
         'models_cache_seconds' => 300,
-        // How long a failed read of the public OpenRouter price list is remembered (all processes): one attempt per window
-        'public_prices_failure_seconds' => 60,
         'catalog_timeout_seconds' => 10,
     ],
 

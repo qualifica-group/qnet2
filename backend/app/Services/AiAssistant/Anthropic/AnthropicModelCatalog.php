@@ -42,7 +42,10 @@ final class AnthropicModelCatalog implements ModelCatalog
 
     public function models(): array
     {
-        return array_map($this->descriptor(...), $this->raw());
+        $raw = $this->raw();
+        $prices = $this->directPrices->pricesOf(AiService::Anthropic, array_column($raw, 'id')) ?? [];
+
+        return array_map(fn (array $model): ModelDescriptor => $this->descriptor($model, $prices[$model['id']] ?? null), $raw);
     }
 
     public function find(string $modelId): ?ModelDescriptor
@@ -145,7 +148,7 @@ final class AnthropicModelCatalog implements ModelCatalog
     /**
      * @param  array<string, mixed>  $model
      */
-    private function descriptor(array $model): ModelDescriptor
+    private function descriptor(array $model, ?ModelPrices $prices): ModelDescriptor
     {
         $caps = (array) ($model['capabilities'] ?? []);
         $family = filled($model['line'] ?? null) ? ucfirst((string) $model['line']) : self::UNKNOWN_FAMILY;
@@ -165,7 +168,7 @@ final class AnthropicModelCatalog implements ModelCatalog
                 && ! ($caps['thinking']['types']['disabled']['supported'] ?? false)
                 && ! ($caps['thinking']['types']['between_tools']['supported'] ?? false),
             supportsTools: true,
-            prices: $this->directPrices->priceOf(AiService::Anthropic, (string) $model['id']) ?? new ModelPrices,
+            prices: $prices ?? new ModelPrices,
         );
     }
 

@@ -26,11 +26,15 @@ class DirectModelPriceService
     }
 
     /**
-     * Whether the public price list could be read: the catalog of a service built without it is not kept in cache.
+     * The prices of many models with one read of the public list (a catalog asks once, not once per model), keyed by
+     * model id and null for «prezzo non disponibile»; null as a whole when the list cannot be read.
+     *
+     * @param  list<string>  $modelIds
+     * @return array<string, ModelPrices|null>|null
      */
-    public function reachable(): bool
+    public function pricesOf(AiService $service, array $modelIds): ?array
     {
-        return $this->publicPrices->reachable();
+        return $this->publicPrices->forModels($service, $modelIds);
     }
 
     /**

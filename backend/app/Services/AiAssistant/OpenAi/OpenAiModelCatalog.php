@@ -67,17 +67,19 @@ final class OpenAiModelCatalog implements ModelCatalog
         $own = $this->ownModels($key);
         $router = $this->routerModels();
         $matcher = new OpenAiModelMatcher($router ?? []);
+        $prices = $this->directPrices->pricesOf(AiService::OpenAi, array_column($own, 'id'));
 
         $models = [];
         foreach ($own as $entry) {
-            $descriptor = ($match = $matcher->find($entry['id'])) !== null ? $this->matched($entry, $match) : $this->unmatched($entry);
+            $price = $prices[$entry['id']] ?? new ModelPrices;
+            $descriptor = ($match = $matcher->find($entry['id'])) !== null ? $this->matched($entry, $match, $price) : $this->unmatched($entry, $price);
             if ($descriptor !== null) {
                 $models[] = $descriptor;
             }
         }
         usort($models, fn (ModelDescriptor $a, ModelDescriptor $b): int => [$b->releasedAt ?? '', $a->name] <=> [$a->releasedAt ?? '', $b->name]);
 
-        if ($router !== null && $this->directPrices->reachable()) {
+        if ($router !== null && $prices !== null) {
             Cache::put($cacheKey, array_map(fn (ModelDescriptor $model): array => $model->toArray(), $models), (int) config('ai-assistant.settings.models_cache_seconds'));
         }
 
@@ -137,7 +139,7 @@ final class OpenAiModelCatalog implements ModelCatalog
      * @param  array{id: string, created: int|null}  $own
      * @param  array<string, mixed>  $router
      */
-    private function matched(array $own, array $router): ?ModelDescriptor
+    private function matched(array $own, array $router, ModelPrices $prices): ?ModelDescriptor
     {
         if (! in_array('tools', $router['supported_parameters'] ?? [], true)
             || ! in_array('text', $router['architecture']['output_modalities'] ?? [], true)) {
@@ -160,7 +162,7 @@ final class OpenAiModelCatalog implements ModelCatalog
             reasoningDefault: $levels !== [] && is_string($reasoning['default_effort'] ?? null) ? $reasoning['default_effort'] : null,
             reasoningRequired: $levels !== [] && ($reasoning['mandatory'] ?? false) === true,
             supportsTools: true,
-            prices: $this->priceOf($own['id']),
+            prices: $prices,
             outputs: OpenRouterModelMapper::outputs($router['architecture']['output_modalities'] ?? []),
         );
     }
@@ -168,7 +170,7 @@ final class OpenAiModelCatalog implements ModelCatalog
     /**
      * @param  array{id: string, created: int|null}  $own
      */
-    private function unmatched(array $own): ?ModelDescriptor
+    private function unmatched(array $own, ModelPrices $prices): ?ModelDescriptor
     {
         if (preg_match(self::CHAT_MODEL_PATTERN, $own['id']) !== 1 || str_replace(self::NOT_CHAT_MARKERS, '', $own['id']) !== $own['id']) {
             return null;
@@ -186,7 +188,7 @@ final class OpenAiModelCatalog implements ModelCatalog
             reasoningDefault: null,
             reasoningRequired: false,
             supportsTools: true,
-            prices: $this->priceOf($own['id']),
+            prices: $prices,
         );
     }
 
@@ -206,12 +208,6 @@ final class OpenAiModelCatalog implements ModelCatalog
         }
 
         return $inputs;
-    }
-
-    /** The price in the public OpenRouter catalog: the one rule of the catalog, the chain and the cost of a call. */
-    private function priceOf(string $modelId): ModelPrices
-    {
-        return $this->directPrices->priceOf(AiService::OpenAi, $modelId) ?? new ModelPrices;
     }
 
     private function client(): PendingRequest

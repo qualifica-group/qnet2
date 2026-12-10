@@ -21,60 +21,35 @@ final class OpenRouterPublicPrices
 {
     public const string CACHE_KEY = 'ai-assistant:public-prices';
 
-    /** Present for a short window after a failed read, so an outage costs one attempt per window for every process. */
-    public const string FAILURE_KEY = 'ai-assistant:public-prices:failed';
-
     private const array PREFIX = [AiService::Anthropic->value => 'anthropic', AiService::OpenAi->value => 'openai'];
 
     public function forModel(AiService $service, string $modelId): ?ModelPrices
     {
-        $prefix = self::PREFIX[$service->value] ?? null;
+        return $this->forModels($service, [$modelId])[$modelId] ?? null;
+    }
 
-        if ($prefix === null) {
+    /**
+     * The prices of many models with one read of the list; null when the list cannot be read (nothing is remembered about it).
+     *
+     * @param  list<string>  $modelIds
+     * @return array<string, ModelPrices|null>|null keyed by model id
+     */
+    public function forModels(AiService $service, array $modelIds): ?array
+    {
+        $prefix = self::PREFIX[$service->value] ?? null;
+        $rows = $prefix === null ? [] : Cache::remember(self::CACHE_KEY, (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
+        if ($rows === null) {
             return null;
         }
-        $index = $this->index();
-        $id = $prefix.'/'.$this->normalise($modelId);
 
-        return $index[$id] ?? $index[preg_replace(OpenAiModelMatcher::DATE_SUFFIX, '', $id)] ?? null;
-    }
-
-    /**
-     * Whether the price list could be read (from the cache or from OpenRouter): a list built while it was not must not be cached.
-     */
-    public function reachable(): bool
-    {
-        return $this->rows() !== null;
-    }
-
-    /**
-     * @return array<string, ModelPrices>
-     */
-    private function index(): array
-    {
-        $rows = $this->rows();
-
-        return array_map(fn (array $row): ModelPrices => new ModelPrices(...$row), $rows ?? []);
-    }
-
-    /**
-     * @return array<string, array<string, string|null>>|null
-     */
-    private function rows(): ?array
-    {
-        $rows = Cache::get(self::CACHE_KEY);
-        if ($rows !== null || Cache::has(self::FAILURE_KEY)) {
-            return $rows;
+        $found = [];
+        foreach ($modelIds as $modelId) {
+            $id = $prefix.'/'.$this->normalise($modelId);
+            $row = $rows[$id] ?? $rows[preg_replace(OpenAiModelMatcher::DATE_SUFFIX, '', $id)] ?? null;
+            $found[$modelId] = $prefix === null || $row === null ? null : new ModelPrices(...$row);
         }
 
-        $rows = $this->fetch();
-        if ($rows === null) {
-            Cache::put(self::FAILURE_KEY, true, (int) config('ai-assistant.settings.public_prices_failure_seconds'));
-        } else {
-            Cache::put(self::CACHE_KEY, $rows, (int) config('ai-assistant.settings.models_cache_seconds'));
-        }
-
-        return $rows;
+        return $found;
     }
 
     /**
