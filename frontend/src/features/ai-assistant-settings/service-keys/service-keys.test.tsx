@@ -135,7 +135,7 @@ describe('PriceEditor', () => {
       expect(screen.getByLabelText(name).getAttribute('aria-describedby')).toContain(alert.id)
     }
     expect(screen.getByLabelText('Cache read')).not.toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('The OpenRouter catalog does not list this model: enter the prices by hand.')).toBeInTheDocument()
+    expect(screen.getByText('No suggested price: the OpenRouter public price list, which the suggestions come from, does not list this model. Enter the prices by hand.')).toBeInTheDocument()
   })
 
   it('offers the suggested prices and applies them on request', () => {

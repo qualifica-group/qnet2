@@ -17,7 +17,7 @@ export function FamiliesGrid({ families, onOpenFamily }: FamiliesGridProps) {
   const columnDefs = useMemo<ColDef<ModelFamily>[]>(
     () => [
       { colId: 'name', headerName: t('families.name'), field: 'name', flex: 2, minWidth: 160 },
-      { colId: 'model_count', headerName: t('families.modelCount'), field: 'model_count', type: 'numericColumn', minWidth: 100 },
+      { colId: 'model_count', headerName: t('families.modelCount'), field: 'model_count', type: 'numericColumn', minWidth: 100, maxWidth: 140 },
       {
         colId: 'latest_release_at',
         headerName: t('families.latestRelease'),
