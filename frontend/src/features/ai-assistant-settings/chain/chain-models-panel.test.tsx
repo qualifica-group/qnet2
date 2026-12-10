@@ -24,7 +24,7 @@ function model(id: string, name: string, levels: string[] = []): ModelDescriptor
     released_at: null,
     context_length: 100000,
     max_output_tokens: null,
-    inputs: ['text'],
+    inputs: ['text'], outputs: ['text'],
     reasoning_levels: levels,
     reasoning_default: levels[0] ?? null,
     reasoning_required: false,
