@@ -22,15 +22,15 @@ it('prices cache reads and writes at their own price and the rest of the input a
     expect(direct_cost($usage, new ModelPrices(input: '3', output: '15', cacheRead: '0.30', cacheWrite: '3.75')))->toBe('0.367500000000');
 });
 
-it('prices reasoning tokens at the reasoning price and the rest of the output at the output price', function () {
-    // 100,000 output of which 40,000 reasoning: 60,000 x $10 + 40,000 x $20 = 0.6 + 0.8
+it('prices every output token, reasoning included, at the output price', function () {
+    // 100,000 output of which 40,000 reasoning, all at $10; a reasoning price in the table is not used
     $usage = new NormalizedTokenUsage(inputTokens: 0, outputTokens: 100_000, reasoningTokens: 40_000);
 
-    expect(direct_cost($usage, new ModelPrices(input: '1', output: '10', reasoning: '20')))->toBe('1.400000000000');
+    expect(direct_cost($usage, new ModelPrices(input: '1', output: '10', reasoning: '20')))->toBe('1.000000000000');
 });
 
-it('falls back to the input price for the cache and to the output price for reasoning when the service states none', function () {
-    $usage = new NormalizedTokenUsage(inputTokens: 100_000, outputTokens: 100_000, cacheReadTokens: 100_000, reasoningTokens: 100_000);
+it('falls back to the input price for the cache when the service states none', function () {
+    $usage = new NormalizedTokenUsage(inputTokens: 100_000, outputTokens: 100_000, cacheReadTokens: 60_000, cacheWriteTokens: 40_000);
 
     // all input at $2 + all output at $4
     expect(direct_cost($usage, new ModelPrices(input: '2', output: '4')))->toBe('0.600000000000');

@@ -10,9 +10,9 @@ use App\Services\AiAssistant\Model\NormalizedTokenUsage;
 /**
  * Cost of a call to a service that reports none (Anthropic, OpenAI, spec 0456): tokens times the
  * configured prices, in dollars per million tokens. The input counts as a whole, cache reads and writes
- * included, and the output as a whole, reasoning included (see `NormalizedTokenUsage`), so each part
- * is priced at its own rate and only the rest at the plain one. A cache or reasoning price the service
- * does not state is the plain input or output price.
+ * included, and the output as a whole, reasoning included (see `NormalizedTokenUsage`): the cache reads
+ * and writes are priced at their own rate and only the rest of the input at the plain one; every output
+ * token, reasoning too, at the output price. A cache price the service does not state is the input price.
  */
 final class AiDirectCostCalculator
 {
@@ -29,15 +29,13 @@ final class AiDirectCostCalculator
         }
 
         $plainInput = max(0, $usage->inputTokens - $usage->cacheReadTokens - $usage->cacheWriteTokens);
-        $plainOutput = max(0, $usage->outputTokens - $usage->reasoningTokens);
 
         $perMillion = '0';
         foreach ([
             [$plainInput, $prices->input],
             [$usage->cacheReadTokens, $prices->cacheRead ?? $prices->input],
             [$usage->cacheWriteTokens, $prices->cacheWrite ?? $prices->input],
-            [$plainOutput, $prices->output],
-            [$usage->reasoningTokens, $prices->reasoning ?? $prices->output],
+            [$usage->outputTokens, $prices->output],
         ] as [$tokens, $price]) {
             $perMillion = AiMoney::add($perMillion, AiMoney::mul(AiMoney::from($price), $tokens));
         }
