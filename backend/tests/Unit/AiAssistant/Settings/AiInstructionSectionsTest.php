@@ -3,7 +3,7 @@
 use App\Services\AiAssistant\Settings\AiInstructionSections;
 
 it('splits today\'s instructions into the seven sections and composes the same text back', function () {
-    $text = trim(file_get_contents(base_path('tests/Fixtures/AiAssistant/previous-default-instructions.txt')));
+    $text = trim(file_get_contents(__DIR__.'/../../../Fixtures/AiAssistant/previous-default-instructions.txt'));
     $sections = AiInstructionSections::fromText($text);
 
     expect(array_keys($sections->all()))->toBe(AiInstructionSections::KEYS)
