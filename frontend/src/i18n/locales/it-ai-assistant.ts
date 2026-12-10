@@ -59,6 +59,7 @@ export const aiAssistant = {
     },
     errors: {
       model_unavailable: 'L\'assistente non ha raggiunto il modello. Riprova più tardi.',
+      key_rejected: 'L\'assistente non ha potuto usare il servizio del modello: la chiave è stata rifiutata. Chiedi a un amministratore di controllarla.',
       model_bad_request: 'L\'assistente si è fermato: il modello ha rifiutato questa richiesta.',
       connector_unavailable: 'L\'assistente non ha raggiunto i suoi strumenti. Riprova più tardi.',
       link_lost: 'La tua sessione è cambiata. Invia di nuovo il messaggio.',

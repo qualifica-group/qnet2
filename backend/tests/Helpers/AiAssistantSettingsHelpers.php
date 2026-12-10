@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AiServiceCredential;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -50,5 +51,7 @@ function ais_fake_openrouter(mixed $models = null): void
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
     config()->set('ai-assistant.openrouter.api_key', AIS_FAKE_KEY);
+    // REQUIREMENT CHANGED (spec 0456): the key of the service is read from the saved credential
+    AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => AIS_FAKE_KEY]);
     Http::fake(['openrouter.test/api/v1/*' => $models ?? Http::response(ais_models_body())]);
 }
