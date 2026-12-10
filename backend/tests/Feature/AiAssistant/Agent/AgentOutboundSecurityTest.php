@@ -8,9 +8,13 @@ use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Settings\AiWritePolicy;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+
+// The key of the model service is read from the saved credential (ticket 05), so the database is needed.
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     aiapi_configure(openLinks: false);

@@ -7,12 +7,14 @@ namespace App\Services\AiAssistant\Credentials;
 use App\Enums\AiService;
 use App\Models\AiServiceCredential;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 
 /**
  * Saves and reports the key of each model service (spec 0456, ADR 0029). Write-only: `statuses()` shows
  * presence, the last four characters, the date and the author, never the key. A blank or missing field
- * keeps the saved key; a key is removed only when listed in `$remove`.
+ * keeps the saved key; a key is removed only when listed in `$remove`. It also holds the flag of a key
+ * the service refused (never the key itself).
  */
 class AiServiceCredentialService
 {
@@ -57,6 +59,27 @@ class AiServiceCredentialService
             AiServiceCredential::query()->updateOrCreate(['service' => $service], ['api_key' => $key, 'updated_by_id' => $actor?->id]);
         }
         AiServiceCredential::query()->whereIn('service', $removed)->delete();
+
+        // Step 3: a new or removed key is no longer the one the service refused
+        foreach ([...array_keys(array_filter($keys, fn (string $key): bool => $key !== '')), ...$removed] as $service) {
+            Cache::forget(self::rejectedKey($service));
+        }
+    }
+
+    /** The service answered 401 or 403 to the saved key: the settings page shows it until the key changes. */
+    public function markRejected(AiService $service): void
+    {
+        Cache::forever(self::rejectedKey($service->value), true);
+    }
+
+    public function isRejected(AiService $service): bool
+    {
+        return Cache::get(self::rejectedKey($service->value), false) === true;
+    }
+
+    private static function rejectedKey(string $service): string
+    {
+        return 'ai-assistant:key-rejected:'.$service;
     }
 
     private function service(string $value): AiService

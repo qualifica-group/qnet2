@@ -75,6 +75,8 @@ function oai_request(array $messages = [], array $overrides = []): ModelRequest
         messages: $messages ?: [NeutralMessage::user('ciao')],
         tools: $overrides['tools'] ?? [],
         maxOutputTokens: 4096,
+        timeoutSeconds: $overrides['timeout'] ?? 120,
+        connectTimeoutSeconds: $overrides['connectTimeout'] ?? 10,
         reasoningEffort: $overrides['effort'] ?? null,
     );
 }
@@ -337,4 +339,28 @@ it('never puts the key in a log line', function () {
     }
 
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => ! str_contains(json_encode($context), OAI_KEY));
+});
+
+it('tells a call that never got an answer from one that began and broke, with the usage declared so far', function () {
+    oai_fake([['type' => 'response.output_text.delta', 'delta' => 'a'], ['type' => 'response.failed', 'response' => ['error' => ['code' => 'server_error'], 'usage' => ['input_tokens' => 700, 'output_tokens' => 20]]]]);
+    $broken = null;
+    try {
+        oai_client()->complete(oai_request());
+    } catch (ModelCallException $e) {
+        $broken = $e;
+    }
+    expect($broken->responseStarted)->toBeTrue()
+        ->and($broken->brokenStream)->toBeTrue()
+        ->and($broken->usage->inputTokens)->toBe(700)
+        ->and($broken->usage->outputTokens)->toBe(20);
+
+    Http::swap(new Factory);
+    Http::fake([OAI_URL => Http::response([], 503)]);
+    $refused = null;
+    try {
+        oai_client()->complete(oai_request());
+    } catch (ModelCallException $e) {
+        $refused = $e;
+    }
+    expect($refused->responseStarted)->toBeFalse()->and($refused->brokenStream)->toBeFalse();
 });

@@ -6,5 +6,5 @@ namespace App\Http\Resources\AiAssistant\Sections;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Empty screen section. Placeholder: it passes the data of its section through as they are. */
+/** Empty screen section: the text and the three suggestions of each language, as the section reads them. */
 class EmptyScreenSectionResource extends JsonResource {}
