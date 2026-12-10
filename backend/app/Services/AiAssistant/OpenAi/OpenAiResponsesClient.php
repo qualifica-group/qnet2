@@ -28,7 +28,7 @@ use Throwable;
  */
 final class OpenAiResponsesClient implements AiModelClient
 {
-    private const array OUTAGE_STATUSES = [408, 409, 429];
+    private const array OUTAGE_STATUSES = [408, 429];
 
     public function __construct(
         private readonly ApiKeySource $keys,

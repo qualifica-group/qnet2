@@ -364,3 +364,50 @@ it('tells a call that never got an answer from one that began and broke, with th
     }
     expect($refused->responseStarted)->toBeFalse()->and($refused->brokenStream)->toBeFalse();
 });
+
+it('does not move to the next model on a 409: it is a refusal of the request (giro 2, F2-5)', function () {
+    Http::fake([OAI_URL => Http::response(['error' => ['code' => 'conflict']], 409)]);
+
+    try {
+        oai_client()->complete(oai_request());
+        $this->fail('Expected ModelCallException');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::BadRequest);
+    }
+});
+
+it('keeps the text of a refusal of the model (giro 2, F3-3)', function () {
+    oai_fake([
+        ['type' => 'response.refusal.delta', 'item_id' => 'msg_1', 'delta' => 'Non posso '],
+        ['type' => 'response.refusal.delta', 'item_id' => 'msg_1', 'delta' => 'farlo.'],
+        oai_completed(),
+    ]);
+    $fragments = [];
+
+    $response = oai_client()->complete(oai_request(), function (string $fragment) use (&$fragments): void {
+        $fragments[] = $fragment;
+    });
+
+    expect($response->text)->toBe('Non posso farlo.')->and($fragments)->toBe(['Non posso ', 'farlo.']);
+});
+
+it('does not pass an attachment the service cannot read to the next model (giro 2, F3-4)', function (string $code) {
+    oai_fake([['type' => 'response.failed', 'response' => ['error' => ['code' => $code, 'message' => 'x']]]]);
+
+    try {
+        oai_client()->complete(oai_request());
+        $this->fail('Expected ModelCallException');
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::BadRequest);
+    }
+})->with(['invalid_image_format', 'invalid_image_url', 'image_parse_error']);
+
+it('turns a function call without arguments into arguments that are not an object, for the turn to refuse (giro 2, F3-5)', function () {
+    oai_fake([['type' => 'response.output_item.done', 'item' => ['id' => 'fc_1', 'type' => 'function_call', 'call_id' => 'call_9', 'name' => 'run_read_code']], oai_completed()]);
+
+    $response = oai_client()->complete(oai_request());
+
+    // An empty string would be read as `{}` by the turn and run.
+    expect($response->toolCalls[0]->arguments)->not->toBe('')
+        ->and(json_decode($response->toolCalls[0]->arguments))->not->toBeInstanceOf(stdClass::class);
+});
