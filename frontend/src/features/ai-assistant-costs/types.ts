@@ -14,6 +14,16 @@ export interface AiCostDay {
   requests: number
 }
 
+/** One calendar day of the period, days without activity included; requests are turns by outcome. */
+export interface AiCostDaily {
+  date: string
+  cost_usd: string
+  moving_average_usd: string
+  completed: number
+  failed: number
+  limit_reached: number
+}
+
 export interface AiCostFunction {
   business_function_id: number | null
   name: string | null
@@ -49,6 +59,9 @@ export interface AiCostReport {
   period: { from: string; to: string }
   totals: AiCostTotals
   by_day: AiCostDay[]
+  daily: AiCostDaily[]
+  /** Null when the period has no request. */
+  average_cost_per_request_usd: string | null
   by_function: AiCostFunction[]
   by_user: AiCostUser[]
   by_model: AiCostModel[]

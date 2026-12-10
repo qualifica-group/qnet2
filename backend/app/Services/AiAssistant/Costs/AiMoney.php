@@ -44,6 +44,11 @@ final class AiMoney
         return bcmul($a, (string) $b, self::SCALE);
     }
 
+    public static function divide(string $a, int $by): string
+    {
+        return bcdiv($a, (string) $by, self::SCALE);
+    }
+
     /** @return int -1, 0 or 1 */
     public static function compare(string $a, string $b): int
     {

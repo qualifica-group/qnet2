@@ -18,7 +18,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AiCostReport
 {
-    public function __construct(private readonly AiAssistantSettingsService $settings) {}
+    public function __construct(
+        private readonly AiAssistantSettingsService $settings,
+        private readonly AiCostDailySeries $dailySeries,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -27,20 +30,37 @@ class AiCostReport
     {
         // Step 1: per day, which is also the base of the totals
         $byDay = $this->byDay($from, $to);
+        $totals = $this->totals($byDay);
+        $daily = $this->dailySeries->build($from, $to, $byDay->pluck('cost_usd', 'date')->all());
 
         return [
             'period' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'totals' => $this->totals($byDay),
+            'totals' => $totals,
             'by_day' => $byDay->map(fn (array $day): array => [
                 'date' => $day['date'], 'cost_usd' => $day['cost_usd'], 'requests' => $day['requests'],
             ])->all(),
-            // Step 2: the other breakdowns
+            // Step 2: the extension: every day of the period with moving average and outcomes, cost per request
+            'daily' => $daily,
+            'average_cost_per_request_usd' => $this->averageCostPerRequest($totals['cost_usd'], $daily),
+            // Step 3: the other breakdowns
             'by_function' => $this->byFunction($from, $to),
             'by_user' => $this->byUser($from, $to),
             'by_model' => $this->byModel($from, $to),
-            // Step 3: the current month against the caps
+            // Step 4: the current month against the caps
             'caps' => $this->caps(),
         ];
+    }
+
+    /**
+     * Total cost over the requests (turns with an outcome); null when there are none.
+     *
+     * @param  list<array<string, mixed>>  $daily
+     */
+    private function averageCostPerRequest(string $cost, array $daily): ?string
+    {
+        $requests = array_sum(array_map(fn (array $day): int => array_sum(array_intersect_key($day, array_flip(AiCostDailySeries::OUTCOMES))), $daily));
+
+        return $requests === 0 ? null : AiMoney::divide($cost, $requests);
     }
 
     /**
