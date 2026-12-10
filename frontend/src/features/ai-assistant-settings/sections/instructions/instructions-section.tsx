@@ -1,52 +1,21 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useTranslation } from 'react-i18next'
-import { useWatch } from 'react-hook-form'
-import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { Textarea } from '@/components/ui/textarea'
-import {
-  buildInstructionsSchema,
-  toInstructionsPayload,
-  toInstructionsValues,
-  type InstructionsFormValues,
-} from '@/features/ai-assistant-settings/sections/instructions/instructions-form'
-import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
+import { Card } from '@/components/ui/card'
+import { useUpdateAiAssistantSettingsSection } from '@/features/ai-assistant-settings/hooks'
+import { InstructionSectionsEditor } from '@/features/ai-assistant-settings/instruction-sections-editor'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
-import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
-/** Additional instructions, appended to the fixed core of the assistant. */
+/** The instructions of the assistant, one text box per section, saved and restored through the section API. */
 export const InstructionsSection: SectionComponent<'instructions'> = ({ data }) => {
-  const { t } = useTranslation('aiAssistantSettings')
-  const { form, onSubmit, isPending } = useSectionForm<'instructions', InstructionsFormValues>({
-    section: 'instructions',
-    resolver: zodResolver(buildInstructionsSchema(t, data.instructions_max_chars)),
-    defaultValues: toInstructionsValues(data),
-    toValues: toInstructionsValues,
-    toPayload: toInstructionsPayload,
-  })
-  const length = useWatch({ control: form.control, name: 'instructions' }).length
+  const update = useUpdateAiAssistantSettingsSection('instructions')
 
   return (
-    <SectionForm
-      form={form}
-      onSubmit={onSubmit}
-      isPending={isPending}
-      title={t('instructions.title')}
-      description={t('instructions.description')}
-    >
-      <FormField
-        control={form.control}
-        name="instructions"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t('instructions.label')}</FormLabel>
-            <FormControl>
-              <Textarea {...field} rows={16} className="font-mono text-xs" />
-            </FormControl>
-            <FormDescription>{t('instructions.counter', { count: length, max: data.instructions_max_chars })}</FormDescription>
-            <FormMessage />
-          </FormItem>
-        )}
+    <Card className="gap-2 p-3">
+      <InstructionSectionsEditor
+        sections={data.instruction_sections}
+        maxChars={data.instructions_max_chars}
+        onSave={async (patch) => {
+          await update.mutateAsync(patch)
+        }}
       />
-    </SectionForm>
+    </Card>
   )
 }

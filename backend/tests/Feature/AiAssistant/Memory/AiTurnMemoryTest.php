@@ -7,7 +7,7 @@ use App\Models\AiCostEntry;
 use App\Models\AiMessage;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AgentMessageBuilder;
-use App\Services\AiAssistant\Agent\AiAgentInstructions;
+use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 use App\Services\AiAssistant\Memory\AiConversationMemory;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,9 +51,10 @@ it('D-5: the request prefix is byte-identical between two calls of the same turn
         ->and(tm_bytes($second['tools']))->toBe(tm_bytes($first['tools']));
 });
 
-it('D-5: the prefix (core, additional instructions, tools) is byte-identical between two turns of a conversation', function () {
+it('D-5: the prefix (instruction sections, tools) is byte-identical between two turns of a conversation', function () {
     aiapi_fake_agent([aiapi_text_body(['one']), aiapi_text_body(['two'])]);
-    app(AiAssistantSettingsService::class)->current()->update(['instructions' => 'ADMIN RULE: be formal.']);
+    app(AiInstructionSectionService::class)->restoreAll();
+    app(AiInstructionSectionService::class)->save('role', 'ADMIN RULE: be formal.');
     $user = aiapi_user();
     $conversation = aiapi_conversation($user);
 
@@ -62,7 +63,7 @@ it('D-5: the prefix (core, additional instructions, tools) is byte-identical bet
 
     [$one, $two] = aiapi_sent('chat/completions');
     expect($two['messages'][0])->toBe($one['messages'][0])
-        ->and($one['messages'][0]['content'])->toBe(AiAgentInstructions::system('ADMIN RULE: be formal.'))
+        ->and($one['messages'][0]['content'])->toBe(app(AiInstructionSectionService::class)->effective()->compose())
         ->and(tm_bytes($two['tools']))->toBe(tm_bytes($one['tools']))
         // The first message is now history: plain text, without the guide and the language tag of its own turn.
         ->and($two['messages'][1])->toBe(['role' => 'user', 'content' => 'first']);

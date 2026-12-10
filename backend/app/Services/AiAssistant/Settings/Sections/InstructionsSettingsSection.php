@@ -6,10 +6,15 @@ namespace App\Services\AiAssistant\Settings\Sections;
 
 use App\Http\Requests\AiAssistant\Sections\InstructionsSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\InstructionsSectionResource;
+use App\Models\AiAssistantSetting;
+use App\Models\User;
+use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 
-/** Additional instructions, appended to the fixed core. */
-class InstructionsSettingsSection extends RowSettingsSection
+/** The instructions of the assistant, one section at a time: they live in their own table, not on the row. */
+class InstructionsSettingsSection extends PlaceholderSettingsSection
 {
+    public function __construct(private readonly AiInstructionSectionService $instructions) {}
+
     public function key(): string
     {
         return 'instructions';
@@ -25,9 +30,22 @@ class InstructionsSettingsSection extends RowSettingsSection
         return InstructionsSectionResource::class;
     }
 
-    protected function columns(array $validated): array
+    public function read(AiAssistantSetting $row): mixed
     {
-        // The column is not nullable: an emptied text is saved as empty
-        return ['instructions' => $validated['instructions'] ?? ''];
+        return [
+            'instruction_sections' => $this->instructions->effective()->all(),
+            'instructions_max_chars' => $this->instructions->maxChars(),
+        ];
+    }
+
+    public function save(AiAssistantSetting $row, array $validated, User $actor): void
+    {
+        foreach ($validated['reset_instruction_sections'] ?? [] as $section) {
+            $this->instructions->restore($section);
+        }
+
+        foreach ($validated['instruction_sections'] ?? [] as $section => $content) {
+            $this->instructions->save($section, $content);
+        }
     }
 }

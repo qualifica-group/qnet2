@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\AiAssistantSetting;
+use App\Models\AiInstructionSection;
 use App\Models\User;
+use App\Services\AiAssistant\Instructions\AiStartingInstructions;
+use App\Services\AiAssistant\Settings\AiInstructionSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -47,13 +50,13 @@ it('GET settings answers the sections in order, with the initial values and the 
         ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731'])
         ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
         ->and($sections['instructions']['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
-        ->and(mb_strlen($sections['instructions']['instructions']))->toBeLessThanOrEqual($sections['instructions']['instructions_max_chars'])
+        ->and($sections['instructions'])->not->toHaveKey('instructions')
+        ->and(array_keys($sections['instructions']['instruction_sections']))->toBe(AiInstructionSections::KEYS)
+        ->and($sections['instructions']['instruction_sections'])->toBe(AiStartingInstructions::sections()->all())
         ->and($response->json('data.updated_by'))->toBeNull()
         ->and($response->json('data.updated_at'))->toBeNull();
 
-    foreach (['## Ruolo', '## Vincoli', '## Contesto', '## Formato', '## Esempi', '## Risultati da evitare', '## Criteri di riuscita'] as $part) {
-        expect($sections['instructions']['instructions'])->toContain($part);
-    }
+    expect(AiInstructionSection::query()->count())->toBe(7);
     expect(json_encode($response->json()))->not->toContain(AIS_FAKE_KEY);
 });
 
@@ -97,17 +100,19 @@ it('AC-014: PUT of a section saves it, records author and date in the activity l
 
     $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/text-pro'])->assertOk()
         ->assertJsonPath('data.sections.model.model_id', 'acme/text-pro');
-    $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => 'Rispondi sempre in modo breve.'])->assertOk()
-        ->assertJsonPath('data.sections.instructions.instructions', 'Rispondi sempre in modo breve.');
+    $this->putJson('/api/ai-assistant/settings/instructions', ['instruction_sections' => ['role' => 'Rispondi sempre in modo breve.']])->assertOk()
+        ->assertJsonPath('data.sections.instructions.instruction_sections.role', 'Rispondi sempre in modo breve.');
     $this->putJson('/api/ai-assistant/settings/routing', [
         'zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price',
     ])->assertOk()->assertJsonPath('data.sections.routing.sort', 'price');
 
     $activities = Activity::query()->where('subject_type', (new AiAssistantSetting)->getMorphClass())->where('event', 'updated')->orderBy('id')->get();
-    expect($activities)->toHaveCount(4)
+    $sectionActivity = Activity::query()->where('subject_type', (new AiInstructionSection)->getMorphClass())->where('event', 'updated')->sole();
+    expect($activities)->toHaveCount(3)
         ->and($activities->every(fn ($activity) => $activity->causer_id === $admin->id && $activity->created_at !== null))->toBeTrue()
         ->and($activities[1]->properties['attributes']['model_id'])->toBe('acme/text-pro')
-        ->and($activities[2]->properties['attributes']['instructions'])->toBe('Rispondi sempre in modo breve.')
+        ->and($sectionActivity->causer_id)->toBe($admin->id)
+        ->and($sectionActivity->properties['attributes']['content'])->toBe('Rispondi sempre in modo breve.')
         ->and(json_encode(Activity::query()->get()->toArray()))->not->toContain(AIS_FAKE_KEY);
 });
 
@@ -151,8 +156,8 @@ it('PUT validates each section with its own rules and answers the fixed text for
     Sanctum::actingAs(ais_super_admin());
     $max = (int) config('ai-assistant.settings.instructions_max_chars');
 
-    $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => str_repeat('a', $max + 1)])
-        ->assertUnprocessable()->assertJsonValidationErrors('instructions')
+    $this->putJson('/api/ai-assistant/settings/instructions', ['instruction_sections' => ['role' => str_repeat('a', $max + 1)]])
+        ->assertUnprocessable()->assertJsonValidationErrors('instruction_sections.role')
         ->assertJsonPath('message', 'The settings values are not valid.');
     $this->putJson('/api/ai-assistant/settings/general', ['spend_cap_person_usd' => '-1'])
         ->assertUnprocessable()->assertJsonValidationErrors('spend_cap_person_usd')
@@ -188,4 +193,22 @@ it('PUT of a placeholder section is accepted and changes nothing', function () {
     }
 
     expect($this->getJson('/api/ai-assistant/settings')->json('data.sections'))->toBe($before);
+});
+
+it('PUT instructions saves one section, restores one or all, refuses an unknown section or the old field', function () {
+    ais_fake_openrouter();
+    Sanctum::actingAs(ais_super_admin());
+    $starting = AiStartingInstructions::sections()->all();
+    $url = '/api/ai-assistant/settings/instructions';
+
+    $this->putJson($url, ['instruction_sections' => ['role' => 'Nuovo ruolo', 'format' => 'Nuovo formato']])->assertOk();
+    $this->putJson($url, ['reset_instruction_sections' => ['role']])->assertOk()
+        ->assertJsonPath('data.sections.instructions.instruction_sections.role', $starting['role'])
+        ->assertJsonPath('data.sections.instructions.instruction_sections.format', 'Nuovo formato');
+    $this->putJson($url, ['reset_instruction_sections' => AiInstructionSections::KEYS])->assertOk()
+        ->assertJsonPath('data.sections.instructions.instruction_sections', $starting);
+
+    $this->putJson($url, ['instruction_sections' => ['made_up' => 'x']])->assertUnprocessable();
+    $this->putJson($url, ['reset_instruction_sections' => ['made_up']])->assertUnprocessable();
+    $this->putJson($url, ['instruction_sections' => ['role' => ['x']]])->assertUnprocessable();
 });

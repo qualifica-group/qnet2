@@ -8,10 +8,10 @@ use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
 use App\Models\AiEmptyScreenSetting;
 use App\Models\AiFallbackModel;
-use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
 use App\Models\User;
+use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 use App\Services\AiAssistant\Settings\Sections\SettingsSection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -47,7 +47,6 @@ class AiAssistantSettingsService
         $row = new AiEffectiveSettings(
             enabled: $setting->enabled,
             modelId: $setting->model_id,
-            instructions: $setting->instructions,
             routing: $setting->routing(),
             spendCapPersonUsd: $setting->spend_cap_person_usd,
             spendCapTotalUsd: $setting->spend_cap_total_usd,
@@ -55,7 +54,6 @@ class AiAssistantSettingsService
             service: AiService::tryFrom((string) $setting->service) ?? AiService::OpenRouter,
             reasoningEffort: $setting->reasoning_effort,
             preferredProvider: $setting->preferred_provider,
-            instructionSections: AiInstructionSections::fromText($setting->instructions),
             surfaces: new AiSurfaces(
                 floatingEnabled: $setting->floating_enabled ?? (bool) config('ai-assistant.floating_enabled'),
                 pageEnabled: $setting->page_enabled ?? (bool) config('ai-assistant.page_enabled'),
@@ -67,13 +65,11 @@ class AiAssistantSettingsService
 
     private function withTables(AiEffectiveSettings $row): AiEffectiveSettings
     {
-        $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
         $screen = AiEmptyScreenSetting::query()->first();
 
         return new AiEffectiveSettings(
             enabled: $row->enabled,
             modelId: $row->modelId,
-            instructions: $row->instructions,
             routing: $row->routing,
             spendCapPersonUsd: $row->spendCapPersonUsd,
             spendCapTotalUsd: $row->spendCapTotalUsd,
@@ -83,7 +79,7 @@ class AiAssistantSettingsService
             preferredProvider: $row->preferredProvider,
             writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
             operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
-            instructionSections: $saved !== [] ? new AiInstructionSections($saved) : $row->instructionSections,
+            instructionSections: app(AiInstructionSectionService::class)->effective(),
             emptyScreen: $screen === null ? null : new AiEmptyScreen($screen->text, $screen->suggestions),
             surfaces: $row->surfaces,
         );
@@ -93,7 +89,18 @@ class AiAssistantSettingsService
     {
         $setting = AiAssistantSetting::query()->with('updatedBy')->orderBy('id')->first();
 
-        return $setting ?? AiAssistantSetting::query()->create($this->initialValues())->load('updatedBy');
+        if ($setting !== null) {
+            return $setting;
+        }
+
+        // The sections of the instructions are born with the row, from the starting text
+        $created = DB::transaction(function (): AiAssistantSetting {
+            app(AiInstructionSectionService::class)->seed();
+
+            return AiAssistantSetting::query()->create($this->initialValues());
+        });
+
+        return $created->load('updatedBy');
     }
 
     /**
@@ -127,7 +134,6 @@ class AiAssistantSettingsService
         return [
             'enabled' => true,
             'model_id' => config('ai-assistant.settings.default_model'),
-            'instructions' => AiDefaultInstructions::TEXT,
             'routing_zdr' => $routing['zdr'],
             'routing_data_collection' => $routing['data_collection'],
             'routing_require_parameters' => $routing['require_parameters'],

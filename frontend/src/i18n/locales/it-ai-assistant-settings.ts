@@ -3,7 +3,6 @@ import { generalSection } from '@/i18n/locales/ai-assistant-settings/it-general'
 import { serviceSection } from '@/i18n/locales/ai-assistant-settings/it-service'
 import { modelSection } from '@/i18n/locales/ai-assistant-settings/it-model'
 import { routingSection } from '@/i18n/locales/ai-assistant-settings/it-routing'
-import { instructionsSection } from '@/i18n/locales/ai-assistant-settings/it-instructions'
 import { fallbacksSection } from '@/i18n/locales/ai-assistant-settings/it-fallbacks'
 import { reasoningSection } from '@/i18n/locales/ai-assistant-settings/it-reasoning'
 import { providerSection } from '@/i18n/locales/ai-assistant-settings/it-provider'
@@ -18,7 +17,6 @@ export const aiAssistantSettings = {
   ...serviceSection,
   ...modelSection,
   ...routingSection,
-  ...instructionsSection,
   ...fallbacksSection,
   ...reasoningSection,
   ...providerSection,

@@ -1,14 +1,14 @@
 <?php
 
-use App\Services\AiAssistant\Settings\AiDefaultInstructions;
 use App\Services\AiAssistant\Settings\AiInstructionSections;
 
 it('splits today\'s instructions into the seven sections and composes the same text back', function () {
-    $sections = AiInstructionSections::fromText(AiDefaultInstructions::TEXT);
+    $text = trim(file_get_contents(base_path('tests/Fixtures/AiAssistant/previous-default-instructions.txt')));
+    $sections = AiInstructionSections::fromText($text);
 
     expect(array_keys($sections->all()))->toBe(AiInstructionSections::KEYS)
         ->and($sections->get('role'))->toStartWith('Sei il collega esperto di QNet')
-        ->and($sections->compose())->toBe(AiDefaultInstructions::TEXT);
+        ->and($sections->compose())->toBe($text);
 });
 
 it('keeps text it cannot place in the section before it, so nothing an admin wrote is lost', function () {

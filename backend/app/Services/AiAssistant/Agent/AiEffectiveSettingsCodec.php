@@ -27,7 +27,6 @@ final class AiEffectiveSettingsCodec
         return [
             'enabled' => $settings->enabled,
             'model_id' => $settings->modelId,
-            'instructions' => $settings->instructions,
             'routing' => $settings->routing,
             'spend_cap_person_usd' => $settings->spendCapPersonUsd,
             'spend_cap_total_usd' => $settings->spendCapTotalUsd,
@@ -51,7 +50,6 @@ final class AiEffectiveSettingsCodec
         return new AiEffectiveSettings(
             enabled: $data['enabled'],
             modelId: $data['model_id'],
-            instructions: $data['instructions'],
             routing: $data['routing'],
             spendCapPersonUsd: $data['spend_cap_person_usd'],
             spendCapTotalUsd: $data['spend_cap_total_usd'],

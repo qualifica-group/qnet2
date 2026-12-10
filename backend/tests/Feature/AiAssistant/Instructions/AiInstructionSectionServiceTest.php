@@ -5,10 +5,13 @@ use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
 use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 use App\Services\AiAssistant\Instructions\AiStartingInstructions;
-use App\Services\AiAssistant\Settings\AiDefaultInstructions;
+use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiInstructionSections;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -16,6 +19,14 @@ uses(RefreshDatabase::class);
 function instructionMigration(): Migration
 {
     return require database_path('migrations/2027_01_07_100000_seed_ai_instruction_sections_from_settings_row.php');
+}
+
+/** The row as it was before the column was dropped: the data migration reads the old text from it. */
+function rowWithOldInstructions(string $text): void
+{
+    Schema::table('ai_assistant_settings', fn (Blueprint $table) => $table->text('instructions')->default(''));
+    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+    DB::table('ai_assistant_settings')->update(['instructions' => $text]);
 }
 
 it('has a starting text with the seven sections, each inside the configured limit', function () {
@@ -91,8 +102,21 @@ it('reads the starting text while no section is saved', function () {
     expect(app(AiInstructionSectionService::class)->effective()->compose())->toBe(AiStartingInstructions::text());
 });
 
+it('seeds the seven sections from the starting text when the settings row is created, once', function () {
+    $settings = app(AiAssistantSettingsService::class);
+
+    $settings->current();
+    AiInstructionSection::query()->where('section', 'role')->update(['content' => 'Modificato']);
+    $settings->current();
+
+    expect(AiAssistantSetting::query()->count())->toBe(1)
+        ->and(AiInstructionSection::query()->pluck('section')->all())->toEqualCanonicalizing(AiInstructionSections::KEYS)
+        ->and(AiInstructionSection::query()->where('section', 'context')->value('content'))->toBe(AiStartingInstructions::sections()->get('context'))
+        ->and(AiInstructionSection::query()->where('section', 'role')->value('content'))->toBe('Modificato');
+});
+
 it('migrates the row: sections from the starting text, a customised old text goes at the end of the context', function () {
-    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'instructions' => "## Ruolo\nSei un altro.\n\nRegola nostra.", 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+    rowWithOldInstructions("## Ruolo\nSei un altro.\n\nRegola nostra.");
 
     instructionMigration()->up();
 
@@ -105,7 +129,7 @@ it('migrates the row: sections from the starting text, a customised old text goe
 });
 
 it('migrates the row without adding the old text when it was the old default, and is idempotent', function () {
-    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'instructions' => AiDefaultInstructions::TEXT, 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+    rowWithOldInstructions(trim(file_get_contents(base_path('tests/Fixtures/AiAssistant/previous-default-instructions.txt'))));
 
     instructionMigration()->up();
     AiInstructionSection::query()->where('section', 'role')->update(['content' => 'Modificato']);

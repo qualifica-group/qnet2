@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * key of any service (they live in AiServiceCredential). Read and written only through AiAssistantSettingsService.
  */
 #[Fillable([
-    'enabled', 'model_id', 'instructions',
+    'enabled', 'model_id',
     'routing_zdr', 'routing_data_collection', 'routing_require_parameters', 'routing_sort',
     'spend_cap_person_usd', 'spend_cap_total_usd', 'updated_by_id',
     'service', 'reasoning_effort', 'preferred_provider', 'floating_enabled', 'page_enabled',
