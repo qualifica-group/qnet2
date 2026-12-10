@@ -55,7 +55,7 @@ final class AiEffectiveSettingsCodec
             spendCapPersonUsd: $data['spend_cap_person_usd'],
             spendCapTotalUsd: $data['spend_cap_total_usd'],
             service: AiService::from($data['service']),
-            reserves: array_map(fn (array $reserve): ChainPosition => new ChainPosition($reserve['model_id'], $reserve['reasoning_effort'], $reserve['preferred_provider']), $data['reserves']),
+            reserves: array_map(fn (array $reserve): ChainPosition => new ChainPosition($reserve['model_id'], $reserve['reasoning_effort'], $reserve['preferred_provider']), $data['reserves'] ?? self::legacyReserves($data)),
             reasoningEffort: $data['reasoning_effort'],
             preferredProvider: $data['preferred_provider'],
             writePolicy: AiWritePolicy::fromArray($data['write_policy']),
@@ -64,5 +64,16 @@ final class AiEffectiveSettingsCodec
             emptyScreen: $data['empty_screen'] === null ? null : new AiEmptyScreen($data['empty_screen']['text'], $data['empty_screen']['suggestions']),
             surfaces: new AiSurfaces($data['surfaces']['floating'], $data['surfaces']['page']),
         );
+    }
+
+    /**
+     * A turn suspended before the reserves had a level and a provider keeps only their ids: defaults for both.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{model_id: string, reasoning_effort: null, preferred_provider: null}>
+     */
+    private static function legacyReserves(array $data): array
+    {
+        return array_map(fn (string $id): array => (new ChainPosition($id))->toArray(), $data['fallback_model_ids']);
     }
 }

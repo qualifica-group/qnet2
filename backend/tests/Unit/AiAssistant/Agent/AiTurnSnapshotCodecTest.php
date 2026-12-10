@@ -63,6 +63,16 @@ it('has a line for every field of the snapshot, so a new field is never lost acr
         ->toEqualCanonicalizing(array_map(fn (string $field): string => strtolower($field), $fields));
 });
 
+it('reads a snapshot saved before the reserves had their own level and provider', function () {
+    $old = AiEffectiveSettingsCodec::toArray(snapshot_settings());
+    unset($old['reserves']);
+    $old['fallback_model_ids'] = ['vendor/second', 'vendor/third'];
+
+    $back = AiEffectiveSettingsCodec::fromArray(json_decode(json_encode($old), true));
+
+    expect($back->reserves)->toEqual([new ChainPosition('vendor/second'), new ChainPosition('vendor/third')]);
+});
+
 it('keeps the history of a turn through JSON, every kind of part and the state of the service', function () {
     $messages = [
         NeutralMessage::user('hi'),
