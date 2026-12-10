@@ -196,8 +196,9 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(5)
+    expect(screen.getAllByRole('region')).toHaveLength(6)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })
 
   it('tells the model list is unavailable without hiding the rest of the page', async () => {
