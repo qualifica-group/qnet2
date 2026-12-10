@@ -1,49 +1,20 @@
 <?php
 
-use App\Enums\AiMessageRole;
 use App\Models\AiConversation;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
 use App\Models\AiCostShare;
 use App\Models\AiMessage;
-use App\Models\AiSpendCounter;
 use App\Models\BusinessFunction;
 use App\Models\User;
 use App\Services\AiAssistant\Costs\AiCallUsage;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Costs\AiSpendLimitReached;
-use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use App\Services\AiAssistant\Costs\AiSpendSubject;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
-
-/** 0.001 $ per input token, 0.002 per output token (exaggerated: the caps have cent precision): 1000 bytes + 500 tokens bound to 3 $. */
-function aic_prices(string $request = '0'): AiPriceCeiling
-{
-    return new AiPriceCeiling('0.001', '0.002', $request);
-}
-
-function aic_caps(?string $person, ?string $total): void
-{
-    app(AiAssistantSettingsService::class)->current()->update([
-        'spend_cap_person_usd' => $person,
-        'spend_cap_total_usd' => $total,
-    ]);
-}
-
-/** A message that starts a turn for $user (the business functions are photographed on save). */
-function aic_turn_message(?User $user = null): AiMessage
-{
-    $conversation = AiConversation::factory()->create(['user_id' => ($user ?? User::factory()->create())->id]);
-
-    return AiMessage::factory()->create(['ai_conversation_id' => $conversation->id, 'role' => AiMessageRole::User]);
-}
-
-function aic_usage(string $cost = '0.001', int $in = 100, int $out = 50): AiCallUsage
-{
-    return new AiCallUsage('acme/model', 'AcmeCloud', $in, $out, 10, 5, $cost);
-}
 
 it('bounds the cost by bytes plus margin at the input price, max_tokens at the output price and the request price', function () {
     config(['ai-assistant.costs.input_margin_tokens' => 1000]);
@@ -126,7 +97,8 @@ it('frees the reservation after a failure without cost', function () {
         ->and($ledger->reserve($message, 1000, 500, aic_prices())->amountUsd)->toBe('3.000000000000');
 });
 
-it('replaces the reservation with the real cost, in the ledger, the shares and the counters', function () {
+// Requirement changed (spec 0458): there are no month counters, the spent amount is read from the ledger.
+it('replaces the reservation with the real cost, in the ledger, the shares and the spent amount of the person and the company', function () {
     aic_caps('10', '100');
     $user = User::factory()->create();
     $message = aic_turn_message($user);
@@ -143,8 +115,8 @@ it('replaces the reservation with the real cost, in the ledger, the shares and t
             'provider' => 'AcmeCloud', 'input_tokens' => 100, 'output_tokens' => 50, 'cached_tokens' => 10,
             'reasoning_tokens' => 5, 'cost_usd' => '0.001234000000', 'reserved_usd' => '3.000000000000', 'signal' => null,
         ])
-        ->and(AiSpendCounter::query()->where('user_id', $user->id)->value('spent_usd'))->toBe('0.001234000000')
-        ->and(AiSpendCounter::query()->where('user_id', 0)->value('spent_usd'))->toBe('0.001234000000');
+        ->and(aic_spent(AiSpendSubject::person($user->id)))->toBe('0.001234000000')
+        ->and(aic_spent(AiSpendSubject::company()))->toBe('0.001234000000');
 });
 
 it('writes a single "no function" share for a person without functions', function () {
@@ -194,7 +166,7 @@ it('records a cost above the reservation as is, flags it and reports the cap as 
     expect($settlement->limitReached)->toBe('person')
         ->and($settlement->entry->cost_usd)->toBe('9.000000000000')
         ->and($settlement->entry->signal)->toBe('cost_above_reservation')
-        ->and(AiSpendCounter::query()->where('user_id', $user->id)->value('spent_usd'))->toBe('9.000000000000');
+        ->and(aic_spent(AiSpendSubject::person($user->id)))->toBe('9.000000000000');
 });
 
 it('charges the reserved maximum when the response carries no cost, and flags it', function () {
@@ -217,7 +189,7 @@ it('settles or releases a reservation only once', function () {
 });
 
 // Requirement changed (judge finding): a stale reservation is no longer dropped, it is booked.
-it('books a stale reservation at its reserved amount, with its shares and counters, instead of dropping it', function () {
+it('books a stale reservation at its reserved amount, with its shares and spent amount, instead of dropping it', function () {
     aic_caps('6.5', '6.5');
     $ledger = app(AiSpendLedger::class);
     $user = User::factory()->create();
@@ -237,8 +209,8 @@ it('books a stale reservation at its reserved amount, with its shares and counte
         ->and($entry->conversation_id)->toBe($message->ai_conversation_id)
         ->and(AiCostShare::query()->where('ai_cost_entry_id', $entry->id)->orderBy('business_function_id')->pluck('cost_usd', 'business_function_id')->all())
         ->toBe([$a->id => '1.500000000000', $b->id => '1.500000000000'])
-        ->and(AiSpendCounter::query()->where('user_id', $user->id)->value('spent_usd'))->toBe('3.000000000000')
-        ->and(AiSpendCounter::query()->where('user_id', AiSpendCounter::TOTAL_USER_ID)->value('spent_usd'))->toBe('3.000000000000')
+        ->and(aic_spent(AiSpendSubject::person($user->id)))->toBe('3.000000000000')
+        ->and(aic_spent(AiSpendSubject::company()))->toBe('3.000000000000')
         ->and(AiCostReservation::query()->count())->toBe(1);
     // 3 spent + 3 reserved: no room for a third call under 6.5
     expect(fn () => $ledger->reserve($message->fresh(), 1000, 500, aic_prices()))->toThrow(AiSpendLimitReached::class);

@@ -5,7 +5,6 @@ use App\Enums\AiTurnErrorCode;
 use App\Models\AiCallAttempt;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
-use App\Models\AiSpendCounter;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\AgentRun;
@@ -19,6 +18,7 @@ use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Costs\AiDirectCostCalculator;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
+use App\Services\AiAssistant\Costs\AiSpendSubject;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Model\AiModelClients;
@@ -44,6 +44,7 @@ beforeEach(function () {
     $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
 });
 
+// Requirement changed (spec 0458): the spent amount of the company is read from the ledger, there is no counter row.
 // Spec "Costi e tetti": an unexpected failure after the call started may have been billed, so the cap holds on the reservation.
 it('settles at the reservation when an unexpected error follows the first fragment', function () {
     Http::fake(['openrouter.test/*' => Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])]);
@@ -55,7 +56,7 @@ it('settles at the reservation when an unexpected error follows the first fragme
     expect($entry->cost_usd)->toBe($entry->reserved_usd)
         ->and($entry->signal)->toBe(AiSpendLedger::SIGNAL_COST_MISSING)
         ->and(AiCostReservation::query()->count())->toBe(0)
-        ->and(AiSpendCounter::query()->where('user_id', AiSpendCounter::TOTAL_USER_ID)->value('spent_usd'))->toBe($entry->cost_usd);
+        ->and(aic_spent(AiSpendSubject::company()))->toBe($entry->cost_usd);
 });
 
 it('frees the reservation when the model fails before any of the response arrived', function () {

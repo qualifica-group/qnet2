@@ -198,6 +198,7 @@ return [
     | bytes of the request when the cost of a call is reserved (a token is never shorter than one
     | byte). reservation_ttl_minutes: an open reservation older than this is closed at its reserved amount as a cost row, so a crashed
     | worker cannot hold the cap forever. report_max_days: longest period the costs page may ask for.
+    | period_timezone: the calendar on which the day, week and month of a spend limit start (spec 0458).
     |
     */
 
@@ -205,6 +206,7 @@ return [
         'input_margin_tokens' => 1000,
         'reservation_ttl_minutes' => 30,
         'report_max_days' => 366,
+        'period_timezone' => 'Europe/Rome',
     ],
 
 ];
