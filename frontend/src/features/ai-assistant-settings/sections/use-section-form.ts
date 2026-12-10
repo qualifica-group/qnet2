@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { applyServerValidationErrors } from '@/features/auth/form-errors'
 import { useUpdateAiAssistantSettingsSection } from '@/features/ai-assistant-settings/hooks'
+import { useReportDirty } from '@/features/ai-assistant-settings/sections/use-dirty-sections'
 import type { AiSettingsSectionKey, AiSettingsSections } from '@/features/ai-assistant-settings/types'
 
 interface UseSectionFormOptions<K extends AiSettingsSectionKey, TValues extends FieldValues> {
@@ -19,6 +20,8 @@ interface UseSectionFormOptions<K extends AiSettingsSectionKey, TValues extends 
   onRefused?: (error: unknown) => boolean
   /** Runs after a saved section has refilled the form. */
   onSaved?: () => void
+  /** A section without its own Save button: it saves at each change and a refused save puts the control back to the saved value. */
+  autoSave?: boolean
 }
 
 /**
@@ -44,13 +47,16 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
   toPayload,
   onRefused,
   onSaved,
+  autoSave = false,
 }: UseSectionFormOptions<K, TValues>) {
   const { t } = useTranslation('aiAssistantSettings')
   const update = useUpdateAiAssistantSettingsSection(section)
   const form = useForm<TValues>({ resolver, defaultValues: defaultValues as DefaultValues<TValues> })
 
   useFollowServerValues(form, defaultValues)
-  const { dirtyFields } = form.formState
+  const { dirtyFields, isDirty } = form.formState
+
+  useReportDirty(section, isDirty)
 
   const onSubmit = form.handleSubmit((values) => {
     update.mutate(toPayload(values, dirtyFields), {
@@ -60,6 +66,11 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
         toast.success(t('saved'))
       },
       onError: (error) => {
+        if (autoSave) {
+          form.reset(defaultValues)
+          toast.error(t('saveError'))
+          return
+        }
         if (onRefused?.(error)) return
         if (!applyServerValidationErrors(error, form.setError, Object.keys(defaultValues) as Path<TValues>[])) {
           toast.error(t('saveError'))
