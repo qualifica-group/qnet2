@@ -59,22 +59,10 @@ export interface ModelProvider {
   prices: ModelPrices
 }
 
-/** `GET /ai-assistant/catalog/families?service=` and `.../models?service=&family=` and `.../providers?service=openrouter&model=`. */
-export interface CatalogFamiliesResponse {
-  items: ModelFamily[]
-  cached_at: string
-}
-
-export interface CatalogModelsResponse {
-  items: ModelDescriptor[]
-  cached_at: string
-  /** OpenRouter ranking: source line to show, and why the usage column may be empty. */
-  ranking: { available: boolean; source: string | null; updated_at: string | null }
-}
-
 /** Whether the speed figures of the list arrived (`ProviderSpeedStatus` of the backend). */
 export type ProviderSpeed = 'available' | 'no_key' | 'unavailable'
 
+/** `GET /ai-assistant/catalog/providers?service=openrouter&model=`. */
 export interface CatalogProvidersResponse {
   items: ModelProvider[]
   speed: ProviderSpeed
@@ -160,27 +148,4 @@ export interface AiAssistantSettingsV2 {
   operating_parameters: Record<string, number>
   floating_enabled: boolean
   page_enabled: boolean
-}
-
-/**
- * Payload of `PUT /ai-assistant/settings`: only the keys present change. A key left empty or absent in
- * `api_keys` keeps the saved one; `remove_api_keys` removes. Validation errors are Laravel 422 `errors`.
- */
-export interface UpdateAiAssistantSettingsV2Payload {
-  service?: AiService
-  api_keys?: Partial<Record<AiService, string>>
-  remove_api_keys?: AiService[]
-  model_id?: string
-  fallback_model_ids?: string[]
-  reasoning_effort?: string | null
-  preferred_provider?: string | null
-  direct_prices?: DirectModelPrice[]
-  instruction_sections?: Partial<Record<InstructionSectionKey, string>>
-  /** Restores the default text of the listed sections. */
-  reset_instruction_sections?: InstructionSectionKey[]
-  empty_screen?: EmptyScreen | null
-  write_policy?: WritePolicy
-  operating_parameters?: Record<string, number>
-  floating_enabled?: boolean
-  page_enabled?: boolean
 }
