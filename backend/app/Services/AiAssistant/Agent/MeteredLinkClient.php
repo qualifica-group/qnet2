@@ -102,16 +102,22 @@ final class MeteredLinkClient implements AiModelClient
     }
 
     /**
-     * Inside the chain a missing price is an attempt in the register, and the turn ends with the fixed price error.
+     * Inside the chain a missing price is an attempt in the register, and the turn ends with the fixed price
+     * error; a model the service does not list (withdrawn, no endpoint the routing allows) is an outage of the
+     * attempt, so the chain moves to the next model (ADR 0031, rule 1).
      *
-     * @throws ModelCallException no price saved for the model
+     * @throws ModelCallException no price saved for the model, or the model is not available
      */
     private function ceiling(string $modelId): AiPriceCeiling
     {
         try {
             return $this->pricing->ceiling($modelId);
         } catch (AgentModelException $exception) {
-            throw $exception->errorCode === AiTurnErrorCode::ModelPriceMissing ? new ModelCallException(ModelFailureKind::PriceMissing) : $exception;
+            throw match ($exception->errorCode) {
+                AiTurnErrorCode::ModelPriceMissing => new ModelCallException(ModelFailureKind::PriceMissing),
+                AiTurnErrorCode::ModelUnavailable => new ModelCallException(ModelFailureKind::Outage),
+                default => $exception,
+            };
         }
     }
 

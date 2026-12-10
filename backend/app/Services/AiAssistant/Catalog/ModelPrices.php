@@ -18,6 +18,14 @@ final readonly class ModelPrices
     ) {}
 
     /**
+     * @param  array<string, string|null>  $data  the shape of toArray()
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self($data['input'], $data['output'], $data['cache_read'], $data['cache_write'], $data['reasoning']);
+    }
+
+    /**
      * @return array{input: string|null, output: string|null, cache_read: string|null, cache_write: string|null, reasoning: string|null}
      */
     public function toArray(): array

@@ -2,6 +2,7 @@
 
 use App\Enums\AiService;
 use App\Enums\AiTurnErrorCode;
+use App\Models\AiCallAttempt;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
 use App\Models\AiSpendCounter;
@@ -22,6 +23,7 @@ use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
+use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -117,6 +119,45 @@ it('prices the reservation with the output the model can produce when that is le
     $capped = $call(500);
 
     expect((float) $capped)->toBeLessThan((float) $uncapped);
+});
+
+// D2, ADR 0031 rule 1: a model OpenRouter does not list (withdrawn, no endpoint the routing allows) is a failure
+// of the attempt: it is registered and the turn goes to the reserve.
+it('moves to the reserve when the main model has no allowed endpoint, and registers the attempt', function () {
+    $catalog = Mockery::mock(OpenRouterCatalog::class);
+    $catalog->shouldReceive('priceCeiling')->andReturnUsing(fn (string $modelId) => $modelId === 'vendor/withdrawn'
+        ? throw new OpenRouterCatalogUnavailableException
+        : new AiPriceCeiling('0.000001', '0.000002', '0'));
+    $catalog->shouldReceive('find')->andReturn(null);
+    $metered = metered_call_with($catalog);
+    Http::fake(['openrouter.test/*' => Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])]);
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, fallbackModelIds: ['vendor/reserve']);
+    $turn = AiTurn::factory()->create();
+
+    $response = $metered->call(new AgentRun($turn), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
+
+    expect($response->text)->toBe('Ciao!')
+        ->and(AiCallAttempt::query()->orderBy('id')->get(['model_id', 'outcome'])->map->only(['model_id', 'outcome'])->all())
+        ->toBe([['model_id' => 'vendor/withdrawn', 'outcome' => 'outage'], ['model_id' => 'vendor/reserve', 'outcome' => 'answered']]);
+});
+
+it('ends the turn with the fixed model code when no model of the chain is available', function () {
+    $catalog = Mockery::mock(OpenRouterCatalog::class);
+    $catalog->shouldReceive('priceCeiling')->andThrow(new OpenRouterCatalogUnavailableException);
+    $catalog->shouldReceive('find')->andReturn(null);
+    $metered = metered_call_with($catalog);
+    Http::fake();
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, fallbackModelIds: ['vendor/also-gone']);
+
+    try {
+        $metered->call(new AgentRun(AiTurn::factory()->create()), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
+        $this->fail('The call should have failed.');
+    } catch (AgentModelException $e) {
+        expect($e->errorCode)->toBe(AiTurnErrorCode::ModelUnavailable);
+    }
+
+    expect(AiCallAttempt::query()->count())->toBe(2)->and(AiCostReservation::query()->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 function metered_call_with(OpenRouterCatalog $catalog): MeteredModelCall
