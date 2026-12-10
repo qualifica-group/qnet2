@@ -67,7 +67,7 @@ class ServiceSettingsSection implements SettingsSection
         if ($service !== null && $service !== $this->activeService($row)) {
             $row->fill([
                 'service' => $service->value,
-                'model_id' => $service === AiService::OpenRouter ? config('ai-assistant.settings.default_model') : '',
+                'model_id' => '',
                 'reasoning_effort' => null,
                 'preferred_provider' => null,
             ]);

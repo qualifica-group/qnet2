@@ -4,7 +4,6 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Services\AiAssistant\Agent\ConnectorClient;
-use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Attachments\AllowedAttachmentTypesResolver;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
@@ -33,14 +32,14 @@ class AiAssistantConfigController extends BaseApiController
         try {
             $settings = $this->settings->effective();
             $limits = $this->parameters->current();
-            $configured = OpenRouterAgentClient::isConfigured() && ConnectorClient::isConfigured();
+            $configured = $this->settings->modelReady() && ConnectorClient::isConfigured();
 
             return $this->ok([
                 'floating_enabled' => $settings->surfaces->floatingEnabled,
                 'page_enabled' => $settings->surfaces->pageEnabled,
                 'enabled' => $settings->enabled,
                 'configured' => $configured,
-                'driver' => $configured ? 'openrouter' : null,
+                'driver' => $configured ? $settings->service->value : null,
                 'model' => $configured ? $settings->modelId : null,
                 'limits' => [
                     'max_message_chars' => (int) $limits->get('max_message_chars'),

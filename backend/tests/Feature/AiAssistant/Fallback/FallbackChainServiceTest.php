@@ -6,6 +6,7 @@ use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Fallback\FallbackChainService;
 use App\Services\AiAssistant\Fallback\InvalidFallbackChainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
 
@@ -61,11 +62,11 @@ it('leaves the saved list unchanged when its activity row cannot be written', fu
     $service = app(FallbackChainService::class);
     $service->save($main, ['a/one'], $catalog);
 
-    \Spatie\Activitylog\Models\Activity::creating(fn () => throw new RuntimeException('log down'));
+    Activity::creating(fn () => throw new RuntimeException('log down'));
     try {
         expect(fn () => $service->save($main, ['a/two'], $catalog))->toThrow(RuntimeException::class);
     } finally {
-        \Spatie\Activitylog\Models\Activity::flushEventListeners();
+        Activity::flushEventListeners();
     }
 
     expect($service->reserveIds())->toBe(['a/one']);

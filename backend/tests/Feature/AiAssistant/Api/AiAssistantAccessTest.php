@@ -2,6 +2,7 @@
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use App\Models\AiServiceCredential;
 use App\Models\Attachment;
 use App\Models\User;
 use App\Services\AiAssistant\Catalog\ModelInput;
@@ -74,6 +75,24 @@ it('reports not configured without the model key or the connector secret, and sw
     app(AiAssistantSettingsService::class)->current()->update(['enabled' => false]);
 
     $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.enabled', false);
+});
+
+it('judges the configuration by the key and the model of the active service, not by the OpenRouter key', function () {
+    AiServiceCredential::query()->where('service', 'openrouter')->delete();
+    Sanctum::actingAs(aiapi_user());
+    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.configured', false);
+
+    app(AiAssistantSettingsService::class)->current()->update(['service' => 'anthropic', 'model_id' => 'claude-opus-5-5']);
+    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.configured', false);
+
+    AiServiceCredential::query()->create(['service' => 'anthropic', 'api_key' => 'sk-ant-fake-key-0000']);
+    $this->getJson('/api/ai-assistant/config')->assertOk()
+        ->assertJsonPath('data.configured', true)
+        ->assertJsonPath('data.driver', 'anthropic')
+        ->assertJsonPath('data.model', 'claude-opus-5-5');
+
+    app(AiAssistantSettingsService::class)->current()->update(['model_id' => '']);
+    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.configured', false);
 });
 
 it('creates an empty conversation and shows it with its messages in order', function () {

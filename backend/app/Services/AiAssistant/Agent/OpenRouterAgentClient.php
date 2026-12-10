@@ -38,11 +38,6 @@ final class OpenRouterAgentClient implements AiModelClient
         private readonly OpenRouterReasoningOptions $reasoning,
     ) {}
 
-    public static function isConfigured(): bool
-    {
-        return app(ApiKeySource::class)->keyFor(AiService::OpenRouter) !== null;
-    }
-
     public function service(): AiService
     {
         return AiService::OpenRouter;

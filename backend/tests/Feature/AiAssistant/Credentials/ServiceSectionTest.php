@@ -102,6 +102,10 @@ it('changing the service clears model, reserves, level and provider; saving the 
         ->and($row->reasoning_effort)->toBeNull()
         ->and($row->preferred_provider)->toBeNull()
         ->and(AiFallbackModel::query()->count())->toBe(0);
+
+    // Back to OpenRouter the model is empty too: nobody picked it from the catalog (ADR 0031 rule 7)
+    $this->putJson('/api/ai-assistant/settings/service', ['service' => 'openrouter'])->assertOk();
+    expect(AiAssistantSetting::query()->first()->model_id)->toBe('');
 });
 
 it('PUT saves the prices of the direct services as the whole list and requires input and output', function () {

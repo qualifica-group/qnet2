@@ -17,7 +17,6 @@ use App\Services\AiAssistant\Agent\AiAssistantSwitchedOffException;
 use App\Services\AiAssistant\Agent\AiTooManyActiveTurnsException;
 use App\Services\AiAssistant\Agent\AiTurnAlreadyActiveException;
 use App\Services\AiAssistant\Agent\ConnectorClient;
-use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Mentions\AiMentionNotFoundException;
 use App\Services\AiAssistant\Mentions\AiMentionResolver;
@@ -64,7 +63,7 @@ final class SendAiMessage
             throw new AiAssistantSwitchedOffException;
         }
 
-        if (! OpenRouterAgentClient::isConfigured() || ! ConnectorClient::isConfigured()) {
+        if (! $this->settings->modelReady() || ! ConnectorClient::isConfigured()) {
             throw new AiAssistantNotConfiguredException;
         }
 

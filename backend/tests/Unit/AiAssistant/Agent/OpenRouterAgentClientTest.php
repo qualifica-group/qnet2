@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\AiServiceCredential;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
@@ -186,12 +185,4 @@ it('declares the usage it saw when the stream breaks after the cost was reported
     } catch (ModelCallException $exception) {
         expect($exception->usage->reportedCostUsd)->toBe('0.000300000000')->and($exception->usage->inputTokens)->toBe(80);
     }
-});
-
-it('is configured only with a key', function () {
-    expect(OpenRouterAgentClient::isConfigured())->toBeTrue();
-
-    AiServiceCredential::query()->delete();
-
-    expect(OpenRouterAgentClient::isConfigured())->toBeFalse();
 });

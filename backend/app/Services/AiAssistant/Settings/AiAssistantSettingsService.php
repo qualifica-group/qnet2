@@ -10,6 +10,7 @@ use App\Models\AiFallbackModel;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
 use App\Models\User;
+use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
 use App\Services\AiAssistant\Settings\Sections\SettingsSection;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,15 @@ use Illuminate\Validation\ValidationException;
  */
 class AiAssistantSettingsService
 {
-    public function __construct(private readonly AiEmptyScreenService $emptyScreens) {}
+    public function __construct(private readonly AiEmptyScreenService $emptyScreens, private readonly ApiKeySource $keys) {}
+
+    /** The active service has a saved key and a chosen model: what the assistant needs, on any of the three services. */
+    public function modelReady(): bool
+    {
+        $settings = $this->effective();
+
+        return $settings->modelId !== '' && $this->keys->keyFor($settings->service) !== null;
+    }
 
     /**
      * The settings in force, from the settings row alone (no further query): what the cost caps and the
