@@ -33,7 +33,16 @@ const SECRET = 'sk-or-must-never-appear'
 const settings: AiAssistantSettings = {
   sections: {
     general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
-    service: { openrouter_key_present: true },
+    service: {
+      service: 'openrouter',
+      credentials: {
+        openrouter: { present: true, last_four: '0000', updated_at: null, updated_by: null },
+        anthropic: { present: false, last_four: null, updated_at: null, updated_by: null },
+        openai: { present: false, last_four: null, updated_at: null, updated_by: null },
+      },
+      key_error: null,
+      direct_prices: [],
+    },
     model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
     fallbacks: {},
     reasoning: {},
@@ -117,10 +126,10 @@ describe('AiAssistantSettingsPage', () => {
     expect(fetchSettingsMock).not.toHaveBeenCalled()
   })
 
-  it('shows the settings, the key presence only, the models with prices and the providers', async () => {
+  it('shows the settings, the keys never, the models with prices and the providers', async () => {
     const { container } = render(<AiAssistantSettingsPage />, { wrapper })
 
-    expect(await screen.findByText('Present')).toBeInTheDocument()
+    expect(await screen.findByText('Service and keys')).toBeInTheDocument()
     expect(await screen.findByText('Acme Text Pro')).toBeInTheDocument()
     expect(screen.getAllByText(/\$0\.14/).length).toBeGreaterThan(0)
     expect(await screen.findByText('Fast')).toBeInTheDocument()
@@ -184,7 +193,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getAllByRole('region')).toHaveLength(5)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 

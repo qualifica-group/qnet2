@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AiService;
+use App\Enums\AiTurnErrorCode;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
 use App\Models\AiSpendCounter;
@@ -10,6 +12,7 @@ use App\Services\AiAssistant\Agent\MeteredModelCall;
 use App\Services\AiAssistant\Agent\TurnPrompt;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
+use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
@@ -26,7 +29,7 @@ beforeEach(function () {
     $catalog = Mockery::mock(OpenRouterCatalog::class);
     $catalog->shouldReceive('priceCeiling')->andReturn(new AiPriceCeiling('0.000001', '0.000002', '0'));
     $catalog->shouldReceive('supportsReasoning')->andReturn(false);
-    $this->metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class));
+    $this->metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
     $this->run = new AgentRun(AiTurn::factory()->create());
     $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', '', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
 });
@@ -53,3 +56,25 @@ it('frees the reservation when the model fails before any of the response arrive
 
     expect(AiCostEntry::query()->count())->toBe(0)->and(AiCostReservation::query()->count())->toBe(0);
 });
+
+// Spec 0456, ticket 05: a refused key (401 or 403) ends the turn with a fixed text and marks the service for the settings page.
+it('ends the turn with the key_rejected code and flags the service when the key is refused', function (int $status) {
+    Http::fake(['openrouter.test/*' => Http::response('{"error":{"message":"bad key '.AIAPI_OPENROUTER_KEY.'"}}', $status)]);
+    $credentials = app(AiServiceCredentialService::class);
+
+    try {
+        $this->metered->call($this->run, $this->settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
+        $this->fail('The call should have failed.');
+    } catch (AgentModelException $e) {
+        expect($e->errorCode)->toBe(AiTurnErrorCode::KeyRejected)
+            ->and($e->getMessage())->not->toContain(AIAPI_OPENROUTER_KEY)
+            ->and($e->errorCode->message('en'))->not->toContain(AIAPI_OPENROUTER_KEY);
+    }
+
+    expect($credentials->isRejected(AiService::OpenRouter))->toBeTrue()
+        ->and($credentials->isRejected(AiService::Anthropic))->toBeFalse()
+        ->and(AiCostEntry::query()->count())->toBe(0)->and(AiCostReservation::query()->count())->toBe(0);
+
+    $credentials->apply([AiService::OpenRouter->value => 'sk-or-new-key-0000'], [], null);
+    expect($credentials->isRejected(AiService::OpenRouter))->toBeFalse();
+})->with([401, 403]);

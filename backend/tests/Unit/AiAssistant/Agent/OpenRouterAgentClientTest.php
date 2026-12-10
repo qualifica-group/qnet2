@@ -1,18 +1,20 @@
 <?php
 
+use App\Models\AiServiceCredential;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Model\ToolDefinition;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
-uses(TestCase::class);
+uses(TestCase::class, RefreshDatabase::class);
 
 beforeEach(function () {
     aiapi_configure(openLinks: false);
@@ -189,7 +191,7 @@ it('declares the usage it saw when the stream breaks after the cost was reported
 it('is configured only with a key', function () {
     expect(OpenRouterAgentClient::isConfigured())->toBeTrue();
 
-    config()->set('ai-assistant.openrouter.api_key', null);
+    AiServiceCredential::query()->delete();
 
     expect(OpenRouterAgentClient::isConfigured())->toBeFalse();
 });
