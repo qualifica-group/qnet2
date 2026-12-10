@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0457-ai-restrictions" status="approved" owner="committente" date="2026-12-10">
+
+  <goal>
+    Divieti dell'AI: il super-admin toglie all'AI, per un ruolo o per una persona, la lettura, l'inserimento, la modifica o la
+    cancellazione dei dati. I permessi di QNET2 non cambiano: la persona continua a lavorare dalle pagine. I divieti valgono per
+    l'assistente di QNET2 e per i client MCP (ChatGPT, Claude); li applica il connettore, che li legge da QNET2 a ogni chiamata.
+  </goal>
+
+  <context>
+    Fonti (repository del connettore, non versionate qui): `.scratch/permessi-ai/spec.md`, ticket 01, 02 e 05, ADR 0032.
+    Decisione del committente del 10/12/2026: il codice nuovo segue senza eccezioni lo stile gia' presente nella webapp. Ogni parte
+    nuova imita il modulo esistente piu' simile:
+    - rotta dei propri divieti: `GET auth/me/abilities` (`AuthController::abilities`, `AbilitiesService`);
+    - rotte di gestione: gruppo `ai-assistant` con middleware `super-admin` di `routes/api/ai-assistant.php`;
+    - backend: `AiServiceKeyController`, `AiServiceCredentialService`, `AiServiceCredential`, `AiAssistantSettingsResource`;
+    - pagina: `features/ai-assistant-settings` e `features/ai-assistant-costs` (api, tipi, hook, griglie `ClientGrid`);
+    - uscita con modifiche non salvate: `features/modules/use-form-leave-guard` e `navigation-leave-blocker`.
+    Base: gruppo di menu `config-ai-assistant` (`config/navigation/configuration/ai-assistant.php`).
+  </context>
+
+  <decisions>
+    <item id="D-1">Un solo nome nel codice: `restriction` (tabella `ai_restrictions`, modello `AiRestriction`, feature, chiave di menu e guida
+      `ai-assistant-restrictions`). «Permessi AI» e' solo l'etichetta mostrata.</item>
+    <item id="D-2">Azioni: enum `AiAction` con valori `read`, `create`, `update`, `delete`.</item>
+    <item id="D-3">Tabella `ai_restrictions`, una riga per soggetto: `role_id` o `user_id` (uno solo valorizzato, ciascuno unico, chiave esterna con
+      eliminazione a cascata), `read_forbidden`, `create_forbidden`, `update_forbidden`, `delete_forbidden` (booleani, `null` = nessuna impostazione),
+      `updated_by_id`, date. Su un ruolo i valori ammessi sono `true` e `null`; su una persona anche `false` (consentito). La riga resta quando si
+      tolgono tutte le impostazioni: autore e data dell'ultima modifica restano veri. Nessuna riga all'inizio.</item>
+    <item id="D-4">Regola, in un solo punto del backend: per ogni azione vale l'impostazione della persona se c'e'; altrimenti e' vietata se almeno un
+      ruolo della persona la vieta; altrimenti e' libera. Se alla fine `read` e' vietata, sono vietate tutte e quattro. `super-admin`: sempre
+      nessun divieto. Durante un'impersonazione valgono i divieti della persona impersonata.</item>
+    <item id="D-5">Le tre azioni vietate per effetto della lettura non si salvano: si derivano. Riaprendo la lettura tornano com'erano.</item>
+    <item id="D-6">Storia: `LogsModelActivity` su `AiRestriction`; il soggetto della voce e' il divieto, mai il ruolo o la persona, quindi nulla compare
+      nella loro Cronologia.</item>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Tabella, regola, rotta dei propri divieti, rotte di gestione, pagina «Permessi AI» con le schede «Gruppi» e «Persone», guide IT/EN.</item>
+      <item>Chat: avviso fisso per chi ha almeno un divieto; conferma rifiutata dal connettore con `operativita_limitata`.</item>
+    </in>
+    <out>
+      <item>Divieti per modulo, per record o per campo; modifiche a ruoli e permessi esistenti, compreso `ai-assistant.use`.</item>
+      <item>Gestione da parte di chi non e' `super-admin`; divieti a tempo; notifiche alla persona; pagina dello storico.</item>
+      <item>Istruzioni dell'assistente gestite dall'amministratore: non cambiano.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <conventions>Involucro `{ success, message, data }`; 422 con `errors`; gestione solo `super-admin` (403 per gli altri); 401 senza token. Date ISO-8601.
+      Nessun limite di frequenza nuovo.</conventions>
+
+    <endpoint method="GET" path="/api/auth/me/ai-restrictions">
+      <request>Nessun parametro. Solo autenticazione: non serve `ai-assistant.use`; funziona con un token di collegamento MCP.</request>
+      <response status="200">data: { "forbidden": ("read"|"create"|"update"|"delete")[] } — stato effettivo, nell'ordine indicato; vuoto = nessun divieto; con
+        `read` vietata contiene tutti e quattro. Nient'altro: ne' origine ne' altre persone.</response>
+    </endpoint>
+
+    <endpoint method="GET" path="/api/ai-assistant/restrictions/roles">
+      <response status="200">data: { "items": RoleRestrictions[] } ordinati per nome, senza il ruolo `super-admin`.
+        RoleRestrictions: { "id": int, "name": string, "forbidden": Action[], "updated_at": iso8601|null, "updated_by": { "id": int, "name": string }|null }.
+        `forbidden` contiene solo cio' che e' salvato (D-5): con `read` presente la pagina mostra spuntate e bloccate anche le altre.</response>
+    </endpoint>
+
+    <endpoint method="PUT" path="/api/ai-assistant/restrictions/roles">
+      <request>{ "items": [{ "id": int, "forbidden": Action[] }] } — solo le righe modificate, almeno una, id distinti.</request>
+      <response status="200">come la GET, con tutte le righe.</response>
+      <errors>422 e nessuna riga salvata se un id non esiste, e' il ruolo `super-admin` o un'azione e' sconosciuta.</errors>
+    </endpoint>
+
+    <endpoint method="GET" path="/api/ai-assistant/restrictions/users">
+      <response status="200">data: { "items": UserRestrictions[] } ordinati per nome: persone attive, senza `super-admin` ne' utenti tecnici.
+        UserRestrictions: { "id": int, "name": string, "roles": string[], "actions": { "read": ActionState, "create": ActionState, "update": ActionState,
+        "delete": ActionState }, "updated_at": iso8601|null, "updated_by": { "id": int, "name": string }|null }.
+        ActionState: { "forbidden": bool (effettivo, lettura che trascina compresa), "inherited": bool (almeno un ruolo la vieta, senza trascinamento),
+        "override": bool|null (impostazione della persona: true vietata, false consentita, null nessuna) }.</response>
+    </endpoint>
+
+    <endpoint method="PUT" path="/api/ai-assistant/restrictions/users">
+      <request>{ "items": [{ "id": int, "overrides": { "read": bool|null, "create": bool|null, "update": bool|null, "delete": bool|null } }] } — solo le righe
+        modificate, almeno una, id distinti, quattro chiavi sempre presenti. Tutte `null` = «Torna al gruppo».</request>
+      <response status="200">come la GET, con tutte le righe.</response>
+      <errors>422 e nessuna riga salvata se un id non esiste, e' un `super-admin`, un utente tecnico o non attivo, o una chiave e' sconosciuta.</errors>
+    </endpoint>
+
+    <connector>Esito di uno strumento fermato dal connettore: codice `operativita_limitata`, lo stesso per un divieto e per divieti non leggibili. Testo fisso per la
+      persona: «Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.» Avviso in cima alla chat: «Assistente AI: operatività limitata.»</connector>
+
+    <page>Voce `ai-assistant-restrictions` (etichetta `navigation.aiAssistantRestrictions`: «Permessi AI» / «AI permissions», ruolo `super-admin`) nel gruppo
+      `config-ai-assistant`, indirizzo `/dev/ai-assistant-restrictions` come le altre due pagine del gruppo, stessa protezione di rotta. Colonne:
+      «Vieta lettura», «Vieta inserimento», «Vieta modifica», «Vieta cancellazione».</page>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Regola: ruolo libero o vietato, uno o piu' ruoli, persona senza impostazione, vietata o consentita, lettura che trascina, `super-admin` sempre libero.</criterion>
+    <criterion id="AC-002">Permanenza: l'eccezione resta se il divieto del ruolo e' tolto e rimesso e se la persona cambia ruolo; un nuovo membro eredita subito; eliminare ruolo o persona elimina la riga.</criterion>
+    <criterion id="AC-003">`GET auth/me/ai-restrictions`: 401 senza token, funziona con un token MCP e senza `ai-assistant.use`, ignora ogni parametro, non rivela l'origine.</criterion>
+    <criterion id="AC-004">Gestione: 403 a chi non e' `super-admin`; salvataggio tutto o niente; rifiuti 422 del contratto.</criterion>
+    <criterion id="AC-005">Storia: autore, valore prima e dopo; nessuna voce nella Cronologia del ruolo o della persona.</criterion>
+    <criterion id="AC-006">Un divieto non cambia alcuna risposta delle rotte usate dalle pagine.</criterion>
+    <criterion id="AC-007">Scheda «Gruppi»: ricerca, lettura che spunta e blocca le altre e le restituisce com'erano, «Salva», conferma all'uscita con modifiche.</criterion>
+    <criterion id="AC-008">Scheda «Persone»: caselle ereditate, clic che crea l'impostazione propria opposta a cio' che si vede, segno «Impostato per la persona», «Torna al gruppo», filtro sulle impostazioni proprie.</criterion>
+    <criterion id="AC-009">Chat: avviso presente con almeno un divieto e assente senza; campo, allegati e menzioni attivi; conferma rifiutata con il testo fisso e turno chiuso.</criterion>
+    <criterion id="AC-010">Guide IT/EN della pagina e dell'assistente, parita' e copertura del menu verdi, pacchetto rigenerato.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    Nessuna dipendenza nuova. Identificatori in inglese, testi con le chiavi di traduzione IT/EN. Componenti di `components/ui` e `ClientGrid` come nelle altre
+    pagine: se uno non basta si estende con una prop, senza cambiare le altre pagine. Pagina usabile a 375 px e da tastiera; stato non comunicato dal solo colore.
+  </constraints>
+
+</spec>
