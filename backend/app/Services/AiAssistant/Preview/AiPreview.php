@@ -12,7 +12,8 @@ use Carbon\CarbonImmutable;
  * The preview of a write as the turn stores it and the browser reads it (spec 0433, `AiPreview`).
  * It comes ONLY from the result of `prepare_write` returned by the connector (D-19): `content` is
  * the Markdown the connector wrote, sanitised by it and kept as it is; nothing the model said
- * about the write ever lands here.
+ * about the write ever lands here. `view` is the structured view the connector sends for this channel
+ * (`anteprima_strutturata`), already mapped by `AiPreviewView`; without it the card shows `content`.
  */
 final readonly class AiPreview
 {
@@ -28,6 +29,8 @@ final readonly class AiPreview
         public ?AiPreviewOutcome $outcome = null,
         /** @var list<array{number: int, state: string, code: string|null}>|null set only after a group was confirmed */
         public ?array $actions = null,
+        /** @var array{actions: list<array{title: string, rows: list<array{label: string, value: string}>}>, consequences: list<string>, warnings: list<string>, blocked_reason: string|null}|null */
+        public ?array $view = null,
     ) {}
 
     /**
@@ -45,7 +48,7 @@ final readonly class AiPreview
             && is_bool($data['confermabile'] ?? null)
             && is_string($data['anteprima'] ?? null) && $data['anteprima'] !== '';
 
-        return $valid ? new self($data['preview_id'], $data['confermabile'], $data['anteprima'], $expiresAt) : null;
+        return $valid ? new self($data['preview_id'], $data['confermabile'], $data['anteprima'], $expiresAt, view: AiPreviewView::fromConnector($data['anteprima_strutturata'] ?? null)) : null;
     }
 
     /**
@@ -61,11 +64,12 @@ final readonly class AiPreview
             AiPreviewState::from((string) $stored['state']),
             isset($stored['outcome']) ? AiPreviewOutcome::from((string) $stored['outcome']) : null,
             $stored['actions'] ?? null,
+            $stored['view'] ?? null,
         );
     }
 
     /**
-     * @return array{id: string, confirmable: bool, content: string, expires_at: string, state: string, outcome: string|null, actions: list<array{number: int, state: string, code: string|null}>|null}
+     * @return array{id: string, confirmable: bool, content: string, expires_at: string, state: string, outcome: string|null, actions: list<array{number: int, state: string, code: string|null}>|null, view: array<string, mixed>|null}
      */
     public function toArray(): array
     {
@@ -77,15 +81,8 @@ final readonly class AiPreview
             'state' => $this->state->value,
             'outcome' => $this->outcome?->value,
             'actions' => $this->actions,
+            'view' => $this->view,
         ];
-    }
-
-    /**
-     * What the card shows of `content`: the title and the values of each action, without the notes of the connector.
-     */
-    public function view(): ?array
-    {
-        return AiPreviewView::fromContent($this->content);
     }
 
     public function isOpen(): bool
@@ -103,7 +100,7 @@ final readonly class AiPreview
      */
     public function settled(AiPreviewOutcome $outcome): self
     {
-        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $outcome->previewState(), null);
+        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $outcome->previewState(), null, null, $this->view);
     }
 
     /**
@@ -111,6 +108,6 @@ final readonly class AiPreview
      */
     public function withOutcome(AiPreviewOutcome $outcome, ?array $actions = null): self
     {
-        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $this->state, $outcome, $actions);
+        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $this->state, $outcome, $actions, $this->view);
     }
 }

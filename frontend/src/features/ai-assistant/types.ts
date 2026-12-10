@@ -203,20 +203,26 @@ export interface AiPreviewAction {
   code: string | null
 }
 
-/** What the chat shows of a preview (the server reads the Markdown of the connector): per action the title and the values; no note of the connector. */
+/** What the chat shows of a preview: the structured view the connector sends for this channel, per action the title and the values; no note of the connector. */
 export interface AiPreviewView {
   actions: AiPreviewViewAction[]
-  /** The consequences the actions have in common, shown once. */
-  consequences: string | null
-  /** Warnings and the reason a preview cannot be confirmed, as Markdown. */
-  notes: string[]
+  /** The distinct consequences of the group, each shown once. */
+  consequences: string[]
+  /** Warnings of the connector, such as a possible duplicate. */
+  warnings: string[]
+  /** Why the preview cannot be confirmed; null when it can. */
+  blocked_reason: string | null
 }
 
 export interface AiPreviewViewAction {
   title: string
-  /** Markdown table of the values that will be written. */
-  table: string | null
-  consequences: string | null
+  /** The values that will be written, as plain text. */
+  rows: AiPreviewViewRow[]
+}
+
+export interface AiPreviewViewRow {
+  label: string
+  value: string
 }
 
 export interface AiPreview {
@@ -226,7 +232,7 @@ export interface AiPreview {
   confirmable: boolean
   /** Markdown from the connector (record, fields before and after, effects), never model text. */
   content: string
-  /** Null when the Markdown has no known shape: the card then shows `content`. */
+  /** Null when the connector sent no structured view: the card then shows `content`. */
   view?: AiPreviewView | null
   expires_at: string
   state: AiPreviewState

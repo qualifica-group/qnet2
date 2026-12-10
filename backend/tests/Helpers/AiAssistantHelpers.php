@@ -244,9 +244,9 @@ if (! function_exists('aiapi_preview_result')) {
     /**
      * The `prepare_write` result of the connector: the envelope with the three fields of `dati`.
      */
-    function aiapi_preview_result(string $id = 'a81f00112233445566778899', string $content = "### Anteprima\n\n**Nuova ora**: crea un'ora.", bool $confirmable = true): string
+    function aiapi_preview_result(string $id = 'a81f00112233445566778899', string $content = "### Anteprima\n\n**Nuova ora**: crea un'ora.", bool $confirmable = true, ?array $structured = null): string
     {
-        return json_encode(['connettore' => ['esito' => 'riuscita'], 'dati' => ['preview_id' => $id, 'confermabile' => $confirmable, 'anteprima' => $content]]);
+        return json_encode(['connettore' => ['esito' => 'riuscita'], 'dati' => ['preview_id' => $id, 'confermabile' => $confirmable, 'anteprima' => $content, ...($structured === null ? [] : ['anteprima_strutturata' => $structured])]]);
     }
 }
 
