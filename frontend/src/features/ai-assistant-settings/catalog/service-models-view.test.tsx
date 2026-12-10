@@ -296,25 +296,52 @@ describe('ServiceModelsView on a direct service', () => {
     expect(screen.getByRole('columnheader', { name: 'Family' })).toBeInTheDocument()
   })
 
-  it('has no usage columns, no source note and no price columns when the service lists no price', async () => {
+  it('has no usage columns and no source note, and keeps the price columns even when no model has a price', async () => {
     renderView(vi.fn(), null, 'anthropic')
 
     expect(await screen.findByText('Opus 5.5')).toBeInTheDocument()
     expect(screen.getByText('low, high')).toBeInTheDocument()
-    for (const header of ['Trend', 'Tool use (7 days)', 'Input $/M', 'Output $/M']) {
+    for (const header of ['Trend', 'Tool use (7 days)']) {
       expect(screen.queryByRole('columnheader', { name: header })).not.toBeInTheDocument()
+    }
+    for (const header of ['Input $/M', 'Output $/M']) {
+      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument()
     }
     expect(screen.queryByText(/Source:|Usage figures/)).not.toBeInTheDocument()
   })
 
-  it('shows each price column that at least one model has, even without an input price', async () => {
+  it('writes «Price not available» in the price cell of a model without a price and marks its row as disabled', async () => {
+    renderView(vi.fn(), null, 'anthropic')
+
+    const row = (await screen.findByText('Opus 5.5')).closest('tr') as HTMLElement
+
+    expect(within(row).getByText('Price not available')).toBeInTheDocument()
+    expect(row).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('leaves the row of a priced model enabled', async () => {
+    const mixed = [
+      model({ id: 'gpt-6.2-astra', name: 'GPT-6.2', family: 'openai', prices: { ...prices, input: '8', output: '40' } }),
+      model({ id: 'gpt-6.2-local', name: 'GPT-6.2 Local', family: 'openai', prices }),
+    ]
+    getMock.mockResolvedValue({ data: { success: true, data: { models: mixed, families: [{ name: 'openai', model_count: 2, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
+    renderView(vi.fn(), null, 'openai')
+
+    const priced = (await screen.findByText('GPT-6.2')).closest('tr') as HTMLElement
+
+    expect(priced).not.toHaveAttribute('aria-disabled')
+    expect(within(priced).queryByText('Price not available')).not.toBeInTheDocument()
+    expect((screen.getByText('GPT-6.2 Local').closest('tr') as HTMLElement)).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('shows the cache column only when a model has it, the input and output columns always', async () => {
     const partial = [model({ id: 'x-1', name: 'Partial', family: 'x', prices: { ...prices, output: '3', cache_read: '0.5' } })]
     getMock.mockResolvedValue({ data: { success: true, data: { models: partial, families: [{ name: 'x', model_count: 1, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
     renderView(vi.fn(), null, 'openai')
 
     expect(await screen.findByText('3,00 $')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Output $/M' })).toBeInTheDocument()
-    expect(screen.queryByRole('columnheader', { name: 'Input $/M' })).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Input $/M' })).toBeInTheDocument()
   })
 
   it('says «price not available» for a model without a price and never hands it to the caller', async () => {

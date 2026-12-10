@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { FunctionRoseChart, type FunctionRoseLabels } from './function-rose-chart'
 import { MAX_PETALS, type FunctionRoseRow } from './function-rose'
@@ -34,9 +34,28 @@ const renderChart = (rows = ROWS) =>
 
 const petals = () => screen.getAllByRole('img', { name: /: \$/ })
 
+const press = (key: string) => fireEvent.keyDown(document.activeElement as Element, { key })
+
 describe('FunctionRoseChart', () => {
   beforeEach(() => setReducedMotion(true))
   afterEach(() => vi.unstubAllGlobals())
+
+  it('has one tab stop; arrows move the highlight, Home and End go to the ends', () => {
+    renderChart()
+    const all = petals()
+
+    expect(all.filter((petal) => petal.getAttribute('tabindex') === '0')).toHaveLength(1)
+
+    act(() => all[0].focus())
+    expect(all[0]).toHaveFocus()
+    press('ArrowRight')
+    expect(all[1]).toHaveFocus()
+    expect(all[1]).toHaveAttribute('data-state', 'active')
+    press('End')
+    expect(all[all.length - 1]).toHaveFocus()
+    press('Home')
+    expect(all[0]).toHaveFocus()
+  })
 
   it('draws one petal per function, the no-function one named, each announced with function, amount and share', () => {
     renderChart()

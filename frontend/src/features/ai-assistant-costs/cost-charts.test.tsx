@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { formatCount, formatUsd } from './format'
 import { CostBarsChart } from './cost-bars-chart'
@@ -61,9 +61,40 @@ const renderBars = () =>
 
 const items = () => screen.getAllByRole('img')
 
+const press = (key: string) => fireEvent.keyDown(document.activeElement as Element, { key })
+
 describe('cost charts share one visual language', () => {
   beforeEach(() => setReducedMotion(true))
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['trend', renderTrend],
+    ['columns', renderColumns],
+    ['bars', renderBars],
+  ])('%s: one tab stop, arrows move the highlight, Home and End go to the ends', (_name, renderChart) => {
+    renderChart()
+    const [first, second] = items()
+    const last = items()[items().length - 1]
+
+    expect(items().filter((item) => item.getAttribute('tabindex') === '0')).toHaveLength(1)
+
+    act(() => first.focus())
+    expect(first).toHaveFocus()
+
+    press('ArrowRight')
+    expect(second).toHaveFocus()
+    expect(second).toHaveAttribute('data-state', 'active')
+    expect(second).toHaveAttribute('tabindex', '0')
+    expect(first).toHaveAttribute('tabindex', '-1')
+
+    press('End')
+    expect(last).toHaveFocus()
+    press('ArrowDown')
+    expect(last).toHaveFocus()
+
+    press('Home')
+    expect(first).toHaveFocus()
+  })
 
   it('trend: announces each day with the amounts in the shared dollar format and shows the total', () => {
     renderTrend()
@@ -97,7 +128,7 @@ describe('cost charts share one visual language', () => {
     const { container } = renderColumns()
 
     expect(items()).toHaveLength(3)
-    items().forEach((item) => expect(item).toHaveAttribute('tabindex', '0'))
+    expect(items().map((item) => item.getAttribute('tabindex'))).toEqual(['0', '-1', '-1'])
     expect(container.querySelectorAll('[data-segment]')).toHaveLength(3)
     expect(screen.getByText('6')).toBeInTheDocument()
     expect(items()[0]).toHaveAttribute('aria-label', '2026-11-01: Completed 3, Failed 1')

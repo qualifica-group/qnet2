@@ -92,7 +92,7 @@ const guide: HelpGuide = {
             'If the save is refused, the message appears under the row of the position it is about (for example a reserve that does not accept the same attachment types as the main model); refusals about the whole list (number of models, maximum turn duration) appear under the list. A model already in the chain is not added twice, and with a full chain **Add a model** is off.',
             'The assistant switches to the reserve after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model. If the service **rejects the key** (401 or 403) the turn ends with a fixed message and the page shows the error; with other 4xx errors it does not switch to the reserve, because a wrong answer is not a failure.',
             'The switch restarts from the last call to the model: the tools already run, writes included, are not repeated. The chain stops when the maximum time of the turn ends. The cost of every attempt stays in the costs page, with the model that answered.',
-            'Changing the service empties the chain (see **Service and keys**): after saving, choose the models again. When you remove or replace a model, the level saved for that position is kept only if the new model offers it.',
+            'Changing the service empties the chain (see **Service and keys**): after saving, choose the models again. A model you add to a position, or use to replace another, starts with the default level and provider; a model already in the chain keeps its own.',
           ],
         },
       ],
