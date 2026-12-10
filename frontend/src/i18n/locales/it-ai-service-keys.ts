@@ -15,7 +15,7 @@ export const aiServiceKeys = {
     lastFour: 'ultime 4 cifre: {{lastFour}}',
     updated: 'aggiornata il {{date}}',
     updatedBy: 'da {{name}}',
-    placeholder: 'Lascia vuoto per mantenere la chiave salvata',
+    placeholder: 'Vuoto: resta la chiave salvata',
     hint: 'La chiave non si legge dopo il salvataggio: si può solo sostituire o rimuovere.',
     remove: 'Rimuovi la chiave',
     keepKey: 'Annulla la rimozione',
@@ -38,6 +38,6 @@ export const aiServiceKeys = {
     required: 'Input e output sono obbligatori prima del salvataggio.',
     suggested: 'Prezzi proposti dal catalogo pubblico di OpenRouter.',
     useSuggested: 'Usa i prezzi proposti',
-    notSuggested: 'Il catalogo di OpenRouter non elenca questo modello: inserisci i prezzi a mano.',
+    notSuggested: 'Nessun prezzo suggerito: il listino pubblico di OpenRouter, da cui vengono i suggerimenti, non elenca questo modello. Inserisci i prezzi a mano.',
   },
 }

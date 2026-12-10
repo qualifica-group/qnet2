@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatUsd } from '@/features/ai-assistant-costs/format'
+import { formatUsd, formatUsdRounded } from '@/features/ai-assistant-costs/format'
 import { currentMonthPeriod, isValidPeriod } from '@/features/ai-assistant-costs/period'
 
 describe('formatUsd', () => {
@@ -8,6 +8,17 @@ describe('formatUsd', () => {
     expect(formatUsd('0.000123456789')).toBe('$0.000123456789')
     expect(formatUsd('0.000000000000')).toBe('$0.00')
     expect(formatUsd('12345.500000000000')).toBe('$12,345.50')
+  })
+})
+
+describe('formatUsdRounded', () => {
+  it('keeps 4 significant digits under one dollar and 2 decimals from one dollar up, never fewer than 2 decimals', () => {
+    expect(formatUsdRounded('0.291666666666')).toBe('$0.2917')
+    expect(formatUsdRounded('0.002818181818')).toBe('$0.002818')
+    expect(formatUsdRounded('0.500000000000')).toBe('$0.50')
+    expect(formatUsdRounded('1.756000000000')).toBe('$1.76')
+    expect(formatUsdRounded('0.000000000000')).toBe('$0.00')
+    expect(formatUsdRounded('12345.500000000000')).toBe('$12,345.50')
   })
 })
 

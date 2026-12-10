@@ -15,7 +15,7 @@ export const aiServiceKeys = {
     lastFour: 'last 4 characters: {{lastFour}}',
     updated: 'updated on {{date}}',
     updatedBy: 'by {{name}}',
-    placeholder: 'Leave empty to keep the saved key',
+    placeholder: 'Empty: keeps the saved key',
     hint: 'The key cannot be read after saving: it can only be replaced or removed.',
     remove: 'Remove the key',
     keepKey: 'Cancel the removal',
@@ -38,6 +38,6 @@ export const aiServiceKeys = {
     required: 'Input and output are required before saving.',
     suggested: 'Prices suggested by the public OpenRouter catalog.',
     useSuggested: 'Use the suggested prices',
-    notSuggested: 'The OpenRouter catalog does not list this model: enter the prices by hand.',
+    notSuggested: 'No suggested price: the OpenRouter public price list, which the suggestions come from, does not list this model. Enter the prices by hand.',
   },
 }
