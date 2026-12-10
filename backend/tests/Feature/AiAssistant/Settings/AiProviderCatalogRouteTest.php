@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AiServiceCredential;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ function apc_endpoint(string $tag): array
 beforeEach(function () {
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
-    config()->set('ai-assistant.openrouter.api_key', 'sk-or-fake-route-key');
+    AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => 'sk-or-fake-route-key']);
     Http::fake([
         'openrouter.test/api/v1/models/acme/text-pro/endpoints' => Http::response(['data' => ['endpoints' => [apc_endpoint('fast'), apc_endpoint('keeps-data')]]]),
         'openrouter.test/api/v1/endpoints/zdr' => Http::response(['data' => [['model_id' => 'acme/text-pro', 'tag' => 'fast', 'safety_retention' => false]]]),

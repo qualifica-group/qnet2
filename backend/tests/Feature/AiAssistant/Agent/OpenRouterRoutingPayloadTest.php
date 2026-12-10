@@ -3,8 +3,11 @@
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
 
 // Seam: the `provider` block that OpenRouterAgentClient sends, observed on the request that leaves (spec 0456, "Fornitori del modello").
 
