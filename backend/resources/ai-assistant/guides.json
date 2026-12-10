@@ -1133,6 +1133,29 @@
                 ]
               }
             ]
+          },
+          {
+            "id": "writes",
+            "title": "Scritture",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La sezione **Scritture** regola quante azioni l'assistente può eseguire senza chiedere conferma e quante in un'ora o in un giorno. Per ogni tipo (creazioni, modifiche, eliminazioni) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti); oltre la soglia l'assistente mostra un'unica scheda di gruppo con un solo **Conferma**, fino al **massimo di azioni per gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Accanto a ogni campo vedi il **massimo** indicato dal connettore: puoi scendere, non salire. Un valore sopra il massimo viene rifiutato con un messaggio fisso e non viene salvato.",
+                  "Con tutte le soglie a **0** l'assistente chiede la conferma per ogni azione.",
+                  "Se il massimo non è leggibile (connettore non raggiungibile o non configurato) la pagina lo dice e puoi salvare lo stesso: il connettore applica comunque il valore più basso fra il tuo e il proprio massimo.",
+                  "Le modifiche valgono per le richieste che iniziano dopo il salvataggio: una richiesta già in corso finisce con i valori con cui è partita."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Le azioni dell'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per i limiti orari e giornalieri."
+              }
+            ]
           }
         ]
       },
@@ -1234,7 +1257,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Se chiedi una modifica a un record, l'assistente non la fa subito: mostra nella conversazione una scheda con il record, il valore di ogni campo **prima e dopo** e gli effetti della modifica. La modifica avviene solo quando premi **Conferma**; con **Annulla** non viene scritto nulla."
+                "text": "Le richieste piccole l'assistente le esegue subito, senza chiedere conferma: l'amministratore stabilisce quante (di partenza fino a 10 creazioni, 10 modifiche e 10 eliminazioni in 5 minuti) e te lo dice nella risposta. Una modifica che fa cadere parti o trascina altri record, e ogni richiesta oltre quel numero, passa invece da una scheda nella conversazione con il record, il valore di ogni campo **prima e dopo** e gli effetti. La modifica avviene solo quando premi **Conferma**; con **Annulla** non viene scritto nulla."
               },
               {
                 "type": "list",
@@ -1242,7 +1265,9 @@
                   "La scheda mostra solo ciò che il sistema ha preparato, non quello che l'assistente scrive nel testo: controlla sempre i valori nella scheda.",
                   "La scheda è valida per **10 minuti**: il tempo rimasto è sempre visibile e, scaduto, non si può più confermare. In quel caso non è stato scritto nulla e puoi ripetere la richiesta.",
                   "Se alla scheda mancano dati obbligatori, **Conferma** resta disattivato e una riga lo spiega: puoi solo annullare e ripetere la richiesta con i dati mancanti.",
-                  "Se chiedi più modifiche, le schede arrivano una alla volta: confermane o annullane una per continuare con la successiva.",
+                  "Se chiedi molte azioni insieme oltre il numero consentito senza conferma, compare **un'unica scheda di gruppo** con l'elenco di tutte le azioni e un solo **Conferma**: confermi o annulli tutto il gruppo in una volta.",
+                  "Dopo **Conferma** la scheda di gruppo dice, azione per azione, quali sono **partite**, quali **non partite** (con il motivo, per esempio il limite orario o giornaliero raggiunto) e quali hanno un esito **incerto**. Un gruppo fermato a metà non annulla le azioni già partite: controlla l'elenco per sapere cosa resta da fare.",
+                  "Esiste un massimo di azioni per gruppo, un limite orario e un limite giornaliero per ogni tipo di azione: se ne raggiungi uno, le azioni che non partono sono indicate come tali e puoi riprovare più tardi.",
                   "Se il record è cambiato dopo la scheda, la modifica non viene scritta: l'assistente te lo dice e puoi ripetere la richiesta.",
                   "Se dopo **Conferma** l'esito è incerto (per esempio la risposta non è arrivata), QNet non ripete la scrittura da solo: l'assistente rilegge il record per verificare se la modifica è stata applicata e ti dice l'esito nella conversazione."
                 ]
@@ -20799,6 +20824,29 @@
                 ]
               }
             ]
+          },
+          {
+            "id": "writes",
+            "title": "Writes",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (creations, changes, deletions) you set the threshold within the **window** shown (by default 10 actions in 5 minutes); beyond the threshold the assistant shows a single group card with one **Confirm**, up to the **maximum number of actions per group**. There is also an **hourly limit** and a **daily limit** for each kind."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Next to each field you see the **maximum** stated by the connector: you can go down, not up. A value above the maximum is refused with a fixed message and is not saved.",
+                  "With every threshold at **0** the assistant asks for confirmation on every action.",
+                  "If the maximum can not be read (connector unreachable or not configured) the page says so and you can save anyway: the connector applies the lower of your value and its own maximum.",
+                  "Changes apply to requests that start after the save: a request already running ends with the values it started with."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, hourly and daily limits included."
+              }
+            ]
           }
         ]
       },
@@ -20900,7 +20948,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "If you ask for a change to a record, the assistant does not make it right away: it shows in the conversation a card with the record, the value of each field **before and after** and the effects of the change. The change happens only when you press **Confirm**; with **Cancel** nothing is written."
+                "text": "The assistant carries out small requests right away, without asking for confirmation: the administrator sets how many (by default up to 10 creations, 10 changes and 10 deletions in 5 minutes) and the assistant tells you in its answer. A change that removes parts or drags other records along, and any request beyond that number, goes through a card in the conversation with the record, the value of each field **before and after** and the effects. The change happens only when you press **Confirm**; with **Cancel** nothing is written."
               },
               {
                 "type": "list",
@@ -20908,7 +20956,9 @@
                   "The card shows only what the system prepared, not what the assistant writes in its text: always check the values on the card.",
                   "The card is valid for **10 minutes**: the time left is always visible and, once over, it can no longer be confirmed. In that case nothing was written and you can repeat the request.",
                   "If the card lacks required data, **Confirm** stays disabled and a line explains why: you can only cancel and repeat the request with the missing data.",
-                  "If you ask for several changes, the cards arrive one at a time: confirm or cancel one to continue with the next.",
+                  "If you ask for many actions at once, beyond the number allowed without confirmation, **a single group card** appears with the list of all the actions and one **Confirm**: you confirm or cancel the whole group at once.",
+                  "After **Confirm** the group card tells you, action by action, which ones **started**, which ones **did not start** (with the reason, for example the hourly or daily limit reached) and which ones have an **uncertain** outcome. A group that stopped half way does not undo the actions that already started: check the list to see what is left to do.",
+                  "There is a maximum number of actions per group, an hourly limit and a daily limit for each kind of action: if you reach one, the actions that do not start are marked as such and you can try again later.",
                   "If the record changed after the card, the change is not written: the assistant tells you and you can repeat the request.",
                   "If after **Confirm** the outcome is uncertain (for example the answer did not arrive), QNet does not repeat the write by itself: the assistant reads the record again to check whether the change was applied and tells you the outcome in the conversation."
                 ]

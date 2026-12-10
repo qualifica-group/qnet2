@@ -16,6 +16,7 @@ use App\Services\AiAssistant\Agent\ConnectorClient;
 use App\Services\AiAssistant\Agent\ConnectorOutcomeUnknownException;
 use App\Services\AiAssistant\Agent\ConnectorUnavailableException;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
+use App\Services\AiAssistant\Settings\AiWritePolicy;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -59,8 +60,8 @@ final class AiPreviewDecisions
             $current = $turn->fresh();
             $preview = $this->assertOpen($current, $previewId);
 
-            [$outcome, $result] = $this->confirmWithConnector($current);
-            $this->release($current, $preview, $outcome, $result);
+            [$outcome, $result, $actions] = $this->confirmWithConnector($current);
+            $this->release($current, $preview, $outcome, $result, $actions);
 
             return $current->fresh();
         });
@@ -175,7 +176,7 @@ final class AiPreviewDecisions
      * The connector confirms once. Its answer is the outcome; a lost answer is `uncertain`; a refusal
      * before it acted is thrown, and the preview stays open.
      *
-     * @return array{0: AiPreviewOutcome, 1: string} the outcome and the result handed to the model
+     * @return array{0: AiPreviewOutcome, 1: string, 2: list<array{number: int, state: string, code: string|null}>|null} the outcome, the result handed to the model and the actions of a group
      *
      * @throws AiPreviewDecisionException the link of the person fell
      * @throws ConnectorUnavailableException
@@ -184,17 +185,17 @@ final class AiPreviewDecisions
     {
         // A worker died with the call in flight: the write may exist, so the connector is not called again.
         if ($turn->resume_state[self::CONFIRMING] ?? false) {
-            return $this->uncertain($turn);
+            return [...$this->uncertain($turn), null];
         }
 
         try {
             $credential = $this->link->credential($turn);
             $this->markConfirming($turn, true);
-            $answer = $this->connector->confirm($credential, (string) $turn->preview['id']);
+            $answer = $this->connector->confirm($credential, $this->policyOf($turn), (string) $turn->preview['id']);
 
-            return [AiPreviewOutcome::fromEnvelope($answer['envelope']), $answer['text']];
+            return [AiPreviewOutcome::fromEnvelope($answer['envelope']), $answer['text'], AiPreviewActions::fromEnvelope($answer['envelope'])];
         } catch (ConnectorOutcomeUnknownException) {
-            return $this->uncertain($turn);
+            return [...$this->uncertain($turn), null];
         } catch (Throwable $exception) {
             $this->markConfirming($turn, false);
 
@@ -206,6 +207,12 @@ final class AiPreviewDecisions
 
             throw new AiPreviewDecisionException(AiPreviewDecisionException::EXPIRED);
         }
+    }
+
+    /** The policy of the snapshot the turn began with, kept in its saved state while it waits. */
+    private function policyOf(AiTurn $turn): AiWritePolicy
+    {
+        return AiWritePolicy::fromArray($turn->resume_state['settings']['write_policy']);
     }
 
     /**
@@ -246,14 +253,17 @@ final class AiPreviewDecisions
      * Hands the preview its result: the turn is queued again and the resume job is pushed, but only
      * if the turn still waits for this very preview. The outcome is saved on the preview now, so the
      * card shows it even if the turn can not resume.
+     *
+     * @param  list<array{number: int, state: string, code: string|null}>|null  $actions
      */
-    private function release(AiTurn $turn, AiPreview $preview, AiPreviewOutcome $outcome, string $result): void
+    private function release(AiTurn $turn, AiPreview $preview, AiPreviewOutcome $outcome, string $result, ?array $actions = null): void
     {
         $state = $turn->resume_state ?? [];
 
         // A confirmation left in flight may have written: whatever ended the wait, the outcome is unknown.
         if ($state[self::CONFIRMING] ?? false) {
             [$outcome, $result] = $this->uncertain($turn);
+            $actions = null;
         }
         unset($state[self::CONFIRMING]);
         $state['pending'] = ['outcome' => $outcome->value, 'result' => $result];
@@ -264,7 +274,7 @@ final class AiPreviewDecisions
             ->where('preview->state', AiPreviewState::Open->value)
             ->update([
                 'status' => AiTurnStatus::Queued,
-                'preview' => json_encode($preview->settled($outcome)->withOutcome($outcome)->toArray()),
+                'preview' => json_encode($preview->settled($outcome)->withOutcome($outcome, $actions)->toArray()),
                 'resume_state' => json_encode($state),
             ]);
 

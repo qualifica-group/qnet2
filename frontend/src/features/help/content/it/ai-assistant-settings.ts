@@ -77,6 +77,29 @@ const guide: HelpGuide = {
         },
       ],
     },
+    {
+      id: 'writes',
+      title: 'Scritture',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'La sezione **Scritture** regola quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Per ogni tipo (creazioni, modifiche, eliminazioni) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti); oltre la soglia l\'assistente mostra un\'unica scheda di gruppo con un solo **Conferma**, fino al **massimo di azioni per gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Accanto a ogni campo vedi il **massimo** indicato dal connettore: puoi scendere, non salire. Un valore sopra il massimo viene rifiutato con un messaggio fisso e non viene salvato.',
+            'Con tutte le soglie a **0** l\'assistente chiede la conferma per ogni azione.',
+            'Se il massimo non è leggibile (connettore non raggiungibile o non configurato) la pagina lo dice e puoi salvare lo stesso: il connettore applica comunque il valore più basso fra il tuo e il proprio massimo.',
+            'Le modifiche valgono per le richieste che iniziano dopo il salvataggio: una richiesta già in corso finisce con i valori con cui è partita.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Le azioni dell\'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per i limiti orari e giornalieri.',
+        },
+      ],
+    },
   ],
 }
 

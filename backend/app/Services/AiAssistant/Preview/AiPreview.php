@@ -26,6 +26,8 @@ final readonly class AiPreview
         public CarbonImmutable $expiresAt,
         public AiPreviewState $state = AiPreviewState::Open,
         public ?AiPreviewOutcome $outcome = null,
+        /** @var list<array{number: int, state: string, code: string|null}>|null set only after a group was confirmed */
+        public ?array $actions = null,
     ) {}
 
     /**
@@ -58,11 +60,12 @@ final readonly class AiPreview
             CarbonImmutable::parse((string) $stored['expires_at']),
             AiPreviewState::from((string) $stored['state']),
             isset($stored['outcome']) ? AiPreviewOutcome::from((string) $stored['outcome']) : null,
+            $stored['actions'] ?? null,
         );
     }
 
     /**
-     * @return array{id: string, confirmable: bool, content: string, expires_at: string, state: string, outcome: string|null}
+     * @return array{id: string, confirmable: bool, content: string, expires_at: string, state: string, outcome: string|null, actions: list<array{number: int, state: string, code: string|null}>|null}
      */
     public function toArray(): array
     {
@@ -73,6 +76,7 @@ final readonly class AiPreview
             'expires_at' => $this->expiresAt->toIso8601String(),
             'state' => $this->state->value,
             'outcome' => $this->outcome?->value,
+            'actions' => $this->actions,
         ];
     }
 
@@ -94,8 +98,11 @@ final readonly class AiPreview
         return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $outcome->previewState(), null);
     }
 
-    public function withOutcome(AiPreviewOutcome $outcome): self
+    /**
+     * @param  list<array{number: int, state: string, code: string|null}>|null  $actions
+     */
+    public function withOutcome(AiPreviewOutcome $outcome, ?array $actions = null): self
     {
-        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $this->state, $outcome);
+        return new self($this->id, $this->confirmable, $this->content, $this->expiresAt, $this->state, $outcome, $actions);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Services\AiAssistant\Agent;
 
 use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Settings\AiOperatingParameters;
+use App\Services\AiAssistant\Settings\AiWritePolicy;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -53,7 +54,7 @@ final class ConnectorClient
      * @throws ConnectorUnavailableException
      * @throws ConnectorLinkRejectedException
      */
-    public function tools(string $credential, ?AiOperatingParameters $parameters = null): array
+    public function tools(string $credential, AiWritePolicy $policy, ?AiOperatingParameters $parameters = null): array
     {
         $cached = Cache::get(self::TOOLS_CACHE_KEY);
         if (is_array($cached)) {
@@ -61,7 +62,7 @@ final class ConnectorClient
         }
 
         $published = [];
-        foreach ($this->rpc($credential, 'tools/list', [], $parameters ?? new AiOperatingParameters)['tools'] ?? [] as $tool) {
+        foreach ($this->rpc($credential, $policy, 'tools/list', [], $parameters ?? new AiOperatingParameters)['tools'] ?? [] as $tool) {
             if (is_array($tool) && isset($tool['name']) && AssistantTools::isAllowed((string) $tool['name'])) {
                 $published[(string) $tool['name']] = $tool;
             }
@@ -98,9 +99,9 @@ final class ConnectorClient
      * @throws ConnectorUnavailableException
      * @throws ConnectorLinkRejectedException
      */
-    public function call(string $credential, string $name, object $arguments, ?AiOperatingParameters $parameters = null): array
+    public function call(string $credential, AiWritePolicy $policy, string $name, object $arguments, ?AiOperatingParameters $parameters = null): array
     {
-        $result = $this->rpc($credential, 'tools/call', ['name' => $name, 'arguments' => $arguments], $parameters ?? new AiOperatingParameters);
+        $result = $this->rpc($credential, $policy, 'tools/call', ['name' => $name, 'arguments' => $arguments], $parameters ?? new AiOperatingParameters);
         $text = $result['content'][0]['text'] ?? null;
 
         return is_string($text)
@@ -123,10 +124,10 @@ final class ConnectorClient
      * @throws ConnectorOutcomeUnknownException
      * @throws ConnectorLinkRejectedException
      */
-    public function confirm(string $credential, string $previewId, ?AiOperatingParameters $parameters = null): array
+    public function confirm(string $credential, AiWritePolicy $policy, string $previewId, ?AiOperatingParameters $parameters = null): array
     {
         try {
-            $response = $this->post($credential, self::CONFIRM_PATH, json_encode(['preview_id' => $previewId], JSON_THROW_ON_ERROR), $parameters ?? new AiOperatingParameters);
+            $response = $this->post($credential, $policy, self::CONFIRM_PATH, json_encode(['preview_id' => $previewId], JSON_THROW_ON_ERROR), $parameters ?? new AiOperatingParameters);
         } catch (ConnectionException $exception) {
             if ($this->requestWasSent($exception)) {
                 $this->outcomeUnknown('connection');
@@ -172,12 +173,12 @@ final class ConnectorClient
      * @param  array<string, mixed>  $params
      * @return array<string, mixed> the JSON-RPC `result`; a JSON-RPC `error` of tools/call becomes a fixed rejected result
      */
-    private function rpc(string $credential, string $method, array $params, AiOperatingParameters $parameters): array
+    private function rpc(string $credential, AiWritePolicy $policy, string $method, array $params, AiOperatingParameters $parameters): array
     {
         $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params], JSON_THROW_ON_ERROR);
 
         try {
-            $response = $this->post($credential, self::MCP_PATH, $body, $parameters);
+            $response = $this->post($credential, $policy, self::MCP_PATH, $body, $parameters);
         } catch (ConnectionException) {
             $this->unavailable('connection');
         }
@@ -219,21 +220,18 @@ final class ConnectorClient
         return is_array($decoded) ? $decoded : $this->unavailable('malformed_body');
     }
 
-    private function request(string $credential, AiOperatingParameters $parameters): PendingRequest
+    private function request(string $credential, AiWritePolicy $policy, AiOperatingParameters $parameters): PendingRequest
     {
-        $this->assertSafeTransport();
+        if (! self::isSafeTransport()) {
+            $this->unavailable('insecure_url');
+        }
 
-        $headers = [
+        $headers = self::authenticationHeaders($credential) + [
             'Accept' => 'application/json, text/event-stream',
             'MCP-Protocol-Version' => (string) config('ai-assistant.connector.protocol_version'),
-            'x-assistant-secret' => (string) config('ai-assistant.connector.secret'),
-            'x-assistant-link-credential' => $credential,
+            // Every request of the entry carries the policy of the turn: the connector reduces it to its own ceilings.
+            AiWritePolicy::HEADER => $policy->toHeader(),
         ];
-
-        // The connector accepts only its public host in the Host header, while QNET2 reaches it on 127.0.0.1.
-        if (filled(config('ai-assistant.connector.host'))) {
-            $headers['Host'] = (string) config('ai-assistant.connector.host');
-        }
 
         // A redirect would carry the secret and the credential to another address (security.md, outbound network).
         return Http::withHeaders($headers)
@@ -243,17 +241,35 @@ final class ConnectorClient
     }
 
     /**
+     * Secret and link credential of the person, the headers every route of the connector wants. The
+     * connector accepts only its public host in the Host header, while QNET2 reaches it on 127.0.0.1.
+     *
+     * @return array<string, string>
+     */
+    public static function authenticationHeaders(string $credential): array
+    {
+        $headers = [
+            'x-assistant-secret' => (string) config('ai-assistant.connector.secret'),
+            'x-assistant-link-credential' => $credential,
+        ];
+
+        if (filled(config('ai-assistant.connector.host'))) {
+            $headers['Host'] = (string) config('ai-assistant.connector.host');
+        }
+
+        return $headers;
+    }
+
+    /**
      * The secret and the credential travel in headers: plain http is only for the loopback of the
      * same machine, anything else needs https.
      */
-    private function assertSafeTransport(): void
+    public static function isSafeTransport(): bool
     {
         $parts = parse_url((string) config('ai-assistant.connector.url'));
         $host = trim((string) ($parts['host'] ?? ''), '[]');
 
-        if (($parts['scheme'] ?? '') === 'http' && ! in_array($host, self::LOOPBACK_HOSTS, true)) {
-            $this->unavailable('insecure_url');
-        }
+        return ($parts['scheme'] ?? '') !== 'http' || in_array($host, self::LOOPBACK_HOSTS, true);
     }
 
     /**
@@ -262,9 +278,9 @@ final class ConnectorClient
      * @throws ConnectionException
      * @throws ConnectorLinkRejectedException
      */
-    private function post(string $credential, string $path, string $body, AiOperatingParameters $parameters): Response
+    private function post(string $credential, AiWritePolicy $policy, string $path, string $body, AiOperatingParameters $parameters): Response
     {
-        $response = $this->request($credential, $parameters)->withBody($body, 'application/json')->post(rtrim((string) config('ai-assistant.connector.url'), '/').$path);
+        $response = $this->request($credential, $policy, $parameters)->withBody($body, 'application/json')->post(rtrim((string) config('ai-assistant.connector.url'), '/').$path);
 
         if ($response->status() === 401) {
             throw new ConnectorLinkRejectedException;

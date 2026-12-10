@@ -77,6 +77,29 @@ const guide: HelpGuide = {
         },
       ],
     },
+    {
+      id: 'writes',
+      title: 'Writes',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (creations, changes, deletions) you set the threshold within the **window** shown (by default 10 actions in 5 minutes); beyond the threshold the assistant shows a single group card with one **Confirm**, up to the **maximum number of actions per group**. There is also an **hourly limit** and a **daily limit** for each kind.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Next to each field you see the **maximum** stated by the connector: you can go down, not up. A value above the maximum is refused with a fixed message and is not saved.',
+            'With every threshold at **0** the assistant asks for confirmation on every action.',
+            'If the maximum can not be read (connector unreachable or not configured) the page says so and you can save anyway: the connector applies the lower of your value and its own maximum.',
+            'Changes apply to requests that start after the save: a request already running ends with the values it started with.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, hourly and daily limits included.',
+        },
+      ],
+    },
   ],
 }
 

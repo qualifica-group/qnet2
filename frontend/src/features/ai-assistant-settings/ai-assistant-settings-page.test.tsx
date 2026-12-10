@@ -49,6 +49,14 @@ vi.mock('@/features/auth/use-abilities', () => ({
 
 const SECRET = 'sk-or-must-never-appear'
 
+const WRITES_POLICY = {
+  soglia: { creazione: 10, modifica: 10, eliminazione: 10 },
+  finestra_ms: 300000,
+  gruppo_massimo: 50,
+  limite_ora: { creazione: 100, modifica: 100, eliminazione: 10 },
+  limite_giorno: { creazione: 300, modifica: 300, eliminazione: 30 },
+}
+
 // REQUIREMENT CHANGED (ticket 03): the settings come as sections and each section saves itself with its own button.
 const settings: AiAssistantSettings = {
   sections: {
@@ -73,7 +81,7 @@ const settings: AiAssistantSettings = {
       it: { text: 'Chiedimi i dati', suggestions: ['Leggi A', 'Scrivi B', 'Guida C'] },
       en: { text: 'Ask me for data', suggestions: ['Read A', 'Write B', 'Guide C'] },
     },
-    writes: {},
+    writes: { policy: WRITES_POLICY, ceilings: null, ceilings_reason: 'unreachable' },
     advanced: { parameters: [], surfaces: { floating_enabled: false, page_enabled: false } },
   },
   updated_at: null,
@@ -200,7 +208,7 @@ describe('AiAssistantSettingsPage', () => {
     await screen.findByText('Acme Text Pro')
 
     // REQUIREMENT CHANGED (ticket 07): the provider section is built too
-    expect(screen.getAllByRole('region')).toHaveLength(8)
+    expect(screen.getAllByRole('region')).toHaveLength(9)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })

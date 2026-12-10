@@ -99,7 +99,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'If you ask for a change to a record, the assistant does not make it right away: it shows in the conversation a card with the record, the value of each field **before and after** and the effects of the change. The change happens only when you press **Confirm**; with **Cancel** nothing is written.',
+          text: 'The assistant carries out small requests right away, without asking for confirmation: the administrator sets how many (by default up to 10 creations, 10 changes and 10 deletions in 5 minutes) and the assistant tells you in its answer. A change that removes parts or drags other records along, and any request beyond that number, goes through a card in the conversation with the record, the value of each field **before and after** and the effects. The change happens only when you press **Confirm**; with **Cancel** nothing is written.',
         },
         {
           type: 'list',
@@ -107,7 +107,9 @@ const guide: HelpGuide = {
             'The card shows only what the system prepared, not what the assistant writes in its text: always check the values on the card.',
             'The card is valid for **10 minutes**: the time left is always visible and, once over, it can no longer be confirmed. In that case nothing was written and you can repeat the request.',
             'If the card lacks required data, **Confirm** stays disabled and a line explains why: you can only cancel and repeat the request with the missing data.',
-            'If you ask for several changes, the cards arrive one at a time: confirm or cancel one to continue with the next.',
+            'If you ask for many actions at once, beyond the number allowed without confirmation, **a single group card** appears with the list of all the actions and one **Confirm**: you confirm or cancel the whole group at once.',
+            'After **Confirm** the group card tells you, action by action, which ones **started**, which ones **did not start** (with the reason, for example the hourly or daily limit reached) and which ones have an **uncertain** outcome. A group that stopped half way does not undo the actions that already started: check the list to see what is left to do.',
+            'There is a maximum number of actions per group, an hourly limit and a daily limit for each kind of action: if you reach one, the actions that do not start are marked as such and you can try again later.',
             'If the record changed after the card, the change is not written: the assistant tells you and you can repeat the request.',
             'If after **Confirm** the outcome is uncertain (for example the answer did not arrive), QNet does not repeat the write by itself: the assistant reads the record again to check whether the change was applied and tells you the outcome in the conversation.',
           ],

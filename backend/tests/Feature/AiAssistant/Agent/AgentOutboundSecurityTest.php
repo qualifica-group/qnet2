@@ -7,6 +7,7 @@ use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
+use App\Services\AiAssistant\Settings\AiWritePolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -29,7 +30,7 @@ it('does not follow a redirect of the connector and closes the call with the fix
         return Http::response('', 302, ['Location' => 'http://evil.test/steal']);
     }]);
 
-    expect(fn () => app(ConnectorClient::class)->tools('credential'))->toThrow(ConnectorUnavailableException::class)
+    expect(fn () => app(ConnectorClient::class)->tools('credential', new AiWritePolicy))->toThrow(ConnectorUnavailableException::class)
         ->and($options)->toBe([false]);
 });
 
@@ -53,7 +54,7 @@ it('refuses to send the secret and the credential over plain http to a host that
     Http::fake();
     config()->set('ai-assistant.connector.url', $url);
 
-    expect(fn () => app(ConnectorClient::class)->tools('credential'))->toThrow(ConnectorUnavailableException::class);
+    expect(fn () => app(ConnectorClient::class)->tools('credential', new AiWritePolicy))->toThrow(ConnectorUnavailableException::class);
 
     Http::assertNothingSent();
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ($context['reason'] ?? null) === 'insecure_url'
@@ -68,12 +69,12 @@ it('applies the same rules to the confirmation route: no redirect, no plain http
         return Http::response('', 302, ['Location' => 'http://evil.test/steal']);
     }]);
 
-    expect(fn () => app(ConnectorClient::class)->confirm('credential', 'preview-1'))->toThrow(ConnectorUnavailableException::class)
+    expect(fn () => app(ConnectorClient::class)->confirm('credential', new AiWritePolicy, 'preview-1'))->toThrow(ConnectorUnavailableException::class)
         ->and($options)->toBe([false]);
 
     config()->set('ai-assistant.connector.url', 'http://connector.example.com:3000');
 
-    expect(fn () => app(ConnectorClient::class)->confirm('credential', 'preview-1'))->toThrow(ConnectorUnavailableException::class)
+    expect(fn () => app(ConnectorClient::class)->confirm('credential', new AiWritePolicy, 'preview-1'))->toThrow(ConnectorUnavailableException::class)
         ->and($options)->toHaveCount(1);
 });
 
@@ -81,5 +82,5 @@ it('sends to loopback over http and to any host over https', function (string $u
     Http::fake(['*' => Http::response(aiapi_connector_tools(), 200, ['Content-Type' => 'text/event-stream'])]);
     config()->set('ai-assistant.connector.url', $url);
 
-    expect(app(ConnectorClient::class)->tools('credential'))->not->toBe([]);
+    expect(app(ConnectorClient::class)->tools('credential', new AiWritePolicy))->not->toBe([]);
 })->with(['http://127.0.0.1:3000', 'http://localhost:3000', 'http://[::1]:3000', 'https://connector.example.com']);
