@@ -116,7 +116,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Di un foglio l\'assistente legge solo il primo foglio e un numero massimo di righe, indicato sotto il campo. Se il foglio è più lungo, sotto il messaggio compare un avviso con le righe lette e il resto viene tralasciato: dividi il file e allegalo a pezzi. Se il file ha più fogli, l\'avviso dice che è stato letto solo il primo e ne riporta il nome: per gli altri, allegali come file separati.',
+          text: 'Di un file di calcolo l\'assistente legge tutti i fogli, ciascuno con il suo nome, entro un numero massimo di righe per l\'intero file, indicato sotto il campo. Se il limite viene raggiunto, sotto il messaggio compare un avviso che dice quali fogli sono stati letti solo in parte e quali non sono stati letti: dividi il file e allegalo a pezzi.',
         },
         {
           type: 'tip',

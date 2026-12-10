@@ -50,7 +50,7 @@ final class SpreadsheetReader
         $header = null;
         $rowCount = 0;
 
-        foreach ($this->dataCells($absolutePath, $maxRows) as $cells) {
+        foreach ($this->cells($absolutePath, $maxRows) as $cells) {
             if ($header === null) {
                 $header = $cells;
 
@@ -86,7 +86,7 @@ final class SpreadsheetReader
         $keys = null;
         $rowNumber = 0;
 
-        foreach ($this->dataCells($absolutePath, $maxRows) as $cells) {
+        foreach ($this->cells($absolutePath, $maxRows) as $cells) {
             if ($keys === null) {
                 $keys = ColumnAnalysis::columnKeys($this->buildColumns($cells));
 
@@ -116,14 +116,14 @@ final class SpreadsheetReader
     }
 
     /**
-     * Dispatches by extension to the format-specific engine and yields every
-     * row of the file's FIRST sheet (multi-sheet workbooks are out of scope),
-     * each as a plain list of trimmed string cell values — the single shape
-     * every downstream engine (openspout, XlsRowReader) normalizes to.
+     * Every row of one sheet (0-based) as trimmed strings, the header row first, blank rows included: the
+     * rows exactly as the file holds them, for readers that choose their own header and limits. Sheet 0 is
+     * what `rows()` and `analyze()` read (multi-sheet workbooks are out of scope for the imports). Dispatches
+     * by extension to the format-specific engine; every engine yields the same shape.
      *
      * @return iterable<int, array<int, string>>
      */
-    private function dataCells(string $absolutePath, int $maxRows): iterable
+    public function cells(string $absolutePath, int $maxRows, int $sheet = 0): iterable
     {
         $extension = Str::lower(pathinfo($absolutePath, PATHINFO_EXTENSION));
 
@@ -132,18 +132,18 @@ final class SpreadsheetReader
         }
 
         if ($extension === 'xls') {
-            yield from $this->xlsRowReader->cells($absolutePath, $maxRows);
+            yield from $this->xlsRowReader->cells($absolutePath, $maxRows, $sheet);
 
             return;
         }
 
-        yield from $this->openSpoutCells($absolutePath, $extension);
+        yield from $this->openSpoutCells($absolutePath, $extension, $sheet);
     }
 
     /**
      * @return iterable<int, array<int, string>>
      */
-    private function openSpoutCells(string $absolutePath, string $extension): iterable
+    private function openSpoutCells(string $absolutePath, string $extension, int $sheet): iterable
     {
         $reader = $extension === 'xlsx' ? new XlsxSpreadsheetReader : new CsvSpreadsheetReader;
 
@@ -154,8 +154,11 @@ final class SpreadsheetReader
         }
 
         try {
-            foreach ($reader->getSheetIterator() as $sheet) {
-                foreach ($sheet->getRowIterator() as $row) {
+            foreach ($reader->getSheetIterator() as $index => $openSheet) {
+                if ($index - 1 !== $sheet) {
+                    continue;
+                }
+                foreach ($openSheet->getRowIterator() as $row) {
                     yield $this->cellsToStrings($row);
                 }
 

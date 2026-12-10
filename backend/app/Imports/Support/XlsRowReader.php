@@ -41,7 +41,7 @@ final class XlsRowReader
     /**
      * @return iterable<int, array<int, string>>
      */
-    public function cells(string $absolutePath, int $maxRows): iterable
+    public function cells(string $absolutePath, int $maxRows, int $sheet = 0): iterable
     {
         try {
             $spreadsheet = $this->newReader($absolutePath, $maxRows)->load($absolutePath);
@@ -50,7 +50,7 @@ final class XlsRowReader
         }
 
         try {
-            yield from $this->iterateSheet($spreadsheet->getSheet(0));
+            yield from $this->iterateSheet($spreadsheet->getSheet($sheet));
         } finally {
             $spreadsheet->disconnectWorksheets();
         }

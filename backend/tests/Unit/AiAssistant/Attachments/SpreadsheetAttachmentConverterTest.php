@@ -42,13 +42,14 @@ it('turns a sheet into a text table with sheet name, headers and rows', function
 
     $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 10);
 
-    expect($table->sheet)->toBe($sheetName)
-        ->and($table->headers)->toBe(['Code', 'Customer'])
-        ->and($table->rows)->toHaveCount(5)
-        ->and($table->rows[0])->toBe(['C1', 'Rossi'])
-        ->and($table->truncated)->toBeFalse()
+    expect($table->sheets)->toHaveCount(1)
+        ->and($table->sheets[0]->name)->toBe($sheetName)
+        ->and($table->sheets[0]->headers)->toBe(['Code', 'Customer'])
+        ->and($table->sheets[0]->rows)->toHaveCount(5)
+        ->and($table->sheets[0]->rows[0])->toBe(['C1', 'Rossi'])
+        ->and($table->sheets[0]->truncated)->toBeFalse()
         ->and($table->toText())->toContain('Sheet "'.$sheetName.'"', '| Code | Customer |', '| C5 | Gialli |')
-        ->and($table->toText())->not->toContain('truncated');
+        ->and($table->toText())->not->toContain('runcated');
     unlink($path);
 })->with([
     'xlsx' => ['xlsx', 'Commesse'],
@@ -61,17 +62,19 @@ it('stops at the maximum number of rows and declares it in the text and in the d
 
     $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 3);
 
-    expect($table->rows)->toHaveCount(3)
-        ->and($table->rows[2])->toBe(['C3', 'Verdi'])
-        ->and($table->truncated)->toBeTrue()
+    expect($table->sheets[0]->rows)->toHaveCount(3)
+        ->and($table->sheets[0]->rows[2])->toBe(['C3', 'Verdi'])
+        ->and($table->sheets[0]->truncated)->toBeTrue()
         ->and($table->toText())->toContain('Truncated: only the first 3 rows are shown')
         ->and($table->toText())->not->toContain('Neri')
         ->and($table->toArray())->toBe([
-            'sheet' => $table->sheet,
+            'sheet' => $table->sheets[0]->name,
             'rows_shown' => 3,
             'max_rows' => 3,
             'truncated' => true,
             'other_sheets' => 0,
+            'truncated_sheets' => [$table->sheets[0]->name],
+            'unread_sheets' => [],
         ]);
     unlink($path);
 })->with(['xlsx', 'xls', 'csv']);
@@ -81,7 +84,7 @@ it('does not declare truncation when the sheet has exactly the maximum number of
 
     $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.xlsx', 5);
 
-    expect($table->rows)->toHaveCount(5)->and($table->truncated)->toBeFalse();
+    expect($table->sheets[0]->rows)->toHaveCount(5)->and($table->sheets[0]->truncated)->toBeFalse();
     unlink($path);
 });
 
@@ -94,29 +97,68 @@ it('keeps a cell with a pipe or a line break on one table row', function () {
     unlink($path);
 });
 
-it('counts the sheets after the first one, which are not read, and says so in the text', function () {
+/** @param  array<string, list<list<string>>>  $sheets  rows by sheet name, header first */
+function writeWorkbookFixture(string $extension, array $sheets): string
+{
     $spreadsheet = new Spreadsheet;
-    $spreadsheet->getActiveSheet()->setTitle('Commesse')->fromArray([['Code'], ['C1']]);
-    $spreadsheet->createSheet()->setTitle('Archivio')->fromArray([['Code'], ['Z9']]);
-    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xlsx';
-    (new XlsxWriter($spreadsheet))->save($path);
+    $spreadsheet->removeSheetByIndex(0);
+    foreach ($sheets as $name => $rows) {
+        $spreadsheet->createSheet()->setTitle($name)->fromArray($rows);
+    }
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.'.$extension;
+    ($extension === 'xls' ? new XlsWriter($spreadsheet) : new XlsxWriter($spreadsheet))->save($path);
     $spreadsheet->disconnectWorksheets();
 
-    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.xlsx', 10);
+    return $path;
+}
 
-    expect($table->sheet)->toBe('Commesse')
-        ->and($table->otherSheets)->toBe(1)
-        ->and($table->toArray()['other_sheets'])->toBe(1)
-        ->and($table->toText())->toContain('Only the first sheet was read: 1 other sheet(s) of the file were not read.')
-        ->and($table->toText())->not->toContain('Z9');
+it('reads every sheet of a workbook, each under its own name', function (string $extension) {
+    $path = writeWorkbookFixture($extension, ['Commesse' => [['Code'], ['C1']], 'Archivio' => [['Code', 'Year'], ['Z9', '2024']]]);
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 10);
+
+    expect(array_map(fn ($sheet) => $sheet->name, $table->sheets))->toBe(['Commesse', 'Archivio'])
+        ->and($table->unreadSheets)->toBe([])
+        ->and($table->toText())->toContain('Sheet "Commesse"', '| C1 |', 'Sheet "Archivio"', '| Z9 | 2024 |')
+        ->and($table->toArray())->toMatchArray(['sheet' => 'Commesse, Archivio', 'rows_shown' => 2, 'truncated' => false, 'other_sheets' => 0]);
+    unlink($path);
+})->with(['xlsx', 'xls']);
+
+it('shares the row limit among the sheets and names the ones it did not reach', function () {
+    $path = writeWorkbookFixture('xlsx', [
+        'Prima' => [['Code'], ['A1'], ['A2']],
+        'Seconda' => [['Code'], ['B1'], ['B2'], ['B3']],
+        'Terza' => [['Code'], ['C1']],
+        'Vuota' => [[]],
+    ]);
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.xlsx', 4);
+
+    expect(array_map(fn ($sheet) => count($sheet->rows), $table->sheets))->toBe([2, 2])
+        ->and($table->sheets[1]->truncated)->toBeTrue()
+        ->and($table->unreadSheets)->toBe(['Terza'])
+        ->and($table->toText())->toContain('Truncated: only the first 2 rows are shown', 'Sheets not read: "Terza"')
+        ->and($table->toText())->not->toContain('B3')->not->toContain('C1')
+        ->and($table->toArray())->toMatchArray(['rows_shown' => 4, 'truncated' => true, 'other_sheets' => 1, 'truncated_sheets' => ['Seconda'], 'unread_sheets' => ['Terza']]);
     unlink($path);
 });
+
+it('keeps the header of a file with no data row', function (string $extension) {
+    $path = writeAttachmentFixture($extension, [['Code', 'Customer']]);
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'vuoto.'.$extension, 10);
+
+    expect($table->sheets[0]->headers)->toBe(['Code', 'Customer'])
+        ->and($table->sheets[0]->rows)->toBe([])
+        ->and($table->toText())->toContain('| Code | Customer |');
+    unlink($path);
+})->with(['csv', 'xlsx']);
 
 it('has no other sheets in a CSV or in a workbook with one sheet', function () use ($orders) {
     foreach (['csv', 'xlsx'] as $extension) {
         $path = writeAttachmentFixture($extension, $orders);
 
-        expect((new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 10)->otherSheets)->toBe(0);
+        expect((new SpreadsheetAttachmentConverter)->convert($path, 'elenco.'.$extension, 10)->unreadSheets)->toBe([]);
         unlink($path);
     }
 });

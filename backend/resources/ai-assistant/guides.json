@@ -1463,7 +1463,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Di un foglio l'assistente legge solo il primo foglio e un numero massimo di righe, indicato sotto il campo. Se il foglio è più lungo, sotto il messaggio compare un avviso con le righe lette e il resto viene tralasciato: dividi il file e allegalo a pezzi. Se il file ha più fogli, l'avviso dice che è stato letto solo il primo e ne riporta il nome: per gli altri, allegali come file separati."
+                "text": "Di un file di calcolo l'assistente legge tutti i fogli, ciascuno con il suo nome, entro un numero massimo di righe per l'intero file, indicato sotto il campo. Se il limite viene raggiunto, sotto il messaggio compare un avviso che dice quali fogli sono stati letti solo in parte e quali non sono stati letti: dividi il file e allegalo a pezzi."
               },
               {
                 "type": "tip",
@@ -21389,7 +21389,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "The assistant reads only the first sheet of a spreadsheet and a maximum number of rows, shown under the field. If the sheet is longer, a notice with the rows read appears under the message and the rest is left out: split the file and attach it in parts. If the file has more sheets, the notice says that only the first was read and gives its name: attach the others as separate files."
+                "text": "The assistant reads every sheet of a spreadsheet file, each under its own name, within a maximum number of rows for the whole file, shown under the field. If the limit is reached, a notice under the message says which sheets were read only in part and which were not read: split the file and attach it in parts."
               },
               {
                 "type": "tip",

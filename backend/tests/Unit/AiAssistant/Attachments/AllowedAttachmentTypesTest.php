@@ -15,11 +15,24 @@ it('always allows sheets and CSV, even for a text-only model', function () {
         ->and($types->mimes())->not->toContain('application/pdf')
         ->and($types->allows('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'xlsx'))->toBeTrue()
         ->and($types->allows('application/vnd.ms-excel', 'xls'))->toBeTrue()
-        ->and($types->allows('application/octet-stream', 'CSV'))->toBeTrue()
+        ->and($types->allows('text/plain', 'CSV'))->toBeTrue()
+        ->and($types->allows('application/zip', 'xlsx'))->toBeTrue()
         ->and($types->allows('application/pdf', 'pdf'))->toBeFalse()
         ->and($types->allows('image/png', 'png'))->toBeFalse()
         ->and($types->allows('audio/wav', 'wav'))->toBeFalse();
 });
+
+it('refuses a sheet extension on a content that is not a sheet', function (string $mime, string $extension) {
+    $types = AllowedAttachmentTypes::for([ModelInput::Text, ModelInput::Image], new AiOperatingParameters);
+
+    expect($types->allows($mime, $extension))->toBeFalse();
+})->with([
+    'program named csv' => ['application/x-dosexec', 'csv'],
+    'image named xlsx' => ['image/png', 'xlsx'],
+    'pdf named xls' => ['application/pdf', 'xls'],
+    'csv content named xlsx' => ['text/plain', 'xlsx'],
+    'zip named csv' => ['application/zip', 'csv'],
+]);
 
 it('adds images, PDF and audio only when the main model takes them', function (ModelInput $input, string $mime, string $extension) {
     $with = AllowedAttachmentTypes::for([ModelInput::Text, $input], new AiOperatingParameters);

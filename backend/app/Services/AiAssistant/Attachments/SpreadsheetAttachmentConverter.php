@@ -11,40 +11,77 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
 /**
- * Turns an attached `.xlsx`, `.xls` or CSV into a text table for the model (spec 0456, ticket 20), with the
- * readers of the imports. Only the first sheet is read, as in the imports. The extension of `$path` selects
- * the reader.
+ * Turns an attached `.xlsx`, `.xls` or CSV into text tables for the model (spec 0456, ticket 20), with the
+ * readers of the imports. Every sheet is read, each under its own name, within one row limit for the whole
+ * file: a sheet cut by the limit is marked, and a sheet the limit ran out before is only named. The extension
+ * of `$path` selects the reader.
  */
 final class SpreadsheetAttachmentConverter
 {
     public function __construct(private readonly SpreadsheetReader $reader = new SpreadsheetReader) {}
 
     /**
-     * @throws SpreadsheetReaderException the file cannot be read
+     * @throws SpreadsheetReaderException the file cannot be read or holds no row at all
      */
     public function convert(string $path, string $fileName, int $maxRows): SpreadsheetTable
     {
-        // Step 1: read up to the maximum, then peek one row further to know whether the sheet goes on
-        $headers = [];
+        $sheets = [];
+        $unread = [];
+        $remaining = $maxRows;
+
+        // shortcut: one pass over the file per sheet, so a workbook of N sheets is opened up to N times; stream the sheets in one pass if workbooks of many sheets show up
+        foreach ($this->worksheetNames($path) ?: [$fileName] as $index => $name) {
+            $sheet = $this->readSheet($path, $index, $name, $remaining);
+            if ($sheet === null) {
+                continue;
+            }
+            if ($remaining === 0 && $sheet->rows === [] && $sheet->truncated) {
+                $unread[] = $name;
+
+                continue;
+            }
+            $sheets[] = $sheet;
+            $remaining -= count($sheet->rows);
+        }
+
+        if ($sheets === [] && $unread === []) {
+            throw new SpreadsheetReaderException('The file has no header row.');
+        }
+
+        return new SpreadsheetTable($fileName, $sheets, $maxRows, $unread);
+    }
+
+    /**
+     * The first non-blank row is the header; the rows follow up to `$limit`, and one more is peeked to know whether the sheet goes on.
+     * Null for a sheet with no content at all.
+     */
+    private function readSheet(string $path, int $index, string $name, int $limit): ?SpreadsheetSheet
+    {
+        $headers = null;
         $rows = [];
         $truncated = false;
-        $source = $this->reader->rows($path);
-        foreach ($source as $row) {
-            if (count($rows) === $maxRows) {
+        $source = $this->reader->cells($path, $limit, $index);
+        foreach ($source as $cells) {
+            if (implode('', $cells) === '') {
+                continue;
+            }
+            if ($headers === null) {
+                $headers = $cells;
+
+                continue;
+            }
+            if (count($rows) === $limit) {
                 $truncated = true;
                 break;
             }
-            $headers = $headers ?: array_keys($row);
-            $rows[] = array_values($row);
+            $rows[] = array_pad($cells, count($headers), '');
         }
 
         // openspout leaves cycles that keep the file open after an early stop (Windows cannot delete it): release them now
         unset($source);
         gc_collect_cycles();
 
-        $sheets = $this->worksheetNames($path);
-
-        return new SpreadsheetTable($sheets[0] ?? $fileName, $fileName, $headers, $rows, $maxRows, $truncated, max(0, count($sheets) - 1));
+        return $headers === null ? null : new SpreadsheetSheet($name, $headers, $rows, $truncated);
     }
 
     /**

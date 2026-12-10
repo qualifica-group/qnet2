@@ -54,7 +54,7 @@ it('reads a CSV for a text-only model, tells the model and the person where it w
     $text = attachments_sent_content();
     expect($text)->toBeString()->toContain('| C1 | Customer1 |', '| C2 | Customer2 |', 'Truncated: only the first 2 rows')
         ->and($text)->not->toContain('C3')
-        ->and($response->json('data.user_message.attachments.0.sheet'))->toBe(['sheet' => 'orders.csv', 'rows_shown' => 2, 'max_rows' => 2, 'truncated' => true, 'other_sheets' => 0])
+        ->and($response->json('data.user_message.attachments.0.sheet'))->toBe(['sheet' => 'orders.csv', 'rows_shown' => 2, 'max_rows' => 2, 'truncated' => true, 'other_sheets' => 0, 'truncated_sheets' => ['orders.csv'], 'unread_sheets' => []])
         ->and(Attachment::query()->sole()->original_name)->toBe('orders.csv');
 });
 
@@ -109,6 +109,21 @@ it('refuses an image when the model does not take images, with a fixed text and 
     expect(AiMessage::query()->count())->toBe(0)->and(Attachment::query()->count())->toBe(0);
 });
 
+it('refuses a program or an image sent under a sheet extension', function (string $name, string $content) {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    Http::fake();
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_real_upload($name, $content)]])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['files.0']);
+
+    expect(Attachment::query()->count())->toBe(0);
+})->with([
+    'program named csv' => ['report.csv', "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00This program cannot be run in DOS mode."],
+    'png named csv' => ['report.csv', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')],
+]);
+
 it('refuses a sheet that cannot be read', function () {
     aiapi_main_model_inputs([ModelInput::Text]);
     Http::fake();
@@ -145,7 +160,7 @@ it('exposes the allowed types, the extensions and the rows of a sheet in the cha
         ->and($limits['accepted_mimes'])->toContain('image/png')->not->toContain('application/pdf');
 });
 
-it('tells the model and the person that only the first sheet of a workbook was read', function () {
+it('reads every sheet of a workbook and tells the model and the person which sheets the row limit left out', function () {
     aiapi_main_model_inputs([ModelInput::Text]);
     aiapi_fake_agent([aiapi_text_body(['ok'])]);
     $user = aiapi_user();
@@ -157,8 +172,14 @@ it('tells the model and the person that only the first sheet of a workbook was r
 
     $response = aiapi_send($user, aiapi_conversation($user), ['files' => [new UploadedFile($path, 'two-sheets.xlsx', null, null, true)]])->assertStatus(202);
 
-    expect(attachments_sent_content())->toContain('Sheet "Orders"', 'were not read')->not->toContain('Z9')
-        ->and($response->json('data.user_message.attachments.0.sheet.other_sheets'))->toBe(1);
+    expect(attachments_sent_content())->toContain('Sheet "Orders"', 'Sheet "Archive"', '| Z9 |')
+        ->and($response->json('data.user_message.attachments.0.sheet'))->toMatchArray(['sheet' => 'Orders, Archive', 'other_sheets' => 0, 'unread_sheets' => []]);
+
+    config()->set('ai-assistant.sheet_max_rows', 1);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $limited = aiapi_send($user, aiapi_conversation($user), ['files' => [new UploadedFile($path, 'two-sheets.xlsx', null, null, true)]])->assertStatus(202);
+
+    expect($limited->json('data.user_message.attachments.0.sheet'))->toMatchArray(['sheet' => 'Orders', 'other_sheets' => 1, 'unread_sheets' => ['Archive']]);
 });
 
 it('keeps the text of the sheets of earlier messages in the history of the turn', function () {

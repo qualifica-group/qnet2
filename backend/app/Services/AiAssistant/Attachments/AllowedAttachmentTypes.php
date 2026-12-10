@@ -18,7 +18,19 @@ final readonly class AllowedAttachmentTypes
     /** @var list<string> */
     public const array SHEET_EXTENSIONS = ['xlsx', 'xls', 'csv'];
 
-    /** MIME types browsers report for sheets; the extension is the primary test, because `.csv` is often sent as `application/vnd.ms-excel` or `text/plain`. */
+    /**
+     * What the content of a file with that extension sniffs as (`mimes:` together with `extensions:`): a `.csv`
+     * is plain text, a `.xlsx` a zip, a `.xls` an OLE container. Anything else under a sheet extension is refused.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array SHEET_SNIFFED_MIMES = [
+        'csv' => ['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/x-zip-compressed'],
+        'xls' => ['application/vnd.ms-excel', 'application/x-ole-storage', 'application/CDFV2', 'application/x-cdf'],
+    ];
+
+    /** MIME types browsers report for sheets, exposed to the composer as the types to pick. */
     private const array SHEET_MIMES = [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-excel',
@@ -80,8 +92,9 @@ final readonly class AllowedAttachmentTypes
 
     public function allows(string $mime, string $extension): bool
     {
-        if (in_array(strtolower($extension), self::SHEET_EXTENSIONS, true)) {
-            return true;
+        $sheetMimes = self::SHEET_SNIFFED_MIMES[strtolower($extension)] ?? null;
+        if ($sheetMimes !== null) {
+            return in_array($mime, $sheetMimes, true);
         }
 
         // The extension must belong to the sniffed MIME type: a program renamed `.pdf` or a PDF named `.exe` is refused.

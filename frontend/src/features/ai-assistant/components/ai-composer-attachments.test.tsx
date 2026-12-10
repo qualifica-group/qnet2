@@ -84,11 +84,11 @@ describe('composer attachments by allowed type (ticket 20)', () => {
 
   it('warns that a sheet is read only in part, with the number of rows when known', async () => {
     await renderComposer(configWith({ ...SHEET_TYPES, sheet_max_rows: 200 }))
-    expect(screen.queryByText(/legge solo le prime/)).toBeNull()
+    expect(screen.queryByText(/righe in tutto/)).toBeNull()
 
     fireEvent.change(fileInput(), { target: { files: [new File(['a'], 'commesse.xlsx', { type: '' })] } })
 
-    expect(await screen.findByText(/prime 200 righe/)).toBeInTheDocument()
+    expect(await screen.findByText(/200 righe in tutto/)).toBeInTheDocument()
   })
 })
 
@@ -99,7 +99,26 @@ describe('AiSheetTruncationNotice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Il foglio «Commesse» è troppo lungo: l\'assistente ne ha letto solo le prime 200 righe.')
   })
 
-  it('names the first sheet when the workbook has more, also when no row was cut', () => {
+  it('names the sheets cut by the row limit and the sheets it left out', () => {
+    render(
+      <AiSheetTruncationNotice
+        info={{ sheet: 'Commesse, Clienti', rows_shown: 200, max_rows: 200, truncated: true, other_sheets: 2, truncated_sheets: ['Clienti'], unread_sheets: ['Archivio', 'Note'] }}
+      />,
+    )
+
+    const notice = screen.getByRole('status')
+    expect(notice).toHaveTextContent('Raggiunto il limite di 200 righe: del foglio «Clienti» l\'assistente ha letto solo le prime righe.')
+    expect(notice).toHaveTextContent('Raggiunto il limite di 200 righe: l\'assistente non ha letto i fogli "Archivio", "Note".')
+  })
+
+  it('tells only the unread sheets when no sheet was cut', () => {
+    render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 200, max_rows: 200, truncated: false, other_sheets: 1, truncated_sheets: [], unread_sheets: ['Archivio'] }} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('l\'assistente non ha letto i fogli "Archivio"')
+    expect(screen.queryByText(/ha letto solo le prime/)).toBeNull()
+  })
+
+  it('keeps the old text for a file saved when only the first sheet was read', () => {
     render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, max_rows: 200, truncated: false, other_sheets: 2 }} />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Il file ha altri fogli: l\'assistente ha letto solo il primo, «Commesse».')
