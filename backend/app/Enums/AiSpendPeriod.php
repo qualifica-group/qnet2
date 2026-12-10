@@ -17,14 +17,6 @@ enum AiSpendPeriod: string
     case Weekly = 'weekly';
     case Monthly = 'monthly';
 
-    /**
-     * @return list<string>
-     */
-    public static function values(): array
-    {
-        return array_map(fn (self $period): string => $period->value, self::cases());
-    }
-
     /** First instant of the period that holds $at. */
     public function startAt(CarbonInterface $at): CarbonImmutable
     {

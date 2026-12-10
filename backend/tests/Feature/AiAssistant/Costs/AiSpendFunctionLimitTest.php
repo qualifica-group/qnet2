@@ -108,3 +108,17 @@ it('keeps judging a turn by the functions photographed on its message when the p
     // The 3 $ of the call weigh on the old function the message photographed, not on the new one that would refuse it too
     expect($refusal())->toBe('Vecchia');
 });
+
+it('keeps the amount for each person of the functions photographed on the message when the person changes function meanwhile', function () {
+    $user = User::factory()->create();
+    $old = BusinessFunction::factory()->create();
+    $new = BusinessFunction::factory()->create();
+    AiSpendLimit::query()->create(['business_function_id' => $old->id, 'member_amount_usd' => '1']);
+    $user->businessFunctions()->attach($old->id);
+    $message = aic_turn_message($user);
+
+    $user->businessFunctions()->sync([$new->id]);
+    $refusal = fn () => rescue(fn () => app(AiSpendLedger::class)->reserve($message->fresh(), 1000, 500, aic_prices()) && null, fn (AiSpendLimitReached $e) => $e->hit->scope);
+
+    expect($refusal())->toBe('person');
+});

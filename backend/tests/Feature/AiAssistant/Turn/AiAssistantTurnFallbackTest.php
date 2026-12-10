@@ -150,7 +150,7 @@ it('ends with the unavailable text when every model is down', function () {
 function fallback_unit(): array
 {
     $turn = AiTurn::factory()->create();
-    $settings = new AiEffectiveSettings(true, FALLBACK_MAIN, ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null, reserves: [new ChainPosition(FALLBACK_RESERVE)]);
+    $settings = new AiEffectiveSettings(true, FALLBACK_MAIN, ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], reserves: [new ChainPosition(FALLBACK_RESERVE)]);
 
     return [app(MeteredModelCall::class), new AgentRun($turn), $settings];
 }

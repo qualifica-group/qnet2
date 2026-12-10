@@ -28,7 +28,7 @@ class BusinessFunctionResource extends JsonResource
             'name' => $this->name,
             'is_business_unit' => $this->is_business_unit,
             'is_business_service' => $this->is_business_service,
-            'type' => $this->type(),
+            'type' => $this->resource->type(),
             'manager_id' => $this->manager_id,
             'manager' => $this->userSummary($this->manager),
             'parent_id' => $this->parent_id,
@@ -45,20 +45,6 @@ class BusinessFunctionResource extends JsonResource
             'companies' => $this->companies->map(static fn (Company $company): array => ['id' => $company->id, 'label' => (string) $company->denomination])->all(),
             'created_at' => $this->created_at,
         ];
-    }
-
-    /**
-     * The client-facing mutually-exclusive selector, derived from the two
-     * boolean columns (spec 0010) — the inverse of BusinessFunctionService's
-     * type-to-booleans mapping.
-     */
-    private function type(): ?string
-    {
-        return match (true) {
-            $this->is_business_unit => 'business_unit',
-            $this->is_business_service => 'business_service',
-            default => null,
-        };
     }
 
     /**

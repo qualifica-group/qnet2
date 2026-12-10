@@ -206,6 +206,7 @@ final class UsageMap
 
     public const array OWNED = [
         'business_functions' => [
+            'ai_spend_limits.business_function_id',
             'business_function_company.business_function_id',
             'business_function_operational_site.business_function_id',
         ],

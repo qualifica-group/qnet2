@@ -8,7 +8,7 @@ namespace App\Services\AiAssistant\Catalog;
  * The `provider` object of an OpenRouter request (spec 0456, "Fornitori del modello"). The data collection
  * criteria, `require_parameters` and the max price always go through unchanged; the preference decides the rest:
  * none means "the fastest at the moment" (`sort: throughput`), providers mean `order: [them, in order]` with the
- * others allowed to take over. Fallback models always pass no preference.
+ * others allowed to take over. Every position of the chain carries its own preference.
  */
 final class OpenRouterRouting
 {

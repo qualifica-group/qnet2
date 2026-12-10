@@ -4,6 +4,7 @@ use App\Models\AiAssistantSetting;
 use App\Models\AiFallbackModel;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -245,4 +246,19 @@ it('clears the providers with an empty list, back to the fastest at the moment',
 
     chain_save([['model_id' => CHAIN_MAIN, 'preferred_providers' => []]])->assertOk();
     expect(chain_read()[0]['preferred_providers'])->toBe([]);
+});
+
+it('keeps a provider already saved on the model when the level changes, even if it no longer qualifies', function () {
+    chain_save([['model_id' => CHAIN_MAIN, 'reasoning_effort' => 'high', 'preferred_providers' => ['fast']]])->assertOk();
+    Http::swap(new Factory);
+    ais_fake_openrouter(fn (Request $request) => preg_match('#/models/.+/endpoints$#', $request->url()) === 1
+        ? Http::response(['data' => ['endpoints' => [[
+            'tag' => 'slow', 'provider_name' => 'Slow', 'supported_parameters' => ['tools', 'reasoning'], 'quantization' => 'fp8',
+            'pricing' => ['prompt' => '0.000001', 'completion' => '0.000002'],
+        ]]]])
+        : Http::response(chain_models_response()));
+
+    chain_save([['model_id' => CHAIN_MAIN, 'reasoning_effort' => 'low', 'preferred_providers' => ['fast']]])->assertOk();
+
+    expect(chain_read())->toBe([['model_id' => CHAIN_MAIN, 'reasoning_effort' => 'low', 'preferred_providers' => ['fast']]]);
 });

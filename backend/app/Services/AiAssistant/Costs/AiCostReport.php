@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Costs;
 
+use App\Enums\AiSpendSubjectKind;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -175,7 +176,7 @@ class AiCostReport
 
         return [
             // The spent amount below is the one of this period (spec 0458)
-            'period' => $this->meter->period(AiSpendSubject::company(), $setting)->value,
+            'period' => $this->meter->period(AiSpendSubjectKind::Company, $setting)->value,
             'month' => $now->copy()->setTimezone((string) config('ai-assistant.costs.period_timezone'))->format('Y-m'),
             'spent_total_usd' => $this->meter->spent(AiSpendSubject::company(), $setting, $now),
             'spend_cap_total_usd' => $setting->spend_cap_total_usd === null ? null : AiMoney::from($setting->spend_cap_total_usd),

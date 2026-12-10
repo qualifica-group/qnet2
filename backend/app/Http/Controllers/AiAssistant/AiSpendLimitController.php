@@ -73,18 +73,6 @@ class AiSpendLimitController extends BaseApiController
     }
 
     /**
-     * GET /api/ai-assistant/spend-limits/users
-     */
-    public function users(): JsonResponse
-    {
-        try {
-            return $this->ok($this->limits->users());
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__);
-        }
-    }
-
-    /**
      * PUT /api/ai-assistant/spend-limits/functions
      */
     public function updateFunctions(SaveFunctionSpendLimitsRequest $request): JsonResponse
@@ -97,24 +85,36 @@ class AiSpendLimitController extends BaseApiController
     }
 
     /**
-     * PUT /api/ai-assistant/spend-limits/users
-     */
-    public function updateUsers(SaveUserSpendLimitsRequest $request): JsonResponse
-    {
-        try {
-            return $this->ok($this->limits->saveUsers($request->validated(), $request->user()));
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__);
-        }
-    }
-
-    /**
      * POST /api/ai-assistant/spend-limits/functions/{businessFunction}/reset
      */
     public function resetFunction(Request $request, BusinessFunction $businessFunction): JsonResponse
     {
         try {
             return $this->ok($this->functionLimits->reset($businessFunction, $request->user()));
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * GET /api/ai-assistant/spend-limits/users
+     */
+    public function users(): JsonResponse
+    {
+        try {
+            return $this->ok($this->limits->users());
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * PUT /api/ai-assistant/spend-limits/users
+     */
+    public function updateUsers(SaveUserSpendLimitsRequest $request): JsonResponse
+    {
+        try {
+            return $this->ok($this->limits->saveUsers($request->validated(), $request->user()));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }

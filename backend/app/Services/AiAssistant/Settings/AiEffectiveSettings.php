@@ -26,8 +26,6 @@ final readonly class AiEffectiveSettings
         public bool $enabled,
         public string $modelId,
         public array $routing,
-        public ?string $spendCapPersonUsd,
-        public ?string $spendCapTotalUsd,
         public AiService $service = AiService::OpenRouter,
         public array $reserves = [],
         public ?string $reasoningEffort = null,

@@ -12,10 +12,7 @@ it('returns the initial values of the spec on first use', function () {
 
     expect($settings->enabled)->toBeTrue()
         ->and($settings->modelId)->toBe('deepseek/deepseek-v4-flash-0731')
-        ->and($settings->routing)->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true])
-        // REQUIREMENT CHANGED (security review): a new row carries the initial monthly caps of the configuration, not "no cap".
-        ->and($settings->spendCapPersonUsd)->toBe('5.00')
-        ->and($settings->spendCapTotalUsd)->toBe('20.00');
+        ->and($settings->routing)->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true]);
 });
 
 it('returns what the super-admin saved, and the switch off', function () {
@@ -32,5 +29,5 @@ it('returns what the super-admin saved, and the switch off', function () {
     $settings = $service->effective();
     expect($settings->enabled)->toBeFalse()
         ->and($settings->routing)->toBe(['zdr' => false, 'data_collection' => 'deny', 'require_parameters' => true])
-        ->and($settings->spendCapTotalUsd)->toBe('120.00');
+        ->and($service->current()->spend_cap_total_usd)->toBe('120.00');
 });

@@ -41,7 +41,7 @@ beforeEach(function () {
     $catalog->shouldReceive('find')->andReturn(null);
     $this->metered = metered_call_with($catalog);
     $this->run = new AgentRun(AiTurn::factory()->create());
-    $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
+    $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput']);
 });
 
 // Requirement changed (spec 0458): the spent amount of the company is read from the ledger, there is no counter row.
@@ -135,7 +135,7 @@ it('moves to the reserve when the main model has no allowed endpoint, and regist
     $catalog->shouldReceive('find')->andReturn(null);
     $metered = metered_call_with($catalog);
     Http::fake(['openrouter.test/*' => Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])]);
-    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, reserves: [new ChainPosition('vendor/reserve')]);
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, reserves: [new ChainPosition('vendor/reserve')]);
     $turn = AiTurn::factory()->create();
 
     $response = $metered->call(new AgentRun($turn), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
@@ -151,7 +151,7 @@ it('ends the turn with the fixed model code when no model of the chain is availa
     $catalog->shouldReceive('find')->andReturn(null);
     $metered = metered_call_with($catalog);
     Http::fake();
-    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, reserves: [new ChainPosition('vendor/also-gone')]);
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, reserves: [new ChainPosition('vendor/also-gone')]);
 
     try {
         $metered->call(new AgentRun(AiTurn::factory()->create()), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
