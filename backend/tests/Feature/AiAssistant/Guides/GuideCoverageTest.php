@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AiAssistant\Guides\GuideBundle;
 use App\Services\AiAssistant\Guides\GuideBundleReader;
 use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Guides\GuideTool;
@@ -9,17 +10,39 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('has an Italian and an English guide for every page reachable from the menu', function () {
-    $bundle = app(GuideBundleReader::class)->bundle();
+/**
+ * The `locale:key` pairs of the menu keys the bundle has no guide for.
+ *
+ * @param  list<string>  $menuKeys
+ * @return list<string>
+ */
+function guides_missing(array $menuKeys, GuideBundle $bundle): array
+{
     $missing = [];
-
-    foreach ((new NavigationCatalogue)->keys() as $key) {
+    foreach ($menuKeys as $key) {
         foreach (['it', 'en'] as $locale) {
             if ($bundle->guide($key, $locale) === null) {
                 $missing[] = "{$locale}:{$key}";
             }
         }
     }
+
+    return $missing;
+}
+
+it('names a menu key that has no guide, and passes when every key has one', function () {
+    $guide = ['key' => 'a', 'title' => 'A', 'summary' => 'S', 'sections' => []];
+    $bundle = GuideBundle::fromArray(['version' => 1, 'locales' => [
+        'it' => ['a' => $guide, 'b' => [...$guide, 'key' => 'b']],
+        'en' => ['a' => $guide, 'b' => [...$guide, 'key' => 'b']],
+    ]]);
+
+    expect(guides_missing(['a'], $bundle))->toBe([])
+        ->and(guides_missing(['a', 'b', 'c'], $bundle))->toBe(['it:c', 'en:c']);
+});
+
+it('has an Italian and an English guide for every page reachable from the menu', function () {
+    $missing = guides_missing((new NavigationCatalogue)->keys(), app(GuideBundleReader::class)->bundle());
 
     expect($missing)->toBe([], 'Menu pages without a guide: write content/{it,en}/<key>.ts and add the key to HELP_GUIDE_KEYS.');
 });

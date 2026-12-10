@@ -65,6 +65,9 @@ return [
 
     'max_message_chars' => 8000,
     'guide_max_chars' => 40000,
+    // Search in the guides (spec 0456): sections returned and their total size.
+    'guide_search_max_results' => 5,
+    'guide_search_max_chars' => 12000,
     'max_mentions' => 5,
 
     'max_files' => 4,

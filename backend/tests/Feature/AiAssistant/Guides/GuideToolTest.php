@@ -14,13 +14,14 @@ function guide_tool_index(string ...$keys): array
     return array_map(fn (string $key) => new GuideIndexEntry($key, ucfirst($key), 'Gruppo', "Gruppo > {$key}"), $keys);
 }
 
-it('is a read-only tool in the neutral format with one required key argument', function () {
+it('is a read-only tool in the neutral format with a key or a query argument', function () {
     $definition = app(GuideTool::class)->definition();
 
     expect($definition->name)->toBe(GuideTool::NAME)
         ->and($definition->parameters['type'])->toBe('object')
-        ->and($definition->parameters['required'])->toBe(['key'])
+        ->and($definition->parameters['required'])->toBe([])
         ->and($definition->parameters['properties']['key']['type'])->toBe('string')
+        ->and($definition->parameters['properties']['query']['type'])->toBe('string')
         ->and($definition->parameters['additionalProperties'])->toBeFalse();
 });
 
