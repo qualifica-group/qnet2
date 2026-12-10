@@ -2,6 +2,10 @@
 import { learnerStatementIt } from '@/integrations/formalab/i18n/it-learner-statement'
 export const formalabIt = {
   learnerStatement: learnerStatementIt,
+  courseSummary: {
+    action: 'Riepilogo corsi formazione',
+    error: 'Impossibile scaricare il riepilogo corsi.',
+  },
   nav: { label: 'Formalab', status: 'Stato e configurazione', classes: 'Classi' },
   classes: {
     entity: 'Classi Formalab',

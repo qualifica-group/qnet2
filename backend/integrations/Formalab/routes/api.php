@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Integrations\Formalab\Exports\CourseSummary\CourseSummaryReader;
 use Integrations\Formalab\Http\Controllers\CategorySettingsController;
 use Integrations\Formalab\Http\Controllers\ClassForSelectController;
+use Integrations\Formalab\Http\Controllers\CourseSummaryExportController;
 use Integrations\Formalab\Http\Controllers\FormalabAdminController;
 use Integrations\Formalab\Http\Controllers\LearnerStatementController;
 use Integrations\Formalab\Http\Controllers\WebhookController;
@@ -25,6 +27,10 @@ Route::prefix('api/integrations/formalab')->middleware('api')->group(function ()
 
         // Options of the work order class select (spec 0426): every user editing a work order.
         Route::get('classes/for-select', ClassForSelectController::class);
+
+        // "Riepilogo corsi formazione" from the Commesse grid (spec 0456); `domain` drives the grid-state validation.
+        Route::post('work-orders/course-summary/export', CourseSummaryExportController::class)
+            ->defaults('domain', CourseSummaryReader::DOMAIN);
 
         Route::get('work-orders/{workOrder}', [WorkOrderLinkController::class, 'show']);
         Route::post('work-orders/{workOrder}/sync', [WorkOrderLinkController::class, 'sync']);

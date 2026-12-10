@@ -4,6 +4,7 @@ import { costsSections } from './parts/work-orders-costs'
 import { taskSections } from './parts/work-orders-tasks'
 import { listFilterSections } from './parts/work-orders-list-filters'
 import { treeSections } from './parts/work-orders-tree'
+import { exportSections } from './parts/work-orders-exports'
 
 const guide: HelpGuide = {
   key: 'work-orders',
@@ -129,6 +130,7 @@ const guide: HelpGuide = {
         },
       ],
     },
+    ...exportSections,
     ...listFilterSections,
     ...treeSections,
     {

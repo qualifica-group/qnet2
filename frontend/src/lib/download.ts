@@ -1,3 +1,5 @@
+import axios from 'axios'
+
 /**
  * Shared blob-download helpers, used by any feature that streams a file
  * response (imports, exports, …). Extracted from `features/imports/api.ts`
@@ -23,4 +25,23 @@ export function saveBlob(blob: Blob, filename: string): void {
   anchor.click()
   anchor.remove()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * With `responseType: 'blob'` an error body arrives as a Blob too: read the
+ * envelope `message` back out of it (null when absent or not JSON).
+ */
+export async function readErrorMessage(error: unknown): Promise<string | null> {
+  if (!axios.isAxiosError(error)) {
+    return null
+  }
+  const body: unknown = error.response?.data
+  try {
+    const raw = body instanceof Blob ? await body.text() : body
+    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw
+    const message = (parsed as { message?: unknown } | null)?.message
+    return typeof message === 'string' && message !== '' ? message : null
+  } catch {
+    return null
+  }
 }

@@ -164,6 +164,30 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'course-summary',
+      title: 'Riepilogo corsi formazione',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Dalla tabella **Commesse** (in particolare dalla voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Numero e Titolo Commessa**.',
+            '**Codice Classe**, **Edizione** (il codice classe fino a "_ED n"), **Nome Corso** e **Sede**: dalla classe Formalab collegata alla commessa; vuote se la commessa non ha una classe.',
+            '**Anticipo** e **Saldo**: i campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.',
+            '**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): l\'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.',
+            '**TOTALE COSTI**: la somma delle voci di costo della riga.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c\'è solo quando l\'integrazione Formalab è attiva.',
+        },
+      ],
+    },
+    {
       id: 'automatic-sync',
       title: 'Sincronizzazione automatica',
       blocks: [

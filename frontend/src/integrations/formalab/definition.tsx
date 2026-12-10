@@ -1,5 +1,6 @@
 import { lazyRoute } from '@/routes/lazy-route'
 import { FormalabCategorySection } from '@/integrations/formalab/components/category-settings-section'
+import { CourseSummaryExportItem } from '@/integrations/formalab/course-summary/course-summary-export-item'
 import { FORMALAB_KEY } from '@/integrations/formalab/definition-key'
 import { LearnerStatementAction } from '@/integrations/formalab/learner-statement/learner-statement-action'
 import { useFormalabWorkOrderTab } from '@/integrations/formalab/use-formalab-work-order-tab'
@@ -13,6 +14,7 @@ export const formalabIntegration: IntegrationDefinition = {
   useWorkOrderTabs: useFormalabWorkOrderTab,
   ProductCategorySection: FormalabCategorySection,
   WorkOrderAccountingActions: LearnerStatementAction,
+  WorkOrderExportItems: CourseSummaryExportItem,
   devRoutes: [
     { path: 'dev/formalab', element: <FormalabStatusPage /> },
     { path: 'dev/formalab/classes', element: <FormalabClassesPage /> },

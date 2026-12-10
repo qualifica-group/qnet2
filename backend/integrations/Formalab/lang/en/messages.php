@@ -15,6 +15,21 @@ return [
     'learner_not_in_class' => 'The learner is not in this work order\'s class.',
     'no_partners' => 'No commercial partner found in the work order.',
     'course_fields_missing' => 'Mapped fields no longer among the attributes, so not updated: :codes.',
+    'course_summary' => [
+        'filename' => 'Training Courses Summary',
+        'too_many' => 'Too many work orders to export (at most :max): narrow the filters.',
+        'columns' => [
+            'code' => 'Work order number',
+            'title' => 'Work order title',
+            'class_code' => 'Class code',
+            'edition' => 'Edition',
+            'course' => 'Course name',
+            'site' => 'Site',
+            'advance' => 'Advance',
+            'balance' => 'Balance',
+            'total' => 'TOTAL COSTS',
+        ],
+    ],
     'category' => [
         'enabled_inherited' => 'The Formalab link is decided on the root category: this category inherits it.',
         'attribute_not_in_category' => 'This field is not a work order attribute of the category.',

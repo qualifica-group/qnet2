@@ -24,6 +24,8 @@ vi.mock('@/features/auth/can', () => ({
   ),
 }))
 vi.mock('@/features/work-orders/work-phase-tabs', () => ({ WorkPhaseTabs: () => <div>work-phase-tabs</div> }))
+// The integrations' export entries (spec 0456) need auth and the active integrations: out of scope here.
+vi.mock('@/integrations/use-integration-work-order-export-menu', () => ({ useIntegrationWorkOrderExportMenu: () => undefined }))
 vi.mock('@/features/work-orders/use-work-order-row-actions', () => ({
   useWorkOrderRowActions: () => ({
     handleAction: vi.fn(),

@@ -1,4 +1,3 @@
-import axios from 'axios'
 import { apiClient } from '@/api/client'
 import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
 import type { FilterRules } from '@/features/table/types'
@@ -36,23 +35,4 @@ export async function downloadAgentSalesReportExport(
   const filename =
     filenameFromContentDisposition(response.headers['content-disposition']) ?? FALLBACK_FILENAME[kind]
   saveBlob(response.data, filename)
-}
-
-/**
- * With `responseType: 'blob'` an error body arrives as a Blob too: read the
- * envelope `message` back out of it (null when absent or not JSON).
- */
-export async function readErrorMessage(error: unknown): Promise<string | null> {
-  if (!axios.isAxiosError(error)) {
-    return null
-  }
-  const body: unknown = error.response?.data
-  try {
-    const raw = body instanceof Blob ? await body.text() : body
-    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw
-    const message = (parsed as { message?: unknown } | null)?.message
-    return typeof message === 'string' && message !== '' ? message : null
-  } catch {
-    return null
-  }
 }

@@ -15,6 +15,21 @@ return [
     'learner_not_in_class' => 'Il discente non fa parte della classe di questa commessa.',
     'no_partners' => 'Nessun partner commerciale trovato nella commessa.',
     'course_fields_missing' => 'Campi mappati non piu\' presenti tra gli attributi, quindi non aggiornati: :codes.',
+    'course_summary' => [
+        'filename' => 'Riepilogo Corsi Formazione',
+        'too_many' => 'Troppe commesse da esportare (massimo :max): restringi i filtri.',
+        'columns' => [
+            'code' => 'Numero Commessa',
+            'title' => 'Titolo Commessa',
+            'class_code' => 'Codice Classe',
+            'edition' => 'Edizione',
+            'course' => 'Nome Corso',
+            'site' => 'Sede',
+            'advance' => 'Anticipo',
+            'balance' => 'Saldo',
+            'total' => 'TOTALE COSTI',
+        ],
+    ],
     'category' => [
         'enabled_inherited' => 'Il collegamento a Formalab si decide sulla categoria radice: questa categoria lo eredita.',
         'attribute_not_in_category' => 'Questo campo non e\' un attributo commessa della categoria.',
