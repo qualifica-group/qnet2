@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Route;
 // they do not depend on the surface switches, so the admin can fix them while the assistant is off.
 Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('settings', [AiAssistantSettingsController::class, 'show']);
-    Route::put('settings', [AiAssistantSettingsController::class, 'update']);
+    Route::put('settings/{section}', [AiAssistantSettingsController::class, 'update']);
     Route::get('models', [AiAssistantModelCatalogController::class, 'index']);
     Route::get('models/providers', [AiAssistantModelCatalogController::class, 'providers']);
     Route::get('costs', [AiAssistantCostsController::class, 'index']);

@@ -4,6 +4,7 @@ use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiDefaultInstructions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
@@ -23,12 +24,11 @@ it('returns what the super-admin saved, and the switch off', function () {
     Http::fake();
     $service = app(AiAssistantSettingsService::class);
 
-    $service->update([
-        'enabled' => false,
-        'instructions' => null,
-        'routing' => ['sort' => 'price', 'zdr' => false],
-        'spend_cap_total_usd' => '120',
-    ], ais_super_admin());
+    // REQUIREMENT CHANGED (ticket 03): the settings are saved one section at a time, through the sections API
+    Sanctum::actingAs(ais_super_admin());
+    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false, 'spend_cap_total_usd' => '120'])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => null])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/routing', ['sort' => 'price', 'zdr' => false])->assertOk();
 
     $settings = $service->effective();
     expect($settings->enabled)->toBeFalse()

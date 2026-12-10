@@ -10,6 +10,16 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
+// REQUIREMENT CHANGED (spec 0456, ticket 03): the settings are read as a set of sections and saved one section
+// at a time, `PUT /api/ai-assistant/settings/{section}`. The values and the rules of each field are the same as before.
+
+const AIS_SECTION_KEYS = [
+    'general', 'service', 'model', 'fallbacks', 'reasoning', 'provider', 'routing',
+    'instructions', 'empty_screen', 'writes', 'advanced',
+];
+
+const AIS_PLACEHOLDER_KEYS = ['service', 'provider', 'fallbacks', 'reasoning', 'empty_screen', 'writes', 'advanced'];
+
 it('AC-002: answers 403 to every non super-admin, even with every permission, and 401 anonymous', function () {
     $this->getJson('/api/ai-assistant/settings')->assertUnauthorized();
 
@@ -18,70 +28,109 @@ it('AC-002: answers 403 to every non super-admin, even with every permission, an
     Sanctum::actingAs($user);
 
     $this->getJson('/api/ai-assistant/settings')->assertForbidden();
-    $this->putJson('/api/ai-assistant/settings', ['enabled' => false])->assertForbidden();
+    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false])->assertForbidden();
     $this->getJson('/api/ai-assistant/models')->assertForbidden();
     $this->getJson('/api/ai-assistant/models/providers?model_id=acme/text-pro')->assertForbidden();
     expect(AiAssistantSetting::query()->count())->toBe(0);
 });
 
-it('GET settings creates the row with the initial values and the seven-part instructions', function () {
+it('GET settings answers the sections in order, with the initial values and the seven-part instructions', function () {
     ais_fake_openrouter();
     Sanctum::actingAs(ais_super_admin());
 
-    $data = $this->getJson('/api/ai-assistant/settings')->assertOk()->json('data');
+    $response = $this->getJson('/api/ai-assistant/settings')->assertOk();
+    $sections = $response->json('data.sections');
 
-    expect($data['enabled'])->toBeTrue()
-        ->and($data['model_id'])->toBe('deepseek/deepseek-v4-flash-0731')
-        ->and($data['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
-        ->and($data['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
-        ->and($data['openrouter_key_present'])->toBeTrue()
-        ->and($data['updated_by'])->toBeNull()
-        ->and(mb_strlen($data['instructions']))->toBeLessThanOrEqual($data['instructions_max_chars']);
+    expect(array_keys($sections))->toBe(AIS_SECTION_KEYS)
+        ->and(array_keys($sections['general']))->toBe(['enabled', 'spend_cap_person_usd', 'spend_cap_total_usd'])
+        ->and($sections['general']['enabled'])->toBeTrue()
+        ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731'])
+        ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'])
+        ->and($sections['instructions']['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
+        ->and(mb_strlen($sections['instructions']['instructions']))->toBeLessThanOrEqual($sections['instructions']['instructions_max_chars'])
+        ->and($response->json('data.updated_by'))->toBeNull()
+        ->and($response->json('data.updated_at'))->toBeNull();
 
     foreach (['## Ruolo', '## Vincoli', '## Contesto', '## Formato', '## Esempi', '## Risultati da evitare', '## Criteri di riuscita'] as $part) {
-        expect($data['instructions'])->toContain($part);
+        expect($sections['instructions']['instructions'])->toContain($part);
     }
-    expect(json_encode($data))->not->toContain(AIS_FAKE_KEY);
+    expect(json_encode($response->json()))->not->toContain(AIS_FAKE_KEY);
 });
 
-it('reports the key as absent when the server has none, never its value', function () {
+it('GET settings registers every placeholder section, each an empty object in the JSON', function () {
     ais_fake_openrouter();
-    config()->set('ai-assistant.openrouter.api_key', null);
     Sanctum::actingAs(ais_super_admin());
 
-    $this->getJson('/api/ai-assistant/settings')->assertOk()->assertJsonPath('data.openrouter_key_present', false);
+    $body = $this->getJson('/api/ai-assistant/settings')->assertOk()->getContent();
+    $sections = json_decode($body, true)['data']['sections'];
+
+    foreach (array_diff(AIS_PLACEHOLDER_KEYS, ['service']) as $key) {
+        expect($sections[$key])->toBe([]);
+        expect($body)->toContain('"'.$key.'":{}');
+    }
 });
 
-it('AC-014: PUT saves, records author and date in the activity log and exposes updated_by', function () {
+it('reports the key as present or absent in the service section, never its value', function () {
+    ais_fake_openrouter();
+    Sanctum::actingAs(ais_super_admin());
+
+    $this->getJson('/api/ai-assistant/settings')->assertOk()->assertJsonPath('data.sections.service.openrouter_key_present', true);
+
+    config()->set('ai-assistant.openrouter.api_key', null);
+    $this->getJson('/api/ai-assistant/settings')->assertOk()->assertJsonPath('data.sections.service.openrouter_key_present', false);
+});
+
+it('AC-014: PUT of a section saves it, records author and date in the activity log and exposes updated_by', function () {
     ais_fake_openrouter();
     $admin = ais_super_admin();
     Sanctum::actingAs($admin);
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
-    $response = $this->putJson('/api/ai-assistant/settings', [
-        'enabled' => false,
-        'model_id' => 'acme/text-pro',
-        'instructions' => 'Rispondi sempre in modo breve.',
-        'spend_cap_person_usd' => '5.50',
-        'spend_cap_total_usd' => null,
-        'routing' => ['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price'],
-    ])->assertOk();
-
-    $response->assertJsonPath('data.enabled', false)
-        ->assertJsonPath('data.model_id', 'acme/text-pro')
-        ->assertJsonPath('data.instructions', 'Rispondi sempre in modo breve.')
-        ->assertJsonPath('data.spend_cap_person_usd', '5.50')
-        ->assertJsonPath('data.routing.sort', 'price')
+    $this->putJson('/api/ai-assistant/settings/general', [
+        'enabled' => false, 'spend_cap_person_usd' => '5.50', 'spend_cap_total_usd' => null,
+    ])->assertOk()
+        ->assertJsonPath('data.sections.general.enabled', false)
+        ->assertJsonPath('data.sections.general.spend_cap_person_usd', '5.50')
+        ->assertJsonPath('data.sections.general.spend_cap_total_usd', null)
         ->assertJsonPath('data.updated_by.id', $admin->id)
         ->assertJsonPath('data.updated_by.name', 'Ada Admin');
-    expect($response->json('data.updated_at'))->not->toBeNull();
 
-    $activity = Activity::query()->where('subject_type', (new AiAssistantSetting)->getMorphClass())->where('event', 'updated')->latest('id')->first();
-    expect($activity->causer_id)->toBe($admin->id)
-        ->and($activity->created_at)->not->toBeNull()
-        ->and($activity->properties['attributes']['model_id'])->toBe('acme/text-pro')
-        ->and($activity->properties['attributes']['instructions'])->toBe('Rispondi sempre in modo breve.')
+    $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/text-pro'])->assertOk()
+        ->assertJsonPath('data.sections.model.model_id', 'acme/text-pro');
+    $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => 'Rispondi sempre in modo breve.'])->assertOk()
+        ->assertJsonPath('data.sections.instructions.instructions', 'Rispondi sempre in modo breve.');
+    $this->putJson('/api/ai-assistant/settings/routing', [
+        'zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price',
+    ])->assertOk()->assertJsonPath('data.sections.routing.sort', 'price');
+
+    $activities = Activity::query()->where('subject_type', (new AiAssistantSetting)->getMorphClass())->where('event', 'updated')->orderBy('id')->get();
+    expect($activities)->toHaveCount(4)
+        ->and($activities->every(fn ($activity) => $activity->causer_id === $admin->id && $activity->created_at !== null))->toBeTrue()
+        ->and($activities[1]->properties['attributes']['model_id'])->toBe('acme/text-pro')
+        ->and($activities[2]->properties['attributes']['instructions'])->toBe('Rispondi sempre in modo breve.')
         ->and(json_encode(Activity::query()->get()->toArray()))->not->toContain(AIS_FAKE_KEY);
+});
+
+it('PUT of a section changes only the fields of that section', function () {
+    ais_fake_openrouter();
+    Sanctum::actingAs(ais_super_admin());
+    $before = $this->getJson('/api/ai-assistant/settings')->assertOk()->json('data.sections');
+
+    $after = $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false, 'model_id' => 'acme/text-pro', 'sort' => 'price'])
+        ->assertOk()->json('data.sections');
+
+    expect($after['general']['enabled'])->toBeFalse()
+        ->and($after['model'])->toBe($before['model'])
+        ->and($after['routing'])->toBe($before['routing'])
+        ->and($after['instructions'])->toBe($before['instructions']);
+});
+
+it('PUT of an unknown section answers 404 and writes nothing', function () {
+    ais_fake_openrouter();
+    Sanctum::actingAs(ais_super_admin());
+
+    $this->putJson('/api/ai-assistant/settings/nowhere', ['enabled' => false])->assertNotFound();
+    expect(AiAssistantSetting::query()->count())->toBe(0);
 });
 
 it('AC-014: PUT rejects a model outside the filtered list with the fixed text and writes nothing', function () {
@@ -90,31 +139,34 @@ it('AC-014: PUT rejects a model outside the filtered list with the fixed text an
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
     foreach (['acme/vision', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
-        $this->putJson('/api/ai-assistant/settings', ['model_id' => $modelId])
+        $this->putJson('/api/ai-assistant/settings/model', ['model_id' => $modelId])
             ->assertUnprocessable()->assertJsonValidationErrors('model_id')
             ->assertJsonPath('errors.model_id.0', 'The selected model is not available.');
     }
     expect(AiAssistantSetting::query()->first()->model_id)->toBe('deepseek/deepseek-v4-flash-0731');
 });
 
-it('PUT validates instructions length, negative caps and routing values', function () {
+it('PUT validates each section with its own rules and answers the fixed text for rejected values', function () {
     ais_fake_openrouter();
     Sanctum::actingAs(ais_super_admin());
     $max = (int) config('ai-assistant.settings.instructions_max_chars');
 
-    $this->putJson('/api/ai-assistant/settings', [
-        'instructions' => str_repeat('a', $max + 1),
-        'spend_cap_person_usd' => '-1',
-        'routing' => ['sort' => 'random', 'data_collection' => 'maybe'],
-    ])->assertUnprocessable()->assertJsonValidationErrors(['instructions', 'spend_cap_person_usd', 'routing.sort', 'routing.data_collection']);
+    $this->putJson('/api/ai-assistant/settings/instructions', ['instructions' => str_repeat('a', $max + 1)])
+        ->assertUnprocessable()->assertJsonValidationErrors('instructions')
+        ->assertJsonPath('message', 'The settings values are not valid.');
+    $this->putJson('/api/ai-assistant/settings/general', ['spend_cap_person_usd' => '-1'])
+        ->assertUnprocessable()->assertJsonValidationErrors('spend_cap_person_usd')
+        ->assertJsonPath('message', 'The settings values are not valid.');
+    $this->putJson('/api/ai-assistant/settings/routing', ['sort' => 'random', 'data_collection' => 'maybe'])
+        ->assertUnprocessable()->assertJsonValidationErrors(['sort', 'data_collection']);
 });
 
 it('PUT keeps the saved model without asking OpenRouter, so the switch works while it is down', function () {
     ais_fake_openrouter(Http::response('boom', 500));
     Sanctum::actingAs(ais_super_admin());
 
-    $this->putJson('/api/ai-assistant/settings', ['enabled' => false])
-        ->assertOk()->assertJsonPath('data.enabled', false);
+    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false])
+        ->assertOk()->assertJsonPath('data.sections.general.enabled', false);
     Http::assertNothingSent();
 });
 
@@ -122,6 +174,18 @@ it('PUT of a changed model answers 503 with the fixed text when OpenRouter is do
     ais_fake_openrouter(Http::response('boom', 500));
     Sanctum::actingAs(ais_super_admin());
 
-    $this->putJson('/api/ai-assistant/settings', ['model_id' => 'acme/text-pro'])
+    $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/text-pro'])
         ->assertStatus(503)->assertJsonPath('message', 'The model list is not available. Try again later.');
+});
+
+it('PUT of a placeholder section is accepted and changes nothing', function () {
+    ais_fake_openrouter();
+    Sanctum::actingAs(ais_super_admin());
+    $before = $this->getJson('/api/ai-assistant/settings')->assertOk()->json('data.sections');
+
+    foreach (AIS_PLACEHOLDER_KEYS as $key) {
+        $this->putJson('/api/ai-assistant/settings/'.$key, ['anything' => 'ignored'])->assertOk();
+    }
+
+    expect($this->getJson('/api/ai-assistant/settings')->json('data.sections'))->toBe($before);
 });

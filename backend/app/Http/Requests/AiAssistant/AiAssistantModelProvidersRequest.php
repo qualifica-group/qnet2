@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\AiAssistant;
 
+use App\Http\Requests\AiAssistant\Sections\ModelSectionRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -24,7 +25,7 @@ class AiAssistantModelProvidersRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'model_id' => ['required', 'string', 'max:120', 'regex:'.UpdateAiAssistantSettingsRequest::MODEL_ID_PATTERN],
+            'model_id' => ['required', 'string', 'max:120', 'regex:'.ModelSectionRequest::MODEL_ID_PATTERN],
         ];
     }
 }

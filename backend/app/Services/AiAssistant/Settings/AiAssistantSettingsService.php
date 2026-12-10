@@ -12,17 +12,17 @@ use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
 use App\Models\User;
+use App\Services\AiAssistant\Settings\Sections\SettingsSection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Reads and saves the single settings row of the assistant (spec 0433).
+ * Reads the single settings row of the assistant and saves it section by section (spec 0433, ticket 03).
  * `effective()` is what the assistant turn calls to learn model, routing,
  * additional instructions and the general switch.
  */
 class AiAssistantSettingsService
 {
-    public function __construct(private readonly OpenRouterCatalog $catalog) {}
-
     /**
      * The settings in force, from the settings row alone (no further query): what the cost caps and the
      * pages read. The fields kept in the other tables carry their defaults; `forTurn()` fills them.
@@ -97,55 +97,24 @@ class AiAssistantSettingsService
     }
 
     /**
-     * @param  array<string, mixed>  $data  validated payload: only the keys present are changed
+     * Saves one section: the section applies its values, then the row is stamped with the author and saved
+     * once, so the activity log records who changed what and when. Everything runs in one transaction.
      *
-     * @throws ValidationException when the model is not in the filtered OpenRouter list
-     * @throws OpenRouterCatalogUnavailableException when OpenRouter cannot confirm the model
+     * @param  array<string, mixed>  $validated  values validated by the request of the section
+     *
+     * @throws ValidationException when the section refuses a value
      */
-    public function update(array $data, User $actor): AiAssistantSetting
+    public function saveSection(SettingsSection $section, array $validated, User $actor): AiAssistantSetting
     {
-        $setting = $this->current();
+        return DB::transaction(function () use ($section, $validated, $actor): AiAssistantSetting {
+            $row = $this->current();
 
-        // Step 1: a changed model must be one the assistant can use (a saved one is kept as is,
-        // so the switch still works while OpenRouter is down)
-        if (isset($data['model_id']) && $data['model_id'] !== $setting->model_id) {
-            $this->assertModelAvailable($data['model_id']);
-        }
+            $section->save($row, $validated, $actor);
+            $row->updated_by_id = $actor->id;
+            $row->save();
 
-        // Step 2: apply the changes and stamp the author
-        $setting->fill($this->columns($data));
-        $setting->updated_by_id = $actor->id;
-        $setting->save();
-
-        return $setting->load('updatedBy');
-    }
-
-    private function assertModelAvailable(string $modelId): void
-    {
-        if (! $this->catalog->has($modelId)) {
-            throw ValidationException::withMessages(['model_id' => __('The selected model is not available.')]);
-        }
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private function columns(array $data): array
-    {
-        $columns = array_intersect_key($data, array_flip([
-            'enabled', 'model_id', 'instructions', 'spend_cap_person_usd', 'spend_cap_total_usd',
-        ]));
-
-        if (array_key_exists('instructions', $columns)) {
-            $columns['instructions'] ??= '';
-        }
-
-        foreach ($data['routing'] ?? [] as $key => $value) {
-            $columns['routing_'.$key] = $value;
-        }
-
-        return $columns;
+            return $row->load('updatedBy');
+        });
     }
 
     /**
