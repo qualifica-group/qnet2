@@ -15,6 +15,9 @@ const AiAssistantCostsPage = lazyRoute(
 const AiAssistantRestrictionsPage = lazyRoute(
   () => import('@/features/ai-assistant-restrictions/ai-assistant-restrictions-page'),
 )
+const AiAssistantSpendLimitsPage = lazyRoute(
+  () => import('@/features/ai-assistant-spend-limits/ai-assistant-spend-limits-page'),
+)
 const SystemSettingsPage = lazyRoute(() => import('@/features/system-settings/system-settings-page'))
 const ApiIntegrationsPage = lazyRoute(
   () => import('@/features/api-integrations/api-integrations-page'),
@@ -40,6 +43,7 @@ export const devRoutes: RouteObject[] = [
       { path: 'dev/ai-assistant-settings', element: <AiAssistantSettingsPage /> },
       { path: 'dev/ai-assistant-costs', element: <AiAssistantCostsPage /> },
       { path: 'dev/ai-assistant-restrictions', element: <AiAssistantRestrictionsPage /> },
+      { path: 'dev/ai-assistant-spend-limits', element: <AiAssistantSpendLimitsPage /> },
       ...integrationDevRoutes,
     ],
   },
