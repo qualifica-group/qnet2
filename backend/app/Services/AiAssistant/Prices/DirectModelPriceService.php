@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\AiAssistant\Prices;
+
+use App\Enums\AiService;
+use App\Models\AiDirectModelPrice;
+use App\Services\AiAssistant\Catalog\ModelPrices;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+/**
+ * Prices per model of the direct services, dollars per million tokens (spec 0456, story 36). The cost of
+ * a call on Anthropic or OpenAI is tokens times these prices; input and output are mandatory, the others
+ * optional. OpenRouter reports its own cost and has no row here.
+ */
+class DirectModelPriceService
+{
+    private const array PRICE_FIELDS = [
+        'input' => 'input_usd_per_million',
+        'output' => 'output_usd_per_million',
+        'cache_read' => 'cache_read_usd_per_million',
+        'cache_write' => 'cache_write_usd_per_million',
+        'reasoning' => 'reasoning_usd_per_million',
+    ];
+
+    public function __construct(private readonly OpenRouterPublicPrices $publicPrices) {}
+
+    /**
+     * @return list<array{service: string, model_id: string, prices: array<string, string|null>}>
+     */
+    public function forService(AiService $service): array
+    {
+        return AiDirectModelPrice::query()->where('service', $service->value)->orderBy('model_id')->get()
+            ->map(fn (AiDirectModelPrice $row): array => [
+                'service' => $service->value,
+                'model_id' => $row->model_id,
+                'prices' => array_map(fn (string $column): ?string => $this->plain($row->{$column}), self::PRICE_FIELDS),
+            ])->all();
+    }
+
+    /**
+     * Suggested prices for a model, or null when OpenRouter does not list the id: then the admin types them.
+     */
+    public function prefill(AiService $service, string $modelId): ?ModelPrices
+    {
+        return $this->publicPrices->forModel($service, $modelId);
+    }
+
+    /**
+     * Replaces the prices of one service with the given list.
+     *
+     * @param  list<array{model_id: string, prices: array<string, string|null>}>  $rows
+     *
+     * @throws ValidationException
+     */
+    public function save(AiService $service, array $rows): void
+    {
+        $this->assertDirect($service);
+        $rows = Validator::make(['rows' => $rows], $this->rules())->validate()['rows'];
+
+        DB::transaction(function () use ($service, $rows): void {
+            AiDirectModelPrice::query()->where('service', $service->value)->delete();
+            foreach ($rows as $row) {
+                $values = [];
+                foreach (self::PRICE_FIELDS as $field => $column) {
+                    $values[$column] = $row['prices'][$field] ?? null;
+                }
+                AiDirectModelPrice::query()->create(['service' => $service, 'model_id' => $row['model_id']] + $values);
+            }
+        });
+    }
+
+    /**
+     * The given models of a direct service that have no saved price: the page refuses to save them as chosen.
+     *
+     * @param  list<string>  $modelIds
+     * @return list<string>
+     */
+    public function unpriced(AiService $service, array $modelIds): array
+    {
+        if ($service === AiService::OpenRouter) {
+            return [];
+        }
+        $saved = AiDirectModelPrice::query()->where('service', $service->value)->pluck('model_id')->all();
+
+        return array_values(array_diff($modelIds, $saved));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        $rules = [
+            'rows' => ['array'],
+            'rows.*.model_id' => ['required', 'string', 'max:120', 'distinct'],
+            'rows.*.prices' => ['required', 'array'],
+            'rows.*.prices.input' => ['required', 'numeric', 'min:0'],
+            'rows.*.prices.output' => ['required', 'numeric', 'min:0'],
+        ];
+        foreach (['cache_read', 'cache_write', 'reasoning'] as $field) {
+            $rules["rows.*.prices.{$field}"] = ['nullable', 'numeric', 'min:0'];
+        }
+
+        return $rules;
+    }
+
+    private function assertDirect(AiService $service): void
+    {
+        if ($service === AiService::OpenRouter) {
+            throw new InvalidArgumentException('OpenRouter has no saved prices.');
+        }
+    }
+
+    private function plain(mixed $decimal): ?string
+    {
+        if ($decimal === null) {
+            return null;
+        }
+        $value = rtrim(rtrim((string) $decimal, '0'), '.');
+
+        return $value === '' ? '0' : $value;
+    }
+}
