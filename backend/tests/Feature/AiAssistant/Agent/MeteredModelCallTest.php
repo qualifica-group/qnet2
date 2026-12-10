@@ -22,6 +22,7 @@ use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\NeutralMessage;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
@@ -170,7 +171,7 @@ function metered_call_with(OpenRouterCatalog $catalog): MeteredModelCall
 {
     app()->instance(OpenRouterCatalog::class, $catalog);
 
-    return new MeteredModelCall(app(AiModelClients::class), app(ModelCatalogs::class), app(AiSpendLedger::class), app(AiServiceCredentialService::class), app(AiDirectCostCalculator::class));
+    return new MeteredModelCall(app(AiModelClients::class), app(ModelCatalogs::class), app(AiSpendLedger::class), app(AiServiceCredentialService::class), app(AiDirectCostCalculator::class), app(DirectModelPriceService::class));
 }
 
 function reservation_model(int $maxOutputTokens): ModelDescriptor

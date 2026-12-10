@@ -21,6 +21,7 @@ use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\AiReasoningLevel;
 use Illuminate\Container\Attributes\Singleton;
@@ -48,6 +49,7 @@ final class MeteredModelCall implements TurnModelCall
         private readonly AiSpendLedger $ledger,
         private readonly AiServiceCredentialService $credentials,
         private readonly AiDirectCostCalculator $calculator,
+        private readonly DirectModelPriceService $directPrices,
     ) {
         $this->chains = new WeakMap;
     }
@@ -95,7 +97,7 @@ final class MeteredModelCall implements TurnModelCall
     {
         return $settings->service === AiService::OpenRouter
             ? new OpenRouterLinkPricing($this->catalogs->openRouter(), (bool) $settings->routing['zdr'])
-            : new DirectLinkPricing($settings->service, $this->calculator);
+            : new DirectLinkPricing($settings->service, $this->calculator, $this->directPrices);
     }
 
     /**

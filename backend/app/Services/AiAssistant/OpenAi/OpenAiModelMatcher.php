@@ -18,7 +18,7 @@ final class OpenAiModelMatcher
 {
     private const string VENDOR_PREFIX = 'openai/';
 
-    private const string DATE_SUFFIX = '/-(\d{4})-?(\d{2})-?(\d{2})$/';
+    public const string DATE_SUFFIX = '/-(\d{4})-?(\d{2})-?(\d{2})$/';
 
     /** @var array<string, array<string, mixed>> */
     private array $byId = [];
