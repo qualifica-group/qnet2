@@ -3,17 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { FormField } from '@/components/ui/form'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { useAiAssistantSettings } from '@/features/ai-assistant-settings/hooks'
 import { ServiceKeyField } from '@/features/ai-assistant-settings/service-keys/service-key-field'
 import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
-import { AI_SERVICES, chosenModelIdsOf, serviceSchema, toServicePayload, toServiceValues, type ServiceFormValues } from '@/features/ai-assistant-settings/sections/service/service-form'
-import { ServicePrices } from '@/features/ai-assistant-settings/sections/service/service-prices'
+import { AI_SERVICES, serviceSchema, toServicePayload, toServiceValues, type ServiceFormValues } from '@/features/ai-assistant-settings/sections/service/service-form'
 import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
-const NO_MODELS: string[] = []
-
-/** Active model service and, on each row, the key of that service; the prices of the direct services follow (spec 0456, ADR 0029). */
+/** Active model service and, on each row, the key of that service (spec 0456, ADR 0029). */
 export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
   const { t } = useTranslation('aiServiceKeys')
   const { t: tSettings } = useTranslation('aiAssistantSettings')
@@ -24,11 +20,7 @@ export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
     toValues: toServiceValues,
     toPayload: toServicePayload,
   })
-  const service = form.watch('service')
-  const changed = service !== data.service
-  const sections = useAiAssistantSettings().data?.sections
-  // The chosen models belong to the saved service: while the service is being changed they are not offered
-  const chosenModelIds = changed ? NO_MODELS : chosenModelIdsOf(sections)
+  const changed = form.watch('service') !== data.service
 
   return (
     <SectionForm form={form} onSubmit={onSubmit} isPending={isPending} title={tSettings('service.title')} description={tSettings('service.description')} contentClassName="flex flex-col gap-4">
@@ -55,9 +47,6 @@ export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
           {t('service.changePending')}
         </p>
       ) : null}
-      {service === 'openrouter' ? null : (
-        <FormField control={form.control} name="prices" render={({ field }) => <ServicePrices service={service} rows={field.value} chosenModelIds={chosenModelIds} onChange={(update) => field.onChange(update(form.getValues('prices')))} />} />
-      )}
     </SectionForm>
   )
 }

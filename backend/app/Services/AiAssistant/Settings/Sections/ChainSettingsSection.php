@@ -17,6 +17,7 @@ use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Fallback\FallbackChainService;
 use App\Services\AiAssistant\Fallback\FallbackRejection;
 use App\Services\AiAssistant\Fallback\InvalidFallbackChainException;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use App\Services\AiAssistant\Settings\AiReasoningLevel;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,7 @@ class ChainSettingsSection implements SettingsSection
         private readonly ActiveServiceCatalog $catalog,
         private readonly OpenRouterProviderList $providers,
         private readonly AiOperatingParametersService $parameters,
+        private readonly DirectModelPriceService $prices,
     ) {}
 
     public function key(): string
@@ -75,9 +77,9 @@ class ChainSettingsSection implements SettingsSection
             array_key_exists('preferred_provider', $input) ? $input['preferred_provider'] : ($saved[$input['model_id']] ?? null)?->preferredProvider,
         ), array_values($validated['positions']));
 
-        // Step 2: every position is a model of the service, the chain fits the main model, level and provider fit each model
+        // Step 2: every position is a model of the service with a price, the chain fits the main model, level and provider fit each model
         $models = $this->catalog->models($row);
-        $errors = $this->modelErrors($positions, $models) ?: $this->chainErrors($positions, $models);
+        $errors = $this->modelErrors($positions, $models) ?: $this->priceErrors($row, $positions) ?: $this->chainErrors($positions, $models);
         $errors = $errors ?: $this->settingErrors($row, $positions, $models, $saved);
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -117,6 +119,26 @@ class ChainSettingsSection implements SettingsSection
         foreach ($positions as $index => $position) {
             if (! in_array($position->modelId, $ids, true)) {
                 $errors["positions.$index.model_id"] = __('ai_fallback.unknown_model');
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * A model of a direct service with no price in the public OpenRouter catalog cannot be chosen: the caps would depend on an unknown cost.
+     *
+     * @param  list<ChainPosition>  $positions
+     * @return array<string, string>
+     */
+    private function priceErrors(AiAssistantSetting $row, array $positions): array
+    {
+        $ids = array_map(fn (ChainPosition $position): string => $position->modelId, $positions);
+        $unavailable = $this->prices->unavailable(AiService::tryFrom((string) $row->service) ?? AiService::OpenRouter, $ids);
+        $errors = [];
+        foreach ($positions as $index => $position) {
+            if (in_array($position->modelId, $unavailable, true)) {
+                $errors["positions.$index.model_id"] = __('ai_fallback.price_missing', ['models' => $position->modelId]);
             }
         }
 

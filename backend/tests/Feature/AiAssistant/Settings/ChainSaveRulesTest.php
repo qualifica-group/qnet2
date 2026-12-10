@@ -2,7 +2,6 @@
 
 use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
-use App\Models\AiDirectModelPrice;
 use App\Models\AiFallbackModel;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiServiceCredential;
@@ -33,7 +32,7 @@ function chain_use_anthropic(string $modelId = 'claude-opus-5-5'): void
 
 function chain_price(string $modelId, AiService $service = AiService::Anthropic): void
 {
-    AiDirectModelPrice::query()->create(['service' => $service, 'model_id' => $modelId, 'input_usd_per_million' => '3', 'output_usd_per_million' => '15']);
+    aiapi_price_direct_model($service, $modelId);
 }
 
 it('refuses a new main model equal to a saved reserve, naming the position, and saves nothing', function () {

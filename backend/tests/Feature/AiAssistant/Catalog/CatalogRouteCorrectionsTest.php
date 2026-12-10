@@ -55,35 +55,12 @@ it('treats an OpenRouter answer without a model list as no answer', function (mi
     'no data' => ['{}'],
 ]);
 
-it('prefills the price of a dated snapshot from the canonical slug of the public catalog', function () {
+it('prices a dated snapshot from the canonical slug of the public catalog', function () {
     Http::fake(['*/models' => Http::response(['data' => [
         ['id' => 'openai/gpt-4o', 'canonical_slug' => 'openai/gpt-4o-2024-05-13', 'pricing' => ['prompt' => '0.0000025', 'completion' => '0.00001']],
     ]])]);
 
-    $prices = app(DirectModelPriceService::class)->prefill(AiService::OpenAi, 'gpt-4o-2024-05-13');
+    $prices = app(DirectModelPriceService::class)->priceOf(AiService::OpenAi, 'gpt-4o-2024-05-13');
 
     expect($prices?->toArray())->toMatchArray(['input' => '2.5', 'output' => '10']);
-});
-
-describe('suggested prices request', function () {
-    beforeEach(function () {
-        Http::fake(['*/models' => Http::response(['data' => []])]);
-        Sanctum::actingAs(ais_super_admin());
-    });
-
-    it('accepts OpenAI, ids with a slash and 120 characters', function (string $service, string $modelId) {
-        $this->getJson('/api/ai-assistant/suggested-prices?'.http_build_query(['service' => $service, 'model_id' => $modelId]))->assertOk();
-    })->with([
-        'openai' => ['openai', 'gpt-5'],
-        'slash' => ['anthropic', 'vendor/model'],
-        'limit' => ['openai', str_repeat('a', 120)],
-    ]);
-
-    it('rejects 121 characters, an array and an empty id', function (array $query) {
-        $this->getJson('/api/ai-assistant/suggested-prices?'.http_build_query($query))->assertUnprocessable();
-    })->with([
-        'too long' => [['service' => 'openai', 'model_id' => str_repeat('a', 121)]],
-        'array' => [['service' => 'openai', 'model_id' => ['gpt-5']]],
-        'empty' => [['service' => 'openai', 'model_id' => '']],
-    ]);
 });

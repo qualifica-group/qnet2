@@ -76,10 +76,10 @@ class FallbacksSettingsSection implements SettingsSection
             )->all());
         }
 
-        // Step 2: a direct service needs a saved price for every reserve
-        $unpriced = $this->prices->unpriced(AiService::from($row->service ?? AiService::OpenRouter->value), $reserves);
-        if ($unpriced !== []) {
-            throw ValidationException::withMessages(collect($reserves)->filter(fn (string $id): bool => in_array($id, $unpriced, true))
+        // Step 2: a direct service needs a price for every reserve
+        $unavailable = $this->prices->unavailable(AiService::from($row->service ?? AiService::OpenRouter->value), $reserves);
+        if ($unavailable !== []) {
+            throw ValidationException::withMessages(collect($reserves)->filter(fn (string $id): bool => in_array($id, $unavailable, true))
                 ->mapWithKeys(fn (string $id, int $index): array => ['reserves.'.$index => __('ai_fallback.price_missing', ['models' => $id])])->all());
         }
 

@@ -13,6 +13,7 @@ use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Catalog\OpenRouterHttp;
 use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
@@ -24,14 +25,12 @@ use Illuminate\Support\Facades\Http;
  * The OpenAI view (ADR 0031 rule 6): the models of the key (`GET /v1/models`, which gives only id and date)
  * joined with the public OpenRouter catalog (`openai/*`) for context, inputs, levels and prices. A model of
  * the key with no match (see `OpenAiModelMatcher`) is listed with minimal data and no prices when it looks
- * like a chat model: the administrator enters its prices. If the public catalog is down the list is still
+ * like a chat model, without a price («prezzo non disponibile»): it cannot be chosen. If the public catalog is down the list is still
  * served, with minimal data, and is not cached.
  */
 final class OpenAiModelCatalog implements ModelCatalog
 {
     public const string FAMILY = 'openai';
-
-    private const int TOKENS_PER_MILLION = 1_000_000;
 
     private const string CHAT_MODEL_PATTERN = '/^(gpt-|o\d|chatgpt-)/';
 
@@ -44,6 +43,7 @@ final class OpenAiModelCatalog implements ModelCatalog
     public function __construct(
         private readonly ApiKeySource $keys,
         #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl,
+        private readonly DirectModelPriceService $directPrices,
     ) {}
 
     public function service(): AiService
@@ -160,7 +160,7 @@ final class OpenAiModelCatalog implements ModelCatalog
             reasoningDefault: $levels !== [] && is_string($reasoning['default_effort'] ?? null) ? $reasoning['default_effort'] : null,
             reasoningRequired: $levels !== [] && ($reasoning['mandatory'] ?? false) === true,
             supportsTools: true,
-            prices: $this->prices($router['pricing'] ?? []),
+            prices: $this->priceOf($own['id']),
             outputs: OpenRouterModelMapper::outputs($router['architecture']['output_modalities'] ?? []),
         );
     }
@@ -186,7 +186,7 @@ final class OpenAiModelCatalog implements ModelCatalog
             reasoningDefault: null,
             reasoningRequired: false,
             supportsTools: true,
-            prices: new ModelPrices,
+            prices: $this->priceOf($own['id']),
         );
     }
 
@@ -208,27 +208,10 @@ final class OpenAiModelCatalog implements ModelCatalog
         return $inputs;
     }
 
-    /**
-     * @param  array<string, mixed>  $pricing  dollars per token
-     */
-    private function prices(array $pricing): ModelPrices
+    /** The price in the public OpenRouter catalog: the one rule of the catalog, the chain and the cost of a call. */
+    private function priceOf(string $modelId): ModelPrices
     {
-        return new ModelPrices(
-            input: $this->perMillion($pricing['prompt'] ?? null),
-            output: $this->perMillion($pricing['completion'] ?? null),
-            cacheRead: $this->perMillion($pricing['input_cache_read'] ?? null),
-            cacheWrite: $this->perMillion($pricing['input_cache_write'] ?? null),
-        );
-    }
-
-    private function perMillion(mixed $perToken): ?string
-    {
-        if (! is_numeric($perToken) || (float) $perToken < 0) {
-            return null;
-        }
-        $value = rtrim(rtrim(sprintf('%.6F', (float) $perToken * self::TOKENS_PER_MILLION), '0'), '.');
-
-        return $value === '' ? '0' : $value;
+        return $this->directPrices->priceOf(AiService::OpenAi, $modelId) ?? new ModelPrices;
     }
 
     private function client(): PendingRequest

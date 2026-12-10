@@ -7,6 +7,7 @@ use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelOutput;
 use App\Services\AiAssistant\OpenAi\OpenAiModelCatalog;
 use App\Services\AiAssistant\OpenAi\OpenAiModelMatcher;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -25,7 +26,7 @@ function oac_catalog(?string $key = OAC_KEY): OpenAiModelCatalog
         }
     };
 
-    return new OpenAiModelCatalog($keys, 'https://openai.test/v1');
+    return new OpenAiModelCatalog($keys, 'https://openai.test/v1', app(DirectModelPriceService::class));
 }
 
 function oac_router(string $id, array $extra = []): array
@@ -183,7 +184,8 @@ it('caches the list and finds one model by id', function () {
 
     expect($catalog->find('gpt-6-sol')?->id)->toBe('gpt-6-sol')->and($catalog->find('nope'))->toBeNull();
     $catalog->models();
-    Http::assertSentCount(2);
+    // the key's list, the public catalog for context and levels, the public catalog again for the prices
+    Http::assertSentCount(3);
 });
 
 it('is unavailable without a key, when the key is refused or when the service is down', function (?string $key, int $status) {

@@ -1,75 +1,18 @@
 import { z } from 'zod'
-import type { AiService, DirectModelPrice } from '@/features/ai-assistant-settings/contracts'
-import { initialPriceDraft, isPriceDraftComplete, toPricesPayload, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
-import type { AiSettingsSections } from '@/features/ai-assistant-settings/types'
+import type { AiService } from '@/features/ai-assistant-settings/contracts'
 import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
 
 export const AI_SERVICES = ['openrouter', 'anthropic', 'openai'] as const satisfies readonly AiService[]
 
-const draftSchema = z.object({ input: z.string(), output: z.string(), cache_read: z.string(), cache_write: z.string() })
-
-/** Same limit as the server's `max:120` on a model id. */
-export const MODEL_ID_MAX = 120
-
-export const serviceSchema = z
-  .object({
-    service: z.enum(AI_SERVICES),
-    prices: z.array(
-      z.object({
-        service: z.enum(['anthropic', 'openai']),
-        model_id: z.string().min(1).max(MODEL_ID_MAX),
-        reasoning: z.string().nullable(),
-        draft: draftSchema,
-      }),
-    ),
-  })
-  // Only the rows of the active service must be complete: the others are not on screen
-  .superRefine((values, context) => {
-    values.prices.forEach((row, index) => {
-      if (row.service === values.service && !isPriceDraftComplete(row.draft)) {
-        context.addIssue({ code: 'custom', path: ['prices', index, 'draft'], message: 'incomplete' })
-      }
-    })
-  })
+export const serviceSchema = z.object({ service: z.enum(AI_SERVICES) })
 
 export type ServiceFormValues = z.infer<typeof serviceSchema>
-export type PriceRow = ServiceFormValues['prices'][number]
-
-type ChosenSections = Partial<Pick<AiSettingsSections, 'model' | 'fallbacks'>>
-
-/** Ids of the main model and the reserves already saved, each one a model that may need a price. */
-export function chosenModelIdsOf(sections: ChosenSections | undefined): string[] {
-  return [sections?.model?.model_id, ...(sections?.fallbacks?.reserves ?? [])].filter((id): id is string => Boolean(id))
-}
-
-/** `reasoning` is not edited on the page: a saved row carries its reasoning price back untouched. */
-export function newPriceRow(service: PriceRow['service'], modelId: string, draft: PriceDraft, reasoning: string | null = null): PriceRow {
-  return { service, model_id: modelId, reasoning, draft }
-}
 
 export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
-  return {
-    service: data.service,
-    prices: data.direct_prices.map((row) =>
-      newPriceRow(row.service, row.model_id, initialPriceDraft(row.prices, null), row.prices.reasoning),
-    ),
-  }
+  return { service: data.service }
 }
 
-/**
- * Only what the person changed travels, so a form opened before another save does not send old values back:
- * the service when it was changed and the prices (the whole set, the server replaces it) when they were touched.
- * The keys have their own routes. An unfinished row of a service that is not active is not a saved price and is left out.
- */
+/** Only the service, and only when it was changed: the keys have their own routes and the prices come from OpenRouter. */
 export function toServicePayload(values: ServiceFormValues, dirty: Partial<Record<keyof ServiceFormValues, unknown>>) {
-  return {
-    ...(dirty.service ? { service: values.service } : {}),
-    ...(dirty.prices
-      ? {
-          direct_prices: values.prices
-            .filter((row) => isPriceDraftComplete(row.draft))
-            .map((row): DirectModelPrice => ({ service: row.service, model_id: row.model_id, prices: toPricesPayload(row.draft, row.reasoning) })),
-        }
-      : {}),
-  }
+  return dirty.service ? { service: values.service } : {}
 }

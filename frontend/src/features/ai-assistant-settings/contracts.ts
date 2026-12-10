@@ -97,12 +97,6 @@ export interface EmptyScreen {
   suggestions: [string, string, string]
 }
 
-export interface DirectModelPrice {
-  service: Exclude<AiService, 'openrouter'>
-  model_id: string
-  prices: Omit<ModelPrices, 'reasoning'> & { reasoning: string | null }
-}
-
 export type OperatingParameterType = 'int' | 'float'
 
 /** The definition the backend declares; the "Avanzate" form is drawn from these, field by field. */
@@ -140,7 +134,6 @@ export interface AiAssistantSettingsV2 {
   reasoning_effort: string | null
   /** OpenRouter only. Null: the fastest provider at the moment. */
   preferred_provider: string | null
-  direct_prices: DirectModelPrice[]
   instruction_sections: Partial<Record<InstructionSectionKey, string>>
   /** Null: the chat shows its own texts. */
   empty_screen: EmptyScreen | null

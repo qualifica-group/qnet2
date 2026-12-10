@@ -76,7 +76,7 @@ class ModelSettingsSection extends RowSettingsSection
      */
     private function assertFits(AiService $service, ModelDescriptor $model, array $models): void
     {
-        if ($this->prices->unpriced($service, [$model->id]) !== []) {
+        if ($this->prices->unavailable($service, [$model->id]) !== []) {
             throw ValidationException::withMessages(['model_id' => __('ai_fallback.price_missing', ['models' => $model->id])]);
         }
 

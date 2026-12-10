@@ -317,6 +317,33 @@ describe('ServiceModelsView on a direct service', () => {
     expect(screen.queryByRole('columnheader', { name: 'Input $/M' })).not.toBeInTheDocument()
   })
 
+  it('says «price not available» for a model without a price and never hands it to the caller', async () => {
+    const mixed = [
+      model({ id: 'gpt-6.2-astra', name: 'GPT-6.2', family: 'openai', prices: { ...prices, input: '8', output: '40' } }),
+      model({ id: 'gpt-6.2-local', name: 'GPT-6.2 Local', family: 'openai', prices }),
+    ]
+    getMock.mockResolvedValue({ data: { success: true, data: { models: mixed, families: [{ name: 'openai', model_count: 2, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
+    const onSelect = renderView(vi.fn(), null, 'openai')
+
+    fireEvent.click(await screen.findByText('GPT-6.2 Local'))
+
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.getByText('Price not available, so not selectable: GPT-6.2 Local')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('GPT-6.2'))
+    expect(onSelect).toHaveBeenCalledWith(mixed[0])
+  })
+
+  it('does not block a model without a price on OpenRouter, which reports its own cost', async () => {
+    getMock.mockResolvedValue({ data: { success: true, data: { models, families, ...usageSource } } })
+    const onSelect = renderView()
+    fireEvent.click(await screen.findByText('Anthropic'))
+
+    fireEvent.click(screen.getByText('Claude Old'))
+
+    expect(onSelect).toHaveBeenCalledWith(models[1])
+    expect(screen.queryByText(/Price not available/)).not.toBeInTheDocument()
+  })
+
   it('keeps the price columns when the models carry prices, and hands the clicked model to the caller', async () => {
     const priced = [model({ id: 'gpt-6.2-astra', name: 'GPT-6.2', family: 'openai', prices: { ...prices, input: '8', output: '40' } })]
     getMock.mockResolvedValue({ data: { success: true, data: { models: priced, families: [{ name: 'openai', model_count: 1, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
