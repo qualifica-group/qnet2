@@ -66,9 +66,16 @@ export interface ModelProvider {
 /** Whether the speed figures of the list arrived (`ProviderSpeedStatus` of the backend). */
 export type ProviderSpeed = 'available' | 'no_key' | 'unavailable'
 
+/** A provider that serves the model but that the data rules take out. */
+export interface ExcludedProvider {
+  tag: string
+  name: string
+}
+
 /** `GET /ai-assistant/catalog/providers?service=openrouter&model=`. */
 export interface CatalogProvidersResponse {
   items: ModelProvider[]
+  excluded: ExcludedProvider[]
   speed: ProviderSpeed
 }
 

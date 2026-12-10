@@ -38,17 +38,23 @@ final class OpenRouterProviderList
         $zdrTags = $zdr || $dataCollection === self::DATA_COLLECTION_DENY ? $this->zdrTags($modelId, $key) : null;
 
         $providers = [];
+        $excluded = [];
         foreach ($this->list($this->get('/models/'.$modelId.'/endpoints', $key)['data']['endpoints'] ?? null) as $endpoint) {
             $tag = is_array($endpoint) ? ($endpoint['tag'] ?? null) : null;
-            if (! is_string($tag) || ! is_array($endpoint['supported_parameters'] ?? null) || array_diff($required, $endpoint['supported_parameters']) !== []
-                || ($zdrTags !== null && ! in_array($tag, $zdrTags, true))) {
+            if (! is_string($tag) || ! is_array($endpoint['supported_parameters'] ?? null) || array_diff($required, $endpoint['supported_parameters']) !== []) {
+                continue;
+            }
+            // Serves the model with every required parameter, but the data rules take it out: the page names it
+            if ($zdrTags !== null && ! in_array($tag, $zdrTags, true)) {
+                $excluded[] = ['tag' => $tag, 'name' => (string) ($endpoint['provider_name'] ?? $tag)];
+
                 continue;
             }
             // `zdr` is true only when the list was filtered by the zero-retention endpoints
             $providers[] = $this->descriptor($endpoint, $tag, $zdrTags !== null);
         }
 
-        return new ProviderListing($providers, $this->speedStatus($key, $providers));
+        return new ProviderListing($providers, $this->speedStatus($key, $providers), $excluded);
     }
 
     /**

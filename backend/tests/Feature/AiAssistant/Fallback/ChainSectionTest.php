@@ -94,6 +94,20 @@ it('promotes a reserve to main model with its own level and provider when the li
     expect(AiAssistantSetting::query()->first()->model_id)->toBe('acme/thinker');
 });
 
+it('keeps the providers of a model swapped into the main place when they equal those of the model it replaces', function () {
+    chain_save([
+        ['model_id' => CHAIN_MAIN, 'reasoning_effort' => null, 'preferred_providers' => ['fast']],
+        ['model_id' => 'acme/plain', 'reasoning_effort' => null, 'preferred_providers' => ['fast', 'slow']],
+    ])->assertOk();
+
+    chain_save([
+        ['model_id' => 'acme/plain', 'reasoning_effort' => null, 'preferred_providers' => ['fast']],
+        ['model_id' => CHAIN_MAIN, 'reasoning_effort' => null, 'preferred_providers' => ['fast']],
+    ])->assertOk();
+
+    expect(chain_read()[0])->toBe(['model_id' => 'acme/plain', 'reasoning_effort' => null, 'preferred_providers' => ['fast']]);
+});
+
 it('gives the defaults to a model that is new to the chain and refuses the old level sent with it', function () {
     chain_save([
         ['model_id' => CHAIN_MAIN],

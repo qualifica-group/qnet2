@@ -129,6 +129,39 @@ describe('ProviderGrid', () => {
     expect(onChange).toHaveBeenLastCalledWith(['quiet'])
   })
 
+  it('tells with a fixed text why a chosen provider may not be used, by name and not by colour', () => {
+    const excluded = [{ tag: 'safe', name: 'Safe Co' }]
+    const { rerender } = render(<ProviderGrid providers={[fast]} excluded={excluded} zdr speed="available" selected={['fast', 'safe', 'gone']} onChange={() => {}} />)
+
+    const [first, second, third] = screen.getAllByRole('listitem')
+    expect(first).not.toHaveTextContent('Not allowed')
+    expect(second).toHaveTextContent('Safe Co')
+    expect(second).toHaveTextContent('Not allowed by the data rules')
+    expect(third).toHaveTextContent('gone')
+    expect(third).toHaveTextContent('No longer available for this model')
+
+    rerender(<ProviderGrid providers={[fast]} excluded={excluded} zdr={false} speed="available" selected={['safe']} onChange={() => {}} />)
+    expect(screen.getByRole('listitem')).toHaveTextContent('Data policy cannot be verified: it may be excluded')
+  })
+
+  it('lets a flagged provider be moved and removed like any other', () => {
+    const onChange = vi.fn()
+    render(<ProviderGrid providers={[fast]} excluded={[{ tag: 'safe', name: 'Safe Co' }]} zdr speed="available" selected={['safe', 'fast']} onChange={onChange} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Safe Co from the list' }))
+    expect(onChange).toHaveBeenCalledWith(['fast'])
+  })
+
+  it('drops the notice by itself when the rules open again and the provider is allowed once more', () => {
+    const safe: ModelProvider = { ...fast, name: 'Safe Co', tag: 'safe' }
+    const { rerender } = render(<ProviderGrid providers={[]} excluded={[{ tag: 'safe', name: 'Safe Co' }]} zdr speed="available" selected={['safe']} onChange={() => {}} />)
+    expect(screen.getByRole('listitem')).toHaveTextContent('Not allowed by the data rules')
+
+    rerender(<ProviderGrid providers={[safe]} excluded={[]} zdr={false} speed="available" selected={['safe']} onChange={() => {}} />)
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('Not allowed')
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('may be excluded')
+  })
+
   it('says with a fixed text when speed figures are missing', () => {
     const { rerender } = render(<ProviderGrid providers={[noSpeed]} speed="no_key" selected={[]} onChange={() => {}} />)
     expect(screen.getByRole('status')).toHaveTextContent('Latency and tokens per second appear only when an OpenRouter key is saved.')
