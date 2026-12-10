@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildPetals, MAX_PETALS, petalPath, type FunctionRoseRow } from './function-rose'
+import { buildPetals, MAX_PETALS, petalOuterRadius, petalPath, type FunctionRoseRow } from './function-rose'
 
 const LABELS = { noFunctionLabel: 'No function', othersLabel: 'Others' }
 
@@ -41,6 +41,20 @@ describe('buildPetals', () => {
   it('has no petals and no NaN share when nothing was spent', () => {
     expect(buildPetals([], LABELS)).toEqual([])
     expect(buildPetals([row(1, 'Sales', '0')], LABELS)).toEqual([])
+  })
+})
+
+describe('petalOuterRadius', () => {
+  it('makes the area of the petal proportional to the cost', () => {
+    const area = (radius: number) => radius ** 2 - 10 ** 2
+
+    expect(petalOuterRadius(10, 10, 10, 50)).toBeCloseTo(50)
+    expect(area(petalOuterRadius(5, 10, 10, 50))).toBeCloseTo(area(50) / 2)
+    expect(petalOuterRadius(0, 10, 10, 50)).toBe(10)
+  })
+
+  it('never lets a cost vanish', () => {
+    expect(petalOuterRadius(0.0001, 100, 10, 50) - 10).toBeGreaterThanOrEqual(2)
   })
 })
 

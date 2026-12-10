@@ -36,6 +36,12 @@ export const aiAssistantCosts = {
     emptyRequests: 'No request in this period.',
     empty: 'No cost in this period.',
   },
+  rose: {
+    total: 'Total',
+    others: 'Others',
+    current: 'Selected period',
+    previous: 'Previous period',
+  },
   outcomes: {
     completed: 'Completed',
     failed: 'Failed',

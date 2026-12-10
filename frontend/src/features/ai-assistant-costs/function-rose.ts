@@ -62,6 +62,20 @@ export function buildPetals(rows: FunctionRoseRow[], { noFunctionLabel, othersLa
   return [...kept.map((item) => withShare(item, false)), withShare(others, true)]
 }
 
+/** A petal of a function with some cost never vanishes: at least this long. */
+const MIN_PETAL_LENGTH = 2
+
+/** Outer radius of a petal: the area between the hole and this radius is proportional to the cost (Nightingale), so the radius grows with its square root. */
+export function petalOuterRadius(value: number, largest: number, innerRadius: number, outerRadius: number): number {
+  if (value <= 0 || largest <= 0) {
+    return innerRadius
+  }
+
+  const radius = Math.sqrt(innerRadius ** 2 + ((outerRadius ** 2 - innerRadius ** 2) * value) / largest)
+
+  return Math.max(innerRadius + MIN_PETAL_LENGTH, radius)
+}
+
 /** Angle of the middle of petal `index`, from twelve o'clock, clockwise. */
 export function petalMiddleAngle(index: number, count: number): number {
   return ((index + 0.5) / count) * FULL_TURN
