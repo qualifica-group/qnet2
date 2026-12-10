@@ -96,6 +96,8 @@ final class SpreadsheetAttachmentConverter
 
         try {
             copy((string) $file->getRealPath(), $path);
+            // the copy is made with the umask of the process: only this process may read an upload while it is parsed
+            chmod($path, 0600);
 
             return $this->convert($path, $file->getClientOriginalName(), $maxRows);
         } finally {
