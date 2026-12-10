@@ -19,7 +19,8 @@ function reasoning_models()
     ]);
 
     return Http::response(['data' => [
-        $model('deepseek/deepseek-v4-flash-0731', ['supported_efforts' => ['low', 'medium', 'high'], 'default_effort' => 'medium', 'mandatory' => false]),
+        $model('deepseek/deepseek-v4-flash-0731', ['supported_efforts' => ['low', 'medium', 'high', 'none'], 'default_effort' => 'medium', 'mandatory' => false]),
+        $model('acme/no-none', ['supported_efforts' => ['low', 'high'], 'default_effort' => 'low', 'mandatory' => false]),
         $model('acme/plain', null),
     ]]);
 }
@@ -38,6 +39,13 @@ it('reads no level at first and saves one the main model allows', function () {
         ->assertJsonPath('data.sections.reasoning.reasoning_effort', 'none');
     $this->putJson('/api/ai-assistant/settings/reasoning', ['reasoning_effort' => null])->assertOk()
         ->assertJsonPath('data.sections.reasoning.reasoning_effort', null);
+});
+
+it('refuses none for a model that does not declare it', function () {
+    $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/no-none'])->assertOk();
+
+    $this->putJson('/api/ai-assistant/settings/reasoning', ['reasoning_effort' => 'none'])->assertUnprocessable();
+    $this->putJson('/api/ai-assistant/settings/reasoning', ['reasoning_effort' => 'low'])->assertOk();
 });
 
 it('refuses a level the main model does not allow', function () {
