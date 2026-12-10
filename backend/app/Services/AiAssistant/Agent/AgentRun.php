@@ -48,13 +48,14 @@ final class AgentRun
         $this->startedAt = microtime(true);
     }
 
-    public function addUsage(AiCallUsage $usage): void
+    /** @param  string  $chargedUsd  what the ledger charged: a call of unknown cost is charged its reservation */
+    public function addUsage(AiCallUsage $usage, string $chargedUsd): void
     {
         $this->inputTokens += $usage->inputTokens;
         $this->outputTokens += $usage->outputTokens;
         $this->cachedTokens += $usage->cachedTokens;
         $this->reasoningTokens += $usage->reasoningTokens;
-        $this->costUsd = AiMoney::add($this->costUsd, $usage->costUsd ?? '0');
+        $this->costUsd = AiMoney::add($this->costUsd, $chargedUsd);
     }
 
     /** Seconds already spent before a wait for the confirmation: the wait itself does not count. */

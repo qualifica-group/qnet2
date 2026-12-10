@@ -98,3 +98,9 @@ it('says which models adapt thinking and which levels the model accepts', functi
         ->and($catalog->adaptiveThinking('old'))->toBeTrue()
         ->and($catalog->adaptiveThinking('unknown'))->toBeFalse();
 });
+
+it('is unavailable when the answer has no list of models, instead of caching an empty one (giro 2, F1-6)', function () {
+    Http::fake(['anthropic.test/*' => Http::response(['type' => 'error'], 200)]);
+
+    expect(fn () => anthropic_catalog()->models())->toThrow(ModelCatalogUnavailableException::class);
+});

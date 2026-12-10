@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Fallback;
 
 use App\Enums\AiService;
+use App\Services\AiAssistant\Agent\AgentTurnLimitException;
 use App\Services\AiAssistant\Model\AiModelClient;
 use App\Services\AiAssistant\Model\ModelCallException;
 use App\Services\AiAssistant\Model\ModelFailureKind;
@@ -52,6 +53,9 @@ final class FallbackChain implements AiModelClient
 
     public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
     {
+        // The broken stream of an earlier call, already answered by a reserve, does not label this one
+        $this->brokenStream = false;
+
         foreach (array_slice($this->links, $this->start, null, true) as $index => $link) {
             // Step 1: the end of the turn time stops the chain before any new attempt
             if (($this->clock)() >= $this->deadlineAt) {
@@ -86,6 +90,13 @@ final class FallbackChain implements AiModelClient
             throw $e->kind === ModelFailureKind::KeyRejected
                 ? new ModelCallException($e->kind, __('ai_fallback.key_rejected'))
                 : $e;
+        } catch (AgentTurnLimitException $e) {
+            // A monthly cap that stops the turn after the cost of a call made: the attempt is registered
+            if ($e->callMade) {
+                $this->record($link, FallbackOutcome::Answered, $startedAt);
+            }
+
+            throw $e;
         }
         $this->record($link, FallbackOutcome::Answered, $startedAt);
 

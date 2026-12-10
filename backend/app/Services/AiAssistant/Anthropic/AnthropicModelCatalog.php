@@ -100,7 +100,11 @@ final class AnthropicModelCatalog implements ModelCatalog
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
             $body = $this->page($key, $after);
-            foreach ($body['data'] ?? [] as $model) {
+            if (! is_array($body['data'] ?? null)) {
+                throw new ModelCatalogUnavailableException('anthropic_malformed_answer');
+            }
+
+            foreach ($body['data'] as $model) {
                 if (is_array($model) && is_string($model['id'] ?? null)) {
                     $models[] = $model;
                 }

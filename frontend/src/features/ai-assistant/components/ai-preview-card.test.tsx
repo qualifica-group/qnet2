@@ -108,6 +108,22 @@ describe('AiPreviewCard group', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('does not claim the write happened when a confirmed group succeeded only in part', () => {
+    const partial: AiPreview = {
+      ...preview({ content: GROUP_CONTENT, state: 'confirmed', outcome: 'succeeded' }),
+      actions: [
+        { number: 1, state: 'sent', code: null },
+        { number: 2, state: 'not_sent', code: 'limite_orario' },
+        { number: 3, state: 'not_sent', code: 'limite_orario' },
+      ],
+    }
+    setup(turn({ status: 'completed', preview: partial }))
+
+    const card = screen.getByRole('group', { name: 'Modifica da confermare' })
+    expect(card).not.toHaveTextContent('la modifica è stata scritta')
+    expect(card).toHaveTextContent('1 scritte su 3.')
+  })
+
   it('shows no per-action list for a single write', () => {
     setup(turn({ status: 'completed', preview: preview({ state: 'confirmed', outcome: 'succeeded' }) }))
     expect(screen.queryByRole('list', { name: 'Azioni del gruppo' })).not.toBeInTheDocument()

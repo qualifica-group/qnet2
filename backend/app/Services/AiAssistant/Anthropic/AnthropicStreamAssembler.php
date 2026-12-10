@@ -176,6 +176,11 @@ final class AnthropicStreamAssembler
      */
     private function arguments(array $block): string
     {
+        // A call cut by the output limit is incomplete: `null` is not an object, so the turn refuses it instead of running `{}`.
+        if ($this->stopReason === 'max_tokens') {
+            return 'null';
+        }
+
         $json = (string) ($block['json'] ?? '');
         if ($json !== '') {
             return $json;

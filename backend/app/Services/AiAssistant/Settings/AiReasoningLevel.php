@@ -8,9 +8,10 @@ use App\Services\AiAssistant\Catalog\ModelDescriptor;
 
 /**
  * The reasoning level of the main model (spec 0456, ticket 18). The levels come from the catalog descriptor of
- * the model, never from a list in the code. A saved value of null means "the default of the model": the
- * parameter is not sent and the service decides. `none` is an explicit choice to reason no more: it is offered
- * only when the model declares it and does not require reasoning (the services do not accept it on every model).
+ * the model, never from a list in the code. A saved value of null means "the default of the model": the call
+ * sends the level the catalog declares as default, or none when it declares none. `none` is an explicit choice to
+ * reason no more: it is offered only when the model declares it and does not require reasoning (the services do not
+ * accept it on every model).
  */
 final class AiReasoningLevel
 {
@@ -49,8 +50,9 @@ final class AiReasoningLevel
     }
 
     /**
-     * The `reasoning` object of an OpenRouter request. Only the main model gets it; fallback models are
-     * sent without the parameter and keep their own default.
+     * The `reasoning` option of a request: the saved level of the main model, else the default of the model. A
+     * fallback model is given none here: it keeps its own default, and one that cannot go without reasoning gets
+     * the default of the catalog from `MeteredLinkClient`.
      *
      * @return array{effort: string}|null
      */
