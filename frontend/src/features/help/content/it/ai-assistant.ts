@@ -152,6 +152,25 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'limited-operation',
+      title: 'Se compare «Assistente AI: operatività limitata»',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'L\'avviso **Assistente AI: operatività limitata.** in cima alla chat significa che per te l\'assistente non può eseguire tutte le azioni sui dati: alcune letture, inserimenti, modifiche o cancellazioni non sono disponibili tramite l\'assistente. Se non hai nessun limite l\'avviso non compare.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Il tuo accesso a QNet non cambia: per ciò che l\'assistente non può fare, usa le pagine di QNet come sempre.',
+            'Puoi comunque scrivere nel campo, allegare file e fare domande su un file allegato, e chiedere come si fa una cosa: l\'assistente risponde dalle guide.',
+            'Se premi **Conferma** su una modifica che nel frattempo non è più consentita, la scheda dice **Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.** e non viene scritto nulla. La conversazione prosegue; per riprovare dopo che il limite è stato tolto, ripeti la richiesta.',
+            'Le conversazioni precedenti restano leggibili.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'model-unavailable',
       title: 'Se il modello non risponde',
       blocks: [

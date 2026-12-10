@@ -253,6 +253,7 @@ describe('AiPreviewCard', () => {
     ['rejected', 'rejected', 'Rifiutata: non è stato scritto nulla.'],
     ['uncertain', 'uncertain', 'Esito incerto: verifica il record prima di riprovare.'],
     ['stale', 'stale', 'Non più valida: il record è cambiato e non è stato scritto nulla.'],
+    ['restricted', 'restricted', 'Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.'],
   ] as const)('shows a closed card without buttons for state %s and outcome %s', (state, outcome, text) => {
     setup(turn({ status: 'completed', preview: preview({ state, outcome }) }))
 
@@ -283,6 +284,16 @@ describe('AiPreviewCard', () => {
     expect(alert).toHaveTextContent('Questa modifica non è più in attesa')
     expect(alert).not.toHaveTextContent('This preview')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.turn(1, 5) })
+  })
+
+  it('reads the restrictions of the person again when the connector refused the confirmation for them', async () => {
+    vi.mocked(confirmAiPreview).mockResolvedValue(turn({ status: 'queued', preview: preview({ state: 'restricted', outcome: 'restricted' }) }))
+    const { queryClient } = setup()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }))
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.restrictions }))
   })
 
   it('shows a generic fixed text when the connector cannot be reached (503)', async () => {

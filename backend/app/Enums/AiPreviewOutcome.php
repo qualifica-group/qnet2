@@ -18,6 +18,7 @@ enum AiPreviewOutcome: string
     case Expired = 'expired';
     case Cancelled = 'cancelled';
     case Stale = 'stale';
+    case Restricted = 'restricted';
 
     /**
      * Connector codes of a confirmation that did not write, by outcome; any other refusal is `rejected`.
@@ -29,6 +30,7 @@ enum AiPreviewOutcome: string
         'anteprima_scaduta' => self::Expired,
         'anteprima_sostituita' => self::Expired,
         'record_cambiato' => self::Stale,
+        'operativita_limitata' => self::Restricted,
     ];
 
     /**
@@ -64,6 +66,7 @@ enum AiPreviewOutcome: string
             self::Rejected => 'The change was confirmed but QNET2 refused it: nothing was written. The assistant could not go on with this request.',
             self::Uncertain => 'The outcome of the change is not known. Check the record before you try again. The assistant could not go on with this request.',
             self::Stale => 'The record changed after the preview: nothing was written. The assistant could not go on with this request.',
+            self::Restricted => 'AI assistant: limited operation. For this action use the QNET2 pages. The assistant could not go on with this request.',
             self::Expired => 'The preview expired: nothing was written. The assistant could not go on with this request.',
             self::Cancelled => 'You cancelled the change: nothing was written. The assistant could not go on with this request.',
         };
@@ -80,6 +83,7 @@ enum AiPreviewOutcome: string
             self::Expired => AiPreviewState::Expired,
             self::Cancelled => AiPreviewState::Cancelled,
             self::Stale => AiPreviewState::Stale,
+            self::Restricted => AiPreviewState::Restricted,
         };
     }
 }

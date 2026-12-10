@@ -6,6 +6,7 @@ import type {
   AiConversationDetail,
   AiConversationsPage,
   AiMessageStarted,
+  AiRestrictions,
   AiTurn,
   SendAiMessageInput,
 } from '@/features/ai-assistant/types'
@@ -14,6 +15,11 @@ export const AI_CONVERSATIONS_PAGE_SIZE = 30
 
 export async function fetchAiAssistantConfig(): Promise<AiAssistantConfig> {
   const { data } = await apiClient.get<ApiResponse<AiAssistantConfig>>('/ai-assistant/config')
+  return data.data
+}
+
+export async function fetchAiRestrictions(): Promise<AiRestrictions> {
+  const { data } = await apiClient.get<ApiResponse<AiRestrictions>>('/auth/me/ai-restrictions')
   return data.data
 }
 

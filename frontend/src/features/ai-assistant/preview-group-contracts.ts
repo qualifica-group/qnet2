@@ -7,4 +7,5 @@ export const AI_PREVIEW_REASON_CODES = [
   'anteprima_scaduta',
   'anteprima_sostituita',
   'gruppo_interrotto',
+  'operativita_limitata',
 ] as const

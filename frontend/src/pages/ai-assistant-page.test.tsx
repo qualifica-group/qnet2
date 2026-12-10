@@ -10,6 +10,7 @@ vi.mock('@/features/ai-assistant/api', () => ({
   AI_CONVERSATIONS_PAGE_SIZE: 30,
   deleteAiConversation: vi.fn(),
   fetchAiAssistantConfig: vi.fn(),
+  fetchAiRestrictions: vi.fn(() => Promise.resolve({ forbidden: [] })),
   fetchAiConversation: vi.fn(),
   fetchAiConversations: vi.fn(),
 }))

@@ -21,6 +21,7 @@ export const aiAssistantWrites = {
     anteprima_scaduta: 'L\'anteprima è scaduta.',
     anteprima_sostituita: 'L\'anteprima è stata sostituita da un\'altra.',
     gruppo_interrotto: 'Una azione precedente del gruppo si è interrotta con un guasto.',
+    operativita_limitata: 'Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.',
     other: 'Non è stata scritta: QNET2 ha rifiutato l\'azione.',
   },
   section: {

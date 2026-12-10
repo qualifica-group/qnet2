@@ -17,4 +17,5 @@ enum AiPreviewState: string
     case Rejected = 'rejected';
     case Uncertain = 'uncertain';
     case Stale = 'stale';
+    case Restricted = 'restricted';
 }

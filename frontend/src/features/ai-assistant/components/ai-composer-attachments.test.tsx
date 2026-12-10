@@ -10,6 +10,7 @@ import type { AiAssistantConfig } from '@/features/ai-assistant/types'
 vi.mock('@/features/ai-assistant/api', () => ({
   AI_CONVERSATIONS_PAGE_SIZE: 30,
   fetchAiAssistantConfig: vi.fn(),
+  fetchAiRestrictions: vi.fn(() => Promise.resolve({ forbidden: [] })),
   fetchAiConversation: vi.fn(),
   fetchAiConversations: vi.fn(),
   createAiConversation: vi.fn(),
