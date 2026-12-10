@@ -35,7 +35,7 @@ const settings: AiAssistantSettings = {
     general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
     service: { openrouter_key_present: true },
     model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
-    fallbacks: {},
+    fallbacks: { reserves: [] },
     reasoning: {},
     provider: {},
     routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
@@ -184,7 +184,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getAllByRole('region')).toHaveLength(5)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 

@@ -5,36 +5,43 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Agent;
 
 use App\Enums\AiTurnErrorCode;
-use App\Services\AiAssistant\Costs\AiCallUsage;
-use App\Services\AiAssistant\Costs\AiPriceCeiling;
-use App\Services\AiAssistant\Costs\AiReservation;
+use App\Models\AiCallAttempt;
+use App\Models\AiConversation;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
-use App\Services\AiAssistant\Costs\AiSpendLimitReached;
+use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
+use App\Services\AiAssistant\Fallback\FallbackAttempt;
+use App\Services\AiAssistant\Fallback\FallbackChain;
+use App\Services\AiAssistant\Fallback\FallbackLink;
 use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\ModelCallException;
+use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
-use App\Services\AiAssistant\Model\NormalizedTokenUsage;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
-use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
-use Throwable;
+use WeakMap;
 
 /**
- * One model call inside the cost ledger (spec 0433, D-7): the price ceiling of the allowed
- * endpoints prices the reservation and goes to OpenRouter as `provider.max_price`, the call
- * runs, then the real cost replaces the reservation. A failure before any of the response arrived
- * frees it; one after part of it arrived, or an unknown one, is settled (declared cost, else the reservation).
- * The call itself goes through the adapter of the service in force; a failure of the adapter becomes
- * the fixed error code of the turn.
+ * One model call of the turn, down the chain of fallbacks (spec 0456, ADR 0031): the main model first, a
+ * reserve only after an outage, none after a rejected key or a bad request, none after the end of the turn
+ * time. Each model of the chain is metered on its own by `MeteredLinkClient`; the chain of a turn lives as
+ * long as its run, so a round starts from the model that answered the last one and the tools already run are
+ * never repeated. A failure of the chain becomes the fixed error code of the turn, and every attempt is
+ * written to the attempts register.
  */
 final class MeteredModelCall implements TurnModelCall
 {
+    /** @var WeakMap<AgentRun, FallbackChain> */
+    private WeakMap $chains;
+
     public function __construct(
         private readonly AiModelClients $clients,
         private readonly OpenRouterCatalog $catalog,
         private readonly AiSpendLedger $ledger,
-    ) {}
+        private readonly AiServiceCredentialService $credentials,
+    ) {
+        $this->chains = new WeakMap;
+    }
 
     /**
      * @param  callable(string): void  $onText
@@ -44,60 +51,40 @@ final class MeteredModelCall implements TurnModelCall
      */
     public function call(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt, callable $onText): ModelResponse
     {
-        $parameters = $settings->operatingParameters;
-
-        // Step 1: the ceiling price of the endpoints the routing allows
-        try {
-            $prices = $this->catalog->priceCeiling($settings->modelId, (bool) $settings->routing['zdr']);
-        } catch (OpenRouterCatalogUnavailableException) {
-            throw new AgentModelException(AiTurnErrorCode::ModelUnavailable);
-        }
-
-        // Evaluated before the reservation: an error here is not a call that may have been billed
-        $request = $this->request($run, $settings, $prompt, $prices, $this->catalog->supportsReasoning($settings->modelId));
-
-        // Step 2: reserve the highest cost this call can have; over a cap, no call is made
-        $bytes = strlen((string) json_encode([$prompt->system, NeutralHistory::toArray($prompt->messages), $request->tools], JSON_UNESCAPED_UNICODE));
+        $chain = $this->chains[$run] ??= $this->chain($run, $settings);
+        $before = count($chain->attempts());
 
         try {
-            $reservation = $this->ledger->reserve($run->turn->userMessage, $bytes, $request->maxOutputTokens, $prices, $parameters);
-        } catch (AiSpendLimitReached $limit) {
-            throw new AgentTurnLimitException($this->codeFor($limit->scope));
-        }
-
-        // Step 3: the call; a failure before any byte of the response charges nothing, one after it
-        // may have been charged: it is settled with the declared cost, or the reservation, and flagged
-        try {
-            $response = $this->clients->for($settings->service)->complete($request, $onText);
+            return $chain->complete($this->request($run, $settings, $prompt), $onText);
         } catch (ModelCallException $exception) {
-            $this->settleFailure($run, $request->modelId, $reservation, $exception->responseStarted, $exception->usage);
+            if ($exception->kind === ModelFailureKind::KeyRejected) {
+                // 401 or 403: the settings page shows the error until the admin changes the key
+                $this->credentials->markRejected($settings->service);
+            }
 
-            throw new AgentModelException($exception->brokenStream ? AiTurnErrorCode::StreamError : AiTurnErrorCode::ModelUnavailable);
-        } catch (Throwable $exception) {
-            // Unknown failure: the provider may already have billed, so the reservation (the upper bound) is charged
-            $this->settleFailure($run, $request->modelId, $reservation, true, new NormalizedTokenUsage);
-
-            throw $exception;
+            throw new AgentModelException($this->codeFor($exception, $run, $settings));
+        } finally {
+            $this->record($run, array_slice($chain->attempts(), $before));
         }
+    }
 
-        // Step 4: the real cost replaces the reservation
-        $usage = AiCallUsage::fromNormalized($response->model ?? $request->modelId, $response->provider, $response->usage);
-        $settlement = $this->ledger->settle($reservation, $usage);
-        $run->addUsage($usage);
+    private function chain(AgentRun $run, AiEffectiveSettings $settings): FallbackChain
+    {
+        $client = $this->clients->for($settings->service);
+        $links = array_map(
+            fn (string $modelId): FallbackLink => new FallbackLink($modelId, new MeteredLinkClient($client, $run, $settings, $this->catalog, $this->ledger)),
+            $settings->modelChain(),
+        );
 
-        if ($settlement->limitReached !== null) {
-            throw new AgentTurnLimitException($this->codeFor($settlement->limitReached));
-        }
-
-        return $response;
+        return new FallbackChain($links, $run->startedAt - $run->carriedSeconds + (int) $settings->operatingParameters->get('agent.max_turn_seconds'));
     }
 
     /**
-     * The request in the neutral format, with the operating parameters of the snapshot. The routing carries
-     * the price ceiling of the reservation, so a dearer endpoint is never used; the reasoning is limited under
-     * `max_tokens` only for a model that declares it (a key it does not declare would exclude providers).
+     * The request to the main model in the neutral format, with the operating parameters of the snapshot; the
+     * chain turns it into the request of each reserve. The reasoning is limited under `max_tokens` only for a
+     * model that declares it (a key it does not declare would exclude providers).
      */
-    private function request(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt, AiPriceCeiling $prices, bool $limitReasoning): ModelRequest
+    private function request(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt): ModelRequest
     {
         $parameters = $settings->operatingParameters;
         $maxTokens = (int) $parameters->get('agent.max_output_tokens');
@@ -113,27 +100,39 @@ final class MeteredModelCall implements TurnModelCall
             connectTimeoutSeconds: (int) $parameters->get('connect_timeout_seconds'),
             reasoningEffort: $settings->reasoningEffort,
             preferredProvider: $settings->preferredProvider,
-            routing: $settings->routing + ['max_price' => $prices->maxPrice()],
-            reasoningMaxTokens: $limitReasoning && $reasoningMaxTokens >= 1 ? $reasoningMaxTokens : null,
+            routing: $settings->routing,
+            reasoningMaxTokens: $this->catalog->supportsReasoning($settings->modelId) && $reasoningMaxTokens >= 1 ? $reasoningMaxTokens : null,
             sessionId: (string) $run->turn->ai_conversation_id,
         );
     }
 
-    private function settleFailure(AgentRun $run, string $modelId, AiReservation $reservation, bool $responseStarted, NormalizedTokenUsage $declared): void
+    private function codeFor(ModelCallException $exception, AgentRun $run, AiEffectiveSettings $settings): AiTurnErrorCode
     {
-        if (! $responseStarted) {
-            $this->ledger->release($reservation);
-
-            return;
-        }
-
-        $usage = AiCallUsage::fromNormalized($modelId, null, $declared);
-        $this->ledger->settle($reservation, $usage);
-        $run->addUsage($usage);
+        return match (true) {
+            $exception->kind === ModelFailureKind::KeyRejected => AiTurnErrorCode::KeyRejected,
+            $exception->kind === ModelFailureKind::BadRequest => AiTurnErrorCode::ModelBadRequest,
+            $run->elapsedSeconds() >= (int) $settings->operatingParameters->get('agent.max_turn_seconds') => AiTurnErrorCode::TurnTimeout,
+            $exception->brokenStream => AiTurnErrorCode::StreamError,
+            default => AiTurnErrorCode::ModelUnavailable,
+        };
     }
 
-    private function codeFor(string $scope): AiTurnErrorCode
+    /**
+     * @param  list<FallbackAttempt>  $attempts
+     */
+    private function record(AgentRun $run, array $attempts): void
     {
-        return $scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal;
+        $userId = (int) AiConversation::query()->whereKey($run->turn->ai_conversation_id)->value('user_id');
+
+        foreach ($attempts as $attempt) {
+            AiCallAttempt::query()->create([
+                'user_id' => $userId,
+                'conversation_id' => $run->turn->ai_conversation_id,
+                'model_id' => $attempt->modelId,
+                'outcome' => $attempt->outcome->value,
+                'duration_ms' => $attempt->durationMs,
+                'incurred_on' => now()->toDateString(),
+            ]);
+        }
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\AiAssistant\Sections;
 
-/** Validation of the placeholder section: no fields yet. */
+/** Validation of the reserve list: the ids in order. The count, the service and the inputs are checked by the section. */
 class FallbacksSectionRequest extends SettingsSectionRequest
 {
     /**
@@ -12,6 +12,9 @@ class FallbacksSectionRequest extends SettingsSectionRequest
      */
     public function rules(): array
     {
-        return [];
+        return [
+            'reserves' => ['present', 'array'],
+            'reserves.*' => ['required', 'string', 'max:120'],
+        ];
     }
 }

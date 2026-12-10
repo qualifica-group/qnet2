@@ -144,6 +144,7 @@ export interface AiTurnStep {
 /** The fixed error codes of a turn; the list is also what the UI checks a server code against. */
 export const AI_TURN_ERROR_CODES = [
   'model_unavailable',
+  'model_bad_request',
   'connector_unavailable',
   'link_lost',
   'too_many_steps',

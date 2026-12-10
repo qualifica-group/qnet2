@@ -45,7 +45,7 @@ function scriptedClient(ModelFailureKind|string $result, ?Closure $onCall = null
 
 function chainRequest(): ModelRequest
 {
-    return new ModelRequest('main/model', 'system', [], [], 1000, reasoningEffort: 'high', preferredProvider: 'acme');
+    return new ModelRequest('main/model', 'system', [], [], 1000, 120, 10, reasoningEffort: 'high', preferredProvider: 'acme');
 }
 
 /** @param  list<array{string, AiModelClient}>  $links */
@@ -98,7 +98,9 @@ it('sends each model its own id and keeps reasoning and provider only for the ma
         ->and($main->requests[0]->preferredProvider)->toBe('acme')
         ->and($reserve->requests[0]->modelId)->toBe('res/one')
         ->and($reserve->requests[0]->reasoningEffort)->toBeNull()
-        ->and($reserve->requests[0]->preferredProvider)->toBeNull();
+        ->and($reserve->requests[0]->preferredProvider)->toBeNull()
+        ->and($reserve->requests[0]->timeoutSeconds)->toBe(120)
+        ->and($reserve->requests[0]->connectTimeoutSeconds)->toBe(10);
 });
 
 it('stops on a rejected key with a fixed text and tries no reserve', function () {

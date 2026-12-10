@@ -337,6 +337,7 @@
     "This offer belongs to the product category :root: the product \":product\" belongs to another one.": "Questa offerta appartiene alla categoria :root: il prodotto \":product\" è di un'altra categoria.",
     "The product \":product\" does not belong to any parent product category of the request: add its product category to the product lines, or remove the row.": "Il prodotto \":product\" non appartiene a nessuna categoria madre della richiesta: aggiungi la sua categoria alle linee di prodotto oppure togli la riga.",
     "The assistant could not reach the model. Try again later.": "L'assistente non ha raggiunto il modello. Riprova più tardi.",
+    "The assistant stopped: the model refused this request.": "L'assistente si è fermato: il modello ha rifiutato questa richiesta.",
     "The assistant could not reach its tools. Try again later.": "L'assistente non ha raggiunto i suoi strumenti. Riprova più tardi.",
     "Your session changed. Send your message again.": "La tua sessione è cambiata. Invia di nuovo il messaggio.",
     "The assistant stopped: this request needed too many steps.": "L'assistente si è fermato: la richiesta richiedeva troppi passaggi.",

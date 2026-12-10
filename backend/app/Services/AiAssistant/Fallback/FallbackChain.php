@@ -25,6 +25,8 @@ final class FallbackChain implements AiModelClient
 
     private int $start = 0;
 
+    private bool $brokenStream = false;
+
     private readonly Closure $clock;
 
     /**
@@ -65,7 +67,7 @@ final class FallbackChain implements AiModelClient
             }
         }
 
-        throw new ModelCallException(ModelFailureKind::Outage, __('ai_fallback.all_failed'));
+        throw new ModelCallException(ModelFailureKind::Outage, __('ai_fallback.all_failed'), brokenStream: $this->brokenStream);
     }
 
     private function attempt(FallbackLink $link, ModelRequest $request, ?callable $onText): ?ModelResponse
@@ -76,6 +78,8 @@ final class FallbackChain implements AiModelClient
         } catch (ModelCallException $e) {
             $this->record($link, FallbackOutcome::fromFailure($e->kind), $startedAt);
             if ($e->kind->movesToNextModel()) {
+                $this->brokenStream = $e->brokenStream;
+
                 return null;
             }
 
@@ -106,6 +110,8 @@ final class FallbackChain implements AiModelClient
             $request->messages,
             $request->tools,
             $request->maxOutputTokens,
+            $request->timeoutSeconds,
+            $request->connectTimeoutSeconds,
             routing: $request->routing,
         );
     }
