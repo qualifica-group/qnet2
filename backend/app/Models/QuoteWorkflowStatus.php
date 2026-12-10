@@ -34,20 +34,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * `notify` (spec 0419) is the email the status sends when a user moves an
  * offer into it, see App\DataObjects\QuoteWorkflows\WorkflowStatusNotify.
- *
- * `creates_contract` (spec 0457) lets a positive close NOT open the contract
- * (e.g. "Da convocare", a won contact whose work goes on): see opensContract().
  */
-#[Fillable(['name', 'description', 'color', 'sort_order', 'group', 'requires_note', 'creates_contract', 'quote_system_status_id', 'notify'])]
+#[Fillable(['name', 'description', 'color', 'sort_order', 'group', 'requires_note', 'quote_system_status_id', 'notify'])]
 class QuoteWorkflowStatus extends BaseModel
 {
     /** @use HasFactory<QuoteWorkflowStatusFactory> */
     use HasFactory, LogsModelActivity;
-
-    /** Mirrors the column default, so a row built in memory opens the contract as before. */
-    protected $attributes = [
-        'creates_contract' => true,
-    ];
 
     /**
      * @return array<string, string>
@@ -58,7 +50,6 @@ class QuoteWorkflowStatus extends BaseModel
             'sort_order' => 'int',
             'group' => WorkflowStatusGroup::class,
             'requires_note' => 'bool',
-            'creates_contract' => 'bool',
             'notify' => 'array',
         ];
     }
@@ -73,17 +64,6 @@ class QuoteWorkflowStatus extends BaseModel
     public function workflow(): BelongsTo
     {
         return $this->belongsTo(QuoteWorkflow::class, 'quote_workflow_id');
-    }
-
-    /**
-     * Spec 0457: whether an offer sitting in this status is under contract,
-     * i.e. a positive close whose `creates_contract` flag is on. THE predicate
-     * the contract lifecycle reads; every other reader of `closed_won` (accepted
-     * date, Gestione Iscritti, statistics) still sees the offer as won.
-     */
-    public function opensContract(): bool
-    {
-        return $this->group === WorkflowStatusGroup::ClosedWon && $this->creates_contract;
     }
 
     /**

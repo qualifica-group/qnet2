@@ -29,7 +29,6 @@ export function QuoteDefaultStatusesSheet({ open, onOpenChange }: QuoteDefaultSt
       state={state}
       systemStatuses={options}
       showRequiresNote
-      showCreatesContract
       showNotify
       storageKey="sheet-width:quote-workflows-default-statuses"
       labels={{

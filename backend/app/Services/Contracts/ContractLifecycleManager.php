@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contracts;
 
 use App\Enums\StatusSystemKey;
+use App\Enums\WorkflowStatusGroup;
 use App\Models\Contract;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
@@ -36,12 +37,6 @@ use App\Services\Notifications\TeamActivityNotifier;
  *    product, as above.
  *  - any other transition (closed_won -> closed_won, or no group change at
  *    all): no effect.
- *
- * Spec 0457: "closed_won" above means a status that OPENS the contract
- * (QuoteWorkflowStatus::opensContract(), the group plus its `creates_contract`
- * flag). A positive close with the flag off behaves like any other status here:
- * entering it opens nothing, and entering it from a contract-opening status
- * withdraws the contract as above.
  */
 class ContractLifecycleManager
 {
@@ -80,23 +75,25 @@ class ContractLifecycleManager
             $this->teamActivity->statusChanged($quote, $previousStatusId);
         }
 
-        $wasWon = $this->opensContract($previousStatusId);
-        $isWon = $this->opensContract($quote->quote_workflow_status_id);
+        $before = $this->groupOf($previousStatusId);
+        $after = $this->groupOf($quote->quote_workflow_status_id);
 
-        if ($isWon && (! $wasWon || $gainedFirstProduct)) {
+        $wasWon = $before === WorkflowStatusGroup::ClosedWon;
+
+        if ($after === WorkflowStatusGroup::ClosedWon && (! $wasWon || $gainedFirstProduct)) {
             $this->createContract($quote);
 
             return;
         }
 
-        if ($wasWon && ! $isWon) {
+        if ($wasWon && $after !== WorkflowStatusGroup::ClosedWon) {
             $this->withdrawContract($quote);
         }
     }
 
-    private function opensContract(?int $quoteWorkflowStatusId): bool
+    private function groupOf(?int $quoteWorkflowStatusId): ?WorkflowStatusGroup
     {
-        return $quoteWorkflowStatusId !== null && (QuoteWorkflowStatus::find($quoteWorkflowStatusId)?->opensContract() ?? false);
+        return $quoteWorkflowStatusId === null ? null : QuoteWorkflowStatus::find($quoteWorkflowStatusId)?->group;
     }
 
     private function createContract(Quote $quote): void

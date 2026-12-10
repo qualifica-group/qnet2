@@ -99,8 +99,6 @@ export interface QuoteWorkflowStatusItem {
   quote_system_status: QuoteWorkflowSystemStatusRef
   /** Marks the status as one requiring an explanatory note. Configuration only: nothing enforces the note yet. */
   requires_note: boolean
-  /** Spec 0457: whether a positive close here opens the contract (always sent by the API; optional for older fixtures, absent = true). */
-  creates_contract?: boolean
   /** Spec 0419: the email sent when a user moves an offer into this status, null = none (always sent by the API; optional for older fixtures). */
   notify?: WorkflowStatusNotify | null
 }
@@ -141,7 +139,6 @@ export interface CreateQuoteWorkflowStatusPayload {
   quote_system_status_id?: number | null
   group?: WorkflowStatusGroupValue
   requires_note?: boolean
-  creates_contract?: boolean
   notify?: WorkflowStatusNotify | null
   system_key?: WorkflowStatusSystemKey
 }
@@ -161,7 +158,6 @@ export interface UpdateQuoteWorkflowStatusPayload {
   quote_system_status_id?: number | null
   group?: WorkflowStatusGroupValue
   requires_note?: boolean
-  creates_contract?: boolean
   notify?: WorkflowStatusNotify | null
 }
 
@@ -205,7 +201,6 @@ export interface WorkflowStatusFormRow extends SharedWorkflowStatusFormRow {
   /** `null` until a custom row picks one; a pinned row never carries it (its link is fixed by `system_key`). */
   quote_system_status_id: number | null
   requires_note: boolean
-  creates_contract: boolean
 }
 
 /** The row fields the editor may patch (everything but the row identity and its pinned `system_key`). */

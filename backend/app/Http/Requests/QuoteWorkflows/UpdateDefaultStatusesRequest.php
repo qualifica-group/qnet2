@@ -43,13 +43,12 @@ class UpdateDefaultStatusesRequest extends FormRequest
             'statuses.*.color' => ['nullable', 'string', 'max:32'],
             ...WorkflowStatusLink::rules(),
             'statuses.*.requires_note' => ['sometimes', 'boolean'],
-            'statuses.*.creates_contract' => ['sometimes', 'boolean'],
             ...WorkflowStatusNotify::rules(),
         ];
     }
 
     /**
-     * @return array<int, array{id: ?int, name: string, description: ?string, color: ?string, group: ?string, quote_system_status_id: ?int, requires_note: bool, creates_contract?: bool, notify: ?array<string, mixed>}>
+     * @return array<int, array{id: ?int, name: string, description: ?string, color: ?string, group: ?string, quote_system_status_id: ?int, requires_note: bool, notify: ?array<string, mixed>}>
      */
     public function statuses(): array
     {
@@ -64,7 +63,6 @@ class UpdateDefaultStatusesRequest extends FormRequest
                 'color' => array_key_exists('color', $status) ? $status['color'] : null,
                 ...WorkflowStatusLink::fromPayload($status),
                 'requires_note' => (bool) ($status['requires_note'] ?? false),
-                'creates_contract' => (bool) ($status['creates_contract'] ?? true),
                 'notify' => WorkflowStatusNotify::fromPayload($status),
             ],
             $statuses,

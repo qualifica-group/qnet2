@@ -58,10 +58,6 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Gli stati collegati a uno stato di sistema vinto, compreso **Chiuso con esito positivo**, hanno anche **Genera il contratto**, acceso di default. Spegnilo su uno stato vinto in cui il lavoro continua (per esempio **Da convocare**): l'offerta resta vinta, ma il contratto non nasce e l'offerta resta modificabile da chi la lavora. Il contratto nasce quando l'offerta arriva in uno stato vinto con l'interruttore acceso.",
-        },
-        {
-          type: 'paragraph',
           text: 'Le offerte senza workflow attivo usano gli **Stati di default globali**, modificabili con **Stati di default**.',
         },
       ],
@@ -98,7 +94,7 @@ const guide: HelpGuide = {
             'Aperto è lo stato di partenza di ogni offerta.',
             'Da Aperto si passa agli stati In attesa oppure direttamente a uno stato collegato a Vinto provvisorio.',
             'Dagli stati In attesa o Vinto provvisorio si arriva a Chiuso con esito positivo oppure a Chiuso con esito negativo.',
-            "Gli stati vinti con **Genera il contratto** acceso, come Chiuso con esito positivo, fanno nascere il contratto; se l'offerta ne esce, il contratto viene tolto o sospeso.",
+            "Chiuso con esito positivo fa nascere il contratto; se l'offerta esce da questo stato, il contratto viene sospeso.",
           ],
         },
         {
@@ -112,8 +108,8 @@ const guide: HelpGuide = {
             'per gli stati collegati a Vinto provvisorio serve almeno una riga prodotto ("Non puoi portare l\'offerta a questo stato senza almeno una riga prodotto."); Chiuso con esito positivo e Chiuso con esito negativo non la richiedono;',
             "se lo stato richiede una nota, va scritta; viene salvata tra le note dell'opportunità;",
             "se lo stato ha **Invia una notifica email**, all'ingresso dell'offerta parte l'email configurata;",
-            'entrando in uno stato vinto con **Genera il contratto** acceso nasce il contratto, salvo che la categoria abbia **Prevede un contratto** spento;',
-            "se l'offerta esce da questi stati, anche verso uno stato vinto con **Genera il contratto** spento, il contratto su cui nessuno ha lavorato viene cancellato, quello già lavorato passa a **Sospeso**;",
+            'entrando in Chiuso con esito positivo nasce il contratto, salvo che la categoria abbia **Prevede un contratto** spento;',
+            "se l'offerta esce da Chiuso con esito positivo, il contratto passa a **Sospeso** (non viene cancellato);",
             "se i dati dell'offerta cambiano, QNet ricalcola il workflow: lo stato resta se esiste anche nel nuovo, altrimenti diventa lo stato fisso equivalente o **Aperto**;",
             "uno stato usato da almeno un'offerta non si può eliminare, e nemmeno il workflow che lo contiene: prima sposta le offerte su un altro stato. Il messaggio di errore elenca i codici delle offerte (fino a 10 per stato, poi quante altre).",
           ],

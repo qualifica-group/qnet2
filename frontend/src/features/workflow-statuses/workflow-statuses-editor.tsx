@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
@@ -15,7 +16,6 @@ import {
 import { SortableList } from '@/components/ui/sortable-list'
 import { ColorTokenPicker } from '@/features/custom-fields/components/color-token-picker'
 import { RequiresNoteBadge } from '@/features/workflow-statuses/requires-note-badge'
-import { StatusFlagSwitch } from '@/features/workflow-statuses/status-flag-switch'
 import { SystemStatusSelect } from '@/features/workflow-statuses/system-status-select'
 import { WorkflowStatusNotifyControl } from '@/features/workflow-statuses/workflow-status-notify-control'
 import type {
@@ -26,11 +26,9 @@ import type {
 } from '@/features/workflow-statuses/types'
 import { cn } from '@/lib/utils'
 
-/** Per-domain optional row fields: quotes turn on `requires_note`, `creates_contract` and `notify`, work orders `progress_percentage`. */
+/** Per-domain optional row fields: quotes turn on `requires_note` and `notify`, work orders `progress_percentage`. */
 export interface WorkflowStatusesEditorFeatures {
   showRequiresNote?: boolean
-  /** Spec 0457: shown on the positive-close (`closed_won`) rows only, the one group it applies to. */
-  showCreatesContract?: boolean
   showNotify?: boolean
   showProgressPercentage?: boolean
 }
@@ -54,9 +52,6 @@ const NO_GROUPS: WorkflowStatusGroupOption[] = []
 
 /** Backend status `description` column limit (`max:500`). */
 const STATUS_DESCRIPTION_MAX_LENGTH = 500
-
-/** The positive-close group, the only one whose `creates_contract` flag means something (spec 0457). */
-const CLOSED_WON_GROUP = 'closed_won'
 
 /** Bounds of a status' `progress_percentage` (backend unsigned tinyint, 0..100). */
 const PROGRESS_PERCENTAGE_MIN = 0
@@ -82,7 +77,6 @@ export function WorkflowStatusesEditor<R extends WorkflowStatusFormRow>({
   groups = NO_GROUPS,
   systemStatuses,
   showRequiresNote = false,
-  showCreatesContract = false,
   showNotify = false,
   showProgressPercentage = false,
   onReorder,
@@ -108,7 +102,6 @@ export function WorkflowStatusesEditor<R extends WorkflowStatusFormRow>({
             groups={groups}
             systemStatuses={systemStatuses}
             showRequiresNote={showRequiresNote}
-            showCreatesContract={showCreatesContract}
             showNotify={showNotify}
             showProgressPercentage={showProgressPercentage}
             onUpdateRow={onUpdateRow}
@@ -165,7 +158,6 @@ function WorkflowStatusRowContent<R extends WorkflowStatusFormRow>({
   groups,
   systemStatuses,
   showRequiresNote,
-  showCreatesContract,
   showNotify,
   showProgressPercentage,
   onUpdateRow,
@@ -174,6 +166,7 @@ function WorkflowStatusRowContent<R extends WorkflowStatusFormRow>({
 }: WorkflowStatusRowContentProps<R>) {
   const { t } = useTranslation()
   const isCustom = row.system_key === null
+  const requiresNoteId = `workflow-status-requires-note-${row.id}`
   const progressId = `workflow-status-progress-${row.id}`
   const pinnedGroup = groups.find((group) => group.value === row.group)
 
@@ -268,24 +261,18 @@ function WorkflowStatusRowContent<R extends WorkflowStatusFormRow>({
         </div>
       ) : null}
       {showRequiresNote ? (
-        <StatusFlagSwitch
-          id={`workflow-status-requires-note-${row.id}`}
-          label={t('workflowStatuses.requiresNote')}
-          checked={row.requires_note ?? false}
-          disabled={disabled}
-          onCheckedChange={(checked) => onUpdateRow(row.id, { requires_note: checked } as WorkflowStatusRowPatch<R>)}
-        >
+        <div className="flex items-center gap-2">
+          <Switch
+            id={requiresNoteId}
+            checked={row.requires_note ?? false}
+            disabled={disabled}
+            onCheckedChange={(checked) => onUpdateRow(row.id, { requires_note: checked } as WorkflowStatusRowPatch<R>)}
+          />
+          <Label htmlFor={requiresNoteId} className="text-xs font-normal text-muted-foreground">
+            {t('workflowStatuses.requiresNote')}
+          </Label>
           {row.requires_note ? <RequiresNoteBadge className="ml-auto" /> : null}
-        </StatusFlagSwitch>
-      ) : null}
-      {showCreatesContract && row.group === CLOSED_WON_GROUP ? (
-        <StatusFlagSwitch
-          id={`workflow-status-creates-contract-${row.id}`}
-          label={t('workflowStatuses.createsContract')}
-          checked={row.creates_contract ?? true}
-          disabled={disabled}
-          onCheckedChange={(checked) => onUpdateRow(row.id, { creates_contract: checked } as WorkflowStatusRowPatch<R>)}
-        />
+        </div>
       ) : null}
       {showNotify ? (
         <WorkflowStatusNotifyControl

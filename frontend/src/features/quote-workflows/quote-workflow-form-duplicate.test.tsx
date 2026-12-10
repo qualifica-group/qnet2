@@ -124,10 +124,10 @@ describe('QuoteWorkflowForm — duplicate (spec 0354 AC-008)', () => {
     expect(payload.is_active).toBe(true)
     expect(payload.criteria).toEqual([{ field: 'source_id', value_id: 23 }])
     expect(payload.statuses).toEqual([
-      { name: 'Nuova richiesta', description: 'Appena arrivata', color: 'slate', group: 'open', system_key: 'open', requires_note: false, creates_contract: true },
-      { name: 'In trattativa', description: null, color: 'amber', quote_system_status_id: 2, system_key: null, requires_note: true, creates_contract: true },
-      { name: 'Vinta', description: null, color: 'green', group: 'closed_won', system_key: 'closed_won', requires_note: false, creates_contract: true },
-      { name: 'Persa', description: null, color: 'red', group: 'closed_lost', system_key: 'closed_lost', requires_note: true, creates_contract: true },
+      { name: 'Nuova richiesta', description: 'Appena arrivata', color: 'slate', group: 'open', system_key: 'open', requires_note: false },
+      { name: 'In trattativa', description: null, color: 'amber', quote_system_status_id: 2, system_key: null, requires_note: true },
+      { name: 'Vinta', description: null, color: 'green', group: 'closed_won', system_key: 'closed_won', requires_note: false },
+      { name: 'Persa', description: null, color: 'red', group: 'closed_lost', system_key: 'closed_lost', requires_note: true },
     ])
   })
 })

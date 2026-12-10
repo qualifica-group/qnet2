@@ -18,18 +18,18 @@ const values: CreateQuoteWorkflowFormValues = {
 }
 
 const CREATE_STATUS_ROWS: WorkflowStatusFormRow[] = [
-  { id: 'system-open', name: 'Aperto', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false, creates_contract: true },
-  { id: 'c1', name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false, creates_contract: true },
-  { id: 'system-closed-won', name: 'Chiuso positivo', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false, creates_contract: true },
-  { id: 'system-closed-lost', name: 'Chiuso negativo', color: null, group: 'closed_lost', quote_system_status_id: null, system_key: 'closed_lost', description: null, requires_note: false, creates_contract: true },
+  { id: 'system-open', name: 'Aperto', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false },
+  { id: 'c1', name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false },
+  { id: 'system-closed-won', name: 'Chiuso positivo', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false },
+  { id: 'system-closed-lost', name: 'Chiuso negativo', color: null, group: 'closed_lost', quote_system_status_id: null, system_key: 'closed_lost', description: null, requires_note: false },
 ]
 
 const PERSISTED_STATUS_ROWS: WorkflowStatusFormRow[] = [
-  { id: '1', statusId: 1, name: 'Open', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false, creates_contract: true },
-  { id: '2', statusId: 2, name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false, creates_contract: true },
-  { id: '3', name: 'New custom', color: 'green', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false, creates_contract: true },
-  { id: '4', statusId: 4, name: 'Closed won', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false, creates_contract: true },
-  { id: '5', statusId: 5, name: 'Closed lost', color: null, group: 'closed_lost', quote_system_status_id: null, system_key: 'closed_lost', description: null, requires_note: false, creates_contract: true },
+  { id: '1', statusId: 1, name: 'Open', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false },
+  { id: '2', statusId: 2, name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false },
+  { id: '3', name: 'New custom', color: 'green', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false },
+  { id: '4', statusId: 4, name: 'Closed won', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false },
+  { id: '5', statusId: 5, name: 'Closed lost', color: null, group: 'closed_lost', quote_system_status_id: null, system_key: 'closed_lost', description: null, requires_note: false },
 ]
 
 describe('buildCreatePayload', () => {
@@ -42,10 +42,10 @@ describe('buildCreatePayload', () => {
         { field: 'source_id', value_id: 2 },
       ],
       statuses: [
-        { name: 'Aperto', color: null, group: 'open', system_key: 'open', description: null, requires_note: false, creates_contract: true },
-        { name: 'In progress', color: 'blue', quote_system_status_id: 2, system_key: null, description: null, requires_note: false, creates_contract: true },
-        { name: 'Chiuso positivo', color: null, group: 'closed_won', system_key: 'closed_won', description: null, requires_note: false, creates_contract: true },
-        { name: 'Chiuso negativo', color: null, group: 'closed_lost', system_key: 'closed_lost', description: null, requires_note: false, creates_contract: true },
+        { name: 'Aperto', color: null, group: 'open', system_key: 'open', description: null, requires_note: false },
+        { name: 'In progress', color: 'blue', quote_system_status_id: 2, system_key: null, description: null, requires_note: false },
+        { name: 'Chiuso positivo', color: null, group: 'closed_won', system_key: 'closed_won', description: null, requires_note: false },
+        { name: 'Chiuso negativo', color: null, group: 'closed_lost', system_key: 'closed_lost', description: null, requires_note: false },
       ],
     })
   })
@@ -84,9 +84,9 @@ const ORIGINAL: QuoteWorkflowDetail = {
 }
 
 const SAVED_ROWS: WorkflowStatusFormRow[] = [
-  { id: '1', statusId: 1, name: 'Open', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false, creates_contract: true },
-  { id: '2', statusId: 2, name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false, creates_contract: true },
-  { id: '4', statusId: 4, name: 'Closed won', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false, creates_contract: true },
+  { id: '1', statusId: 1, name: 'Open', color: null, group: 'open', quote_system_status_id: null, system_key: 'open', description: null, requires_note: false },
+  { id: '2', statusId: 2, name: 'In progress', color: 'blue', group: 'pending', quote_system_status_id: 2, system_key: null, description: null, requires_note: false },
+  { id: '4', statusId: 4, name: 'Closed won', color: null, group: 'closed_won', quote_system_status_id: null, system_key: 'closed_won', description: null, requires_note: false },
 ]
 
 describe('buildUpdatePayload', () => {
@@ -111,10 +111,10 @@ describe('buildUpdatePayload', () => {
     // No `system_key` on update: a system row is identified by its persisted `id`.
     expect(buildUpdatePayload({ ...values, statuses: rows }, ORIGINAL)).toEqual({
       statuses: [
-        { id: 1, name: 'Open', description: null, color: null, group: 'open', requires_note: false, creates_contract: true },
-        { id: 2, name: 'In progress', description: null, color: 'blue', quote_system_status_id: 2, requires_note: false, creates_contract: true },
-        { id: undefined, name: 'New custom', description: null, color: 'green', quote_system_status_id: 2, requires_note: false, creates_contract: true },
-        { id: 4, name: 'Closed won', description: null, color: null, group: 'closed_won', requires_note: false, creates_contract: true },
+        { id: 1, name: 'Open', description: null, color: null, group: 'open', requires_note: false },
+        { id: 2, name: 'In progress', description: null, color: 'blue', quote_system_status_id: 2, requires_note: false },
+        { id: undefined, name: 'New custom', description: null, color: 'green', quote_system_status_id: 2, requires_note: false },
+        { id: 4, name: 'Closed won', description: null, color: null, group: 'closed_won', requires_note: false },
       ],
     })
   })
@@ -125,7 +125,7 @@ describe('buildUpdatePayload', () => {
     const payload = buildUpdatePayload({ ...values, statuses: rows }, ORIGINAL)
 
     expect(payload.statuses?.[1]).toEqual({
-      id: 2, name: 'In progress', description: null, color: 'blue', quote_system_status_id: 2, requires_note: false, creates_contract: true, notify,
+      id: 2, name: 'In progress', description: null, color: 'blue', quote_system_status_id: 2, requires_note: false, notify,
     })
     expect(buildCreatePayload({ ...values, statuses: [{ ...CREATE_STATUS_ROWS[1], notify }] }).statuses?.[0].notify).toEqual(notify)
   })

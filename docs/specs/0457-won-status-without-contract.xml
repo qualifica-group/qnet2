@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<spec id="0457-won-status-without-contract" status="approved" owner="utente" date="2026-12-10">
+<spec id="0457-won-status-without-contract" status="withdrawn" owner="utente" date="2026-12-10">
+
+  <withdrawal>
+    RITIRATA il 2026-12-10 (decisione utente, dopo deploy e seeder gia' eseguiti in produzione): tutto torna come prima,
+    ogni chiuso positivo genera il contratto. Codice del commit 5c2bf6a8c annullato; la migrazione che aggiunge
+    `creates_contract` resta (gia' eseguita) e una nuova migrazione toglie la colonna. One-shot
+    `RestoreToConvokeContractsSeeder`: per ogni contratto cancellato da `ToConvokeWithoutContractSeeder`
+    (`contract.removed` senza utente dal 2026-12-10) riporta l'offerta su "Da convocare" con la sua data di accettazione,
+    qualunque stato un utente le abbia dato nel frattempo (scrittura silenziosa, evento `workflow_status.restored`);
+    toglie il contratto nato nel frattempo se mai lavorato (se lavorato salta l'offerta); ricrea il contratto con lo
+    stesso id, stato, data di accettazione e data di nascita e apre il contratto delle offerte vinte dal 2026-12-10 rimaste senza (stesse regole di
+    ContractEligibility); evento `contract.restored` sull'offerta. Test `tests/Feature/Seeding/RestoreToConvokeContractsSeederTest.php`.
+    Il problema di origine resta aperto: le offerte in "Da convocare" con contratto sono congelate per chi non ha
+    `quotes.updateContracted`.
+  </withdrawal>
 
   <goal>
     Richiesta utente 2026-12-10: Daniela Agata Petringa (ruolo reparto-commerciale, Operatore) non riesce a cambiare

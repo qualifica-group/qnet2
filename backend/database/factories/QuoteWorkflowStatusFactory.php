@@ -31,7 +31,6 @@ class QuoteWorkflowStatusFactory extends Factory
             'system_key' => null,
             'group' => WorkflowStatusGroup::Open,
             'requires_note' => false,
-            'creates_contract' => true,
         ];
     }
 
