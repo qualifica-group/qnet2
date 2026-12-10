@@ -343,7 +343,8 @@ it('the turn reads model, routing and additional instructions from the settings,
     $sent = aiapi_sent('chat/completions')[0];
     $system = $sent['messages'][0]['content'];
     expect($sent['model'])->toBe('vendor/chosen-model')
-        ->and($sent['provider'])->toMatchArray(['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price'])
+        ->and($sent['provider'])->toMatchArray(['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false])
+        ->and($sent['provider']['sort'])->toBe('throughput') // REQUIREMENT CHANGED (ticket 07): the saved sort gives way to "the fastest at the moment"
         ->and(strpos($system, '# Role'))->toBe(0)
         ->and(strpos($system, '# Additional instructions'))->toBeGreaterThan(strpos($system, '# Criteria of success'))
         ->and($system)->toEndWith("# Additional instructions\nADMIN RULE: be formal.");
