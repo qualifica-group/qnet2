@@ -117,6 +117,15 @@ describe('AiPreviewBody, after the decision: the outcome of each action', () => 
     expect(sections()[0]).toHaveTextContent('Il record è cambiato dopo l\'anteprima.')
   })
 
+  it('a group stopped by a restriction: no action written, the fixed sentence on each', () => {
+    render(<AiPreviewBody view={view} preview={preview({ state: 'restricted', outcome: 'restricted' })} />)
+    expect(labels()).toHaveLength(3)
+    for (const section of sections()) {
+      expect(section).toHaveTextContent('Non scritta')
+      expect(section).toHaveTextContent('Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.')
+    }
+  })
+
   it('in English', async () => {
     await i18n.changeLanguage('en')
     render(<AiPreviewBody view={view} preview={preview({ state: 'confirmed', outcome: 'succeeded' })} />)

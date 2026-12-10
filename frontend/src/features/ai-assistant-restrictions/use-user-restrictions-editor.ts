@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useSaveUserRestrictions, useUserRestrictions } from '@/features/ai-assistant-restrictions/hooks'
-import { NO_OVERRIDES, overridesOf, sameOverrides, userAction } from '@/features/ai-assistant-restrictions/restriction-logic'
+import { NO_OVERRIDES, overridesOf, sameOverrides, userAction, withoutSaved } from '@/features/ai-assistant-restrictions/restriction-logic'
 import type { AiAction, UserOverrides, UserRestrictions } from '@/features/ai-assistant-restrictions/types'
 
 const NO_USERS: UserRestrictions[] = []
@@ -42,13 +42,16 @@ export function useUserRestrictionsEditor() {
 
   const backToGroup = useCallback((id: number) => edit(id, () => NO_OVERRIDES), [edit])
 
+  // Only the people still listed: an edit of a person disabled in the meantime is not sent
+  const edited = users.filter((user) => drafts[user.id] !== undefined)
+
   function submit() {
-    const items = Object.entries(drafts).map(([id, overrides]) => ({ id: Number(id), overrides }))
+    const items = edited.map((user) => ({ id: user.id, overrides: drafts[user.id] }))
     save.mutate(
       { items },
       {
         onSuccess: () => {
-          setDrafts({})
+          setDrafts((current) => withoutSaved(current, drafts))
           toast.success(t('saved'))
         },
         onError: () => toast.error(t('saveError')),
@@ -61,7 +64,7 @@ export function useUserRestrictionsEditor() {
     toggle,
     backToGroup,
     submit,
-    isDirty: Object.keys(drafts).length > 0,
+    isDirty: edited.length > 0,
     isPending: save.isPending,
     isLoading: query.isLoading,
     isError: query.isError,

@@ -102,6 +102,27 @@ describe('People tab', () => {
     expect(within(rowOf('Ann')).getAllByText(MARK)).toHaveLength(2)
   })
 
+  it('keeps an edit made while the save is under way, and forgets the edits of a person no longer listed', async () => {
+    let answer: (list: { items: UserRestrictions[] }) => void = () => {}
+    saveUsersMock.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderPeople()
+    await screen.findByText('Ann')
+    fireEvent.click(box('Ann', 'Forbid creating'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saveUsersMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(box('Ann', 'Forbid editing'))
+    fireEvent.click(box('Bob', 'Forbid reading'))
+    answer({ items: [ann] })
+
+    await waitFor(() => expect(screen.queryByText('Bob')).not.toBeInTheDocument())
+    expect(box('Ann', 'Forbid editing')).toBeChecked()
+    saveUsersMock.mockResolvedValue({ items: [ann] })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saveUsersMock).toHaveBeenCalledTimes(2))
+    expect(saveUsersMock.mock.calls[1][0].items.map((item: { id: number }) => item.id)).toEqual([ann.id])
+  })
+
   it('gives back the own state of the other three when reading is reopened for the person', async () => {
     renderPeople()
     await screen.findByText('Bob')

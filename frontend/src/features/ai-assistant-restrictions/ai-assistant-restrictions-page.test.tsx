@@ -116,6 +116,23 @@ describe('Groups tab', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
+  it('keeps an edit made while the save is under way', async () => {
+    let answer: (list: { items: RoleRestrictions[] }) => void = () => {}
+    saveRolesMock.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderPage()
+    await screen.findByText('Sales')
+    fireEvent.click(box('Support', 'Forbid creating'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saveRolesMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(box('Sales', 'Forbid editing'))
+    answer({ items: [sales, { ...support, forbidden: ['create'] }] })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(box('Sales', 'Forbid editing')).toBeChecked()
+    expect(box('Support', 'Forbid creating')).toBeChecked()
+  })
+
   it('drops a row from the save when its edit is undone', async () => {
     renderPage()
     await screen.findByText('Sales')

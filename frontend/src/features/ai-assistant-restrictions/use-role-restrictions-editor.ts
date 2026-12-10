@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useRoleRestrictions, useSaveRoleRestrictions } from '@/features/ai-assistant-restrictions/hooks'
-import { sameActions, withAction } from '@/features/ai-assistant-restrictions/restriction-logic'
+import { sameActions, withAction, withoutSaved } from '@/features/ai-assistant-restrictions/restriction-logic'
 import type { AiAction, RoleRestrictions } from '@/features/ai-assistant-restrictions/types'
 
 const NO_ROLES: RoleRestrictions[] = []
@@ -35,13 +35,16 @@ export function useRoleRestrictionsEditor() {
     })
   }, [roles])
 
+  // Only the roles still listed: an edit of a role deleted in the meantime is not sent
+  const edited = roles.filter((role) => drafts[role.id] !== undefined)
+
   function submit() {
-    const items = Object.entries(drafts).map(([id, forbidden]) => ({ id: Number(id), forbidden }))
+    const items = edited.map((role) => ({ id: role.id, forbidden: drafts[role.id] }))
     save.mutate(
       { items },
       {
         onSuccess: () => {
-          setDrafts({})
+          setDrafts((current) => withoutSaved(current, drafts))
           toast.success(t('saved'))
         },
         onError: () => toast.error(t('saveError')),
@@ -53,7 +56,7 @@ export function useRoleRestrictionsEditor() {
     rows,
     toggle,
     submit,
-    isDirty: Object.keys(drafts).length > 0,
+    isDirty: edited.length > 0,
     isPending: save.isPending,
     isLoading: query.isLoading,
     isError: query.isError,

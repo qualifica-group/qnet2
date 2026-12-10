@@ -8,6 +8,8 @@
 - Il `super-admin` toglie all'AI lettura, inserimento, modifica o cancellazione, per ruolo o per persona; la persona prevale sul ruolo; i permessi di QNET2 non cambiano. Regola in un solo punto: `AiRestrictionService::states()`.
 - Contratti: `GET auth/me/ai-restrictions` (solo autenticazione, letta dal connettore a ogni chiamata e dalla chat); `GET`/`PUT ai-assistant/restrictions/{roles,users}` (solo `super-admin`). Tabella `ai_restrictions`, una riga per soggetto, vuota all'inizio; migrazione provata su SQLite e MySQL 8.4.
 - Pagina `/dev/ai-assistant-restrictions` (feature `ai-assistant-restrictions`), gruppo di menu "Impostazioni AI". Chat: avviso fisso con almeno un divieto; esito `restricted` per una conferma fermata dal connettore (`operativita_limitata`).
+- Manuale Claude Docs: DA AGGIORNARE con la pagina "Permessi AI" (schede Gruppi e Persone), il gruppo di menu "Impostazioni AI" e l'avviso di operatività limitata in chat. Le guide in-app IT/EN sono aggiornate.
+- Due `super-admin` che salvano la stessa riga insieme: vale l'ultimo, come nelle impostazioni dell'assistente.
 - Ordine di rilascio vincolante: prima QNET2, poi il connettore. Un connettore nuovo senza la rotta dei divieti ferma tutte le azioni dell'AI.
 
 ## Menu "Impostazioni AI" (Configurazione) - VERDE MIRATO, COMMITTATO NEL RAMO `permessi-ai/menu-impostazioni-ai`

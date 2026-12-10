@@ -20,6 +20,11 @@ export function sameActions(a: AiAction[], b: AiAction[]): boolean {
   return a.length === b.length && AI_ACTIONS.every((action) => a.includes(action) === b.includes(action))
 }
 
+/** The edits left after a save: a row edited again while it was under way keeps the new edit. */
+export function withoutSaved<T>(drafts: Record<number, T>, sent: Record<number, T>): Record<number, T> {
+  return Object.fromEntries(Object.entries(drafts).filter(([id, draft]) => draft !== sent[Number(id)]))
+}
+
 export const NO_OVERRIDES: UserOverrides = { read: null, create: null, update: null, delete: null }
 
 /** The person's own settings as the server holds them. */
