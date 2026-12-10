@@ -42,7 +42,7 @@ const settings: AiAssistantSettings = {
     instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
     empty_screen: {},
     writes: {},
-    advanced: {},
+    advanced: { parameters: [], surfaces: { floating_enabled: false, page_enabled: false } },
   },
   updated_at: null,
   updated_by: null,
@@ -184,7 +184,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getAllByRole('region')).toHaveLength(5)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 

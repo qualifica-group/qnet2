@@ -526,12 +526,15 @@ it('the queued state shows the position among the queued turns', function () {
     expect($second->json('data.turn.queue_position'))->toBe(2);
 });
 
-it('the job runs with one attempt and a timeout under the retry_after of the queue connection', function () {
+// REQUIREMENT CHANGED (ticket 08): the job timeout is the queue process timeout of the configuration; the longest
+// turn of the saved parameters stays under it, and it stays under the retry_after of the queue connection.
+it('the job runs with one attempt and the process timeout of the queue, above the longest turn and under retry_after', function () {
     $job = new RunAiTurn(1);
 
     expect($job->tries)->toBe(1)
         ->and($job->queue)->toBe('ai-assistant')
-        ->and($job->timeout)->toBe(RunAiTurn::timeoutSeconds())
+        ->and($job->timeout)->toBe((int) config('ai-assistant.queue.process_timeout_seconds'))
+        ->and($job->timeout)->toBeGreaterThan(RunAiTurn::timeoutSeconds())
         ->and($job->timeout)->toBeLessThan((int) config('queue.connections.database.retry_after'));
 });
 

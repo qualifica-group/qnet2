@@ -21,6 +21,7 @@ use App\Services\AiAssistant\Mentions\AiMentionNotFoundException;
 use App\Services\AiAssistant\Mentions\AiMentionResolver;
 use App\Services\AiAssistant\Mentions\ResolvedAiMention;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -43,6 +44,7 @@ final class SendAiMessage
     public function __construct(
         private readonly AiMentionResolver $mentionResolver,
         private readonly AiAssistantSettingsService $settings,
+        private readonly AiOperatingParametersService $parameters,
     ) {}
 
     /**
@@ -118,7 +120,7 @@ final class SendAiMessage
                 $active = AiTurn::query()->whereIn('status', AiTurnStatus::activeValues())
                     ->whereHas('conversation', fn ($query) => $query->where('user_id', $conversation->user_id))->count();
 
-                if ($active >= (int) config('ai-assistant.agent.max_active_turns_per_user')) {
+                if ($active >= (int) $this->parameters->current()->get('agent.max_active_turns_per_user')) {
                     throw new AiTooManyActiveTurnsException;
                 }
 

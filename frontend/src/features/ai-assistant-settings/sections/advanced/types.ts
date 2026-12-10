@@ -1,2 +1,7 @@
-/** Data of the advanced parameters section. Placeholder: the ticket that builds the section defines its fields here. */
-export type AdvancedSectionData = Record<string, never>
+import type { OperatingParameter, SurfaceSwitchValues } from '@/features/ai-assistant-advanced/contracts'
+
+/** Data of the advanced section: the declared parameters with the value in force, and the two surface switches. */
+export interface AdvancedSectionData {
+  parameters: OperatingParameter[]
+  surfaces: SurfaceSwitchValues
+}

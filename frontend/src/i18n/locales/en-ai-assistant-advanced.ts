@@ -5,6 +5,7 @@ export const aiAssistantAdvanced = {
   save: 'Save',
   saving: 'Saving...',
   saved: 'Advanced settings saved.',
+  saveError: 'Advanced settings were not saved. Try again.',
   range: 'Between {{min}} and {{max}} {{unit}}',
   defaultValue: 'Default: {{value}}',
   invalid: 'Enter a number between {{min}} and {{max}}.',

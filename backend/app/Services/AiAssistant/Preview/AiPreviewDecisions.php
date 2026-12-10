@@ -15,6 +15,7 @@ use App\Services\AiAssistant\Agent\AiTurnLink;
 use App\Services\AiAssistant\Agent\ConnectorClient;
 use App\Services\AiAssistant\Agent\ConnectorOutcomeUnknownException;
 use App\Services\AiAssistant\Agent\ConnectorUnavailableException;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
@@ -37,6 +38,7 @@ final class AiPreviewDecisions
     public function __construct(
         private readonly AiTurnLink $link,
         private readonly ConnectorClient $connector,
+        private readonly AiOperatingParametersService $parameters,
     ) {}
 
     /**
@@ -321,6 +323,6 @@ final class AiPreviewDecisions
     /** The longest the lock holder can take: the connector call plus a margin. */
     private function lockSeconds(): int
     {
-        return (int) config('ai-assistant.connector.timeout_seconds') + 30;
+        return (int) $this->parameters->current()->get('connector.timeout_seconds') + 30;
     }
 }
