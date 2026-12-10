@@ -27,7 +27,7 @@ type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 
 /** Secondary columns: the panel adds them back. */
 const HIDDEN_BY_DEFAULT = new Set(['max_output_tokens', 'price_cache_read', 'reasoning_levels', 'trend_rank', 'tool_usage_7d'])
-const COLUMNS_STORAGE_KEY = 'ai-models'
+const COLUMNS_DOMAIN = 'ai-assistant-models'
 
 const PRICE_COLUMNS: [PriceKey, string][] = [['input', 'models.priceInput'], ['output', 'models.priceOutput'], ['cache_read', 'models.priceCacheRead']]
 
@@ -112,7 +112,7 @@ export function ModelsGrid({ models, showFamily, showUsage, requirePrice, select
   return (
     <ClientGrid<ModelDescriptor>
       columnDefs={columnDefs}
-      columnsPanel={{ storageKey: COLUMNS_STORAGE_KEY }}
+      columnsPanel={{ domain: COLUMNS_DOMAIN }}
       getRowId={(model) => model.id}
       label={label}
       maxRows={12}

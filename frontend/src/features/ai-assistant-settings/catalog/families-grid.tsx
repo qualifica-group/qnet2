@@ -5,7 +5,7 @@ import { ClientGrid } from '@/components/data-table/client-grid'
 import type { ModelFamily } from '@/features/ai-assistant-settings/contracts'
 import { formatDate } from '@/lib/formatting/date-display'
 
-const COLUMNS_STORAGE_KEY = 'ai-families'
+const COLUMNS_DOMAIN = 'ai-assistant-families'
 
 interface FamiliesGridProps {
   families: ModelFamily[]
@@ -35,7 +35,7 @@ export function FamiliesGrid({ families, onOpenFamily }: FamiliesGridProps) {
   return (
     <ClientGrid<ModelFamily>
       columnDefs={columnDefs}
-      columnsPanel={{ storageKey: COLUMNS_STORAGE_KEY }}
+      columnsPanel={{ domain: COLUMNS_DOMAIN }}
       getRowId={(family) => family.name}
       maxRows={12}
       minRows={3}

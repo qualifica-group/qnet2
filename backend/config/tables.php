@@ -6,6 +6,9 @@ use App\Tables\AbsenceRequests\AbsenceRequestsToApproveTableDefinition;
 use App\Tables\AbsenceTypesTableDefinition;
 use App\Tables\AgentFiscalProfilesTableDefinition;
 use App\Tables\AgentSalesReportTableDefinition;
+use App\Tables\AiAssistant\AiFamiliesTableDefinition;
+use App\Tables\AiAssistant\AiModelsTableDefinition;
+use App\Tables\AiAssistant\AiProvidersTableDefinition;
 use App\Tables\ApiClientsTableDefinition;
 use App\Tables\AttributesTableDefinition;
 use App\Tables\BusinessFunctionsTableDefinition;
@@ -193,6 +196,10 @@ return [
         'reward-statuses' => RewardStatusesTableDefinition::class,
         'rewarded-referents' => RewardedReferentsTableDefinition::class,
         'vat-rates' => VatRatesTableDefinition::class,
+        // Column choice of the client-side grids of the AI assistant settings (no rows).
+        'ai-assistant-families' => AiFamiliesTableDefinition::class,
+        'ai-assistant-models' => AiModelsTableDefinition::class,
+        'ai-assistant-providers' => AiProvidersTableDefinition::class,
         'units-of-measure' => UnitsOfMeasureTableDefinition::class,
         // spec 0210: tipi di costo (righe ODA).
         'cost-types' => CostTypesTableDefinition::class,

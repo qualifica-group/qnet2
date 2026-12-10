@@ -11,6 +11,8 @@ import type { ModelDescriptor, ModelPrices, ModelProvider } from '@/features/ai-
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
+// The column choice is kept by the shared table's preferences; its own test is client-grid-columns-panel.test.tsx.
+vi.mock('@/components/data-table/use-client-grid-columns', () => ({ useClientGridColumns: () => ({ loading: false, initialState: undefined, saveColumns: () => {} }) }))
 
 let grid: { columnDefs: ColDef[]; sideBar?: { toolPanels: { id: string }[] } } = { columnDefs: [] }
 vi.mock('ag-grid-react', () => ({
