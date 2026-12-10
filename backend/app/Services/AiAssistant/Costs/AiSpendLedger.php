@@ -104,7 +104,7 @@ class AiSpendLedger
         // Reservations are not counted here: the question is whether what was spent has passed a limit
         $limit = $this->rule->exceeded($this->settings->current(), $reservation->userId, $reservation->functionIds, '0', new Collection, now());
 
-        return new AiSettlement($entry, $limit?->scope, $limit);
+        return new AiSettlement($entry, $limit);
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiReservation;
 use App\Services\AiAssistant\Costs\AiReservationTokenCap;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
+use App\Services\AiAssistant\Costs\AiSpendLimitHit;
 use App\Services\AiAssistant\Costs\AiSpendLimitReached;
 use App\Services\AiAssistant\Model\AiModelClient;
 use App\Services\AiAssistant\Model\ModelCallException;
@@ -97,8 +98,8 @@ final class MeteredLinkClient implements AiModelClient
         $settlement = $this->ledger->settle($reservation, $usage);
         $this->run->addUsage($usage, $settlement->entry->cost_usd);
 
-        if ($settlement->limitReached !== null) {
-            throw $this->limitStop($settlement->limitReached, callMade: true);
+        if ($settlement->limit !== null) {
+            throw $this->limitStop($settlement->limit, callMade: true);
         }
 
         return $response;
@@ -131,19 +132,21 @@ final class MeteredLinkClient implements AiModelClient
         try {
             return $this->ledger->reserve($this->run->turn->userMessage, $bytes, $request->maxOutputTokens, $prices, $this->settings->operatingParameters);
         } catch (AiSpendLimitReached $limit) {
-            throw $this->limitStop($limit->scope);
+            throw $this->limitStop($limit->hit);
         }
     }
 
-    private function limitStop(string $scope, bool $callMade = false): AgentTurnLimitException
+    /** A limit at zero is told apart from one that resets: no reset lifts it, so the text has no date. */
+    private function limitStop(AiSpendLimitHit $hit, bool $callMade = false): AgentTurnLimitException
     {
-        $code = match ($scope) {
-            AiSpendLimitReached::SCOPE_PERSON => AiTurnErrorCode::LimitPerson,
-            AiSpendLimitReached::SCOPE_FUNCTION => AiTurnErrorCode::LimitFunction,
+        $code = match (true) {
+            $hit->zero => AiTurnErrorCode::LimitBlocked,
+            $hit->scope === AiSpendLimitReached::SCOPE_PERSON => AiTurnErrorCode::LimitPerson,
+            $hit->scope === AiSpendLimitReached::SCOPE_FUNCTION => AiTurnErrorCode::LimitFunction,
             default => AiTurnErrorCode::LimitTotal,
         };
 
-        return new AgentTurnLimitException($code, $callMade);
+        return new AgentTurnLimitException($code, $callMade, $hit->zero ? null : $hit->resetsAt, $hit->functionName);
     }
 
     /** The catalog entry of the model, null when the catalog cannot say: then the turn maximum prices the reservation. */

@@ -37,7 +37,7 @@ function afl_refusal(User $user): array
     try {
         app(AiSpendLedger::class)->reserve(aic_turn_message($user), 1000, 500, aic_prices());
     } catch (AiSpendLimitReached $e) {
-        return [$e->scope, $e->functionName, $e->zero];
+        return [$e->hit->scope, $e->hit->functionName, $e->hit->zero];
     }
 
     return [];
