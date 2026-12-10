@@ -6,6 +6,7 @@ import { FunctionsTab } from '@/features/ai-assistant-spend-limits/functions-tab
 import { UnsavedChangesGuard } from '@/features/ai-assistant-spend-limits/unsaved-changes-guard'
 import { UsersTab } from '@/features/ai-assistant-spend-limits/users-tab'
 import { useCompanyLimitEditor } from '@/features/ai-assistant-spend-limits/use-company-limit-editor'
+import { useUserLimitsEditor } from '@/features/ai-assistant-spend-limits/use-user-limits-editor'
 
 /**
  * "AI spend limits" page (spec 0458, super-admin only: the route sits behind the role guard and the backend enforces the same rule).
@@ -14,11 +15,12 @@ import { useCompanyLimitEditor } from '@/features/ai-assistant-spend-limits/use-
 export default function AiAssistantSpendLimitsPage() {
   const { t } = useTranslation('aiAssistantSpendLimits')
   const company = useCompanyLimitEditor()
+  const users = useUserLimitsEditor()
 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader />
-      {company.isDirty ? <UnsavedChangesGuard /> : null}
+      {company.isDirty || users.isDirty ? <UnsavedChangesGuard /> : null}
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">{t('tabs.company')}</TabsTrigger>
@@ -32,7 +34,7 @@ export default function AiAssistantSpendLimitsPage() {
           <FunctionsTab />
         </TabsContent>
         <TabsContent value="users">
-          <UsersTab />
+          <UsersTab editor={users} />
         </TabsContent>
       </Tabs>
     </div>
