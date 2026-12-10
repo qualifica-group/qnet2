@@ -72,6 +72,8 @@ it('requires input and output and rejects negative or non numeric prices', funct
     'missing output' => [['input' => '1', 'output' => '']],
     'negative' => [['input' => '-1', 'output' => '10']],
     'not a number' => [['input' => 'abc', 'output' => '10']],
+    'more than six decimals' => [['input' => '0.0000001', 'output' => '10']],
+    'over the stored maximum' => [['input' => '1', 'output' => '100000000']],
     'negative cache' => [['input' => '1', 'output' => '10', 'cache_read' => '-0.1']],
 ])->throws(ValidationException::class);
 

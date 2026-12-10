@@ -19,6 +19,9 @@ use InvalidArgumentException;
  */
 class DirectModelPriceService
 {
+    /** The column is `decimal(14,6)`: six decimals, 8 integer digits. */
+    private const array PRICE_RULES = ['numeric', 'min:0', 'max:99999999.999999', 'decimal:0,6'];
+
     private const array PRICE_FIELDS = [
         'input' => 'input_usd_per_million',
         'output' => 'output_usd_per_million',
@@ -60,7 +63,7 @@ class DirectModelPriceService
     public function save(AiService $service, array $rows): void
     {
         $this->assertDirect($service);
-        $rows = Validator::make(['rows' => $rows], $this->rules())->validate()['rows'];
+        $rows = Validator::make(['rows' => $rows], $this->rules(), $this->messages())->validate()['rows'];
 
         DB::transaction(function () use ($service, $rows): void {
             AiDirectModelPrice::query()->where('service', $service->value)->delete();
@@ -99,14 +102,23 @@ class DirectModelPriceService
             'rows' => ['array'],
             'rows.*.model_id' => ['required', 'string', 'max:120', 'distinct'],
             'rows.*.prices' => ['required', 'array'],
-            'rows.*.prices.input' => ['required', 'numeric', 'min:0'],
-            'rows.*.prices.output' => ['required', 'numeric', 'min:0'],
+            'rows.*.prices.input' => ['required', ...self::PRICE_RULES],
+            'rows.*.prices.output' => ['required', ...self::PRICE_RULES],
         ];
         foreach (['cache_read', 'cache_write', 'reasoning'] as $field) {
-            $rules["rows.*.prices.{$field}"] = ['nullable', 'numeric', 'min:0'];
+            $rules["rows.*.prices.{$field}"] = ['nullable', ...self::PRICE_RULES];
         }
 
         return $rules;
+    }
+
+    /** @return array<string, string> fixed texts for the limits of the column `decimal(14,6)` */
+    private function messages(): array
+    {
+        return [
+            'rows.*.prices.*.decimal' => __('A price has at most six decimals.'),
+            'rows.*.prices.*.max' => __('A price is too large.'),
+        ];
     }
 
     private function assertDirect(AiService $service): void
