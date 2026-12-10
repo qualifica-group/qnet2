@@ -1,12 +1,12 @@
 <?php
 
-use App\Enums\AiTurnErrorCode;
-use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\ConnectorClient;
 use App\Services\AiAssistant\Agent\ConnectorUnavailableException;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
-use App\Services\AiAssistant\Costs\AiPriceCeiling;
-use App\Services\AiAssistant\Settings\AiEffectiveSettings;
+use App\Services\AiAssistant\Model\ModelCallException;
+use App\Services\AiAssistant\Model\ModelFailureKind;
+use App\Services\AiAssistant\Model\ModelRequest;
+use App\Services\AiAssistant\Model\NeutralMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -29,20 +29,18 @@ it('does not follow a redirect of the connector and closes the call with the fix
         ->and($options)->toBe([false]);
 });
 
-it('does not follow a redirect of OpenRouter and closes the call with model_unavailable', function () {
+it('does not follow a redirect of OpenRouter and closes the call as an outage', function () {
     $options = [];
     Http::fake(['openrouter.test/*' => function ($request, array $requestOptions) use (&$options) {
         $options[] = $requestOptions['allow_redirects'] ?? null;
 
         return Http::response('', 307, ['Location' => 'http://evil.test/steal']);
     }]);
-    $settings = new AiEffectiveSettings(true, 'vendor/model-y', '', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
-
     try {
-        app(OpenRouterAgentClient::class)->complete([['role' => 'user', 'content' => 'hi']], [], 1, $settings, new AiPriceCeiling('0.000001', '0.000002', '0'));
+        app(OpenRouterAgentClient::class)->complete(new ModelRequest('vendor/model-y', '', [NeutralMessage::user('hi')], [], 4096, 120, 10));
         $this->fail('expected an exception');
-    } catch (AgentModelException $exception) {
-        expect($exception->errorCode)->toBe(AiTurnErrorCode::ModelUnavailable)->and($options)->toBe([false]);
+    } catch (ModelCallException $exception) {
+        expect($exception->kind)->toBe(ModelFailureKind::Outage)->and($options)->toBe([false]);
     }
 });
 
