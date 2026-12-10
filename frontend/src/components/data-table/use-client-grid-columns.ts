@@ -1,8 +1,18 @@
 import { useCallback, useMemo } from 'react'
-import type { ColumnMovedEvent, ColumnVisibleEvent, GridState } from 'ag-grid-community'
+import type { ColumnEventType, ColumnMovedEvent, ColumnVisibleEvent, GridState } from 'ag-grid-community'
 import type { TableConfig } from '@/features/table/types'
 import { useTableConfig } from '@/features/table/use-table-config'
 import { toColumnPreferences, useSaveTablePreferences } from '@/features/table/use-table-preferences'
+
+// Only a person's own change is a choice: these grids also hide columns from their data (new column definitions).
+const PERSON_SOURCES: ReadonlySet<ColumnEventType> = new Set([
+  'toolPanelUi',
+  'toolPanelDragAndDrop',
+  'columnMenu',
+  'contextMenu',
+  'uiColumnMoved',
+  'uiColumnDragged',
+])
 
 /** The grid state that replays a person's saved order and visibility; the grid keeps its defaults when nothing is saved. */
 function gridStateFromConfig(config: TableConfig | undefined): GridState | undefined {
@@ -29,7 +39,7 @@ export function useClientGridColumns<T>(domain: string) {
 
   const saveColumns = useCallback(
     (event: ColumnVisibleEvent<T> | ColumnMovedEvent<T>) => {
-      if (knownColumnIds.size === 0 || event.source === 'api' || (event.type === 'columnMoved' && !event.finished)) {
+      if (knownColumnIds.size === 0 || !PERSON_SOURCES.has(event.source) || (event.type === 'columnMoved' && !event.finished)) {
         return
       }
       const state = event.api.getColumnState().map(({ colId, hide }) => ({ colId, hide }))

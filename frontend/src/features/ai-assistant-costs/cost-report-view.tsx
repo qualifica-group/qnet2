@@ -32,6 +32,11 @@ const OUTCOMES = [
 /** A rose with fewer petals reads as a pair of bars: below this many functions the same figures are drawn as bars. */
 const MIN_ROSE_PETALS = 3
 
+/** Model id without the author prefix (`deepseek/deepseek-v4-flash-0731` -> `deepseek-v4-flash-0731`); an id without `/` stays as is. */
+function withoutAuthorPrefix(modelId: string): string {
+  return modelId.slice(modelId.indexOf('/') + 1)
+}
+
 /** The period's requests split by outcome as one stacked bar with its legend. */
 function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
   const { t } = useTranslation('aiAssistantCosts')
@@ -138,6 +143,7 @@ export function CostReportView({ report }: { report: AiCostReport }) {
             formatValue={formatUsd}
             formatShare={formatShare}
             allowDecimals
+            fitLabels
             emptyLabel={t('charts.empty')}
           />
         )}
@@ -150,6 +156,8 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           formatValue={formatUsd}
           formatShare={formatShare}
           allowDecimals
+          fitLabels
+          formatLabel={withoutAuthorPrefix}
           emptyLabel={t('charts.empty')}
         />
       </div>
