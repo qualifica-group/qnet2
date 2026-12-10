@@ -5,6 +5,8 @@ import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts
 
 describe('formatContext', () => {
   it.each([
+    [128000, '128K'],
+    [256000, '256K'],
     [131072, '128K'],
     [200000, '200K'],
     [262144, '256K'],
