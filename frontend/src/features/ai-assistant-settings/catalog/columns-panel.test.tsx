@@ -39,7 +39,7 @@ describe('Columns panel on the catalog tables', () => {
   })
 
   it('models: panel on, name, output, input, context, input and output prices and release visible; the rest hidden', () => {
-    render(<ModelsGrid label="m" models={[model]} onSelectModel={() => {}} selectedModelId={null} showFamily={false} showUsage />)
+    render(<ModelsGrid label="m" models={[model]} onSelectModel={() => {}} selectedModelId={null} requirePrice={false} showFamily={false} showUsage />)
     expect(grid.sideBar?.toolPanels.map((panel) => panel.id)).toEqual(['columns'])
     expect(visibleIds()).toEqual(['name', 'released_at', 'context_length', 'price_input', 'price_output', 'inputs', 'outputs'])
     expect(hiddenIds().sort()).toEqual(['max_output_tokens', 'price_cache_read', 'reasoning_levels', 'tool_usage_7d', 'trend_rank'].sort())
