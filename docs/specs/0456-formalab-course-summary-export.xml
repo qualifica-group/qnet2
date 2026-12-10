@@ -27,8 +27,8 @@
     D-1 Il report appartiene all'integrazione Formalab (dipende dalle classi): rotta e codice in
         `backend/integrations/Formalab`, voce di menu in `frontend/src/integrations/formalab`. Integrazione spenta =
         rotta assente e nessuna voce.
-    D-2 Voce "Riepilogo corsi formazione" nel menu export della tabella Commesse (dominio `work-orders`), su
-        "Tutte" e su ogni pagina di categoria madre, accanto a "Esporta" generico. Nuova estensione
+    D-2 Voce "Riepilogo corsi formazione" nel menu export della tabella Commesse (dominio `work-orders`), accanto a
+        "Esporta" generico, solo sulle pagine delle categorie di formazione (D-8). Nuova estensione
         `IntegrationDefinition.WorkOrderExportItems`; il contesto del menu export riceve `canExport`.
     D-3 Righe = esattamente le commesse della griglia: stato griglia (filtri, filtri avanzati, filtro
         personalizzato, ricerca, ordinamento) con lo scope della pagina (`productCategoryBranchId`,
@@ -49,15 +49,25 @@
     D-7 File xlsx sincrono (openspout, in streaming): foglio "Riepilogo Corsi", intestazione blu/bianca grassetto
         bloccata in alto con filtro automatico, importi `€ #,##0.00`. Nome
         `Riepilogo Corsi Formazione {Y-m-d_His}.xlsx`.
+    D-8 (Rev. 2026-12-10, richiesta utente "solo in categorie formazione") Categoria di formazione = categoria
+        madre (radice) collegata a Formalab (`formalab_category_settings.enabled`, oggi "Formazione"). La voce compare
+        solo sulla sua pagina (`?parent_category=`), non su "Tutte" ne' sulle altre categorie; il backend rifiuta con
+        422 (`productCategoryBranchId`) un download senza pagina di categoria o da una categoria non di formazione.
+        Nuovo `GET .../work-orders/course-summary/categories` -> `{ root_ids }` (solo id, ogni utente autenticato)
+        per decidere la voce; regola condivisa `CategoryFieldMapResolver::enabledRootIds()`.
   </decisions>
 
   <data_contract>
     <endpoint method="POST" path="/api/integrations/formalab/work-orders/course-summary/export">
       <request>Stato griglia come l'export generico (`sortModel`, `filterModel`, `advancedFilters`,
-        `customFilterRules`, `search`), piu' `productCategoryBranchId?: int|null`, `work_order_type?: string|null`.
+        `customFilterRules`, `search`), piu' `productCategoryBranchId: int` (obbligatorio, radice di formazione,
+        D-8), `work_order_type?: string|null`.
         Validato con le allow-list del dominio `work-orders`. `columns`/`format` non richiesti.</request>
-      <response>200 file xlsx (D-7); 403 senza i permessi di D-6; 422 stato non valido o oltre il limite righe
-        (`message` tradotto); 404 integrazione spenta.</response>
+      <response>200 file xlsx (D-7); 403 senza i permessi di D-6; 422 stato non valido, categoria non di
+        formazione o oltre il limite righe (`message` tradotto); 404 integrazione spenta.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/integrations/formalab/work-orders/course-summary/categories">
+      <response>200 `data.root_ids: int[]` = categorie madri collegate a Formalab (D-8).</response>
     </endpoint>
   </data_contract>
 
@@ -75,6 +85,10 @@
       "11351_3_ED_3_X" -> "11351_3_ED_3"; "75624_X_Ed10_Pero" -> "75624_X_Ed10"; codice senza "_ED n" -> codice intero.</criterion>
     <criterion id="AC-008">FE: con Formalab attivo e i due permessi il menu export delle Commesse mostra "Esporta" e
       "Riepilogo corsi formazione"; la voce invia stato griglia e scope della pagina; senza permessi la voce non c'e'.</criterion>
+    <criterion id="AC-010">Download senza pagina di categoria, da una categoria non collegata a Formalab o da una
+      sottocategoria: 422 su `productCategoryBranchId`. FE: la voce non compare su "Tutte" ne' su una categoria non di
+      formazione.</criterion>
+    <criterion id="AC-011">GET categories restituisce le sole radici collegate a Formalab.</criterion>
     <criterion id="AC-009">Guide in-app IT/EN (Commesse, Formalab) e manuale aggiornati.</criterion>
   </acceptance>
 </spec>

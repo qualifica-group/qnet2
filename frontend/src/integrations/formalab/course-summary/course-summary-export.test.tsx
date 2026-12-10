@@ -11,17 +11,20 @@ import { useIntegrationWorkOrderExportMenu } from '@/integrations/use-integratio
 import type { WorkOrderExportScope } from '@/integrations/types'
 
 /**
- * Spec 0456 AC-008: the Commesse export menu keeps the generic entry and adds
- * Formalab's "Riepilogo corsi formazione" while the integration is active and
- * the user may export and see costs; the entry posts grid state and page scope.
+ * Spec 0456 AC-008/AC-010: the Commesse export menu keeps the generic entry and
+ * adds Formalab's "Riepilogo corsi formazione" while the integration is active,
+ * the user may export and see costs and the page is a training parent category;
+ * the entry posts grid state and page scope.
  */
 
 const downloadMock = vi.fn()
+const categoriesMock = vi.fn()
 const canMock = vi.fn()
 const activeMock = vi.fn()
 
 vi.mock('@/integrations/formalab/course-summary/api', () => ({
   downloadCourseSummary: (...args: unknown[]) => downloadMock(...args),
+  fetchCourseSummaryCategories: () => categoriesMock(),
 }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: (permission: string) => canMock(permission), hasRole: () => false, roles: [], isLoading: false }),
@@ -31,7 +34,9 @@ vi.mock('@/integrations/use-active-integrations', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
-const SCOPE: WorkOrderExportScope = { productCategoryBranchId: 1, workOrderType: 'processing' }
+const TRAINING_ROOT = 1
+
+const SCOPE: WorkOrderExportScope = { productCategoryBranchId: TRAINING_ROOT, workOrderType: 'processing' }
 
 function grantOnly(permissions: string[]) {
   canMock.mockImplementation((permission: string) => permissions.includes(permission))
@@ -56,12 +61,12 @@ const CONTEXT: TableExportMenuContext = {
   genericExportItem: <DropdownMenuItem>generic-export</DropdownMenuItem>,
 }
 
-function useMenu(enabled = true) {
-  return useIntegrationWorkOrderExportMenu(SCOPE, enabled)
+function useMenu(enabled = true, scope = SCOPE) {
+  return useIntegrationWorkOrderExportMenu(scope, enabled)
 }
 
-function renderMenu() {
-  const { result } = renderHook(() => useMenu())
+function renderMenu(scope = SCOPE) {
+  const { result } = renderHook(() => useMenu(true, scope))
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -81,6 +86,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   downloadMock.mockReset()
+  categoriesMock.mockReset().mockResolvedValue([TRAINING_ROOT])
   activeMock.mockReturnValue(['formalab'])
   grantOnly(['work-orders.export', 'work-orders.viewCosts'])
 })
@@ -91,7 +97,7 @@ describe('Commesse export menu with Formalab (spec 0456)', () => {
     renderMenu()
 
     expect(screen.getByRole('menuitem', { name: 'generic-export' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Riepilogo corsi formazione' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Riepilogo corsi formazione' }))
 
     await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1))
     expect(downloadMock).toHaveBeenCalledWith({
@@ -103,6 +109,22 @@ describe('Commesse export menu with Formalab (spec 0456)', () => {
       productCategoryBranchId: 1,
       work_order_type: 'processing',
     })
+  })
+
+  it('hides the summary on "Tutte" (no category page), without asking for the training categories', () => {
+    renderMenu({ productCategoryBranchId: null, workOrderType: 'processing' })
+
+    expect(screen.getByRole('menuitem', { name: 'generic-export' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Riepilogo corsi formazione' })).not.toBeInTheDocument()
+    expect(categoriesMock).not.toHaveBeenCalled()
+  })
+
+  it('hides the summary on a parent category not linked to Formalab', async () => {
+    renderMenu({ productCategoryBranchId: 2, workOrderType: 'processing' })
+
+    await waitFor(() => expect(categoriesMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('menuitem', { name: 'generic-export' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Riepilogo corsi formazione' })).not.toBeInTheDocument()
   })
 
   it('hides the summary without the costs permission, keeping the generic entry', () => {

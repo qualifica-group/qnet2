@@ -169,7 +169,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'From the **Work orders** table (in particular from the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads straight away an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data.',
+          text: 'On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads straight away an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data.',
         },
         {
           type: 'list',
@@ -183,7 +183,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active.',
+          text: 'It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active, and only on the pages of the parent categories linked to Formalab (today **Formazione**): not on **All** nor on the other categories.',
         },
       ],
     },

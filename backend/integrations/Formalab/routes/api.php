@@ -29,7 +29,8 @@ Route::prefix('api/integrations/formalab')->middleware('api')->group(function ()
         Route::get('classes/for-select', ClassForSelectController::class);
 
         // "Riepilogo corsi formazione" from the Commesse grid (spec 0456); `domain` drives the grid-state validation.
-        Route::post('work-orders/course-summary/export', CourseSummaryExportController::class)
+        Route::get('work-orders/course-summary/categories', [CourseSummaryExportController::class, 'categories']);
+        Route::post('work-orders/course-summary/export', [CourseSummaryExportController::class, 'export'])
             ->defaults('domain', CourseSummaryReader::DOMAIN);
 
         Route::get('work-orders/{workOrder}', [WorkOrderLinkController::class, 'show']);

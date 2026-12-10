@@ -169,7 +169,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Dalla tabella **Commesse** (in particolare dalla voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet.',
+          text: 'Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet.',
         },
         {
           type: 'list',
@@ -183,7 +183,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c\'è solo quando l\'integrazione Formalab è attiva.',
+          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c\'è solo quando l\'integrazione Formalab è attiva e solo nelle pagine delle categorie madri collegate a Formalab (oggi **Formazione**): non compare su **Tutte** né sulle altre categorie.',
         },
       ],
     },

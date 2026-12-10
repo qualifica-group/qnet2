@@ -3,7 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Riepilogo corsi formazione dalla tabella Commesse (spec 0456, 2026-12-10) — VERDE, NON COMMITTATO
+## Riepilogo corsi formazione solo nelle categorie di formazione (spec 0456 D-8, 2026-12-10) — COMMITTATO
+
+- Richiesta utente: la voce deve uscire solo nelle categorie formazione. Categoria di formazione = radice collegata a Formalab (`CategoryFieldMapResolver::enabledRootIds()`, estratto da `enabledCategoryIds()`); oggi "Formazione" (id 1 su qnet2).
+- BE: `CourseSummaryExportRequest` vuole `productCategoryBranchId` tra quelle radici (422 `formalab::messages.course_summary.training_page_only`); nuovo `GET .../work-orders/course-summary/categories` -> `{ root_ids }` (`CourseSummaryExportController::categories`, il download ora e' `export`).
+- FE: `CourseSummaryExportItem` legge le radici (`fetchCourseSummaryCategories`, `formalabKeys.courseSummaryCategories`) e si mostra solo se `scope.productCategoryBranchId` e' tra queste; su "Tutte" nessuna chiamata.
+- Verifica: Pest cartella Formalab 129/129 (`FORMALAB_ENABLED=false`), Pint pulito; Vitest integrations/work-orders/help/agent-sales-report verdi; ESLint e `tsc -b --force` puliti. Guide IT/EN formalab e work-orders + manuale Claude Docs aggiornati.
+
+## Riepilogo corsi formazione dalla tabella Commesse (spec 0456, 2026-12-10) — COMMITTATO (d87027120)
 
 - Richiesta utente: scaricare in autonomia il "Riepilogo Corsi Formazione" del legacy (`RiepilogoCorsiExport`) dal menu export della tabella Commesse. Vive nell'integrazione Formalab (dipende dalle classi): integrazione spenta = rotta 404 e nessuna voce.
 - BE: `POST /api/integrations/formalab/work-orders/course-summary/export` (`CourseSummaryExportController`, `CourseSummaryExportRequest` che estende `CreateExportRequest` sul dominio `work-orders` via route default, auth `export` + `work-orders.viewCosts`). `Exports/CourseSummary/CourseSummaryReader` (righe = `TableQueryBuilder` con scope `work_order_type`/`productCategoryBranchId` come `ExportService`, cap `exports.max_rows` -> 422; costi = `SUM(net_amount)` di `work_order_costs` per prodotto; anticipo/saldo = `attribute_values.gol_importo_anticipo/saldo`), `ClassEdition` (codice fino a `_ED n`/`_EDn`), `CourseSummaryWriter` (openspout streaming, intestazione 4472C4, `€ #,##0.00`, freeze + autofilter). Colonne costo = una per prodotto presente, ordine alfabetico (non le 5 FOR_* fisse). Traduzioni `formalab::messages.course_summary.*`.

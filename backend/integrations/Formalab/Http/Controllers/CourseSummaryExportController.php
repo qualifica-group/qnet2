@@ -9,12 +9,14 @@ use Illuminate\Http\JsonResponse;
 use Integrations\Formalab\Exports\CourseSummary\CourseSummaryReader;
 use Integrations\Formalab\Exports\CourseSummary\CourseSummaryWriter;
 use Integrations\Formalab\Http\Requests\CourseSummaryExportRequest;
+use Integrations\Formalab\Services\CategoryFieldMapResolver;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
  * "Riepilogo corsi formazione" (spec 0456): synchronous xlsx over the commesse
- * the Commesse grid state selects. Authorization in the FormRequest.
+ * the Commesse grid state selects, from a training category page only.
+ * Authorization in the FormRequest.
  */
 class CourseSummaryExportController extends BaseApiController
 {
@@ -25,12 +27,26 @@ class CourseSummaryExportController extends BaseApiController
     public function __construct(
         private readonly CourseSummaryReader $reader,
         private readonly CourseSummaryWriter $writer,
+        private readonly CategoryFieldMapResolver $categories,
     ) {}
+
+    /**
+     * GET /api/integrations/formalab/work-orders/course-summary/categories: the parent
+     * categories whose page offers the summary (D-8). Category ids only, for any signed-in user.
+     */
+    public function categories(): JsonResponse
+    {
+        try {
+            return $this->ok(['root_ids' => $this->categories->enabledRootIds()]);
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
 
     /**
      * POST /api/integrations/formalab/work-orders/course-summary/export.
      */
-    public function __invoke(CourseSummaryExportRequest $request): BinaryFileResponse|JsonResponse
+    public function export(CourseSummaryExportRequest $request): BinaryFileResponse|JsonResponse
     {
         try {
             // Step 1: the commesse of the grid (422 above the export cap, before any file exists)

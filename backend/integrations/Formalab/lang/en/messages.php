@@ -17,6 +17,7 @@ return [
     'course_fields_missing' => 'Mapped fields no longer among the attributes, so not updated: :codes.',
     'course_summary' => [
         'filename' => 'Training Courses Summary',
+        'training_page_only' => 'The courses summary can only be downloaded from the page of a training category (linked to Formalab).',
         'too_many' => 'Too many work orders to export (at most :max): narrow the filters.',
         'columns' => [
             'code' => 'Work order number',

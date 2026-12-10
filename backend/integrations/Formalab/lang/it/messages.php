@@ -17,6 +17,7 @@ return [
     'course_fields_missing' => 'Campi mappati non piu\' presenti tra gli attributi, quindi non aggiornati: :codes.',
     'course_summary' => [
         'filename' => 'Riepilogo Corsi Formazione',
+        'training_page_only' => 'Il riepilogo corsi si scarica solo dalla pagina di una categoria di formazione (collegata a Formalab).',
         'too_many' => 'Troppe commesse da esportare (massimo :max): restringi i filtri.',
         'columns' => [
             'code' => 'Numero Commessa',

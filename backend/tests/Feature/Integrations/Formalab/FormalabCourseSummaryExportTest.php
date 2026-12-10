@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\QuoteLine;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCost;
@@ -25,6 +27,9 @@ const CS_FIXED_HEADERS = ['Numero Commessa', 'Titolo Commessa', 'Codice Classe',
 
 beforeEach(function (): void {
     formalabEnable();
+    // The training branch: a root linked to Formalab, whose page offers the summary (D-8).
+    $this->training = ProductCategory::factory()->create(['parent_id' => null]);
+    formalabLinkCategory($this->training, null);
 });
 
 function csActor(array $abilities = ['viewAny', 'export', 'viewCosts']): User
@@ -36,10 +41,16 @@ function csActor(array $abilities = ['viewAny', 'export', 'viewCosts']): User
     return $user;
 }
 
-/** @param  array<string, mixed>  $attributes */
-function csWorkOrder(string $code, string $title, array $attributes = []): WorkOrder
+/**
+ * A commessa whose revenue line sells a product of `$category` (default: the training root).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function csWorkOrder(string $code, string $title, array $attributes = [], ?ProductCategory $category = null): WorkOrder
 {
-    $workOrder = WorkOrder::factory()->create(['title' => $title, 'attribute_values' => $attributes]);
+    $line = QuoteLine::factory()->create(['product_id' => Product::factory()->create(['category_id' => ($category ?? test()->training)->id])->id]);
+    $workOrder = WorkOrder::factory()->create(['quote_id' => $line->quote_id, 'title' => $title, 'attribute_values' => $attributes]);
+    $workOrder->quoteLines()->attach($line->id);
     $workOrder->forceFill(['code' => $code, 'title_is_manual' => true])->saveQuietly();
 
     return $workOrder;
@@ -76,7 +87,7 @@ function csSheet(TestResponse $response): array
 /** @param  array<string, mixed>  $state */
 function csDownload(array $state = []): TestResponse
 {
-    return test()->postJson(CS_URL, $state, ['Accept-Language' => 'it']);
+    return test()->postJson(CS_URL, ['productCategoryBranchId' => test()->training->id, ...$state], ['Accept-Language' => 'it']);
 }
 
 it('writes one row per commessa with class, advance, balance and costs per product (AC-001, AC-003)', function (): void {
@@ -123,6 +134,39 @@ it('exports only the commesse the grid filters select (AC-004)', function (): vo
     $rows = csSheet(csDownload(['filterModel' => ['code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'COM-200']]])->assertOk());
 
     expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-200']);
+});
+
+it('leaves out the commesse of another parent category (AC-004)', function (): void {
+    csActor();
+    csWorkOrder('COM-100', 'Corso');
+    csWorkOrder('COM-200', 'Consulenza ISO', category: ProductCategory::factory()->create(['parent_id' => null]));
+
+    $rows = csSheet(csDownload()->assertOk());
+
+    expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-100']);
+});
+
+it('starts only from the page of a training parent category (AC-010)', function (?Closure $branch): void {
+    csActor();
+    csWorkOrder('COM-100', 'Corso');
+
+    $response = test()->postJson(CS_URL, $branch === null ? [] : ['productCategoryBranchId' => $branch()], ['Accept-Language' => 'it']);
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('productCategoryBranchId');
+    expect($response->json('errors.productCategoryBranchId.0'))->toContain('categoria di formazione');
+})->with([
+    'no category page ("Tutte")' => [null],
+    'a category not linked to Formalab' => [fn (): int => ProductCategory::factory()->create(['parent_id' => null])->id],
+    'a training subcategory' => [fn (): int => ProductCategory::factory()->create(['parent_id' => test()->training->id])->id],
+]);
+
+it('lists the training parent categories, linked roots only (AC-011)', function (): void {
+    csActor(['viewAny']);
+    formalabLinkCategory(ProductCategory::factory()->create(['parent_id' => null]), null, enabled: false);
+
+    test()->getJson('/api/integrations/formalab/work-orders/course-summary/categories')
+        ->assertOk()
+        ->assertJsonPath('data.root_ids', [test()->training->id]);
 });
 
 it('leaves out the commesse the actor cannot see (AC-005)', function (): void {
