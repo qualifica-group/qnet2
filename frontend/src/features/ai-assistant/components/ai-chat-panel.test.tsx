@@ -114,9 +114,9 @@ describe('AiChatPanel messages', () => {
     vi.mocked(fetchAiConversation).mockResolvedValue({ ...DETAIL, messages: [] })
     renderWithProviders(<Harness config={buildAiConfig()} />)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Come si usa questa pagina?' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Come si crea una nuova commessa?' }))
 
-    expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toHaveValue('Come si usa questa pagina?')
+    expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toHaveValue('Come si crea una nuova commessa?')
   })
   it('shows the text and suggestions of the administrator, and a click fills the draft', async () => {
     vi.mocked(fetchAiConversation).mockResolvedValue({ ...DETAIL, messages: [] })
@@ -124,7 +124,7 @@ describe('AiChatPanel messages', () => {
     renderWithProviders(<Harness config={buildAiConfig({ empty_screen })} />)
 
     expect(await screen.findByText('Chiedimi di leggere o cambiare i tuoi dati')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Come si usa questa pagina?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Come si crea una nuova commessa?' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Scrivi B' }))
 
     expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toHaveValue('Scrivi B')

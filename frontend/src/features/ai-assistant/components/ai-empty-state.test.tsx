@@ -17,7 +17,7 @@ describe('AiEmptyState', () => {
     for (const suggestion of SUGGESTIONS) {
       expect(screen.getByRole('button', { name: suggestion })).toBeInTheDocument()
     }
-    expect(screen.queryByRole('button', { name: 'Come si usa questa pagina?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Come si crea una nuova commessa?' })).toBeNull()
   })
 
   it('passes the clicked suggestion to the draft', () => {
@@ -32,8 +32,8 @@ describe('AiEmptyState', () => {
   it('falls back to the texts of today when nothing is configured', () => {
     renderWithProviders(<AiEmptyState onPickSuggestion={vi.fn()} />)
 
-    expect(screen.getByText(/Chiedimi come usare questa pagina/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Come si usa questa pagina?' })).toBeInTheDocument()
+    expect(screen.getByText(/Chiedimi di leggere o cambiare i tuoi dati/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Come si crea una nuova commessa?' })).toBeInTheDocument()
     expect(screen.getAllByRole('button')).toHaveLength(3)
   })
 
