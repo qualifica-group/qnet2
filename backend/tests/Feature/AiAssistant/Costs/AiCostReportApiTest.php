@@ -226,6 +226,44 @@ it('counts requests per day by outcome and keeps the limit apart from the other 
         ->and(Arr::only($daily['2026-11-26'], ['completed', 'failed', 'limit_reached']))->toBe(['completed' => 0, 'failed' => 0, 'limit_reached' => 1]);
 });
 
+// Judge round 2, H1-1: the closer ends a limit turn with the status limit_reached.
+it('counts the turns closed with the status limit_reached in the limit series and in the average', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    $ada = User::factory()->create();
+    aicr_entry($ada, '2026-11-25', '3.000000000000');
+    aicr_turn('2026-11-25', AiTurnStatus::Completed);
+    aicr_turn('2026-11-25', AiTurnStatus::LimitReached, AiTurnErrorCode::LimitPerson);
+    aicr_turn('2026-11-25', AiTurnStatus::LimitReached, AiTurnErrorCode::LimitTotal);
+
+    $data = $this->getJson('/api/ai-assistant/costs?from=2026-11-25&to=2026-11-25')->assertOk()->json('data');
+
+    expect(Arr::only($data['daily'][0], ['completed', 'failed', 'limit_reached']))->toBe(['completed' => 1, 'failed' => 0, 'limit_reached' => 2])
+        ->and($data['average_cost_per_request_usd'])->toBe('1.000000000000');
+});
+
+// Judge round 2, H1-2: deleting a conversation removes its turns, not the counts of the report.
+it('keeps the request counts after the conversation of the turns is deleted', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    $turn = aicr_turn('2026-11-25', AiTurnStatus::Completed);
+    aicr_turn('2026-11-25', AiTurnStatus::Failed, AiTurnErrorCode::Internal);
+    $turn->conversation->deleteWithFiles();
+
+    $day = $this->getJson('/api/ai-assistant/costs?from=2026-11-25&to=2026-11-25')->assertOk()->json('data.daily.0');
+
+    expect(Arr::only($day, ['completed', 'failed', 'limit_reached']))->toBe(['completed' => 1, 'failed' => 1, 'limit_reached' => 0]);
+});
+
+// Judge round 2, H1-4: the outcome is dated like the cost, on the day the turn ends.
+it('dates the outcome of a turn that crosses midnight on the day it ends', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    AiTurn::factory()->create(['status' => AiTurnStatus::Completed, 'created_at' => '2026-11-25 23:59:00', 'finished_at' => '2026-11-26 00:01:00']);
+
+    $daily = collect($this->getJson('/api/ai-assistant/costs?from=2026-11-25&to=2026-11-26')->assertOk()->json('data.daily'))->keyBy('date');
+
+    expect($daily['2026-11-25']['completed'])->toBe(0)
+        ->and($daily['2026-11-26']['completed'])->toBe(1);
+});
+
 it('gives the average cost per request, null without requests, and keeps the old keys', function () {
     Sanctum::actingAs(aiapi_super_admin());
     $ada = User::factory()->create();

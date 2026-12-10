@@ -23,7 +23,7 @@ export default function ReportRadarChartImpl({
       {/* The chart is decorative for assistive tech: the data is exposed as text below. */}
       <div aria-hidden className="h-64 w-full overflow-hidden">
         <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={points} margin={CHART_MARGIN} outerRadius="70%">
+          <RadarChart accessibilityLayer={false} data={points} margin={CHART_MARGIN} outerRadius="70%">
             <PolarGrid stroke="var(--border)" />
             <PolarAngleAxis dataKey="label" tick={CHART_AXIS_TICK} />
             <PolarRadiusAxis tick={false} axisLine={false} tickFormatter={(value: number) => formatValue(value)} />

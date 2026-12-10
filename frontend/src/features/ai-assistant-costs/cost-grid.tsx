@@ -45,7 +45,7 @@ export function CostGrid({ title, nameHeader, rows, note }: CostGridProps) {
 
   const columnDefs = useMemo<ColDef<CostGridRow>[]>(
     () => [
-      { field: 'name', headerName: nameHeader, flex: 2, minWidth: 140, tooltipField: 'name' },
+      { field: 'name', headerName: nameHeader, flex: 2, minWidth: 140, tooltipField: 'name', filter: 'agTextColumnFilter' },
       { ...NUMBER_COLUMN, field: 'requests', headerName: t('tables.requests'), valueFormatter: ({ value }) => formatCount(value), minWidth: 100 },
       ...(hasTokens
         ? ([

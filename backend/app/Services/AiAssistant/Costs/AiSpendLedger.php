@@ -57,11 +57,11 @@ class AiSpendLedger
 
         $reservation = DB::transaction(function () use ($userId, $amount, $caps, $period, $turnMessage, $parameters): AiCostReservation {
             // Step 1: lock the counters; the first statement is a write so SQLite serializes here
-            $locked = $this->lockCounters($period, $userId);
+            $this->lockCounters($period, $userId);
             // Step 2: book at the reserved amount the reservations of workers that never came back
             $this->expireStale($parameters);
-            // Step 3: spent + reserved + new against each cap
-            $this->assertRoom($period, $userId, $amount, $caps, $locked);
+            // Step 3: spent + reserved + new against each cap, on the counters as expireStale left them
+            $this->assertRoom($period, $userId, $amount, $caps, $this->lockCounters($period, $userId));
 
             return AiCostReservation::query()->create([
                 'period' => $period, 'user_id' => $userId, 'amount_usd' => $amount,

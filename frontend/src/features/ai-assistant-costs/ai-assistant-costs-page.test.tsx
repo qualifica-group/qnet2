@@ -213,6 +213,21 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getByText('No data')).toBeInTheDocument()
   })
 
+  it('draws no line and no columns for a period without cost and without request, even if the backend sends every day at zero', async () => {
+    fetchReportMock.mockResolvedValue({
+      ...report,
+      totals: { ...report.totals, cost_usd: '0.000000000000', requests: 0 },
+      by_day: [],
+      daily: report.daily.map((day) => ({ ...day, cost_usd: '0.000000000000', moving_average_usd: '0.000000000000', completed: 0, failed: 0, limit_reached: 0 })),
+      average_cost_per_request_usd: null,
+    })
+
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    expect(await screen.findByRole('img', { name: 'Cost per day' })).not.toHaveTextContent('2026-11-01')
+    expect(screen.getByRole('img', { name: 'Requests per day by outcome' })).not.toHaveTextContent('2026-11-01')
+  })
+
   it('asks again when the period changes and never when it is inverted', async () => {
     render(<AiAssistantCostsPage />, { wrapper })
     await screen.findByText('Cost in the period')
