@@ -89,7 +89,7 @@ it('AC-014: PUT rejects a model outside the filtered list with the fixed text an
     Sanctum::actingAs(ais_super_admin());
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
-    foreach (['acme/vision', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
+    foreach (['acme/image-out', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
         $this->putJson('/api/ai-assistant/settings', ['model_id' => $modelId])
             ->assertUnprocessable()->assertJsonValidationErrors('model_id')
             ->assertJsonPath('errors.model_id.0', 'The selected model is not available.');

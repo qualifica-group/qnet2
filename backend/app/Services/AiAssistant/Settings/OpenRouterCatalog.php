@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
+use App\Enums\AiService;
+use App\Services\AiAssistant\Catalog\ModelCatalog;
+use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
 use App\Services\AiAssistant\Costs\AiMoney;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use Illuminate\Http\Client\ConnectionException;
@@ -12,65 +16,45 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Read-only view of OpenRouter for the settings page (spec 0433): the models the
- * assistant may use (tools, text in and text out) and, for one model, the
+ * Read-only view of OpenRouter for the settings page (spec 0433, 0456): the models the
+ * assistant may use (tools and text out) as descriptors and, for one model, the
  * providers that keep no data. The browser never talks to OpenRouter; answers
  * are cached for a few minutes. Prices are exposed in dollars per million tokens.
  */
-class OpenRouterCatalog
+class OpenRouterCatalog implements ModelCatalog
 {
-    private const int TOKENS_PER_MILLION = 1_000_000;
-
     private const string TOOLS_PARAMETER = 'tools';
 
     private const string REASONING_PARAMETER = 'reasoning';
 
     /**
-     * Models with tool calling and text-only input and output, sorted by name.
+     * The whole list of models with tool calling and text out, newest first, as descriptors.
      *
-     * @return list<array{id: string, name: string, context_length: int, pricing: array{prompt: string|null, completion: string|null, input_cache_read: string|null, request: string|null}}>
+     * @return list<ModelDescriptor>
+     *
+     * @throws OpenRouterCatalogUnavailableException
      */
     public function models(): array
     {
-        return $this->cached('models', function (): array {
-            $body = $this->get('/models', ['supported_parameters' => self::TOOLS_PARAMETER]);
-
-            $models = [];
-            foreach ($body['data'] ?? [] as $model) {
-                if (! is_array($model) || ! $this->isTextOnlyWithTools($model) || ! is_string($model['id'] ?? null)) {
-                    continue;
-                }
-                $models[] = [
-                    'id' => $model['id'],
-                    'name' => (string) ($model['name'] ?? $model['id']),
-                    'context_length' => (int) ($model['context_length'] ?? 0),
-                    'pricing' => $this->pricing($model['pricing'] ?? []),
-                ];
-            }
-            usort($models, fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
-
-            return $models;
-        });
+        return $this->cached('descriptors', fn (): array => (new OpenRouterModelMapper)->map(
+            $this->get('/models', ['supported_parameters' => self::TOOLS_PARAMETER])['data'] ?? [],
+        ));
     }
 
-    /**
-     * The models whose id or name contains `$search` (case-insensitive; empty keeps all), each marked
-     * with whether it is the `$selectedId` one.
-     *
-     * @return list<array{id: string, name: string, context_length: int, pricing: array<string, string|null>, selected: bool}>
-     */
-    public function search(string $search, ?string $selectedId): array
+    public function service(): AiService
     {
-        $search = mb_strtolower(trim($search));
-        $found = [];
+        return AiService::OpenRouter;
+    }
 
+    public function find(string $modelId): ?ModelDescriptor
+    {
         foreach ($this->models() as $model) {
-            if ($search === '' || str_contains(mb_strtolower($model['id'].' '.$model['name']), $search)) {
-                $found[] = $model + ['selected' => $model['id'] === $selectedId];
+            if ($model->id === $modelId) {
+                return $model;
             }
         }
 
-        return $found;
+        return null;
     }
 
     /**
@@ -104,18 +88,14 @@ class OpenRouterCatalog
      */
     public function contextWindow(string $modelId): ?int
     {
-        foreach ($this->models() as $model) {
-            if ($model['id'] === $modelId) {
-                return $model['context_length'] > 0 ? $model['context_length'] : null;
-            }
-        }
+        $length = $this->find($modelId)?->contextLength;
 
-        return null;
+        return $length > 0 ? $length : null;
     }
 
     public function has(string $modelId): bool
     {
-        return in_array($modelId, array_column($this->models(), 'id'), true);
+        return $this->find($modelId) !== null;
     }
 
     /**
@@ -225,16 +205,6 @@ class OpenRouterCatalog
     }
 
     /**
-     * @param  array<string, mixed>  $model
-     */
-    private function isTextOnlyWithTools(array $model): bool
-    {
-        return in_array(self::TOOLS_PARAMETER, $model['supported_parameters'] ?? [], true)
-            && ($model['architecture']['input_modalities'] ?? null) === ['text']
-            && ($model['architecture']['output_modalities'] ?? null) === ['text'];
-    }
-
-    /**
      * @param  array<string, mixed>  $pricing  dollars per token, as strings
      * @return array{prompt: string|null, completion: string|null, input_cache_read: string|null, request: string|null}
      */
@@ -243,23 +213,12 @@ class OpenRouterCatalog
         $pricing = is_array($pricing) ? $pricing : [];
 
         return [
-            'prompt' => $this->perMillion($pricing['prompt'] ?? null),
-            'completion' => $this->perMillion($pricing['completion'] ?? null),
-            'input_cache_read' => $this->perMillion($pricing['input_cache_read'] ?? null),
+            'prompt' => OpenRouterModelMapper::perMillion($pricing['prompt'] ?? null),
+            'completion' => OpenRouterModelMapper::perMillion($pricing['completion'] ?? null),
+            'input_cache_read' => OpenRouterModelMapper::perMillion($pricing['input_cache_read'] ?? null),
             // Dollars per request, not per token: passed through unchanged.
             'request' => isset($pricing['request']) && (float) $pricing['request'] > 0 ? (string) $pricing['request'] : null,
         ];
-    }
-
-    private function perMillion(mixed $perToken): ?string
-    {
-        if (! is_numeric($perToken)) {
-            return null;
-        }
-
-        $value = rtrim(rtrim(sprintf('%.6F', (float) $perToken * self::TOKENS_PER_MILLION), '0'), '.');
-
-        return $value === '' ? '0' : $value;
     }
 
     private function number(mixed $value): ?float
