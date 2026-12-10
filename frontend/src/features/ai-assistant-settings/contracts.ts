@@ -32,7 +32,8 @@ export interface ModelDescriptor {
   reasoning_levels: string[]
   reasoning_default: string | null
   reasoning_required: boolean
-  supports_tools: boolean
+  /** Null: not known (a reserve the catalog does not list). */
+  supports_tools: boolean | null
   prices: ModelPrices
   /** OpenRouter only: tool-calling use in the last 7 days; null elsewhere or when the ranking is unavailable. */
   tool_usage_7d: number | null

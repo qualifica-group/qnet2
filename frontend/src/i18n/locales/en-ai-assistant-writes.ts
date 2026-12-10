@@ -14,6 +14,7 @@ export const aiAssistantWrites = {
   reasons: {
     limite_orario: 'Hourly write limit reached: try again later.',
     limite_giornaliero: 'Daily write limit reached: try again tomorrow.',
+    limite_non_ammette: 'The write limit that is set does not allow this write: change it in the assistant settings.',
     record_cambiato: 'The record changed after the preview.',
     anteprima_scaduta: 'The preview expired.',
     anteprima_sostituita: 'The preview was replaced by another one.',

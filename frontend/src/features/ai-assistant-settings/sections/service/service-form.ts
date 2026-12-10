@@ -33,8 +33,9 @@ export function chosenModelIdsOf(sections: ChosenSections | undefined): string[]
   return [sections?.model?.model_id, ...(sections?.fallbacks?.reserves ?? [])].filter((id): id is string => Boolean(id))
 }
 
-export function newPriceRow(service: PriceRow['service'], modelId: string, draft: PriceDraft): PriceRow {
-  return { service, model_id: modelId, reasoning: null, draft }
+/** `reasoning` is not edited on the page: a saved row carries its reasoning price back untouched. */
+export function newPriceRow(service: PriceRow['service'], modelId: string, draft: PriceDraft, reasoning: string | null = null): PriceRow {
+  return { service, model_id: modelId, reasoning, draft }
 }
 
 /** Keys always start empty: the saved key never reaches the browser. */
@@ -44,7 +45,7 @@ export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
     api_keys: { openrouter: '', anthropic: '', openai: '' },
     remove: { openrouter: false, anthropic: false, openai: false },
     prices: data.direct_prices.map((row) =>
-      newPriceRow(row.service, row.model_id, initialPriceDraft(row.prices, null)),
+      newPriceRow(row.service, row.model_id, initialPriceDraft(row.prices, null), row.prices.reasoning),
     ),
   }
 }

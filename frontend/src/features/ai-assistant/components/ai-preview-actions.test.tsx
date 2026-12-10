@@ -36,6 +36,12 @@ describe('AiPreviewActions', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 partite su 6.')
   })
 
+  it('shows the fixed text of a limit that does not allow the write, not the generic one', () => {
+    render(<AiPreviewActions actions={[{ number: 1, state: 'not_sent', code: 'limite_non_ammette' }]} />)
+
+    expect(screen.getByText("Il limite di scritture impostato non permette questa scrittura: va cambiato dalle impostazioni dell'assistente.")).toBeInTheDocument()
+  })
+
   it('never shows an unknown code, only the generic fixed text', () => {
     const { container } = render(<AiPreviewActions actions={actions} />)
 

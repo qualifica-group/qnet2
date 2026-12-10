@@ -17,8 +17,9 @@ import { UsageSourceNote } from '@/features/ai-assistant-settings/usage-source-n
 const SORT_SELECT_ID = 'ai-catalog-sort'
 
 /**
- * The view of one service (spec 0456): the families grid, one click to the models of a family, a search over
- * every family. A service with a single family (OpenAI) opens on its models. The whole list is already in the
+ * The view of one service (spec 0456): for OpenRouter the families grid, one click to the models of a family, a
+ * search over every family. The other services (decision 12: Anthropic has one grid) and a single family open on one
+ * grid with every model. The whole list is already in the
  * browser, so searching and opening a family never call the server. Usage figures exist only for OpenRouter.
  */
 export function ServiceModelsView({ service, selectedModelId, onSelectModel }: CatalogViewProps) {
@@ -30,12 +31,13 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
   const orders = MODEL_ORDERS.filter((key) => service === 'openrouter' || !USAGE_ORDERS.includes(key))
   const searching = search.trim() !== ''
   const models = useMemo(() => data?.models ?? [], [data])
-  const onlyFamily = data?.families.length === 1 ? data.families[0].name : null
-  const family = chosenFamily ?? onlyFamily
-  const shown = useMemo(
-    () => sortModels(searching ? filterModels(models, search) : family === null ? [] : modelsOfFamily(models, family), order),
-    [family, models, order, search, searching],
-  )
+  const flat = service !== 'openrouter' || data?.families.length === 1
+  const manyFamilies = (data?.families.length ?? 0) > 1
+  const shown = useMemo(() => {
+    if (searching) return sortModels(filterModels(models, search), order)
+    if (flat) return sortModels(models, order)
+    return sortModels(chosenFamily === null ? [] : modelsOfFamily(models, chosenFamily), order)
+  }, [chosenFamily, flat, models, order, search, searching])
 
   if (isLoading) {
     return <Skeleton aria-busy="true" aria-label={t('loading')} className="h-48 w-full" />
@@ -77,15 +79,15 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
         </Label>
       </div>
 
-      {searching || family !== null ? (
+      {searching || flat || chosenFamily !== null ? (
         <>
           <ModelsGrid
             key={order}
-            label={searching ? t('searchResults') : onlyFamily === null ? t('models.titleOfFamily', { family }) : t('models.title')}
+            label={searching ? t('searchResults') : flat ? t('models.title') : t('models.titleOfFamily', { family: chosenFamily })}
             models={shown}
             onSelectModel={onSelectModel}
             selectedModelId={selectedModelId}
-            showFamily={searching && onlyFamily === null}
+            showFamily={(searching || flat) && manyFamilies}
             showUsage={service === 'openrouter'}
           />
           {service === 'openrouter' ? <UsageSourceNote stats={data} /> : null}

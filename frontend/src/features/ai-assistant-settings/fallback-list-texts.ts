@@ -13,6 +13,7 @@ export const fallbackListTexts = {
     moveUp: 'Sposta {{name}} più in alto',
     moveDown: 'Sposta {{name}} più in basso',
     remove: 'Togli {{name}} dalle riserve',
+    unknown: 'non nel catalogo: capacità non note',
   },
   en: {
     title: 'Fallback models',
@@ -25,5 +26,6 @@ export const fallbackListTexts = {
     moveUp: 'Move {{name}} up',
     moveDown: 'Move {{name}} down',
     remove: 'Remove {{name}} from the fallbacks',
+    unknown: 'not in the catalog: capabilities unknown',
   },
 } as const

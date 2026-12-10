@@ -118,6 +118,27 @@ describe('ServiceSection', () => {
     })
   })
 
+  it('keeps the edits made while the suggested prices are awaited, and adds the model only once', async () => {
+    let release: (value: unknown) => void = () => {}
+    suggestedMock.mockImplementation((_service: string, modelId: string) => (modelId === 'claude-new' ? new Promise((resolve) => { release = resolve }) : Promise.resolve(null)))
+    const existing = { service: 'anthropic' as const, model_id: 'claude-old', prices: { input: '1', output: '5', cache_read: null, cache_write: null, reasoning: null } }
+    renderSection({ ...data, service: 'anthropic', direct_prices: [existing] })
+
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-new' } })
+    const add = screen.getByRole('button', { name: 'Add model' })
+    fireEvent.click(add)
+    fireEvent.click(add)
+    expect(add).toBeDisabled()
+    const old = screen.getByRole('group', { name: /claude-old/ })
+    fireEvent.change(within(old).getByLabelText('Output'), { target: { value: '99' } })
+    release({ input: '3', output: '15', cache_read: null, cache_write: null, reasoning: null })
+
+    const added = await screen.findByRole('group', { name: /claude-new/ })
+    expect(within(added).getByLabelText('Input')).toHaveValue('3')
+    expect(screen.getAllByRole('group', { name: /claude-new/ })).toHaveLength(1)
+    expect(within(screen.getByRole('group', { name: /claude-old/ })).getByLabelText('Output')).toHaveValue('99')
+  })
+
   it('offers the prices of the chosen models that have none, prefilled from the catalog', async () => {
     settingsMock.mockResolvedValue({ sections: { model: { model_id: 'claude-sonnet-4-5', service: 'anthropic' }, fallbacks: { reserves: ['claude-haiku-4-5', 'claude-opus-5-5'] } } })
     suggestedMock.mockImplementation(async (_service: string, modelId: string) => (modelId === 'claude-sonnet-4-5' ? { input: '3', output: '15', cache_read: '0.3', cache_write: null, reasoning: null } : null))

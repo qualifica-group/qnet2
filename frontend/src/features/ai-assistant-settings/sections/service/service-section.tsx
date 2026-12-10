@@ -58,7 +58,7 @@ export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
         ))}
       </div>
       {service === 'openrouter' ? null : (
-        <FormField control={form.control} name="prices" render={({ field }) => <ServicePrices service={service} rows={field.value} chosenModelIds={chosenModelIds} onChange={field.onChange} />} />
+        <FormField control={form.control} name="prices" render={({ field }) => <ServicePrices service={service} rows={field.value} chosenModelIds={chosenModelIds} onChange={(update) => field.onChange(update(form.getValues('prices')))} />} />
       )}
     </SectionForm>
   )

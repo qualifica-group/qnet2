@@ -22,15 +22,17 @@ interface ModelsGridProps {
 
 type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 
+const PRICE_COLUMNS: [PriceKey, string][] = [['input', 'models.priceInput'], ['output', 'models.priceOutput'], ['cache_read', 'models.priceCacheRead']]
+
 /**
- * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. The price
- * columns appear only when the service lists prices (Anthropic does not: they are set on the service section).
+ * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. Each price
+ * column appears when at least one model has that price (Anthropic lists none: they are set on the service section).
  */
 export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onSelectModel, label }: ModelsGridProps) {
   const { t } = useTranslation('aiAssistantCatalog')
   const { t: tUsage, i18n } = useTranslation('aiAssistantUsage')
   const none = t('models.none')
-  const priced = models.some((model) => model.prices.input != null)
+  const pricedKeys = useMemo(() => PRICE_COLUMNS.filter(([key]) => models.some((model) => model.prices[key] != null)), [models])
   const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
     // Sorting reads the number; the cell shows the exact decimal string the backend sent.
     const price = (key: PriceKey, headerKey: string): ColDef<ModelDescriptor> => ({
@@ -62,7 +64,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       },
       tokens('context_length', 'models.context'),
       tokens('max_output_tokens', 'models.maxOutput'),
-      ...(priced ? [price('input', 'models.priceInput'), price('output', 'models.priceOutput'), price('cache_read', 'models.priceCacheRead')] : []),
+      ...pricedKeys.map(([key, headerKey]) => price(key, headerKey)),
       {
         colId: 'inputs',
         headerName: t('models.inputs'),
@@ -79,7 +81,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       },
       ...(showUsage ? buildUsageColumns<ModelDescriptor>(tUsage, i18n.language) : []),
     ]
-  }, [i18n.language, none, priced, showFamily, showUsage, t, tUsage])
+  }, [i18n.language, none, pricedKeys, showFamily, showUsage, t, tUsage])
 
   return (
     <ClientGrid<ModelDescriptor>
