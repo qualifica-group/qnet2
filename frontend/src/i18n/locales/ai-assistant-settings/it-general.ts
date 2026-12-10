@@ -4,13 +4,5 @@ export const generalSection = {
     title: 'Generale',
     enabled: 'Assistente attivo',
     enabledHint: 'Da spento, l\'assistente risponde a tutti con un testo fisso e non chiama alcun modello.',
-    caps: {
-      title: 'Tetti di spesa mensili',
-      description: 'In dollari. Lascia vuoto per nessun tetto.',
-      person: 'Per persona',
-    },
-    validation: {
-      cap: 'Inserisci un importo in dollari, per esempio 25 oppure 25,50.',
-    },
   },
 }

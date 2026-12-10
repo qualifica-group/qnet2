@@ -5,6 +5,7 @@ import { CompanyTab } from '@/features/ai-assistant-spend-limits/company-tab'
 import { FunctionsTab } from '@/features/ai-assistant-spend-limits/functions-tab'
 import { UnsavedChangesGuard } from '@/features/ai-assistant-spend-limits/unsaved-changes-guard'
 import { useFunctionLimitsEditor } from '@/features/ai-assistant-spend-limits/use-function-limits-editor'
+import { useUserLimitsEditor } from '@/features/ai-assistant-spend-limits/use-user-limits-editor'
 import { UsersTab } from '@/features/ai-assistant-spend-limits/users-tab'
 import { useCompanyLimitEditor } from '@/features/ai-assistant-spend-limits/use-company-limit-editor'
 
@@ -16,11 +17,12 @@ export default function AiAssistantSpendLimitsPage() {
   const { t } = useTranslation('aiAssistantSpendLimits')
   const company = useCompanyLimitEditor()
   const functions = useFunctionLimitsEditor()
+  const users = useUserLimitsEditor()
 
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader />
-      {company.isDirty || functions.isDirty ? <UnsavedChangesGuard /> : null}
+      {company.isDirty || functions.isDirty || users.isDirty ? <UnsavedChangesGuard /> : null}
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">{t('tabs.company')}</TabsTrigger>
@@ -34,7 +36,7 @@ export default function AiAssistantSpendLimitsPage() {
           <FunctionsTab editor={functions} />
         </TabsContent>
         <TabsContent value="users">
-          <UsersTab />
+          <UsersTab editor={users} />
         </TabsContent>
       </Tabs>
     </div>
