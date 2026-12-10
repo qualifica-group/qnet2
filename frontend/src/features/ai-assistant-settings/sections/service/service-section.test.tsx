@@ -1,0 +1,126 @@
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import i18n from '@/i18n'
+import { aiServiceKeys as enTexts } from '@/i18n/locales/en-ai-service-keys'
+import { ServiceSection } from '@/features/ai-assistant-settings/sections/service/service-section'
+import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
+import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
+
+const updateSectionMock = vi.fn()
+const suggestedMock = vi.fn()
+
+vi.mock('@/features/ai-assistant-settings/api', () => ({
+  updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
+}))
+vi.mock('@/features/ai-assistant-settings/service-keys/suggested-prices', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/ai-assistant-settings/service-keys/suggested-prices')>()),
+  fetchSuggestedPrices: (service: string, modelId: string) => suggestedMock(service, modelId),
+}))
+
+const FAKE_KEY = 'sk-ant-FAKE-SECRET-9999-wxyz'
+const none = { present: false, last_four: null, updated_at: null, updated_by: null }
+
+const data: ServiceSectionData = {
+  service: 'openrouter',
+  credentials: { openrouter: { ...none, present: true, last_four: '0000' }, anthropic: none, openai: none },
+  key_error: null,
+  direct_prices: [],
+}
+
+function saved(section: ServiceSectionData): AiAssistantSettings {
+  return { sections: { service: section } as AiAssistantSettings['sections'], updated_at: null, updated_by: null }
+}
+
+function renderSection(section: ServiceSectionData = data) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  return render(<ServiceSection data={section} />, { wrapper })
+}
+
+beforeAll(async () => {
+  i18n.addResourceBundle('en', 'aiServiceKeys', enTexts, true, true)
+  await i18n.changeLanguage('en')
+})
+
+beforeEach(() => {
+  updateSectionMock.mockReset()
+  suggestedMock.mockReset().mockResolvedValue(null)
+  updateSectionMock.mockImplementation(async () => saved(data))
+})
+
+describe('ServiceSection', () => {
+  it('shows a write-only field per service and never the saved key', () => {
+    const { container } = renderSection()
+
+    for (const name of ['OpenRouter key', 'Anthropic key', 'OpenAI key']) {
+      const input = screen.getByLabelText(name)
+      expect(input).toHaveAttribute('type', 'password')
+      expect(input).toHaveValue('')
+    }
+    expect(screen.getByText(/last 4 characters: 0000/)).toBeInTheDocument()
+    expect(container.textContent).not.toContain(FAKE_KEY)
+  })
+
+  it('sends only the keys typed, the explicit removals and the service, never an empty key', async () => {
+    renderSection({ ...data, credentials: { ...data.credentials, anthropic: { ...none, present: true, last_four: 'wxyz' } } })
+
+    fireEvent.change(screen.getByLabelText('OpenAI key'), { target: { value: FAKE_KEY } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove the key' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    expect(updateSectionMock).toHaveBeenCalledWith('service', {
+      service: 'openrouter',
+      api_keys: { openai: FAKE_KEY },
+      remove_api_keys: ['anthropic'],
+      direct_prices: [],
+    })
+  })
+
+  it('warns that changing the service clears the model choice, and shows the price editor for a direct service', async () => {
+    renderSection()
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent(/cleared and must be chosen again/)
+    expect(screen.getByLabelText('Model id')).toBeInTheDocument()
+  })
+
+  it('adds a model with the prices suggested by the public catalog, and refuses to save without input and output', async () => {
+    suggestedMock.mockResolvedValue({ input: '3', output: '15', cache_read: '0.3', cache_write: null, reasoning: null })
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-sonnet-4-5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add model' }))
+
+    const editor = await screen.findByRole('group', { name: /claude-sonnet-4-5/ })
+    expect(within(editor).getByLabelText('Input')).toHaveValue('3')
+    expect(within(editor).getByLabelText('Output')).toHaveValue('15')
+
+    fireEvent.change(within(editor).getByLabelText('Output'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(within(editor).getByRole('alert')).toBeInTheDocument())
+    expect(updateSectionMock).not.toHaveBeenCalled()
+
+    fireEvent.change(within(editor).getByLabelText('Output'), { target: { value: '15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    expect(updateSectionMock.mock.calls[0][1]).toMatchObject({
+      service: 'anthropic',
+      direct_prices: [{ service: 'anthropic', model_id: 'claude-sonnet-4-5', prices: { input: '3', output: '15', cache_read: '0.3', cache_write: null } }],
+    })
+  })
+
+  it.each([
+    ['rejected', 'The service rejected the key'],
+    ['missing', 'The key of the active service is missing'],
+  ] as const)('shows the %s state of the active key', (state, text) => {
+    renderSection({ ...data, key_error: state })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(new RegExp(text.slice(0, 18)))
+  })
+})

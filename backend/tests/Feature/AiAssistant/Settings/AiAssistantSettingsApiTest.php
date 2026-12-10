@@ -18,7 +18,7 @@ const AIS_SECTION_KEYS = [
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
-const AIS_PLACEHOLDER_KEYS = ['service', 'provider', 'fallbacks', 'reasoning', 'empty_screen', 'writes', 'advanced'];
+const AIS_PLACEHOLDER_KEYS = ['provider', 'fallbacks', 'reasoning', 'empty_screen', 'writes', 'advanced'];
 
 it('AC-002: answers 403 to every non super-admin, even with every permission, and 401 anonymous', function () {
     $this->getJson('/api/ai-assistant/settings')->assertUnauthorized();
@@ -64,20 +64,10 @@ it('GET settings registers every placeholder section, each an empty object in th
     $body = $this->getJson('/api/ai-assistant/settings')->assertOk()->getContent();
     $sections = json_decode($body, true)['data']['sections'];
 
-    foreach (array_diff(AIS_PLACEHOLDER_KEYS, ['service']) as $key) {
+    foreach (AIS_PLACEHOLDER_KEYS as $key) {
         expect($sections[$key])->toBe([]);
         expect($body)->toContain('"'.$key.'":{}');
     }
-});
-
-it('reports the key as present or absent in the service section, never its value', function () {
-    ais_fake_openrouter();
-    Sanctum::actingAs(ais_super_admin());
-
-    $this->getJson('/api/ai-assistant/settings')->assertOk()->assertJsonPath('data.sections.service.openrouter_key_present', true);
-
-    config()->set('ai-assistant.openrouter.api_key', null);
-    $this->getJson('/api/ai-assistant/settings')->assertOk()->assertJsonPath('data.sections.service.openrouter_key_present', false);
 });
 
 it('AC-014: PUT of a section saves it, records author and date in the activity log and exposes updated_by', function () {
