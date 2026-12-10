@@ -4,7 +4,7 @@ import { ClientGrid } from '@/components/data-table/client-grid'
 import { formatUsd } from '@/features/ai-assistant-costs/format'
 import { functionColumns, type FunctionGridRow } from '@/features/ai-assistant-spend-limits/function-grid-columns'
 import { formatItalianDateTime } from '@/features/ai-assistant-spend-limits/format'
-import { lastResetText } from '@/features/ai-assistant-spend-limits/spend-reset-texts'
+import { lastResetText } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import { LimitTabFrame } from '@/features/ai-assistant-spend-limits/limit-tab-frame'
 import { SpendPeriodField } from '@/features/ai-assistant-spend-limits/spend-period-field'
 import type { FunctionLimitsEditor } from '@/features/ai-assistant-spend-limits/use-function-limits-editor'
@@ -60,6 +60,7 @@ export function FunctionsTab({ editor }: { editor: FunctionLimitsEditor }) {
       isDirty={editor.isDirty}
       isValid={editor.isValid}
       isSaving={editor.isSaving}
+      invalidAmounts={editor.invalidAmounts}
       onSave={editor.submit}
     >
       <ClientGrid<FunctionGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells label={t('tabs.functions')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />

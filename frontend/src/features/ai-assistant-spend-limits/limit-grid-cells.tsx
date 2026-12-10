@@ -1,4 +1,5 @@
 import type { ICellRendererParams } from 'ag-grid-community'
+import { amountErrorId } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import { SpendAmountField } from '@/features/ai-assistant-spend-limits/spend-amount-field'
 import { SpendResetButton } from '@/features/ai-assistant-spend-limits/spend-reset-button'
 
@@ -20,7 +21,7 @@ interface AmountCellParams extends ICellRendererParams<LimitGridRow> {
 
 export function AmountCell({ data, field, label, onChange }: AmountCellParams) {
   if (!data) return null
-  return <SpendAmountField hideLabel label={label(data.name)} value={String(data[field])} onChange={(text) => onChange(data.id, text)} />
+  return <SpendAmountField cell={{ errorId: amountErrorId(data.id, field) }} label={label(data.name)} value={String(data[field])} onChange={(text) => onChange(data.id, text)} />
 }
 
 interface ResetCellParams extends ICellRendererParams<LimitGridRow> {

@@ -6,7 +6,7 @@ import {
   useResetFunctionSpendLimit,
   useSaveFunctionSpendLimits,
 } from '@/features/ai-assistant-spend-limits/hooks'
-import { resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
+import { amountErrorId, functionAmountLabel, resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import type { FunctionSpendLimitRow, SpendPeriod } from '@/features/ai-assistant-spend-limits/types'
 
 /** The two amounts of a row as typed; a field not touched is absent. */
@@ -61,6 +61,11 @@ export function useFunctionLimitsEditor() {
         amountToPayload(amountText) !== amountToPayload(savedText(item.amount_usd)) ||
         amountToPayload(memberText) !== amountToPayload(savedText(item.member_amount_usd))),
   )
+  const invalidAmounts = rows.flatMap(({ item, amountText, memberText }) =>
+    (['amountText', 'memberText'] as const)
+      .filter((column) => !isValidAmountText(column === 'amountText' ? amountText : memberText))
+      .map((column) => ({ id: amountErrorId(item.id, column), name: functionAmountLabel(t, item.name, column) })),
+  )
   const isValid = edited.every(({ amountText, memberText }) => isValidAmountText(amountText) && isValidAmountText(memberText))
 
   // Stable, as the columns of the grid depend on them: new columns at each render would take the focus away from the field
@@ -102,6 +107,7 @@ export function useFunctionLimitsEditor() {
     resettingId: reset.isPending ? reset.variables : undefined,
     submit,
     isValid,
+    invalidAmounts,
     isDirty: reading !== undefined && (period !== reading.period || edited.length > 0),
     isSaving: save.isPending,
     isLoading: query.isLoading,

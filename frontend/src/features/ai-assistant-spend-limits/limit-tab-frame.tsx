@@ -4,6 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 
+export interface InvalidAmount {
+  id: string
+  name: string
+}
+
 interface LimitTabFrameProps {
   isLoading: boolean
   isError: boolean
@@ -21,6 +26,8 @@ interface LimitTabFrameProps {
   isDirty: boolean
   isValid: boolean
   isSaving: boolean
+  /** The amounts refused, written beside Save (a grid row is too low for a message), also for rows the search hides. */
+  invalidAmounts: InvalidAmount[]
   onSave: () => void
   /** The grid. */
   children: ReactNode
@@ -42,6 +49,7 @@ export function LimitTabFrame({
   isDirty,
   isValid,
   isSaving,
+  invalidAmounts,
   onSave,
   children,
 }: LimitTabFrameProps) {
@@ -59,7 +67,10 @@ export function LimitTabFrame({
       </div>
       {isEmpty ? <p className="rounded-xl border border-border bg-card px-3 py-4 text-xs text-muted-foreground">{emptyText}</p> : children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {invalidAmounts.map(({ id, name }) => (
+          <p key={id} id={id} role="alert" className="text-xs text-destructive">{t('amountField.invalidFor', { name })}</p>
+        ))}
         <Button type="button" onClick={onSave} disabled={!isDirty || !isValid || isSaving}>
           {t(isSaving ? 'actions.saving' : 'actions.save')}
         </Button>

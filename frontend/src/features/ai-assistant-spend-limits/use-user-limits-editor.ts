@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { amountToPayload, formatAmountText, isValidAmountText } from '@/features/ai-assistant-spend-limits/amount'
 import { useResetUserSpendLimit, useSaveUserSpendLimits, useUserSpendLimits } from '@/features/ai-assistant-spend-limits/hooks'
-import { resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
+import { amountErrorId, resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import type { SpendPeriod, UserSpendLimitRow } from '@/features/ai-assistant-spend-limits/types'
 import { ownTextOf } from '@/features/ai-assistant-spend-limits/user-limit-logic'
 
@@ -36,6 +36,7 @@ export function useUserLimitsEditor() {
     const text = draft.own[row.id]
     return text !== undefined && (!isValidAmountText(text) || amountToPayload(text) !== amountToPayload(row.amount_usd ?? ''))
   })
+  const invalidAmounts = rows.filter((row) => draft.own[row.id] !== undefined && !isValidAmountText(draft.own[row.id])).map((row) => ({ id: amountErrorId(row.id, 'ownText'), name: row.name }))
   const isValid = isValidAmountText(defaultText) && edited.every((row) => isValidAmountText(draft.own[row.id]))
   const isDirty =
     reading !== undefined &&
@@ -80,6 +81,7 @@ export function useUserLimitsEditor() {
     resetNow,
     submit,
     isValid,
+    invalidAmounts,
     isDirty,
     isSaving: save.isPending,
     isResetting,

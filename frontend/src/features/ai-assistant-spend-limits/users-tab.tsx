@@ -8,7 +8,7 @@ import { LimitTabFrame } from '@/features/ai-assistant-spend-limits/limit-tab-fr
 import { SpendAmountField } from '@/features/ai-assistant-spend-limits/spend-amount-field'
 import { SpendPeriodField } from '@/features/ai-assistant-spend-limits/spend-period-field'
 import { formatItalianDateTime } from '@/features/ai-assistant-spend-limits/format'
-import { lastResetText } from '@/features/ai-assistant-spend-limits/spend-reset-texts'
+import { lastResetText } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import { userLimitColumns, type UserLimitGridRow } from '@/features/ai-assistant-spend-limits/user-limit-grid'
 import { effectiveWhileTyping } from '@/features/ai-assistant-spend-limits/user-limit-logic'
 import type { UserLimitsEditor } from '@/features/ai-assistant-spend-limits/use-user-limits-editor'
@@ -72,6 +72,7 @@ export function UsersTab({ editor }: { editor: UserLimitsEditor }) {
       isDirty={editor.isDirty}
       isValid={editor.isValid}
       isSaving={editor.isSaving}
+      invalidAmounts={editor.invalidAmounts}
       onSave={editor.submit}
     >
       <ClientGrid<UserLimitGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells label={t('tabs.users')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />

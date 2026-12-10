@@ -15,6 +15,7 @@ export const commonSection = {
     monthly: 'Monthly',
   },
   amountField: {
+    invalidFor: 'Invalid amount: {{name}}.',
     placeholder: 'No limit',
     invalid: 'Enter an amount in dollars, for example 25 or 25,50.',
   },

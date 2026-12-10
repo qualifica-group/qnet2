@@ -190,15 +190,18 @@ describe('People tab', () => {
     expect(save()).toBeDisabled()
   })
 
-  it('reports an invalid amount beside the field and does not save it', async () => {
+  it('writes the refusal of an amount beside Save with the name of the row, linked to the field, also when the search hides the row', async () => {
     renderPeople()
     await screen.findByText('Ann')
 
-    fireEvent.change(ownField('Ann'), { target: { value: '-3' } })
+    fireEvent.change(ownField('Ann'), { target: { value: '12abc' } })
 
     expect(ownField('Ann')).toBeInvalid()
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount in dollars')
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann.')
+    expect(ownField('Ann')).toHaveAccessibleDescription('Invalid amount: Ann.')
     expect(save()).toBeDisabled()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search by name' }), { target: { value: 'Bob' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann.')
   })
 
   it('asks before resetting one person, and leaves the amounts being typed alone', async () => {
