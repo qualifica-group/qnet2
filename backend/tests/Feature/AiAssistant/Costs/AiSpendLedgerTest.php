@@ -244,6 +244,19 @@ it('books a stale reservation at its reserved amount, with its shares and counte
     expect(fn () => $ledger->reserve($message->fresh(), 1000, 500, aic_prices()))->toThrow(AiSpendLimitReached::class);
 });
 
+// Judge round 2, H1-3: the cap must see what the stale reservation was just booked as.
+it('counts a stale reservation booked in the same call against the cap', function () {
+    aic_caps('5', '5');
+    $ledger = app(AiSpendLedger::class);
+    $message = aic_turn_message();
+    $ledger->reserve($message->fresh(), 1000, 500, aic_prices());
+
+    $this->travel(31)->minutes();
+
+    // 3 booked from the stale reservation + 3 new would pass 5
+    expect(fn () => $ledger->reserve($message->fresh(), 1000, 500, aic_prices()))->toThrow(AiSpendLimitReached::class);
+});
+
 it('keeps the ledger rows after the conversation is deleted', function () {
     $user = User::factory()->create();
     $message = aic_turn_message($user);
