@@ -37,4 +37,28 @@ describe('ClientGrid', () => {
     expect(lastProps.suppressCellFocus).toBe(true)
     expect(lastProps.onRowClicked).toBeUndefined()
   })
+
+  it('with controls in the cells, takes cell focus and presses the control of the focused cell with Space or Enter, once', () => {
+    const onPress = vi.fn()
+    render(<ClientGrid columnDefs={[]} getRowId={(row) => row.id} interactiveCells rowData={rows} />)
+    const cell = document.createElement('div')
+    cell.setAttribute('role', 'gridcell')
+    const control = cell.appendChild(document.createElement('button'))
+    control.addEventListener('click', onPress)
+    const press = (target: HTMLElement, key: string) => {
+      const event = new KeyboardEvent('keydown', { key })
+      Object.defineProperty(event, 'target', { value: target })
+      ;(lastProps.onCellKeyDown as Keydown)({ data: rows[0], event })
+    }
+
+    expect(lastProps.suppressCellFocus).toBe(false)
+    press(cell, 'ArrowDown')
+    expect(onPress).not.toHaveBeenCalled()
+    press(cell, ' ')
+    press(cell, 'Enter')
+    expect(onPress).toHaveBeenCalledTimes(2)
+    // The browser already presses a control that holds the focus itself.
+    press(control, ' ')
+    expect(onPress).toHaveBeenCalledTimes(2)
+  })
 })

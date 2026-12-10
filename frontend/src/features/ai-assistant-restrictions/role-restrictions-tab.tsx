@@ -56,6 +56,7 @@ export function RoleRestrictionsTab({ editor }: { editor: ReturnType<typeof useR
       <ClientGrid<RestrictionGridRow>
         columnDefs={columnDefs}
         getRowId={(row) => String(row.id)}
+        interactiveCells
         label={t('tabs.roles')}
         maxRows={MAX_VISIBLE_ROWS}
         rowData={gridRows}

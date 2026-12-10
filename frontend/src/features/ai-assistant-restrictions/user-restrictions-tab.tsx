@@ -76,6 +76,7 @@ export function UserRestrictionsTab({ editor }: { editor: ReturnType<typeof useU
       <ClientGrid<UserGridRow>
         columnDefs={columnDefs}
         getRowId={(row) => String(row.id)}
+        interactiveCells
         label={t('tabs.users')}
         maxRows={MAX_VISIBLE_ROWS}
         rowData={gridRows}

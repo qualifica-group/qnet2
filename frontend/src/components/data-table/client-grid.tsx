@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColDef, ColumnMovedEvent, ColumnVisibleEvent, GetRowIdParams, GridReadyEvent, GridState, RowClassRules } from 'ag-grid-community'
+import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, ColumnVisibleEvent, FullWidthCellKeyDownEvent, GetRowIdParams, GridReadyEvent, GridState, RowClassRules } from 'ag-grid-community'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
 import { buildSideBar } from '@/components/data-table/data-table-overlays'
@@ -22,6 +22,8 @@ interface ClientGridProps<T> {
   label?: string
   /** A click or Enter on a row. Without it the rows are not interactive and take no cell focus. */
   onRowActivate?: (data: T) => void
+  /** The cells hold a control (a box, a button): they take the focus, and Space or Enter presses the control of the focused cell. */
+  interactiveCells?: boolean
   rowClassRules?: RowClassRules<T>
   /** The grid is sized to its rows, within these bounds, and scrolls inside its frame beyond the maximum. */
   minRows?: number
@@ -47,6 +49,11 @@ function PersistedColumnsGrid<T>({ domain, ...props }: ClientGridProps<T> & { do
   return <GridFrame {...props} holdGrid={loading} initialState={initialState} onColumnsChanged={saveColumns} />
 }
 
+/** Only when the cell itself holds the focus: a focused control already answers to the browser. */
+function pressCellControl(target: EventTarget | null) {
+  if (target instanceof HTMLElement && target.role === 'gridcell') target.querySelector('button')?.click()
+}
+
 interface GridFrameProps<T> extends ClientGridProps<T> {
   holdGrid?: boolean
   initialState?: GridState
@@ -59,6 +66,7 @@ function GridFrame<T>({
   getRowId,
   label,
   onRowActivate,
+  interactiveCells = false,
   rowClassRules,
   minRows = 1,
   maxRows = Number.POSITIVE_INFINITY,
@@ -75,6 +83,12 @@ function GridFrame<T>({
   const height = estimateGridHeight(Math.min(Math.max(rowData.length, minRows), maxRows), factor)
   const interactive = onRowActivate !== undefined
 
+  function handleCellKeyDown({ data, event }: CellKeyDownEvent<T> | FullWidthCellKeyDownEvent<T>) {
+    if (!(event instanceof KeyboardEvent)) return
+    if (onRowActivate && data && event.key === 'Enter') onRowActivate(data)
+    if (interactiveCells && (event.key === ' ' || event.key === 'Enter')) pressCellControl(event.target)
+  }
+
   return (
     <div aria-label={label} className={GRID_FRAME_CLASS} role={label ? 'region' : undefined} style={{ height }}>
       {holdGrid ? null : (
@@ -87,21 +101,13 @@ function GridFrame<T>({
         onColumnMoved={onColumnsChanged}
         onColumnVisible={onColumnsChanged}
         onGridReady={onGridReady}
-        onCellKeyDown={
-          interactive
-            ? (event) => {
-                if (event.data && event.event instanceof KeyboardEvent && event.event.key === 'Enter') {
-                  onRowActivate(event.data)
-                }
-              }
-            : undefined
-        }
+        onCellKeyDown={interactive || interactiveCells ? handleCellKeyDown : undefined}
         onRowClicked={interactive ? (event) => event.data && onRowActivate(event.data) : undefined}
         rowClass={interactive ? 'cursor-pointer' : undefined}
         rowClassRules={rowClassRules}
         rowData={rowData}
         sideBar={columnsPanel ? SIDE_BAR : undefined}
-        suppressCellFocus={!interactive}
+        suppressCellFocus={!interactive && !interactiveCells}
         suppressContextMenu
         theme={theme}
       />

@@ -12,9 +12,10 @@ export function restrictionColumns<T extends RestrictionGridRow>(t: TFunction, o
       (action): ColDef<T> => ({
         colId: action,
         headerName: t(`columns.${action}`),
-        minWidth: 120,
+        minWidth: 150,
         flex: 1,
         sortable: false,
+        suppressHeaderMenuButton: true,
         cellRenderer: ActionCell,
         cellRendererParams: { action, actionLabel: t(`columns.${action}`), ownLabel: t('own.mark'), onToggle },
       }),
