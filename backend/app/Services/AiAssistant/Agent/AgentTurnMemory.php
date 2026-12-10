@@ -39,12 +39,12 @@ final class AgentTurnMemory
         $definitions = array_map(static fn (ToolDefinition $tool): array => ['name' => $tool->name, 'description' => $tool->description, 'parameters' => $tool->parameters], $tools);
 
         // Step 1: plan inside the window
-        $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $definitions, $window, $settings->operatingParameters));
+        $plan = $this->memory->plan($this->messages->input($turn, $settings->instructionSections->compose(), $definitions, $window, $settings->operatingParameters));
 
         // Step 2: too long: fold the old part into the summary, then plan again from the cut
         if ($plan->needsSummary) {
             $this->memory->summarize($turn->conversation, $plan, new SummaryModelCall($this->model, $run, $settings));
-            $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $definitions, $window, $settings->operatingParameters));
+            $plan = $this->memory->plan($this->messages->input($turn, $settings->instructionSections->compose(), $definitions, $window, $settings->operatingParameters));
         }
 
         return $this->messages->request($plan, $tools);

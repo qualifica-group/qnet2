@@ -31,7 +31,7 @@ beforeEach(function () {
     $catalog->shouldReceive('supportsReasoning')->andReturn(false);
     $this->metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
     $this->run = new AgentRun(AiTurn::factory()->create());
-    $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', '', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
+    $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
 });
 
 // Spec "Costi e tetti": an unexpected failure after the call started may have been billed, so the cap holds on the reservation.

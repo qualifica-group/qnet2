@@ -23,7 +23,6 @@ final readonly class AiEffectiveSettings
     public function __construct(
         public bool $enabled,
         public string $modelId,
-        public string $instructions,
         public array $routing,
         public ?string $spendCapPersonUsd,
         public ?string $spendCapTotalUsd,

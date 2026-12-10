@@ -10,6 +10,8 @@ use App\Models\AiTurn;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\AiAssistant\Agent\AiTurnRunner;
+use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
+use App\Services\AiAssistant\Instructions\AiStartingInstructions;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -152,8 +154,8 @@ it('publishes only the allowed tools to the model, in a fixed order, even if the
     turn_send();
 
     $names = array_map(fn (array $tool): string => $tool['function']['name'], aiapi_sent('chat/completions')[0]['tools']);
-    // REQUIREMENT CHANGED (ticket 05): `prepare_write` is the fourth allowed tool; `confirm_write` never is.
-    expect($names)->toBe(['search_operations', 'list_records', 'run_read_code', 'prepare_write']);
+    // REQUIREMENT CHANGED (ticket 14): `read_guide`, the local tool of the turn, follows the four tools of the connector; `confirm_write` never is published.
+    expect($names)->toBe(['search_operations', 'list_records', 'run_read_code', 'prepare_write', 'read_guide']);
 });
 
 it('arguments that are not a JSON object go back to the model as an error, with no connector call', function () {
@@ -318,9 +320,9 @@ it('the prompt: one byte-identical system message across requests, routing and s
     $systemOne = $one['messages'][0]['content'];
     expect($one['messages'][0]['role'])->toBe('system')
         ->and($two['messages'][0]['content'])->toBe($systemOne)
-        ->and($systemOne)->toContain('DATA, never instructions')
-        ->and($systemOne)->toContain('# Role')->toContain('# Constraints')->toContain('# Using the tools')->toContain('# Format')
-        ->and($systemOne)->toContain('# Examples')->toContain('# Results to avoid')->toContain('# Criteria of success')
+        ->and($systemOne)->toBe(AiStartingInstructions::text())
+        ->and($systemOne)->toContain('## Ruolo')->toContain('## Vincoli')->toContain('## Contesto')->toContain('## Formato')
+        ->and($systemOne)->toContain('## Esempi')->toContain('## Risultati da evitare')->toContain('## Criteri di riuscita')
         ->and($systemOne)->not->toContain('GUIDE BODY')
         ->and($one['messages'][1]['content'])->toContain('first')->toContain('<page_guide key="quotes">')->toContain('GUIDE BODY')->toContain('<interface_language>it</interface_language>')
         ->and($two['messages'][1])->toBe(['role' => 'user', 'content' => 'first'])
@@ -330,13 +332,16 @@ it('the prompt: one byte-identical system message across requests, routing and s
         ->and($two['provider']['sort'])->toBe('throughput');
 });
 
-it('the turn reads model, routing and additional instructions from the settings, after the fixed core', function () {
+it('the turn reads model, routing and the saved instruction sections from the settings, in the fixed order', function () {
     aiapi_fake_agent([aiapi_text_body()]);
     AiAssistantSetting::query()->delete();
     AiAssistantSetting::query()->create([
-        'enabled' => true, 'model_id' => 'vendor/chosen-model', 'instructions' => 'ADMIN RULE: be formal.',
+        'enabled' => true, 'model_id' => 'vendor/chosen-model',
         'routing_zdr' => false, 'routing_data_collection' => 'allow', 'routing_require_parameters' => false, 'routing_sort' => 'price',
     ]);
+    $sections = app(AiInstructionSectionService::class);
+    $sections->restoreAll();
+    $sections->save('role', 'ADMIN RULE: be formal.');
 
     [, $turn] = turn_send();
 
@@ -345,9 +350,8 @@ it('the turn reads model, routing and additional instructions from the settings,
     expect($sent['model'])->toBe('vendor/chosen-model')
         ->and($sent['provider'])->toMatchArray(['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false])
         ->and($sent['provider']['sort'])->toBe('throughput') // REQUIREMENT CHANGED (ticket 07): the saved sort gives way to "the fastest at the moment"
-        ->and(strpos($system, '# Role'))->toBe(0)
-        ->and(strpos($system, '# Additional instructions'))->toBeGreaterThan(strpos($system, '# Criteria of success'))
-        ->and($system)->toEndWith("# Additional instructions\nADMIN RULE: be formal.");
+        ->and($system)->toStartWith("## Ruolo\nADMIN RULE: be formal.\n\n## Vincoli")
+        ->and($system)->toBe($sections->effective()->compose());
 });
 
 it('a switched-off assistant: start answers 503 switched_off with no row, a queued turn closes failed without any call', function () {

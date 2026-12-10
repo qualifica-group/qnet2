@@ -184,7 +184,7 @@ it('never reads message text and runs a fixed number of queries whatever the row
     expect($response->getContent())->not->toContain('TOP-SECRET-CONVERSATION')
         ->and($queries->filter(fn (string $sql) => str_contains($sql, 'ai_messages') || str_contains($sql, 'ai_conversations')))->toBeEmpty()
         ->and($queries->filter(fn (string $sql) => str_contains($sql, 'ai_cost_entries')))->not->toBeEmpty()
-        ->and(count($queries))->toBeLessThanOrEqual(12)
+        ->and(count($queries))->toBeLessThanOrEqual(13) // REQUIREMENT CHANGED (ticket 09): creating the settings row also seeds the instruction sections, one more query
         ->and($message->exists)->toBeTrue();
 });
 

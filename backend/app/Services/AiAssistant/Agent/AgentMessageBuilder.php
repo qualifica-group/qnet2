@@ -28,15 +28,16 @@ final class AgentMessageBuilder
     public function __construct(private readonly AiConversationMemory $memory) {}
 
     /**
+     * @param  string  $instructions  the sections of the instructions composed in their fixed order (ADR 0029): the whole system text
      * @param  list<array<string, mixed>>  $tools  definitions (name, description, parameters), sent in their own request field, not as a message
      */
-    public function input(AiTurn $turn, string $additionalInstructions, array $tools, int $contextWindow, ?AiOperatingParameters $parameters = null): AiMemoryInput
+    public function input(AiTurn $turn, string $instructions, array $tools, int $contextWindow, ?AiOperatingParameters $parameters = null): AiMemoryInput
     {
         $conversation = $turn->conversation;
 
         return new AiMemoryInput(
-            core: AiAgentInstructions::core(),
-            instructions: AiAgentInstructions::additionalBlock($additionalInstructions),
+            core: $instructions,
+            instructions: '',
             tools: $tools,
             entries: $this->entries($turn),
             summary: $conversation->summary,
@@ -48,7 +49,7 @@ final class AgentMessageBuilder
     }
 
     /**
-     * The plan as what goes to the model: the system entries (core, instructions, summary) merge into the
+     * The plan as what goes to the model: the system entries (instructions, summary) merge into the
      * system text, the rest into messages. The lines that stand for the tool results of earlier turns
      * ride on the answer of that turn, so no tool result appears without the call it answers.
      *
@@ -139,7 +140,24 @@ final class AgentMessageBuilder
             $blocks[] = "<page_guide{$key}>\n".$this->xml($turn->page_guide_text, attribute: false)."\n</page_guide>";
         }
 
+        if (filled($turn->guide_index)) {
+            $blocks[] = $this->guideIndexBlock($turn->guide_index);
+        }
+
         return implode("\n\n", $blocks);
+    }
+
+    /**
+     * @param  list<array{key: string, title: string, group: string, path: string}>  $index
+     */
+    private function guideIndexBlock(array $index): string
+    {
+        $lines = array_map(
+            fn (array $entry): string => '<guide key="'.$this->xml($entry['key']).'" group="'.$this->xml($entry['group']).'" path="'.$this->xml($entry['path']).'">'.$this->xml($entry['title'], attribute: false).'</guide>',
+            $index,
+        );
+
+        return "<guide_index>\nUse read_guide only with a key listed here.\n".implode("\n", $lines)."\n</guide_index>";
     }
 
     /**

@@ -25,7 +25,7 @@ uses(TestCase::class);
 function snapshot_settings(): AiEffectiveSettings
 {
     return new AiEffectiveSettings(
-        enabled: true, modelId: 'vendor/main', instructions: 'Be brief.',
+        enabled: true, modelId: 'vendor/main',
         routing: ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'],
         spendCapPersonUsd: '5.00', spendCapTotalUsd: null, service: AiService::Anthropic,
         fallbackModelIds: ['vendor/second', 'vendor/third'], reasoningEffort: 'high', preferredProvider: 'acme',
@@ -48,7 +48,7 @@ it('gives the same settings back after the JSON of the saved state', function ()
 });
 
 it('gives back the settings without an empty screen', function () {
-    $settings = new AiEffectiveSettings(true, 'm', '', ['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price'], null, null);
+    $settings = new AiEffectiveSettings(true, 'm', ['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price'], null, null);
 
     expect(AiEffectiveSettingsCodec::fromArray(AiEffectiveSettingsCodec::toArray($settings)))->toEqual($settings);
 });

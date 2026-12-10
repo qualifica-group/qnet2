@@ -59,7 +59,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Il testo si aggiunge **dopo** il nucleo fisso dell\'assistente e non lo sostituisce: le regole di sicurezza e i permessi di ciascuna persona non si cambiano da qui. Il testo iniziale ha sette parti: ruolo, vincoli, contesto, formato, esempi, risultati da evitare e criteri di riuscita. C\'è un limite di caratteri, indicato sotto il campo.',
+          text: 'Le istruzioni sono tutto ciò che l\'assistente sa del suo compito, in sette sezioni: ruolo, vincoli, contesto, formato, esempi, risultati da evitare e criteri di riuscita. Ogni sezione si modifica e si salva da sola, e **Ripristina predefinito** riporta al testo di partenza una sezione o tutte. I permessi di ciascuna persona non si cambiano da qui: li applica sempre QNet. C\'è un limite di caratteri per sezione, indicato sotto il campo.',
         },
       ],
     },

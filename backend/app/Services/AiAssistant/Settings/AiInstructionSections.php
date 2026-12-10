@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /**
  * The instructions of the assistant as seven named sections (spec 0456, ADR 0029). The prompt still
  * receives one text: `compose()` joins the sections in the fixed order, each under its `## ` heading,
- * the same format `AiDefaultInstructions::TEXT` has today.
+ * the same format as the starting text.
  */
 final readonly class AiInstructionSections
 {

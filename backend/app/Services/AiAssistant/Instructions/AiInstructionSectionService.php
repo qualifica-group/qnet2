@@ -53,6 +53,21 @@ class AiInstructionSectionService
         AiInstructionSection::query()->updateOrCreate(['section' => $section], ['content' => (string) AiStartingInstructions::sections()->get($section)]);
     }
 
+    /**
+     * Writes the starting text as the seven sections in one query, leaving any section already saved: what
+     * the settings row does when it is created (the row is read on every page, so no query per section).
+     */
+    public function seed(): void
+    {
+        $now = now();
+
+        AiInstructionSection::query()->insertOrIgnore(array_map(
+            fn (string $section, string $content): array => ['section' => $section, 'content' => $content, 'created_at' => $now, 'updated_at' => $now],
+            array_keys(AiStartingInstructions::sections()->all()),
+            AiStartingInstructions::sections()->all(),
+        ));
+    }
+
     public function restoreAll(): void
     {
         foreach (AiInstructionSections::KEYS as $section) {

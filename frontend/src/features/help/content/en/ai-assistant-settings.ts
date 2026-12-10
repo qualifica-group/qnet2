@@ -59,7 +59,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The text is added **after** the fixed core of the assistant and never replaces it: the security rules and the permissions of each person cannot be changed from here. The initial text has seven parts: role, constraints, context, format, examples, results to avoid and success criteria. There is a character limit, shown under the field.',
+          text: 'The instructions are everything the assistant knows about its task, in seven sections: role, constraints, context, format, examples, results to avoid and success criteria. Each section is edited and saved on its own, and **Restore default** brings one section or all of them back to the starting text. The permissions of each person cannot be changed from here: QNet always applies them. There is a character limit per section, shown under the field.',
         },
       ],
     },
