@@ -74,9 +74,9 @@ export function ProviderGrid({ providers, speed, preferred, onChange }: Provider
           <p className="text-xs text-muted-foreground">{t('pickHint')}</p>
           <ClientGrid<ModelProvider>
             columnDefs={columnDefs}
-            getRowClass={({ data }) => (data?.tag === preferred ? SELECTED_ROW_CLASS : undefined)}
             getRowId={(provider) => provider.tag}
             onRowActivate={(provider) => onChange(provider.tag)}
+            rowClassRules={{ [SELECTED_ROW_CLASS]: ({ data }) => data?.tag === preferred }}
             rowData={providers}
           />
         </>
