@@ -16,6 +16,9 @@ use Illuminate\Validation\Rule;
  */
 class AiProviderCatalogRequest extends FormRequest
 {
+    /** `.` and `..` pass the id pattern but would climb out of the model path towards OpenRouter. */
+    private const string DOT_SEGMENT_PATTERN = '/(^|\/)\.{1,2}(\/|$)/';
+
     public function authorize(): bool
     {
         return true;
@@ -28,7 +31,7 @@ class AiProviderCatalogRequest extends FormRequest
     {
         return [
             'service' => ['required', Rule::in([AiService::OpenRouter->value])],
-            'model' => ['required', 'string', 'max:120', 'regex:'.ModelSectionRequest::MODEL_ID_PATTERN],
+            'model' => ['required', 'string', 'max:120', 'regex:'.ModelSectionRequest::MODEL_ID_PATTERN, 'not_regex:'.self::DOT_SEGMENT_PATTERN],
         ];
     }
 }

@@ -39,7 +39,9 @@ class AiProviderCatalogController extends BaseApiController
             $zdr = (bool) $routing['zdr'];
             $dataCollection = (string) $routing['data_collection'];
             // The answer changes with the criteria and with the key, which unlocks the speed figures
-            $cacheKey = implode(':', ['ai-assistant:catalog:providers', $model, (int) $zdr, $dataCollection, (int) filled($this->keys->keyFor(AiService::OpenRouter))]);
+            $key = $this->keys->keyFor(AiService::OpenRouter);
+            $keyTag = blank($key) ? '0' : hash_hmac('sha256', (string) $key, (string) config('app.key'));
+            $cacheKey = implode(':', ['ai-assistant:catalog:providers', $model, (int) $zdr, $dataCollection, $keyTag]);
 
             return $this->ok(Cache::remember(
                 $cacheKey,
