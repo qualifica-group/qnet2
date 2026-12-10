@@ -132,6 +132,12 @@
       <errors>403 senza `work-orders.viewCosts` o commessa non visibile (WorkOrderVisibilityScope); 404 commessa inesistente.</errors>
     </endpoint>
 
+    <endpoint method="GET" path="/api/work-orders/legacy/{oldId}/costs">
+      <request>nessun parametro; `oldId` = id della commessa nel QNet legacy (`work_orders.old_id`), solo cifre</request>
+      <response status="200">identica a GET /api/work-orders/{workOrder}/costs</response>
+      <errors>stessi 403 del GET per id; 404 se nessuna commessa ha quell'`old_id` (o `oldId` non numerico).</errors>
+    </endpoint>
+
     <endpoint method="PUT" path="/api/work-orders/{workOrder}/costs">
       <request>
         { lines: [{ id?: int, product_id: int, quantity: number, unit_price: number,
@@ -175,6 +181,7 @@
     <criterion id="AC-012">Frontend: senza manage_costs l'editor e' in sola lettura (niente Aggiungi riga/Salva); con manage_costs si aggiunge una riga (data precompilata a oggi), si sceglie un prodotto COST (prezzo da products.cost), fornitore, riferimento documento e riga offerta, e Salva invia il PUT con il payload del contratto e aggiorna il confronto.</criterion>
     <criterion id="AC-013">Frontend: gli errori 422 per riga sono mostrati sul campo con la triade accessibile (aria-invalid, aria-describedby, role=alert).</criterion>
     <criterion id="AC-014">Guida in-app work-orders IT/EN aggiornata con la sezione Costi; help-content-parity.test.ts verde.</criterion>
+    <criterion id="AC-015">GET /api/work-orders/legacy/{oldId}/costs restituisce la stessa risposta del GET per id della commessa con quell'old_id, con gli stessi 403; 404 se l'old_id non esiste.</criterion>
   </acceptance_criteria>
 
   <constraints>

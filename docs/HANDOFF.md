@@ -3,6 +3,11 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Costi commessa per id legacy (2026-12-10) — COMMITTATO
+
+- `GET /api/work-orders/legacy/{oldId}/costs` (`WorkOrderCostController::showByOldId`, `routes/api/work-order-costs.php`): risolve la commessa per `work_orders.old_id` e delega a `show()`, quindi risposta e 403 (`viewCosts` + visibilita') identici al GET per id; 404 se l'`old_id` non esiste o non e' numerico (`whereNumber`). Spec 0190 aggiornata (endpoint + AC-015), 2 test in `WorkOrderCostsTest` (15/15 verdi).
+- Nella cartella `tests/Feature/WorkOrders` falliscono 5 test non collegati (anche eseguiti da soli): `QuoteLineWorkOrderMigrationTest` (manca la colonna `renewal_number`) e `WorkOrderAttributeLocksTest` (manca la tabella `product_categories`).
+
 ## Costi effettivi orfani del legacy (2026-12-09) — VERDE, NON COMMITTATO
 
 - Segnalazione utente: COM-15077 (id 8455) aveva costi effettivi assenti nel legacy. Causa: il legacy mostra i costi di una commessa solo per i suoi servizi; la migrazione (spec 0189 G-23) importava i costi dell'offerta senza servizio, o su un servizio che nessuna commessa ha, sulla prima commessa come "non attribuiti" (COM-15077: stima 210 h x 20 e la stessa cifra ripartita per docente, totale raddoppiato di 4.200).

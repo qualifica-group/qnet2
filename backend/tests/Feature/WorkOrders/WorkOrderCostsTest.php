@@ -89,6 +89,30 @@ it('AC-002: GET is 403 without viewCosts, or when the commessa is not visible', 
     $this->getJson('/api/work-orders/999999/costs')->assertNotFound();
 });
 
+it('AC-015: GET by legacy id returns the same overview as GET by id', function () {
+    ['workOrder' => $workOrder] = costsScenario();
+    $workOrder->forceFill(['old_id' => 15077])->save();
+    Sanctum::actingAs(workOrderCostsUserWith(['viewCosts']));
+
+    $byId = $this->getJson("/api/work-orders/{$workOrder->id}/costs")->assertOk();
+
+    $this->getJson('/api/work-orders/legacy/15077/costs')
+        ->assertOk()
+        ->assertExactJson($byId->json());
+});
+
+it('AC-015: GET by legacy id is 403 without viewCosts and 404 for an unknown or non-numeric legacy id', function () {
+    ['workOrder' => $workOrder] = costsScenario();
+    $workOrder->forceFill(['old_id' => 15077])->save();
+
+    Sanctum::actingAs(workOrderCostsUserWith(['manageCosts']));
+    $this->getJson('/api/work-orders/legacy/15077/costs')->assertForbidden();
+
+    Sanctum::actingAs(workOrderCostsUserWith(['viewCosts']));
+    $this->getJson('/api/work-orders/legacy/999999/costs')->assertNotFound();
+    $this->getJson("/api/work-orders/legacy/{$workOrder->id}x/costs")->assertNotFound();
+});
+
 it('AC-003/AC-004: budget lists only COST lines allocated to this commessa, generic ones apart and out of totals', function () {
     ['workOrder' => $workOrder, 'lineA' => $lineA, 'product' => $product] = costsScenario();
     $otherWorkOrder = WorkOrder::factory()->create(['quote_id' => $workOrder->quote_id]);
