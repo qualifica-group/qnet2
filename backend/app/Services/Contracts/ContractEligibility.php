@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Contracts;
 
 use App\Enums\QuoteLineType;
-use App\Enums\WorkflowStatusGroup;
 use App\Models\OpportunityProductLine;
 use App\Models\Quote;
 use App\Models\QuoteLine;
@@ -53,7 +52,7 @@ final class ContractEligibility
      */
     public function awaitsProduct(Quote $quote): bool
     {
-        return $quote->quoteWorkflowStatus?->group === WorkflowStatusGroup::ClosedWon
+        return ($quote->quoteWorkflowStatus?->opensContract() ?? false)
             && $quote->contract === null
             && $quote->offerLines->isEmpty()
             && $this->categoriesAllowContract($quote);

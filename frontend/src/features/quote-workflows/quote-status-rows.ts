@@ -19,6 +19,7 @@ export function initialSystemStatusRows(t: TFunction): WorkflowStatusFormRow[] {
       system_key: 'open',
       quote_system_status_id: null,
       requires_note: false,
+      creates_contract: true,
       notify: null,
     },
     {
@@ -30,6 +31,7 @@ export function initialSystemStatusRows(t: TFunction): WorkflowStatusFormRow[] {
       system_key: 'closed_won',
       quote_system_status_id: null,
       requires_note: false,
+      creates_contract: true,
       notify: null,
     },
     {
@@ -41,6 +43,7 @@ export function initialSystemStatusRows(t: TFunction): WorkflowStatusFormRow[] {
       system_key: 'closed_lost',
       quote_system_status_id: null,
       requires_note: false,
+      creates_contract: true,
       notify: null,
     },
   ]
@@ -58,6 +61,7 @@ export function statusRowsFromItems(statuses: QuoteWorkflowStatusItem[]): Workfl
     system_key: status.system_key,
     quote_system_status_id: status.quote_system_status_id,
     requires_note: status.requires_note,
+    creates_contract: status.creates_contract ?? true,
     notify: status.notify,
   }))
 }
@@ -90,6 +94,7 @@ export function newCustomRow(sequence: number): WorkflowStatusFormRow {
     system_key: null,
     quote_system_status_id: null,
     requires_note: false,
+    creates_contract: true,
     notify: null,
   }
 }

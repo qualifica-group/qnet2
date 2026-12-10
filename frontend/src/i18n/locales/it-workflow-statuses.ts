@@ -6,6 +6,7 @@ export const workflowStatuses = {
   descriptionHint: 'Mostra la descrizione dello stato',
   requiresNote: 'Richiede una nota esplicativa',
   requiresNoteBadge: 'Nota richiesta',
+  createsContract: 'Genera il contratto',
   progressPercentage: '% avanzamento',
   dragHandleLabel: 'Trascina per riordinare',
   add: 'Aggiungi stato',

@@ -31,6 +31,7 @@ export function QuoteWorkflowStatusesField() {
       rows={field.value}
       systemStatuses={options}
       showRequiresNote
+      showCreatesContract
       showNotify
       onReorder={(orderedIds) => field.onChange(inOrder(field.value, orderedIds))}
       onAddCustom={addCustom}

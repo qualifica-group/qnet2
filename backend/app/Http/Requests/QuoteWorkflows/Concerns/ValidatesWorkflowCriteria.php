@@ -62,6 +62,7 @@ trait ValidatesWorkflowCriteria
             'statuses.*.color' => ['nullable', 'string', 'max:32'],
             ...WorkflowStatusLink::rules(),
             'statuses.*.requires_note' => ['sometimes', 'boolean'],
+            'statuses.*.creates_contract' => ['sometimes', 'boolean'],
             ...WorkflowStatusNotify::rules(),
             // Create carries the pinned rows tagged open/closed_won/
             // closed_lost so the user can name them up front (AC-004); a custom

@@ -58,6 +58,10 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
+          text: 'The statuses linked to a won system status, **Closed (won)** included, also have **Creates the contract**, on by default. Turn it off on a won status where the work goes on (for example **To convoke**): the quote stays won, but no contract is created and the quote stays editable by the people working it. The contract is created when the quote reaches a won status with the switch on.',
+        },
+        {
+          type: 'paragraph',
           text: 'Quotes with no active workflow use the **Global default statuses**, editable with **Default statuses**.',
         },
       ],
@@ -94,7 +98,7 @@ const guide: HelpGuide = {
             'Open is the starting status of every quote.',
             'From Open you move to Pending statuses, or directly to a status linked to Provisionally won.',
             'From Pending or Provisionally won statuses you reach Closed (won) or Closed (lost).',
-            'Closed (won) generates the contract; if the quote leaves this status, the contract is suspended.',
+            'Won statuses with **Creates the contract** on, such as Closed (won), generate the contract; if the quote leaves them, the contract is removed or suspended.',
           ],
         },
         {
@@ -108,8 +112,8 @@ const guide: HelpGuide = {
             'the statuses linked to Provisionally won require at least one product row ("You cannot move the quote to this status without at least one product row."); Closed (won) and Closed (lost) do not;',
             'if the status requires a note, it must be written; it is saved among the notes of the opportunity;',
             'if the status has **Send an email notification**, the configured email is sent when the quote enters it;',
-            'entering Closed (won) generates the contract, unless the category has **Generates a contract** turned off;',
-            'if the quote leaves Closed (won), the contract moves to **Suspended** (it is not deleted);',
+            'entering a won status with **Creates the contract** on generates the contract, unless the category has **Generates a contract** turned off;',
+            'if the quote leaves these statuses, even towards a won status with **Creates the contract** off, a contract nobody has worked on is deleted, one already worked on moves to **Suspended**;',
             "if the quote's data changes, QNet recalculates the workflow: the status stays if it also exists in the new one, otherwise it becomes the equivalent fixed status or **Open**;",
             'a status used by at least one quote cannot be deleted, nor can the workflow that holds it: move the quotes to another status first. The error message lists the quote codes (up to 10 per status, then how many more).',
           ],

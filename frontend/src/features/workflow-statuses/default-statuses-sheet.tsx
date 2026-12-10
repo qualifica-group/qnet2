@@ -70,6 +70,7 @@ export function DefaultStatusesSheet<R extends WorkflowStatusFormRow>({
   systemStatuses,
   storageKey,
   showRequiresNote,
+  showCreatesContract,
   showNotify,
   showProgressPercentage,
 }: DefaultStatusesSheetProps<R>) {
@@ -113,6 +114,7 @@ export function DefaultStatusesSheet<R extends WorkflowStatusFormRow>({
               groups={groups}
               systemStatuses={systemStatuses}
               showRequiresNote={showRequiresNote}
+              showCreatesContract={showCreatesContract}
               showNotify={showNotify}
               showProgressPercentage={showProgressPercentage}
               onReorder={reorder}

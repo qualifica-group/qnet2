@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Stato vinto senza contratto, "Genera il contratto" (spec 0457, 2026-12-10) — VERDE, NON COMMITTATO, migrazione e seeder DA ESEGUIRE
+
+- Origine: Daniela Petringa (reparto-commerciale, Operatore) non cambiava lo stato della richiesta 31462 (QUO-107805, "Orientamento specialistico"): "Da convocare" e' closed_won, il contratto era nato e l'offerta a contratto e' congelata (spec 0404 E, 403 senza `quotes.updateContracted`).
+- `quote_workflow_statuses.creates_contract` (bool, default true). Predicato unico `QuoteWorkflowStatus::opensContract()` (closed_won AND flag) usato da `ContractLifecycleManager` (creazione/ritiro) e `ContractEligibility::awaitsProduct()`. Il resto di closed_won (accepted_at, Iscritti, statistiche) invariato. API `statuses.*.creates_contract` su quote-workflows e default-statuses; resource lo restituiscono.
+- FE: interruttore "Genera il contratto" (`showCreatesContract`) solo sulle righe closed_won dei configuratori stati offerta; `StatusFlagSwitch` condiviso con "Richiede una nota". Guide in-app IT/EN `quote-workflows` e manuale Claude Docs aggiornati.
+- One-shot `ToConvokeWithoutContractSeeder` (`php artisan db:seed --class=ToConvokeWithoutContractSeeder --force`, DOPO `php artisan migrate`): flag spento su "Da convocare" di "Orientamento specialistico" + cancella i contratti mai lavorati delle offerte in stati vinti senza contratto. Su qnet2: 93 contratti su "Da convocare", 34 mai lavorati (rimossi), 59 validati con commessa (restano, offerte ancora congelate per chi non ha `quotes.updateContracted`).
+- Test: `tests/Feature/Contracts/ContractCreatingStatusTest.php` 6/6; Contracts/QuoteWorkflows/Quotes/RequestManagement/Seeding verdi salvo fallimenti estranei (LibreOffice, drop FK su SQLite, `managers` sortable, permesso `project-work-orders.update`). Vitest workflow-statuses/quote-workflows/help verdi (fixture payload aggiornate: REQUIREMENT CHANGED), tsc -b e ESLint puliti, Pint pulito.
+- Nota: `QualificaAplOrientationWorkflowRestoreSeeder` ha ancora "Da convocare" nel gruppo `validated` (in DB oggi e' closed_won): da allineare se lo si rilancia.
+
 ## Corsi GOL fuori categoria ricollegati a FOR_Classi_GOL (one-shot, 2026-12-10) — COMMITTATO, ESEGUITO
 
 - Richiesta utente: le commesse-corso finite in "[OLD] PROGETTI-" vanno nella categoria giusta. Erano 34 corsi del progetto GOL F82E22000760007 con le righe offerta sul prodotto generico "FOR_" (PRD-1909, legacy service 1337); gli altri 97 corsi dello stesso progetto sono in FOR_Classi_GOL (343).

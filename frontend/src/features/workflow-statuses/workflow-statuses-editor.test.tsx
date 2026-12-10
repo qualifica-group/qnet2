@@ -45,7 +45,9 @@ const ROWS: WorkflowStatusFormRow[] = [
 
 function renderEditor(
   onUpdateRow = vi.fn(),
-  features: { showRequiresNote?: boolean; showProgressPercentage?: boolean } = { showRequiresNote: true },
+  features: { showRequiresNote?: boolean; showCreatesContract?: boolean; showProgressPercentage?: boolean } = {
+    showRequiresNote: true,
+  },
   rows: WorkflowStatusFormRow[] = ROWS,
 ) {
   render(
@@ -143,6 +145,31 @@ describe('WorkflowStatusesEditor — optional fields', () => {
     fireEvent.change(inputs[1], { target: { value: '' } })
     expect(onUpdateRow).toHaveBeenCalledWith('custom-1', { progress_percentage: null })
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+})
+
+describe('WorkflowStatusesEditor — creates the contract (spec 0457)', () => {
+  const WON_ROWS: WorkflowStatusFormRow[] = [
+    ...ROWS,
+    { id: 'custom-2', statusId: 3, name: 'To convoke', description: null, color: null, group: 'closed_won', system_key: null, creates_contract: false },
+  ]
+
+  it('shows the switch on the positive-close row only, and patches the flag', () => {
+    const onUpdateRow = renderEditor(vi.fn(), { showCreatesContract: true }, WON_ROWS)
+
+    const toggle = screen.getByRole('switch', { name: 'Creates the contract' })
+    expect(screen.getAllByRole('switch', { name: 'Creates the contract' })).toHaveLength(1)
+    expect(toggle).not.toBeChecked()
+
+    fireEvent.click(toggle)
+
+    expect(onUpdateRow).toHaveBeenCalledWith('custom-2', { creates_contract: true })
+  })
+
+  it('hides the switch unless the domain opts in', () => {
+    renderEditor(vi.fn(), {}, WON_ROWS)
+
+    expect(screen.queryByRole('switch', { name: 'Creates the contract' })).toBeNull()
   })
 })
 
