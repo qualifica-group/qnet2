@@ -1,5 +1,8 @@
 <?php
 
+use App\Services\AiAssistant\Anthropic\AnthropicConnection;
+use App\Services\AiAssistant\OpenAi\OpenAiResponsesClient;
+
 // Types the drivers can forward; AI_ASSISTANT_ACCEPTED_MIMES can only narrow this list (a local
 // model may read images but not PDFs), never widen it.
 $supportedMimes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
@@ -38,6 +41,24 @@ return [
         'api_key' => env('AI_ASSISTANT_OPENROUTER_API_KEY'),
         'site_url' => env('AI_ASSISTANT_OPENROUTER_SITE_URL') ?: env('FRONTEND_URL'),
         'app_name' => env('AI_ASSISTANT_OPENROUTER_APP_NAME') ?: env('APP_NAME'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Direct services (spec 0456)
+    |--------------------------------------------------------------------------
+    |
+    | Base address of the Anthropic and OpenAI APIs: infrastructure (a proxy, a local compatible
+    | server), not a page setting. The keys are the ones saved on the settings page.
+    |
+    */
+
+    'anthropic' => [
+        'base_url' => env('AI_ASSISTANT_ANTHROPIC_BASE_URL') ?: AnthropicConnection::DEFAULT_BASE_URL,
+    ],
+
+    'openai' => [
+        'base_url' => env('AI_ASSISTANT_OPENAI_BASE_URL') ?: OpenAiResponsesClient::DEFAULT_BASE_URL,
     ],
 
     /*
