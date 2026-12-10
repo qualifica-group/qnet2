@@ -10,6 +10,7 @@ use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\NormalizedTokenUsage;
 use App\Services\AiAssistant\Model\ToolCallPart;
 use JsonException;
+use Throwable;
 
 /**
  * Builds the answer from the events of the Messages API stream, in the order they arrive: the blocks by
@@ -33,6 +34,8 @@ final class AnthropicStreamAssembler
 
     private bool $finished = false;
 
+    private bool $started = false;
+
     /**
      * @param  iterable<array{event: ?string, data: string}>  $events
      * @param  (callable(string): void)|null  $onText
@@ -41,12 +44,21 @@ final class AnthropicStreamAssembler
      */
     public function assemble(iterable $events, ?callable $onText): ModelResponse
     {
-        foreach ($events as $event) {
-            $this->absorb($this->decode($event['data']), $onText);
-        }
+        try {
+            foreach ($events as $event) {
+                $this->started = true;
+                $this->absorb($this->decode($event['data']), $onText);
+            }
 
-        if (! $this->finished) {
-            throw new ModelCallException(ModelFailureKind::Outage);
+            if (! $this->finished) {
+                throw new ModelCallException(ModelFailureKind::Outage);
+            }
+        } catch (ModelCallException $exception) {
+            // The response began: the service may have charged it, with the usage declared up to here.
+            throw new ModelCallException($exception->kind, '', $this->started, $this->normalisedUsage(), true);
+        } catch (Throwable) {
+            // Read timeouts and cut connections in the middle of the stream.
+            throw new ModelCallException(ModelFailureKind::Outage, '', $this->started, $this->normalisedUsage(), $this->started);
         }
 
         return $this->response();

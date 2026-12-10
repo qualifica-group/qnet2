@@ -32,6 +32,12 @@ final class OpenAiResponseStream
 
     private ?string $finish = null;
 
+    /** @var array<string, mixed> the last `usage` the service declared, also on a failed response */
+    private array $rawUsage = [];
+
+    /** True once an event arrived: the service may have charged the call. */
+    public bool $started = false;
+
     /**
      * @param  array<string, mixed>  $event
      * @param  (callable(string): void)|null  $onText
@@ -40,6 +46,11 @@ final class OpenAiResponseStream
      */
     public function absorb(array $event, ?callable $onText): void
     {
+        $this->started = true;
+        if (is_array($event['response']['usage'] ?? null)) {
+            $this->rawUsage = $event['response']['usage'];
+        }
+
         match ($event['type'] ?? null) {
             'response.output_text.delta' => $this->text($event, $onText),
             'response.output_item.done' => $this->item($event['item'] ?? null),
@@ -59,22 +70,27 @@ final class OpenAiResponseStream
             throw new ModelCallException(ModelFailureKind::Outage, 'truncated_stream');
         }
 
-        $usage = $this->final['usage'] ?? [];
-
         return new ModelResponse(
             text: $this->text,
             toolCalls: $this->toolCalls,
             finishReason: $this->finish ?? ($this->toolCalls === [] ? 'stop' : 'tool_calls'),
-            usage: new NormalizedTokenUsage(
-                inputTokens: (int) ($usage['input_tokens'] ?? 0),
-                outputTokens: (int) ($usage['output_tokens'] ?? 0),
-                cacheReadTokens: (int) ($usage['input_tokens_details']['cached_tokens'] ?? 0),
-                cacheWriteTokens: (int) ($usage['input_tokens_details']['cache_write_tokens'] ?? 0),
-                reasoningTokens: (int) ($usage['output_tokens_details']['reasoning_tokens'] ?? 0),
-            ),
+            usage: $this->usage(),
             model: is_string($this->final['model'] ?? null) ? $this->final['model'] : null,
             provider: 'openai',
             providerState: $this->items === [] ? [] : [OpenAiInputBuilder::STATE_KEY => $this->items],
+        );
+    }
+
+    public function usage(): NormalizedTokenUsage
+    {
+        $usage = $this->rawUsage;
+
+        return new NormalizedTokenUsage(
+            inputTokens: (int) ($usage['input_tokens'] ?? 0),
+            outputTokens: (int) ($usage['output_tokens'] ?? 0),
+            cacheReadTokens: (int) ($usage['input_tokens_details']['cached_tokens'] ?? 0),
+            cacheWriteTokens: (int) ($usage['input_tokens_details']['cache_write_tokens'] ?? 0),
+            reasoningTokens: (int) ($usage['output_tokens_details']['reasoning_tokens'] ?? 0),
         );
     }
 
