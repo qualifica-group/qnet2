@@ -1,3 +1,6 @@
+import { z } from 'zod'
+import type { TFunction } from 'i18next'
+
 /**
  * The write policy of the assistant (spec 0456, ADR 0030) as the backend and the connector exchange it:
  * the object of the frozen contract, Italian keys, integers. The form works on strings in the units the
@@ -20,6 +23,15 @@ export interface WritePolicyView {
   policy: WritePolicy
   ceilings: WritePolicy | null
   ceilings_reason: string | null
+}
+
+const EMPTY_PER_CLASS: PerClass = { creazione: 0, modifica: 0, eliminazione: 0 }
+const EMPTY_POLICY: WritePolicy = {
+  soglia: EMPTY_PER_CLASS,
+  finestra_ms: 0,
+  gruppo_massimo: 0,
+  limite_ora: EMPTY_PER_CLASS,
+  limite_giorno: EMPTY_PER_CLASS,
 }
 
 export const WINDOW_MIN_MS = 60_000
@@ -97,4 +109,17 @@ export function validateWritePolicyForm(
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
     : { ok: true, policy: { ...perClass, finestra_ms: window, gruppo_massimo: group } }
+}
+
+/** Zod schema over the form strings: the checks of `validateWritePolicyForm`, one error per field with the fixed text of its kind. `t` is bound to `aiAssistantWrites`. */
+export function buildWritePolicySchema(ceilings: WritePolicy | null, t: TFunction) {
+  const fields = Object.keys(policyToForm({ ...EMPTY_POLICY })) as WritePolicyField[]
+
+  return z.object(Object.fromEntries(fields.map((field) => [field, z.string()]))).superRefine((values, context) => {
+    const result = validateWritePolicyForm(values as WritePolicyFormValues, ceilings)
+    if (result.ok) return
+    for (const [field, code] of Object.entries(result.errors)) {
+      context.addIssue({ code: 'custom', path: [field], message: t(`section.errors.${code}`) })
+    }
+  })
 }

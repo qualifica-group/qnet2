@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { aiAssistantWrites as writesIt } from '@/i18n/locales/it-ai-assistant-writes'
@@ -39,37 +39,53 @@ describe('WritePolicySection', () => {
     expect(screen.getAllByText('massimo 300')).toHaveLength(2)
   })
 
-  it('refuses a value above the ceiling with a fixed text and sends nothing', () => {
+  it('refuses a value above the ceiling with a fixed text on the field, wired as an accessible error, and sends nothing', async () => {
     const onSave = setup()
 
     fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '51' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Un valore supera il massimo del connettore: abbassalo.')
+    const group = screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Un valore supera il massimo del connettore: abbassalo.')
+    expect(group).toHaveAttribute('aria-invalid', 'true')
+    expect(group.getAttribute('aria-describedby')).toContain(alert.id)
     expect(onSave).not.toHaveBeenCalled()
   })
 
-  it('sends the contract object, with the window in milliseconds, when the values are valid', () => {
+  it('shows the error of every wrong field, not only the first', async () => {
+    setup()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '51' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ }), { target: { value: 'abc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    expect(await screen.findAllByRole('alert')).toHaveLength(2)
+  })
+
+  it('sends the contract object, with the window in milliseconds, when the values are valid', async () => {
     const onSave = setup()
 
     fireEvent.change(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ }), { target: { value: '2' } })
     fireEvent.change(screen.getByRole('spinbutton', { name: /^Senza conferma, per tipo, nella finestra: Creazioni/ }), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
-    expect(onSave).toHaveBeenCalledWith({
-      ...POLICY,
-      finestra_ms: 120000,
-      soglia: { ...POLICY.soglia, creazione: 0 },
-    })
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        ...POLICY,
+        finestra_ms: 120000,
+        soglia: { ...POLICY.soglia, creazione: 0 },
+      }),
+    )
   })
 
-  it('says the ceilings are unknown, with the fixed reason, and still lets the person save', () => {
+  it('says the ceilings are unknown, with the fixed reason, and still lets the person save', async () => {
     const onSave = setup({ policy: POLICY, ceilings: null, ceilings_reason: 'unreachable' })
 
     expect(screen.getByText(/Il connettore non risponde: i massimi non sono noti\./)).toBeInTheDocument()
     expect(screen.queryByText(/^massimo /)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
-    expect(onSave).toHaveBeenCalledWith(POLICY)
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(POLICY))
   })
 
   it('never shows an unexpected reason text, only the fixed generic one', () => {
