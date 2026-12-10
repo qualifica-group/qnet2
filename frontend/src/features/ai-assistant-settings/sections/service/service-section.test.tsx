@@ -37,12 +37,12 @@ function saved(section: ServiceSectionData, positions: unknown[] = []): AiAssist
 }
 
 /** `positions`: the models of the chain as the server holds them. */
-function renderSection(section: ServiceSectionData = data, positions: unknown[] = []) {
+function renderSection(section: ServiceSectionData = data, positions: unknown[] = [], chainDirty = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(aiSettingsKeys.settings, saved(section, positions))
   fetchSettingsMock.mockResolvedValue(saved(section, positions))
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  return render(<ServiceSection data={section} />, { wrapper })
+  return render(<ServiceSection data={section} chainDirty={chainDirty} />, { wrapper })
 }
 
 beforeAll(async () => {
@@ -132,11 +132,22 @@ describe('ServiceSection', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent(/OpenRouter/)
     expect(dialog).toHaveTextContent(/models .* deleted/)
+    expect(dialog).toHaveTextContent(/providers/)
+    expect(screen.getByText(/Changing the service clears .*providers/)).toBeInTheDocument()
     expect(dialog).toHaveTextContent(/stays stopped/)
     expect(updateSectionMock).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Change service' }))
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { service: 'anthropic' }))
+  })
+
+  it('asks too when the chain has models chosen and not yet saved', async () => {
+    renderSection(data, [], true)
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(updateSectionMock).not.toHaveBeenCalled()
   })
 
   it('keeps the previous service and saves nothing when the confirmation is cancelled', async () => {

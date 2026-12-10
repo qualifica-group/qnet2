@@ -16,7 +16,6 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { AiService } from '@/features/ai-assistant-settings/contracts'
 import { useAiAssistantSettings } from '@/features/ai-assistant-settings/hooks'
-import { useDirtySections } from '@/features/ai-assistant-settings/sections/use-dirty-sections'
 import { ServiceKeyField } from '@/features/ai-assistant-settings/service-keys/service-key-field'
 import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
@@ -28,7 +27,7 @@ import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-se
  * it asks first when the chain has models (saved, or chosen and not yet saved), because the change deletes them
  * (spec 0458).
  */
-export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
+export const ServiceSection: SectionComponent<'service', { chainDirty: boolean }> = ({ data, chainDirty }) => {
   const { t } = useTranslation('aiServiceKeys')
   const { t: tSettings } = useTranslation('aiAssistantSettings')
   const { form, onSubmit, isPending } = useSectionForm<'service', ServiceFormValues>({
@@ -40,7 +39,6 @@ export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
     autoSave: true,
   })
   const settings = useAiAssistantSettings()
-  const chainDirty = useDirtySections().has('chain')
   const hasModels = chainDirty || (settings.data?.sections.chain.positions.length ?? 0) > 0
   const [asking, setAsking] = useState<AiService | null>(null)
 

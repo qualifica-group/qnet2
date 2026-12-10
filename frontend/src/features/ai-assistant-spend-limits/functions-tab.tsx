@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ClientGrid } from '@/components/data-table/client-grid'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatUsd } from '@/features/ai-assistant-costs/format'
 import { functionColumns, type FunctionGridRow } from '@/features/ai-assistant-spend-limits/function-grid-columns'
 import { formatItalianDateTime } from '@/features/ai-assistant-spend-limits/format'
+import { lastResetText } from '@/features/ai-assistant-spend-limits/limit-editor-support'
+import { LimitTabFrame } from '@/features/ai-assistant-spend-limits/limit-tab-frame'
 import { SpendPeriodField } from '@/features/ai-assistant-spend-limits/spend-period-field'
 import type { FunctionLimitsEditor } from '@/features/ai-assistant-spend-limits/use-function-limits-editor'
 
@@ -31,10 +30,7 @@ export function FunctionsTab({ editor }: { editor: FunctionLimitsEditor }) {
           memberText,
           spent: formatUsd(item.spent_usd),
           nextReset: reading ? formatItalianDateTime(reading.next_reset_at) : '',
-          lastReset:
-            item.reset_at && item.reset_by
-              ? t('lastReset.by', { name: item.reset_by.name, date: formatItalianDateTime(item.reset_at) })
-              : t('lastReset.never'),
+          lastReset: lastResetText(t, item.reset_at, item.reset_by),
           resetting: resettingId === item.id,
         })),
     [rows, search, reading, resettingId, t],
@@ -45,38 +41,29 @@ export function FunctionsTab({ editor }: { editor: FunctionLimitsEditor }) {
     [t, setAmount, setMemberAmount, resetNow],
   )
 
-  if (editor.isLoading) return <Skeleton className="h-64 w-full" aria-busy="true" />
-  if (editor.isError || !reading) return <p role="alert" className="text-sm text-destructive">{t('loadError')}</p>
-
   return (
-    <div className="flex flex-col gap-3">
-      <SpendPeriodField value={editor.period} onChange={editor.setPeriod} />
-      <p className="text-xs text-muted-foreground">{t('functions.rules')}</p>
-      <Input
-        type="search"
-        aria-label={t('functions.search.label')}
-        placeholder={t('functions.search.placeholder')}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        className="max-w-xs"
-      />
-      {gridRows.length === 0 ? (
-        <p className="rounded-xl border border-border bg-card px-3 py-4 text-xs text-muted-foreground">{t('functions.empty')}</p>
-      ) : (
-        <ClientGrid<FunctionGridRow>
-          columnDefs={columnDefs}
-          getRowId={(row) => String(row.id)}
-          interactiveCells
-          label={t('tabs.functions')}
-          maxRows={MAX_VISIBLE_ROWS}
-          rowData={gridRows}
-        />
-      )}
-      <div className="flex justify-end">
-        <Button type="button" onClick={editor.submit} disabled={!editor.isDirty || !editor.isValid || editor.isSaving}>
-          {t(editor.isSaving ? 'actions.saving' : 'actions.save')}
-        </Button>
-      </div>
-    </div>
+    <LimitTabFrame
+      isLoading={editor.isLoading}
+      isError={editor.isError || !reading}
+      top={
+        <>
+          <SpendPeriodField value={editor.period} onChange={editor.setPeriod} />
+          <p className="text-xs text-muted-foreground">{t('functions.rules')}</p>
+        </>
+      }
+      searchLabel={t('functions.search.label')}
+      searchPlaceholder={t('functions.search.placeholder')}
+      search={search}
+      onSearchChange={setSearch}
+      isEmpty={gridRows.length === 0}
+      emptyText={t('functions.empty')}
+      isDirty={editor.isDirty}
+      isValid={editor.isValid}
+      isSaving={editor.isSaving}
+      invalidAmounts={editor.invalidAmounts}
+      onSave={editor.submit}
+    >
+      <ClientGrid<FunctionGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells label={t('tabs.functions')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />
+    </LimitTabFrame>
   )
 }

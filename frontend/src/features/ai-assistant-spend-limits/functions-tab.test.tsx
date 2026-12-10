@@ -162,6 +162,8 @@ describe('Functions tab', () => {
     fireEvent.change(wholeBox('Support'), { target: { value: '-3' } })
 
     expect(wholeBox('Support')).toBeInvalid()
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Support — Whole function.')
+    expect(wholeBox('Support')).toHaveAccessibleDescription('Invalid amount: Support — Whole function.')
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 

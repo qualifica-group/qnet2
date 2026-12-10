@@ -15,12 +15,14 @@ export const commonSection = {
     monthly: 'Mensile',
   },
   amountField: {
+    invalidFor: 'Importo non valido: {{name}}.',
     placeholder: 'Nessun limite',
     invalid: 'Inserisci un importo in dollari, per esempio 25 o 25,50.',
   },
   nextReset: 'Prossimo azzeramento: {{date}} (ora italiana)',
   lastReset: {
     by: 'Ultimo azzeramento: {{name}}, {{date}} (ora italiana)',
+    dateOnly: 'Ultimo azzeramento: {{date}} (ora italiana)',
     never: 'Mai azzerato a mano',
   },
   reset: {

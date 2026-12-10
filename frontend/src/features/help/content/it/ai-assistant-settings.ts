@@ -60,7 +60,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'Cambiare servizio azzera il **Modello principale**, i **Modelli di riserva** e il **Livello di ragionamento**. Se nella catena c\'è almeno un modello, salvato o scelto e non ancora salvato, compare la finestra **Cambiare servizio?**: dice quale servizio lasci, che i modelli verranno cancellati e che l\'assistente resta fermo finché non ne scegli uno. Con **Cambia servizio** confermi; con **Annulla** la scelta torna al servizio di prima e non si salva nulla. Senza modelli il cambio è immediato. Dopo il cambio scegli di nuovo il modello, perché un servizio non ha i modelli dell\'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita.',
+          text: 'Cambiare servizio azzera il **Modello principale**, i **Modelli di riserva**, il **Livello di ragionamento** e i **fornitori** scelti. Se nella catena c\'è almeno un modello, salvato o scelto e non ancora salvato, compare la finestra **Cambiare servizio?**: dice quale servizio lasci, che i modelli, con il loro livello e i fornitori, verranno cancellati e che l\'assistente resta fermo finché non ne scegli uno. Con **Cambia servizio** confermi; con **Annulla** la scelta torna al servizio di prima e non si salva nulla. Senza modelli il cambio è immediato. Dopo il cambio scegli di nuovo il modello, perché un servizio non ha i modelli dell\'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita.',
         },
       ],
     },

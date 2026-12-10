@@ -15,12 +15,14 @@ export const commonSection = {
     monthly: 'Monthly',
   },
   amountField: {
+    invalidFor: 'Invalid amount: {{name}}.',
     placeholder: 'No limit',
     invalid: 'Enter an amount in dollars, for example 25 or 25,50.',
   },
   nextReset: 'Next reset: {{date}} (Italian time)',
   lastReset: {
     by: 'Last reset: {{name}}, {{date}} (Italian time)',
+    dateOnly: 'Last reset: {{date}} (Italian time)',
     never: 'Never reset by hand',
   },
   reset: {

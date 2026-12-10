@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/page-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CompanyTab } from '@/features/ai-assistant-spend-limits/company-tab'
 import { FunctionsTab } from '@/features/ai-assistant-spend-limits/functions-tab'
-import { UnsavedChangesGuard } from '@/features/ai-assistant-spend-limits/unsaved-changes-guard'
+import { UnsavedChangesGuard } from '@/features/ai-assistant-restrictions/unsaved-changes-guard'
 import { useFunctionLimitsEditor } from '@/features/ai-assistant-spend-limits/use-function-limits-editor'
 import { useUserLimitsEditor } from '@/features/ai-assistant-spend-limits/use-user-limits-editor'
 import { UsersTab } from '@/features/ai-assistant-spend-limits/users-tab'
@@ -22,7 +22,7 @@ export default function AiAssistantSpendLimitsPage() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader />
-      {company.isDirty || functions.isDirty || users.isDirty ? <UnsavedChangesGuard /> : null}
+      {company.isDirty || functions.isDirty || users.isDirty ? <UnsavedChangesGuard namespace="aiAssistantSpendLimits" /> : null}
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">{t('tabs.company')}</TabsTrigger>

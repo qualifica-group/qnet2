@@ -142,6 +142,12 @@ describe('ChainModelsPanel', () => {
     expect(screen.getByText('nobody: Non serve il modello.')).toBeTruthy()
   })
 
+  it('names the refused provider with its readable name once the catalog is known', async () => {
+    renderPanel({ positions: [{ ...chain[0], preferred_providers: ['fast'] }, chain[1], chain[2]], errors: { 0: { providers: { 0: 'Non serve il modello.' } } } })
+
+    expect(await screen.findByText('Fast: Non serve il modello.')).toBeTruthy()
+  })
+
   it('removes a position, but not the last one', () => {
     const { onChange } = renderPanel()
     fireEvent.click(screen.getByRole('button', { name: 'Togli Acme Two dalla catena' }))

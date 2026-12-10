@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { amountToPayload, formatAmountText, isValidAmountText } from '@/features/ai-assistant-spend-limits/amount'
 import { useResetUserSpendLimit, useSaveUserSpendLimits, useUserSpendLimits } from '@/features/ai-assistant-spend-limits/hooks'
+import { amountErrorId, resetCallbacks, saveCallbacks, unsent } from '@/features/ai-assistant-spend-limits/limit-editor-support'
 import type { SpendPeriod, UserSpendLimitRow } from '@/features/ai-assistant-spend-limits/types'
 import { ownTextOf } from '@/features/ai-assistant-spend-limits/user-limit-logic'
 
@@ -36,6 +36,7 @@ export function useUserLimitsEditor() {
     const text = draft.own[row.id]
     return text !== undefined && (!isValidAmountText(text) || amountToPayload(text) !== amountToPayload(row.amount_usd ?? ''))
   })
+  const invalidAmounts = rows.filter((row) => draft.own[row.id] !== undefined && !isValidAmountText(draft.own[row.id])).map((row) => ({ id: amountErrorId(row.id, 'ownText'), name: row.name }))
   const isValid = isValidAmountText(defaultText) && edited.every((row) => isValidAmountText(draft.own[row.id]))
   const isDirty =
     reading !== undefined &&
@@ -44,7 +45,7 @@ export function useUserLimitsEditor() {
   // Stable: the columns of the grid depend on them, and new columns at each render would take the focus away from the field
   const setOwn = useCallback((id: number, text: string) => setDraft((current) => ({ ...current, own: { ...current.own, [id]: text } })), [])
   const resetNow = useCallback(
-    (id: number) => resetRow(id, { onSuccess: () => toast.success(t('reset.done')), onError: () => toast.error(t('reset.error')) }),
+    (id: number) => resetRow(id, resetCallbacks(t)),
     [resetRow, t],
   )
 
@@ -57,18 +58,14 @@ export function useUserLimitsEditor() {
         default_amount_usd: amountToPayload(defaultText),
         items: edited.map((row) => ({ id: row.id, amount_usd: amountToPayload(draft.own[row.id]) })),
       },
-      {
-        onSuccess: () => {
-          // Only what was sent is cleared: a character typed while the save was running stays
-          setDraft((current) => ({
-            defaultAmount: current.defaultAmount === sent.defaultText ? undefined : current.defaultAmount,
-            period: current.period === sent.period ? undefined : current.period,
-            own: Object.fromEntries(Object.entries(current.own).filter(([id, text]) => sent.own[Number(id)] !== text)),
-          }))
-          toast.success(t('saved'))
-        },
-        onError: () => toast.error(t('saveError')),
-      },
+      // Only what was sent is cleared: a character typed while the save was running stays
+      saveCallbacks(t, () =>
+        setDraft((current) => ({
+          defaultAmount: unsent(current.defaultAmount, sent.defaultText),
+          period: unsent(current.period, sent.period),
+          own: Object.fromEntries(Object.entries(current.own).filter(([id, text]) => sent.own[Number(id)] !== text)),
+        })),
+      ),
     )
   }
 
@@ -84,6 +81,7 @@ export function useUserLimitsEditor() {
     resetNow,
     submit,
     isValid,
+    invalidAmounts,
     isDirty,
     isSaving: save.isPending,
     isResetting,

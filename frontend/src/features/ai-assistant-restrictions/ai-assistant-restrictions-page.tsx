@@ -19,7 +19,7 @@ export default function AiAssistantRestrictionsPage() {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader />
-      {roles.isDirty || users.isDirty ? <UnsavedChangesGuard /> : null}
+      {roles.isDirty || users.isDirty ? <UnsavedChangesGuard namespace="aiAssistantRestrictions" /> : null}
       <Tabs defaultValue="roles">
         <TabsList>
           <TabsTrigger value="roles">{t('tabs.roles')}</TabsTrigger>

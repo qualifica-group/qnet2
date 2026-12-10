@@ -56,10 +56,7 @@ export function ChainModelsPanel({
     const model = models[id]
     const name = model ? `${model.family} ${model.name}` : id
     const { providers: providerErrors, ...fieldErrors } = errors?.[index] ?? {}
-    const rowErrors = [
-      ...Object.values(fieldErrors),
-      ...Object.entries(providerErrors ?? {}).map(([place, message]) => `${position.preferred_providers[Number(place)] ?? ''}: ${message}`),
-    ]
+    const rowErrors = Object.values(fieldErrors)
 
     return (
       <div className="flex flex-col gap-1">
@@ -87,6 +84,7 @@ export function ChainModelsPanel({
               level={position.reasoning_effort}
               value={position.preferred_providers}
               routing={routing}
+              errors={providerErrors}
               disabled={disabled}
               onChange={(tags) => onChange(withPositionChange(positions, index, { preferred_providers: tags }))}
             />
