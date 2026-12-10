@@ -26,7 +26,7 @@ function moved(ids: string[], from: number, to: number): string[] {
 
 /** Ordered list of fallback models: reorder, remove, and ask the page to add one. Pure UI: no fetch. */
 export function FallbackList({ reserves, max = MAX_FALLBACKS, errors, disabled = false, onChange, onAdd }: FallbackListProps) {
-  const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'fallbackList' })
+  const { t } = useTranslation('aiAssistantFallbacks')
   const ids = reserves.map((model) => model.id)
   const full = reserves.length >= max
 
