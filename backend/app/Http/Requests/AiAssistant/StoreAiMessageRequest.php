@@ -10,6 +10,7 @@ use App\Services\AiAssistant\Attachments\SpreadsheetAttachmentConverter;
 use App\Services\AiAssistant\Attachments\SpreadsheetTable;
 use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -19,7 +20,7 @@ use Throwable;
 /**
  * One chat turn (spec 0347). Authorization runs first (owner of the
  * conversation), so another user's conversation answers 403 before any
- * validation detail. Every limit comes from config/ai-assistant.php.
+ * validation detail. Every limit is the one saved in the advanced settings (default: config/ai-assistant.php).
  */
 class StoreAiMessageRequest extends FormRequest
 {
@@ -46,14 +47,16 @@ class StoreAiMessageRequest extends FormRequest
      */
     public function rules(): array
     {
+        $limits = app(AiOperatingParametersService::class)->current();
+
         return [
-            'content' => ['required', 'string', 'max:'.(int) config('ai-assistant.max_message_chars')],
-            'mentions' => ['sometimes', 'array', 'max:'.(int) config('ai-assistant.max_mentions')],
+            'content' => ['required', 'string', 'max:'.(int) $limits->get('max_message_chars')],
+            'mentions' => ['sometimes', 'array', 'max:'.(int) $limits->get('max_mentions')],
             'mentions.*.module' => ['required', 'string', Rule::in(app(AiMentionRegistry::class)->modules())],
             'mentions.*.id' => ['required', 'integer', 'min:1'],
             ...$this->fileRules(),
             'page_guide_key' => ['nullable', 'string', 'max:'.self::GUIDE_KEY_MAX_CHARS],
-            'page_guide_text' => ['nullable', 'string', 'max:'.(int) config('ai-assistant.guide_max_chars')],
+            'page_guide_text' => ['nullable', 'string', 'max:'.(int) $limits->get('guide_max_chars')],
             'guide_index' => ['sometimes', 'array', 'max:'.self::GUIDE_INDEX_MAX_ENTRIES],
             'guide_index.*.key' => ['required', 'string', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', 'max:'.GuideIndexEntry::KEY_MAX, 'distinct'],
             'guide_index.*.title' => ['required', 'string', 'max:'.GuideIndexEntry::TEXT_MAX],
