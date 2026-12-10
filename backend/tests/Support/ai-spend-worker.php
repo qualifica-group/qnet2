@@ -6,6 +6,7 @@
  *
  *   setup                       migrate the needed tables, create 4 people with a message each
  *   reset                       drop every open reservation
+ *   function-limit              leave only a limit of 3.5 $ on one function that the 4 messages photograph
  *   reserve <message> <gofile>  announce "ready", wait for the go file, then reserve; prints ok|limit
  */
 
@@ -26,6 +27,8 @@ $mode = $argv[1] ?? '';
 
 if ($mode === 'setup') {
     Artisan::call('migrate', ['--force' => true, '--path' => [
+        'database/migrations/2026_07_03_120000_create_business_functions_table.php',
+        'database/migrations/2026_10_24_100000_add_is_active_to_business_functions_table.php',
         'database/migrations/2026_06_12_063503_create_activity_log_table.php',
         'database/migrations/2026_11_17_100000_create_ai_conversations_table.php',
         'database/migrations/2026_11_17_100001_create_ai_messages_table.php',
@@ -49,6 +52,13 @@ if ($mode === 'setup') {
     echo 'done';
 } elseif ($mode === 'reset') {
     DB::table('ai_cost_reservations')->delete();
+    echo 'done';
+} elseif ($mode === 'function-limit') {
+    DB::table('ai_cost_reservations')->delete();
+    app(AiAssistantSettingsService::class)->current()->update(['spend_cap_person_usd' => null, 'spend_cap_total_usd' => null]);
+    DB::table('business_functions')->insert(['id' => 1, 'name' => 'Formazione', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ai_spend_limits')->insert(['business_function_id' => 1, 'amount_usd' => '3.5', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('ai_messages')->update(['business_function_ids' => json_encode([1])]);
     echo 'done';
 } elseif ($mode === 'reserve') {
     touch($argv[3].'.ready'.$argv[2].'.'.getmypid());

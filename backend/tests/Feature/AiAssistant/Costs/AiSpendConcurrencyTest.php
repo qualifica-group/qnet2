@@ -63,7 +63,7 @@ function aic_race(string $database, array $messageIds): array
     return $answers;
 }
 
-it('lets exactly one of four simultaneous reservations through near the cap, for a person and for the total', function () {
+it('lets exactly one of four simultaneous reservations through near the cap, for a person, for the total and for a function', function () {
     $database = tempnam(sys_get_temp_dir(), 'aic-db');
     expect(aic_finish_worker(aic_start_worker($database, ['setup'])))->toBe('done');
 
@@ -73,7 +73,12 @@ it('lets exactly one of four simultaneous reservations through near the cap, for
     // Four different people: the person caps are free, the company total (3.5 $) fits one
     $fourPeople = aic_race($database, [1, 2, 3, 4]);
 
+    // Four different people of one function: only the limit of the function (3.5 $) is left, and it fits one
+    expect(aic_finish_worker(aic_start_worker($database, ['function-limit'])))->toBe('done');
+    $sameFunction = aic_race($database, [1, 2, 3, 4]);
+
     @unlink($database);
     expect(array_count_values($samePerson))->toEqual(['ok' => 1, 'limit' => 3])
-        ->and(array_count_values($fourPeople))->toEqual(['ok' => 1, 'limit' => 3]);
+        ->and(array_count_values($fourPeople))->toEqual(['ok' => 1, 'limit' => 3])
+        ->and(array_count_values($sameFunction))->toEqual(['ok' => 1, 'limit' => 3]);
 });

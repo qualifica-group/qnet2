@@ -84,7 +84,7 @@ class AiCostDailySeries
             return 'completed';
         }
 
-        return $status === AiTurnStatus::LimitReached->value || in_array($errorCode, [AiTurnErrorCode::LimitPerson->value, AiTurnErrorCode::LimitTotal->value], true)
+        return $status === AiTurnStatus::LimitReached->value || AiTurnErrorCode::tryFrom((string) $errorCode)?->isLimit() === true
             ? 'limit_reached'
             : 'failed';
     }
