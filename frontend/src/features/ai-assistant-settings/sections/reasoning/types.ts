@@ -1,2 +1,4 @@
-/** Data of the reasoning level section. Placeholder: the ticket that builds the section defines its fields here. */
-export type ReasoningSectionData = Record<string, never>
+/** Data of the reasoning section: the saved level of the main model; null is the default of the model. */
+export interface ReasoningSectionData {
+  reasoning_effort: string | null
+}

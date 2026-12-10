@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\AiAssistant\Sections;
 
-/** Validation of the placeholder section: no fields yet. */
+/** Validation of the reasoning level: a name or null. Which names the main model allows is checked by the section. */
 class ReasoningSectionRequest extends SettingsSectionRequest
 {
     /**
@@ -12,6 +12,6 @@ class ReasoningSectionRequest extends SettingsSectionRequest
      */
     public function rules(): array
     {
-        return [];
+        return ['reasoning_effort' => ['present', 'nullable', 'string', 'max:20']];
     }
 }

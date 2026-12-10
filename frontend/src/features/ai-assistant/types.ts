@@ -161,6 +161,7 @@ export interface AiTurnStep {
 export const AI_TURN_ERROR_CODES = [
   'model_unavailable',
   'key_rejected',
+  'model_bad_request',
   'connector_unavailable',
   'link_lost',
   'too_many_steps',
