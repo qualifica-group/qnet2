@@ -176,16 +176,16 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The administrator can set how much the assistant can spend for you, for your function or for the whole company. When a limit is reached, the assistant no longer answers and under your message you read **which** limit it is and **when it resets**, in Italian time. The message shows no amounts.',
+          text: 'The administrator can set how much the assistant can spend for you, for your function or for the whole company. When a limit is reached, the assistant no longer answers and under your message you read **which** limit it is and **when it resets**, in Italian time. The message shows no amounts and ends with «It resets on» followed by the day and the hour.',
         },
         {
           type: 'table',
           headers: ['Message', 'What it means'],
           rows: [
-            ['**You have reached your assistant spend limit.**', 'It is your own limit.'],
-            ['**The … function has reached the assistant spend limit.**', 'It is the limit of one of your company functions: everyone in it is stopped.'],
-            ['**The company has reached the assistant spend limit.**', 'It is the limit of the whole company: everyone is stopped.'],
-            ['**The assistant is not available for you.**', 'Your limit is at zero: there is no hour to wait for. Ask whoever administers QNET2.'],
+            ['**You have reached your assistant spending limit.**', 'It is your own limit.'],
+            ['**The … function has reached the assistant spending limit.** (or **One of your functions has reached the assistant spending limit.**)', 'It is the limit of one of your company functions: everyone in it is stopped.'],
+            ['**The company has reached the assistant spending limit.**', 'It is the limit of the whole company: everyone is stopped.'],
+            ['**The assistant is not available to you.**', 'Your limit is at zero: there is no hour to wait for. Ask whoever administers QNET2.'],
           ],
         },
         {
