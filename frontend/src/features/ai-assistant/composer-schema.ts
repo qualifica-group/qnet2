@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
+import { isAcceptedFile } from '@/features/ai-assistant/attachments/attachment-types'
 import { AI_MENTION_MODULE_KEYS, type AiAssistantLimits } from '@/features/ai-assistant/types'
 
 const BYTES_PER_KB = 1024
@@ -25,7 +26,7 @@ export function createComposerSchema(limits: AiAssistantLimits, t: TFunction) {
         return
       }
       for (const file of files) {
-        if (!limits.accepted_mimes.includes(file.type)) {
+        if (!isAcceptedFile(file, limits)) {
           ctx.addIssue({ code: 'custom', message: t('aiAssistant.errors.fileType', { name: file.name }) })
           return
         }
