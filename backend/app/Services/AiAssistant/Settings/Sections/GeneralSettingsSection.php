@@ -7,7 +7,7 @@ namespace App\Services\AiAssistant\Settings\Sections;
 use App\Http\Requests\AiAssistant\Sections\GeneralSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\GeneralSectionResource;
 
-/** General switch and monthly spend caps. */
+/** General switch (the spend limits have their own page). */
 class GeneralSettingsSection extends RowSettingsSection
 {
     public function key(): string

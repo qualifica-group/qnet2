@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 class AiSpendRule
 {
-    public function __construct(private readonly AiSpendMeter $meter) {}
+    public function __construct(private readonly AiSpendMeter $meter, private readonly AiPersonalLimit $personal) {}
 
     /**
      * The limit that has no room for $extra more dollars, or null when every limit has. When several have
@@ -66,7 +66,7 @@ class AiSpendRule
     private function limits(AiAssistantSetting $setting, int $userId): array
     {
         return [
-            AiSpendLimitReached::SCOPE_PERSON => [AiSpendSubject::person($userId), $setting->spend_cap_person_usd],
+            AiSpendLimitReached::SCOPE_PERSON => [AiSpendSubject::person($userId), $this->personal->for($userId, $setting)['amount_usd']],
             AiSpendLimitReached::SCOPE_TOTAL => [AiSpendSubject::company(), $setting->spend_cap_total_usd],
         ];
     }

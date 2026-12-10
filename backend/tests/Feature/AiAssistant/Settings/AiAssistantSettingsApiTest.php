@@ -15,6 +15,7 @@ uses(RefreshDatabase::class);
 
 // REQUIREMENT CHANGED (spec 0456, ticket 03): the settings are read as a set of sections and saved one section
 // at a time, `PUT /api/ai-assistant/settings/{section}`. The values and the rules of each field are the same as before.
+// REQUIREMENT CHANGED (spec 0458, tickets 02 and 04): the amounts of the limits are no longer in "general", they have their own routes.
 
 const AIS_SECTION_KEYS = [
     'general', 'service', 'chain', 'routing',
@@ -45,7 +46,7 @@ it('GET settings answers the sections in order, with the initial values and the 
     $sections = $response->json('data.sections');
 
     expect(array_keys($sections))->toBe(AIS_SECTION_KEYS)
-        ->and(array_keys($sections['general']))->toBe(['enabled', 'spend_cap_person_usd', 'spend_cap_total_usd'])
+        ->and(array_keys($sections['general']))->toBe(['enabled'])
         ->and($sections['general']['enabled'])->toBeTrue()
         ->and($sections['chain'])->toBe(['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731', 'reasoning_effort' => null, 'preferred_providers' => []]]])
         ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true])
@@ -80,11 +81,9 @@ it('AC-014: PUT of a section saves it, records author and date in the activity l
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
     $this->putJson('/api/ai-assistant/settings/general', [
-        'enabled' => false, 'spend_cap_person_usd' => '5.50', 'spend_cap_total_usd' => null,
+        'enabled' => false,
     ])->assertOk()
         ->assertJsonPath('data.sections.general.enabled', false)
-        ->assertJsonPath('data.sections.general.spend_cap_person_usd', '5.50')
-        ->assertJsonPath('data.sections.general.spend_cap_total_usd', null)
         ->assertJsonPath('data.updated_by.id', $admin->id)
         ->assertJsonPath('data.updated_by.name', 'Ada Admin');
 
@@ -149,8 +148,8 @@ it('PUT validates each section with its own rules and answers the fixed text for
     $this->putJson('/api/ai-assistant/settings/instructions', ['instruction_sections' => ['role' => str_repeat('a', $max + 1)]])
         ->assertUnprocessable()->assertJsonValidationErrors('instruction_sections.role')
         ->assertJsonPath('message', 'The settings values are not valid.');
-    $this->putJson('/api/ai-assistant/settings/general', ['spend_cap_person_usd' => '-1'])
-        ->assertUnprocessable()->assertJsonValidationErrors('spend_cap_person_usd')
+    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => 'maybe'])
+        ->assertUnprocessable()->assertJsonValidationErrors('enabled')
         ->assertJsonPath('message', 'The settings values are not valid.');
     $this->putJson('/api/ai-assistant/settings/routing', ['data_collection' => 'maybe'])
         ->assertUnprocessable()->assertJsonValidationErrors('data_collection');

@@ -27,6 +27,10 @@ $mode = $argv[1] ?? '';
 if ($mode === 'setup') {
     Artisan::call('migrate', ['--force' => true, '--path' => [
         'database/migrations/2026_06_12_063503_create_activity_log_table.php',
+        // The limit in force of a person reads the functions of the person (spec 0458)
+        'database/migrations/2026_07_03_120000_create_business_functions_table.php',
+        'database/migrations/2026_07_03_120100_create_business_function_user_table.php',
+        'database/migrations/2026_10_24_100000_add_is_active_to_business_functions_table.php',
         'database/migrations/2026_11_17_100000_create_ai_conversations_table.php',
         'database/migrations/2026_11_17_100001_create_ai_messages_table.php',
         'database/migrations/2026_12_28_100000_create_ai_assistant_settings_table.php',

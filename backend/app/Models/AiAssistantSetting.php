@@ -57,6 +57,14 @@ class AiAssistantSetting extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function spendTotalResetBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'spend_total_reset_by_id');
+    }
+
+    /**
      * A row just created has no `service` loaded: the column default (OpenRouter) applies.
      */
     public function activeService(): AiService

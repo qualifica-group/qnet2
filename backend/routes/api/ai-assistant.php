@@ -11,6 +11,7 @@ use App\Http\Controllers\AiAssistant\AiPreviewController;
 use App\Http\Controllers\AiAssistant\AiProviderCatalogController;
 use App\Http\Controllers\AiAssistant\AiRestrictionController;
 use App\Http\Controllers\AiAssistant\AiServiceKeyController;
+use App\Http\Controllers\AiAssistant\AiSpendLimitController;
 use App\Http\Controllers\AiAssistant\AiTurnController;
 use App\Http\Middleware\EnsureAiAssistantEnabled;
 use App\Policies\AiConversationPolicy;
@@ -29,7 +30,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Specs 0433, 0457: settings, model lists, costs and restrictions for the `super-admin` only (no assignable permission);
+// Specs 0433, 0457, 0458: settings, model lists, costs, restrictions and spend limits for the `super-admin` only (no assignable permission);
 // they do not depend on the surface switches, so the admin can fix them while the assistant is off.
 Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('settings', [AiAssistantSettingsController::class, 'show']);
@@ -43,6 +44,12 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::put('restrictions/roles', [AiRestrictionController::class, 'updateRoles']);
     Route::get('restrictions/users', [AiRestrictionController::class, 'users']);
     Route::put('restrictions/users', [AiRestrictionController::class, 'updateUsers']);
+    Route::get('spend-limits/company', [AiSpendLimitController::class, 'company']);
+    Route::put('spend-limits/company', [AiSpendLimitController::class, 'updateCompany']);
+    Route::post('spend-limits/company/reset', [AiSpendLimitController::class, 'resetCompany']);
+    Route::get('spend-limits/users', [AiSpendLimitController::class, 'users']);
+    Route::put('spend-limits/users', [AiSpendLimitController::class, 'updateUsers']);
+    Route::post('spend-limits/users/{user}/reset', [AiSpendLimitController::class, 'resetUser']);
 });
 
 Route::prefix('ai-assistant')->middleware('can:'.AiConversationPolicy::PERMISSION)->group(function () {
