@@ -48,6 +48,8 @@ interface SortableListProps<T extends SortableListItem> {
   pinnedRowClassName?: string
   /** Per-item row classes on top of the defaults (e.g. a tint keyed by the item's own type). */
   itemClassName?: (item: T) => string | undefined
+  /** Freezes the order (e.g. while the list is being saved): the handles are disabled. */
+  disabled?: boolean
 }
 
 /** Splits `items` into a leading pinned run, the reorderable middle, and a trailing pinned run. */
@@ -101,9 +103,10 @@ function SortableRow<T extends SortableListItem>({
   renderItem,
   dragHandleLabel,
   className,
-}: RowProps<T> & { dragHandleLabel: string; className?: string }) {
+  disabled,
+}: RowProps<T> & { dragHandleLabel: string; className?: string; disabled?: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
-    useSortable({ id: item.id })
+    useSortable({ id: item.id, disabled })
 
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -124,7 +127,8 @@ function SortableRow<T extends SortableListItem>({
         type="button"
         ref={setActivatorNodeRef}
         aria-label={dragHandleLabel}
-        className="flex shrink-0 touch-none items-center justify-center rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+        disabled={disabled}
+        className="flex shrink-0 touch-none items-center justify-center rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"
         {...attributes}
         {...listeners}
       >
@@ -151,6 +155,7 @@ function SortableList<T extends SortableListItem>({
   className,
   pinnedRowClassName,
   itemClassName,
+  disabled,
 }: SortableListProps<T>) {
   // Mirrors `items` for optimistic in-place reordering, and re-syncs
   // whenever the caller passes a new `items` reference (e.g. to revert an
@@ -211,6 +216,7 @@ function SortableList<T extends SortableListItem>({
               renderItem={renderItem}
               dragHandleLabel={dragHandleLabel}
               className={itemClassName?.(item)}
+              disabled={disabled}
             />
           ))}
         </SortableContext>

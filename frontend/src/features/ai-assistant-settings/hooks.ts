@@ -16,6 +16,7 @@ import type {
 export const aiSettingsKeys = {
   settings: ['ai-assistant-settings', 'settings'] as const,
   catalogs: ['ai-assistant-settings', 'catalog'] as const,
+  providerCatalogs: ['ai-assistant-settings', 'provider-catalog'] as const,
   providerCatalog: (modelId: string, zdr: boolean, dataCollection: string) =>
     ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection] as const,
 }
@@ -52,6 +53,7 @@ function useServiceKeyMutation<TVariables>(mutationFn: (variables: TVariables) =
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
       void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
+      void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.providerCatalogs })
     },
   })
 }
