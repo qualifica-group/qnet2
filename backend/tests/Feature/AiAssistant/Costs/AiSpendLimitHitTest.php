@@ -2,6 +2,7 @@
 
 use App\Enums\AiSpendPeriod;
 use App\Models\User;
+use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Costs\AiSpendLimitReached;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
@@ -68,4 +69,17 @@ it('carries the same facts in the result of the call that passes a limit', funct
     $limit = $ledger->settle($ledger->reserve(aic_turn_message(User::factory()->create()), 10, 10, aic_prices()), aic_usage('9'))->limit;
 
     expect([$limit->scope, $limit->resetsAt->toIso8601ZuluString(), $limit->functionName, $limit->zero])->toBe(['total', ASH_NEXT_MONTH, null, false]);
+});
+
+it('refuses a free call when the limit is zero', function () {
+    aic_caps('0', null);
+
+    try {
+        app(AiSpendLedger::class)->reserve(aic_turn_message(), 1000, 500, new AiPriceCeiling('0', '0', '0'));
+        $zero = null;
+    } catch (AiSpendLimitReached $e) {
+        $zero = $e->hit->zero;
+    }
+
+    expect($zero)->toBeTrue();
 });

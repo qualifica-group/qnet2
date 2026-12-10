@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * GET /api/ai-assistant/costs (spec 0433): the period, inclusive at both ends. Default: from the
- * first of the month of `to` up to today, in the application timezone.
+ * first of the month of `to` up to today, in the timezone of the spend periods.
  */
 class IndexAiAssistantCostsRequest extends FormRequest
 {
@@ -29,7 +29,7 @@ class IndexAiAssistantCostsRequest extends FormRequest
     {
         return [
             'from' => ['required', 'date_format:'.self::DATE_FORMAT, 'before_or_equal:to', $this->maximumRange()],
-            'to' => ['required', 'date_format:'.self::DATE_FORMAT, 'before_or_equal:today'],
+            'to' => ['required', 'date_format:'.self::DATE_FORMAT, 'before_or_equal:'.$this->today()],
         ];
     }
 
@@ -45,7 +45,7 @@ class IndexAiAssistantCostsRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $to = $this->input('to', now()->format(self::DATE_FORMAT));
+        $to = $this->input('to', $this->today());
         $from = $this->input('from');
 
         // A non-date value is left as it is: the format rule rejects it
@@ -54,6 +54,12 @@ class IndexAiAssistantCostsRequest extends FormRequest
         }
 
         $this->merge(['from' => $from, 'to' => $to]);
+    }
+
+    // The cost day is the Italian one (the ledger writes `incurred_on` on it), not the UTC day of the application
+    private function today(): string
+    {
+        return now()->setTimezone((string) config('ai-assistant.costs.period_timezone'))->format(self::DATE_FORMAT);
     }
 
     private function maximumRange(): Closure

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -20,6 +21,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        // The code before this one does not know the two newer codes: they go back to the limit that stopped the turn nearest to them
+        DB::table('ai_turns')->where('error_code', 'limit_function')->update(['error_code' => 'limit_total']);
+        DB::table('ai_turns')->where('error_code', 'limit_blocked')->update(['error_code' => 'limit_person']);
+
         Schema::table('ai_turns', function (Blueprint $table) {
             $table->dropColumn(['limit_resets_at', 'limit_function_name']);
         });

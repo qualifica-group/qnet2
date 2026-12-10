@@ -37,10 +37,10 @@ class AiSpendRule
             // A function carries its equal share of the new cost, like its open reservations
             $share = $limit->functionName === null ? $extra : AiMoney::divide($extra, count($functionIds));
             $needed = AiMoney::add(AiMoney::add($this->meter->spent($limit->subject, $setting, $now), $this->meter->reserved($limit->subject, $open)), $share);
-            if (AiMoney::compare($needed, $limit->amount) > 0) {
-                $hits[] = new AiSpendLimitHit(
-                    $limit->scope, $this->meter->nextResetAt($limit->subject, $setting, $now), $limit->functionName, AiMoney::compare($limit->amount, '0') === 0,
-                );
+            // A limit at zero blocks even a free call: zero does not pass zero
+            $zero = AiMoney::compare($limit->amount, '0') === 0;
+            if ($zero || AiMoney::compare($needed, $limit->amount) > 0) {
+                $hits[] = new AiSpendLimitHit($limit->scope, $this->meter->nextResetAt($limit->subject, $setting, $now), $limit->functionName, $zero);
             }
         }
 

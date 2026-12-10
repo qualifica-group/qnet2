@@ -15,6 +15,13 @@ use Illuminate\Validation\Rule;
  */
 class SaveUserSpendLimitsRequest extends FormRequest
 {
+    use NormalizesSpendLimitInput;
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeSpendLimitInput(['default_amount_usd'], ['amount_usd']);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
