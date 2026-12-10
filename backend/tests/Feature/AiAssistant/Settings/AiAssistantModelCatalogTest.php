@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AiServiceCredential;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +27,7 @@ function aic_fake(): void
 {
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
-    config()->set('ai-assistant.openrouter.api_key', AIC_KEY);
+    AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => AIC_KEY]);
 
     Http::fake([
         'openrouter.test/api/v1/models/acme/text-pro/endpoints' => Http::response(['data' => ['endpoints' => [

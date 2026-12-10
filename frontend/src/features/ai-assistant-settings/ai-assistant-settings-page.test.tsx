@@ -114,6 +114,16 @@ describe('AiAssistantSettingsPage', () => {
     expect(container.textContent).not.toContain(SECRET)
   })
 
+  it('hands the catalog view the service of the model section, not a fixed one', async () => {
+    fetchSettingsMock.mockResolvedValue({
+      ...settings,
+      sections: { ...settings.sections, model: { model_id: 'claude-x', service: 'anthropic' } },
+    })
+    render(<AiAssistantSettingsPage />, { wrapper })
+
+    expect(await screen.findByText('catalog of anthropic, chosen claude-x')).toBeInTheDocument()
+  })
+
   it('saves the model section alone, with only its own field', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     fireEvent.click(await screen.findByRole('button', { name: 'Acme Text Pro' }))

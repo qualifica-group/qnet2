@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AiService;
+use App\Models\AiServiceCredential;
 use App\Models\User;
 use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
@@ -52,7 +53,8 @@ function orc_fake(): void
 {
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
-    config()->set('ai-assistant.openrouter.api_key', ORC_KEY);
+    // The key of the service is the saved credential (spec 0456), not the configuration.
+    AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => ORC_KEY]);
     Http::fake([
         'openrouter.test/api/v1/models*' => Http::response(orc_body()),
         'openrouter.test/api/v1/datasets/rankings-daily*' => Http::response(orc_rankings()),
@@ -178,7 +180,7 @@ describe('endpoint', function () {
     });
 
     it('leaves the usage empty with a fixed reason without a key, and the list still works', function () {
-        config()->set('ai-assistant.openrouter.api_key', null);
+        AiServiceCredential::query()->delete();
 
         $data = $this->getJson('/api/ai-assistant/models')->assertOk()->json('data');
 
