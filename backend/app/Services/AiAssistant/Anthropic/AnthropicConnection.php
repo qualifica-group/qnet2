@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Anthropic;
 
+use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -19,7 +20,7 @@ final readonly class AnthropicConnection
     public const DEFAULT_API_VERSION = '2026-10-21';
 
     public function __construct(
-        private string $baseUrl = self::DEFAULT_BASE_URL,
+        #[Config('ai-assistant.anthropic.base_url')] private string $baseUrl = self::DEFAULT_BASE_URL,
         private string $apiVersion = self::DEFAULT_API_VERSION,
     ) {}
 
