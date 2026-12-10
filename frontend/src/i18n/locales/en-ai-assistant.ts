@@ -133,7 +133,7 @@ export const aiAssistant = {
     contentTooLong: 'The message exceeds {{max}} characters.',
     tooManyFiles: 'You can attach at most {{max}} files.',
     fileTooLarge: '"{{name}}" exceeds the maximum size of {{max}} MB.',
-    fileType: '"{{name}}" is not an allowed format (PDF, PNG, JPG, WEBP).',
+    fileType: '"{{name}}" is not a format the current model allows.',
     tooManyMentions: 'You can mention at most {{max}} records.',
   },
   mentionModules: {

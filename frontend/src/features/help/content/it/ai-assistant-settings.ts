@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-settings',
   title: 'Impostazioni assistente AI',
   summary:
-    'Qui il super-admin sceglie il servizio e il modello dell\'assistente AI (OpenRouter, Anthropic o OpenAI), imposta come OpenRouter instrada le richieste, scrive le istruzioni aggiuntive e accende o spegne l\'assistente.',
+    'Qui il super-admin governa l\'assistente AI: sceglie il servizio e il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola le scritture e i parametri di esercizio e accende o spegne l\'assistente.',
   sections: [
     {
       id: 'overview',
@@ -16,7 +16,50 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Le chiavi dei servizi si impostano nella sezione **Servizio e chiavi**. Una chiave salvata non si mostra più: la pagina dice solo se è **Presente** o **Non impostata**, con le ultime quattro cifre, e puoi sostituirla o rimuoverla.',
+          text: 'Ogni sezione ha il proprio pulsante **Salva**: salva solo quella sezione. La chiave del servizio si inserisce nella sezione **Servizio e chiavi**; la pagina non la mostra mai.',
+        },
+      ],
+    },
+    {
+      id: 'switch-and-caps',
+      title: 'Interruttore generale e tetti di spesa',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'Con l\'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.',
+            'I **tetti di spesa mensili** (per persona e totale) sono in dollari; lascia vuoto un campo per nessun tetto.',
+            'Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'service',
+      title: 'Servizio e chiavi',
+      blocks: [
+        {
+          type: 'steps',
+          items: [
+            'Apri la sezione **Servizio e chiavi** e scegli il **Servizio del modello**: OpenRouter, Anthropic oppure OpenAI.',
+            'Nel campo **Chiave** del servizio incolla la chiave che ti ha dato il servizio.',
+            'Premi **Salva**.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Ogni servizio ha la sua chiave. Le chiavi dei servizi non attivi restano salvate: puoi passare da un servizio all\'altro senza inserirle di nuovo.',
+            'Dopo il salvataggio la chiave non si legge più. La pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l\'autore dell\'ultima modifica.',
+            'Lascia il campo vuoto per mantenere la chiave salvata. Per sostituirla, scrivine una nuova. Per toglierla, premi **Rimuovi la chiave**: la chiave si rimuove al salvataggio, e **Annulla la rimozione** ferma l\'operazione.',
+            'Con Anthropic o OpenAI questa sezione contiene anche i **prezzi dei modelli**: vedi **Anthropic e OpenAI: i prezzi**.',
+            'La chiave non compare mai nella cronologia delle impostazioni, nei log e nelle risposte del server.',
+            'Se la chiave del servizio attivo manca o il servizio la rifiuta, la pagina lo dice e la chat risponde con un messaggio fisso. Inserisci una chiave valida.',
+          ],
+        },
+        {
+          type: 'warning',
+          text: 'Cambiare servizio azzera il **modello principale**, le **riserve** e il **livello di ragionamento**. Dopo il salvataggio scegli di nuovo il modello, perché un servizio non ha i modelli dell\'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita.',
         },
       ],
     },
@@ -29,11 +72,11 @@ const guide: HelpGuide = {
           items: [
             'Vedi i modelli del **servizio in uso**. Con OpenRouter o Anthropic vedi prima la griglia delle **famiglie** di modelli (per esempio Opus, Sonnet e Haiku per Anthropic), con il numero di modelli e la data dell\'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all\'elenco. Con OpenAI l\'elenco si apre direttamente sui modelli.',
             'La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.',
-            'L\'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, immagini, documenti, audio, video) e livelli di ragionamento. Clic sull\'intestazione per ordinare per costo o per data.',
-            'Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l\'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L\'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.',
+            'L\'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Clic sull\'intestazione per ordinare per costo o per data.',
+            'Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** esistono solo con OpenRouter e dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l\'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L\'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.',
             'Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.',
-            'L\'elenco arriva da QNET2, che lo legge dal servizio con la chiave salvata e lo tiene per pochi minuti. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall\'elenco non si può salvare. Quando cambi il modello principale, il livello di ragionamento salvato resta solo se il nuovo modello lo offre.',
-            'Anthropic e OpenAI non hanno le colonne di uso. L\'elenco Anthropic non mostra prezzi (il servizio non li pubblica); quello OpenAI prende contesto, ingressi e livelli dal catalogo pubblico di OpenRouter e ne mostra i prezzi quando elenca il modello.',
+            'L\'elenco arriva da QNET2, che lo legge dal servizio con la chiave salvata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall\'elenco non si può salvare. Quando cambi il modello principale, il livello di ragionamento salvato resta solo se il nuovo modello lo offre.',
+            'Anthropic e OpenAI non hanno le colonne di uso. L\'elenco Anthropic non mostra prezzi (il servizio non li pubblica); quello OpenAI prende contesto, ingressi e livelli dal catalogo pubblico di OpenRouter e ne mostra i prezzi quando elenca il modello. I prezzi che contano per il costo si salvano in **Servizio e chiavi** (vedi sotto).',
           ],
         },
       ],
@@ -57,6 +100,78 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'fallbacks',
+      title: 'Modelli di riserva',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Le riserve sono i modelli a cui l\'assistente passa quando il modello principale non risponde. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Nella sezione **Modelli di riserva** premi **Aggiungi una riserva**.',
+            'Scegli il modello dalla stessa vista del modello principale (la stessa per i tre servizi).',
+            'Con le frecce **Sposta più in alto** e **Sposta più in basso** metti le riserve nell\'ordine che vuoi: l\'assistente prova la prima, poi la seconda.',
+            'Premi **Salva**. Per togliere una riserva usa **Togli dalle riserve**.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Con Anthropic e OpenAI ogni riserva ha bisogno dei suoi prezzi, come il modello principale (vedi **Anthropic e OpenAI: i prezzi**).',
+            'Una riserva deve accettare almeno gli stessi tipi di allegato del modello principale. Se non li accetta, il salvataggio è rifiutato.',
+            'L\'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello.',
+            'Se il servizio **rifiuta la chiave** (401 o 403), il turno finisce con un messaggio fisso e la pagina mostra l\'errore. L\'assistente non passa alla riserva.',
+            'Se il servizio rifiuta la richiesta per altri motivi (altri errori 4xx), l\'assistente non passa alla riserva. Una risposta sbagliata non è un guasto.',
+            'Il passaggio riparte dall\'ultima chiamata al modello. Gli strumenti già eseguiti, le scritture comprese, non si ripetono.',
+            'La catena si ferma quando finisce il tempo massimo del turno. Senza riserve, il turno si ferma al primo guasto.',
+            'Il costo di ogni tentativo resta nella pagina dei costi, con il modello che ha risposto.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'reasoning',
+      title: 'Livello di ragionamento',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Il **Livello di ragionamento** dice quanto ragiona il modello principale prima di rispondere. Più ragionamento costa di più e richiede più tempo. I livelli possibili sono: **Massimo**, **Molto alto**, **Alto**, **Medio**, **Basso**, **Minimo** e **Nessuno**. Ogni modello ne ammette solo alcuni.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Il livello che il modello usa di partenza è già selezionato e porta l\'etichetta **Predefinito**.',
+            'Se il modello principale non ha livelli di ragionamento, la sezione lo dice e non mostra il selettore.',
+            'Quando cambi il modello principale, il livello salvato resta solo se il nuovo modello lo offre.',
+            'Il livello vale solo per il modello principale. Le riserve usano il loro livello predefinito.',
+            'I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'provider',
+      title: 'Fornitore del modello',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'La sezione **Fornitore preferito** esiste solo con OpenRouter. Dopo la scelta del modello principale mostra i fornitori che lo servono. Le colonne sono: **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi (**Ingresso**, **Uscita**, **Lettura cache**).',
+        },
+        {
+          type: 'list',
+          items: [
+            'La scelta di partenza è **Il più veloce al momento**: ogni richiesta va al fornitore con più token al secondo in quel momento.',
+            'Per fissare un fornitore, fai clic sulla sua riga e premi **Salva**. Gli altri subentrano se il preferito non è disponibile.',
+            'La griglia rispetta i criteri di **Instradamento** (raccolta dei dati): non vedi i fornitori che non puoi usare.',
+            'Latenza e token al secondo compaiono solo con una chiave OpenRouter salvata. Sono valori degli ultimi 30 minuti.',
+            'Con Anthropic o OpenAI la sezione dice che la scelta del fornitore non è disponibile.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'routing',
       title: 'Instradamento',
       blocks: [
@@ -73,25 +188,40 @@ const guide: HelpGuide = {
     },
     {
       id: 'instructions',
-      title: 'Istruzioni aggiuntive',
+      title: 'Istruzioni dell\'assistente',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Le istruzioni sono tutto ciò che l\'assistente sa del suo compito, in sette sezioni: ruolo, vincoli, contesto, formato, esempi, risultati da evitare e criteri di riuscita. Ogni sezione si modifica e si salva da sola, e **Ripristina predefinito** riporta al testo di partenza una sezione o tutte. I permessi di ciascuna persona non si cambiano da qui: li applica sempre QNet. C\'è un limite di caratteri per sezione, indicato sotto il campo.',
+          text: 'Le istruzioni sono il testo che dice all\'assistente come comportarsi. Sono divise in sette sezioni: **Ruolo**, **Vincoli**, **Contesto**, **Formato**, **Esempi**, **Risultati da evitare** e **Criteri di riuscita**. Il testo di partenza spiega anche come distinguere una domanda di guida da una richiesta sui dati.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Modifica il testo delle sezioni che vuoi cambiare.',
+            'Controlla il contatore sotto ogni campo: ogni sezione ha un massimo di caratteri.',
+            'Premi **Salva istruzioni**: si salvano solo le sezioni cambiate.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            '**Ripristina predefinito**, accanto a una sezione, riporta quella sezione al testo di partenza. **Ripristina tutto** riporta tutte le sezioni e chiede una conferma: le modifiche non salvate vanno perse.',
+            'Le istruzioni non sono un controllo di sicurezza. I permessi di ciascuna persona e le conferme delle scritture li applica sempre QNET2.',
+          ],
         },
       ],
     },
     {
-      id: 'switch-and-caps',
-      title: 'Interruttore generale e tetti di spesa',
+      id: 'empty-screen',
+      title: 'Schermata vuota della chat',
       blocks: [
         {
-          type: 'list',
-          items: [
-            'Con l\'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.',
-            'I **tetti di spesa mensili** (per persona e totale) sono in dollari; lascia vuoto un campo per nessun tetto.',
-            'Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina.',
-          ],
+          type: 'paragraph',
+          text: 'La **Schermata vuota** è ciò che la chat mostra all\'apertura di una conversazione nuova. Per ogni lingua (italiano e inglese) scrivi un **Testo** e tre suggerimenti. Il primo suggerimento è di lettura, il secondo di scrittura, il terzo di guida. Un clic su un suggerimento lo scrive nel campo del messaggio: la persona lo controlla e lo invia. Se un campo resta vuoto, la chat usa il testo di partenza.',
+        },
+        {
+          type: 'tip',
+          text: 'Scrivi suggerimenti che la persona può inviare subito, con il nome che vede in QNET2, per esempio «Mostrami le mie commesse aperte».',
         },
       ],
     },
@@ -101,13 +231,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La sezione **Scritture** regola quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Per ogni tipo (creazioni, modifiche, eliminazioni) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti); oltre la soglia l\'assistente mostra un\'unica scheda di gruppo con un solo **Conferma**, fino al **massimo di azioni per gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo.',
+          text: 'La sezione **Scritture** regola quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Per ogni tipo (**Creazioni**, **Modifiche**, **Eliminazioni**) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti). Oltre la soglia l\'assistente mostra un\'unica scheda di gruppo con un solo **Conferma**. Il gruppo può avere al massimo il numero di azioni indicato in **Azioni al massimo in un gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo.',
         },
         {
           type: 'list',
           items: [
             'Accanto a ogni campo vedi il **massimo** indicato dal connettore: puoi scendere, non salire. Un valore sopra il massimo viene rifiutato con un messaggio fisso e non viene salvato.',
             'Con tutte le soglie a **0** l\'assistente chiede la conferma per ogni azione.',
+            'Una modifica o un\'eliminazione che coinvolge altri record chiede sempre la conferma, anche sotto la soglia.',
+            'Scrivere «sì» nella chat non conferma nulla: serve il pulsante **Conferma** della scheda.',
             'Se il massimo non è leggibile (connettore non raggiungibile o non configurato) la pagina lo dice e puoi salvare lo stesso: il connettore applica comunque il valore più basso fra il tuo e il proprio massimo.',
             'Le modifiche valgono per le richieste che iniziano dopo il salvataggio: una richiesta già in corso finisce con i valori con cui è partita.',
           ],
@@ -115,6 +247,30 @@ const guide: HelpGuide = {
         {
           type: 'note',
           text: 'Le azioni dell\'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per i limiti orari e giornalieri.',
+        },
+      ],
+    },
+    {
+      id: 'advanced',
+      title: 'Avanzate',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'La sezione **Avanzate** raccoglie i parametri di esercizio dell\'assistente. Sono divisi in gruppi: **Turno**, **Attese**, **Catalogo dei modelli**, **Anteprima delle scritture**, **Memoria**, **Messaggi**, **Allegati** e **Costi**. Ogni campo mostra il **valore predefinito** e l\'intervallo ammesso, con l\'unità di misura.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Svuota un campo per tornare al valore predefinito.',
+            'La pagina rifiuta i valori incompatibili fra loro. Per esempio, la durata massima del turno deve restare sotto il tempo massimo della coda, e la catena dei modelli (principale più riserve) deve stare nella durata massima del turno.',
+            'Nel gruppo **Allegati** trovi il numero e la dimensione massimi dei file, i giorni di conservazione e il numero massimo di righe lette di un foglio di calcolo.',
+            'Nel gruppo **Catalogo dei modelli** stabilisci per quanto tempo QNET2 tiene l\'elenco dei modelli prima di rileggerlo.',
+            'Le modifiche valgono per le richieste che iniziano dopo il salvataggio.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'Il riquadro **Dove compare l\'assistente** ha due interruttori: **Finestra flottante** (la finestra di chat disponibile in ogni pagina) e **Pagina dell\'assistente** (la pagina intera con l\'elenco delle conversazioni). Di partenza sono spenti. Con entrambi spenti l\'assistente non è raggiungibile dall\'app.',
         },
       ],
     },

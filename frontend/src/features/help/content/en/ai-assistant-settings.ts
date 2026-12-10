@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-settings',
   title: 'AI assistant settings',
   summary:
-    'Here the super-admin chooses the service and the model of the AI assistant (OpenRouter, Anthropic or OpenAI), sets how OpenRouter routes the requests, writes the additional instructions and turns the assistant on or off.',
+    'Here the super-admin runs the AI assistant: chooses the service and the model, the fallbacks and the reasoning level, writes the instructions, sets the writes and the operating parameters, and turns the assistant on or off.',
   sections: [
     {
       id: 'overview',
@@ -16,7 +16,50 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'The keys of the services are set in the **Service and keys** section. A saved key is never shown again: the page only tells you whether it is **Present** or **Not set**, with its last four characters, and you can replace or remove it.',
+          text: 'Every section has its own **Save** button: it saves that section only. You enter the key of the service in the **Service and keys** section; the page never shows it.',
+        },
+      ],
+    },
+    {
+      id: 'switch-and-caps',
+      title: 'General switch and spend caps',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'With the assistant **off**, everyone gets a fixed message and no model is called.',
+            'The **monthly spend caps** (per person and total) are in dollars; leave a field empty for no cap.',
+            'Every save records who changed the settings and when: you see it at the bottom of the page.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'service',
+      title: 'Service and keys',
+      blocks: [
+        {
+          type: 'steps',
+          items: [
+            'Open the **Service and keys** section and choose the **Model service**: OpenRouter, Anthropic or OpenAI.',
+            'In the **key** field of the service, paste the key the service gave you.',
+            'Press **Save**.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Each service has its own key. The keys of the services that are not active stay saved: you can switch between services without entering them again.',
+            'After saving, the key can no longer be read. The page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.',
+            'Leave the field empty to keep the saved key. To replace it, type a new one. To delete it, press **Remove the key**: the key is removed when you save, and **Cancel the removal** stops the operation.',
+            'With Anthropic or OpenAI this section also holds the **prices of the models**: see **Anthropic and OpenAI: prices**.',
+            'The key never appears in the settings history, in the logs or in the server answers.',
+            'If the key of the active service is missing or the service rejects it, the page says so and the chat answers with a fixed message. Enter a valid key.',
+          ],
+        },
+        {
+          type: 'warning',
+          text: 'Changing the service clears the **main model**, the **fallbacks** and the **reasoning level**. After saving, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with.',
         },
       ],
     },
@@ -29,11 +72,11 @@ const guide: HelpGuide = {
           items: [
             'You see the models of the **service in force**. With OpenRouter or Anthropic you first see the grid of model **families** (for example Opus, Sonnet and Haiku for Anthropic), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With OpenAI the list opens straight on the models.',
             'The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.',
-            'The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, images, documents, audio, video) and the reasoning levels. Click a header to sort by cost or by date.',
-            'The **Trend** and **Tool use (7 days)** columns tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
+            'The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. Click a header to sort by cost or by date.',
+            'The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
             'Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.',
-            'The list comes from QNET2, which reads it from the service with the saved key and keeps it for a few minutes. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.',
-            'Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model.',
+            'The list comes from QNET2, which reads it from the service with the saved key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.',
+            'Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model. The prices that count for the cost are saved in **Service and keys** (see below).',
           ],
         },
       ],
@@ -57,6 +100,78 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'fallbacks',
+      title: 'Fallback models',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Fallbacks are the models the assistant switches to when the main model does not answer. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'In the **Fallback models** section press **Add a fallback**.',
+            'Choose the model from the same view as the main model (the same for the three services).',
+            'With the **Move up** and **Move down** arrows put the fallbacks in the order you want: the assistant tries the first one, then the second.',
+            'Press **Save**. To delete a fallback use **Remove from the fallbacks**.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'With Anthropic and OpenAI every fallback needs its own prices, like the main model (see **Anthropic and OpenAI: prices**).',
+            'A fallback must accept at least the same attachment types as the main model. If it does not, the save is refused.',
+            'The assistant switches to the fallback after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model.',
+            'If the service **rejects the key** (401 or 403), the turn ends with a fixed message and the page shows the error. The assistant does not switch to the fallback.',
+            'If the service refuses the request for other reasons (other 4xx errors), the assistant does not switch to the fallback. A wrong answer is not a failure.',
+            'The switch restarts from the last call to the model. The tools already run, writes included, are not repeated.',
+            'The chain stops when the maximum time of the turn ends. With no fallbacks, the turn stops at the first failure.',
+            'The cost of every attempt stays in the costs page, with the model that answered.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'reasoning',
+      title: 'Reasoning level',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The **Reasoning level** tells how much the main model reasons before answering. More reasoning costs more and takes longer. The possible levels are: **Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal** and **None**. Each model accepts only some of them.',
+        },
+        {
+          type: 'list',
+          items: [
+            'The level the model uses by default is already selected and carries the **Default** label.',
+            'If the main model has no reasoning levels, the section says so and does not show the selector.',
+            'When you change the main model, the saved level is kept only if the new model offers it.',
+            'The level applies only to the main model. The fallbacks use their own default level.',
+            'Reasoning tokens are paid as output tokens: you see them in the costs page.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'provider',
+      title: 'Model provider',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The **Preferred provider** section exists only with OpenRouter. After you choose the main model, it shows the providers that serve it. The columns are: **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices (**Input**, **Output**, **Cache read**).',
+        },
+        {
+          type: 'list',
+          items: [
+            'The default choice is **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment.',
+            'To fix a provider, click its row and press **Save**. The others take over if the preferred one is unavailable.',
+            'The grid follows the **Routing** criteria (data collection): you do not see providers you cannot use.',
+            'Latency and tokens per second appear only when an OpenRouter key is saved. They are values of the last 30 minutes.',
+            'With Anthropic or OpenAI the section says that provider choice is not available.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'routing',
       title: 'Routing',
       blocks: [
@@ -73,25 +188,40 @@ const guide: HelpGuide = {
     },
     {
       id: 'instructions',
-      title: 'Additional instructions',
+      title: 'Assistant instructions',
       blocks: [
         {
           type: 'paragraph',
-          text: 'The instructions are everything the assistant knows about its task, in seven sections: role, constraints, context, format, examples, results to avoid and success criteria. Each section is edited and saved on its own, and **Restore default** brings one section or all of them back to the starting text. The permissions of each person cannot be changed from here: QNet always applies them. There is a character limit per section, shown under the field.',
+          text: 'The instructions are the text that tells the assistant how to behave. They are split in seven sections: **Role**, **Constraints**, **Context**, **Format**, **Examples**, **Results to avoid** and **Success criteria**. The starting text also explains how to tell a how-to question from a request on data.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'Edit the text of the sections you want to change.',
+            'Check the counter under each field: each section has a maximum number of characters.',
+            'Press **Save instructions**: only the changed sections are saved.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            '**Restore default**, next to a section, brings that section back to the starting text. **Restore all** brings back every section and asks for confirmation: unsaved changes are lost.',
+            'The instructions are not a security control. The permissions of each person and the confirmations of writes are always applied by QNET2.',
+          ],
         },
       ],
     },
     {
-      id: 'switch-and-caps',
-      title: 'General switch and spend caps',
+      id: 'empty-screen',
+      title: 'Empty screen of the chat',
       blocks: [
         {
-          type: 'list',
-          items: [
-            'With the assistant **off**, everyone gets a fixed message and no model is called.',
-            'The **monthly spend caps** (per person and total) are in dollars; leave a field empty for no cap.',
-            'Every save records who changed the settings and when: you see it at the bottom of the page.',
-          ],
+          type: 'paragraph',
+          text: 'The **Empty screen** is what the chat shows when a new conversation opens. For each language (Italian and English) write a **Text** and three suggestions. The first suggestion is a read, the second a write, the third a how-to. A click on a suggestion writes it in the message field: the person checks it and sends it. If a field is left empty, the chat uses the starting text.',
+        },
+        {
+          type: 'tip',
+          text: 'Write suggestions the person can send right away, with the names they see in QNET2, for example "Show me my open work orders".',
         },
       ],
     },
@@ -101,13 +231,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (creations, changes, deletions) you set the threshold within the **window** shown (by default 10 actions in 5 minutes); beyond the threshold the assistant shows a single group card with one **Confirm**, up to the **maximum number of actions per group**. There is also an **hourly limit** and a **daily limit** for each kind.',
+          text: 'The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (**Creations**, **Changes**, **Deletions**) you set the threshold within the **window** shown (by default 10 actions in 5 minutes). Beyond the threshold the assistant shows a single group card with one **Confirm**. A group can have at most the number of actions set in **Most actions in one group**. There is also an **hourly limit** and a **daily limit** for each kind.',
         },
         {
           type: 'list',
           items: [
             'Next to each field you see the **maximum** stated by the connector: you can go down, not up. A value above the maximum is refused with a fixed message and is not saved.',
             'With every threshold at **0** the assistant asks for confirmation on every action.',
+            'A change or deletion that involves other records always asks for confirmation, even under the threshold.',
+            'Writing "yes" in the chat confirms nothing: you need the **Confirm** button of the card.',
             'If the maximum can not be read (connector unreachable or not configured) the page says so and you can save anyway: the connector applies the lower of your value and its own maximum.',
             'Changes apply to requests that start after the save: a request already running ends with the values it started with.',
           ],
@@ -115,6 +247,30 @@ const guide: HelpGuide = {
         {
           type: 'note',
           text: 'The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, hourly and daily limits included.',
+        },
+      ],
+    },
+    {
+      id: 'advanced',
+      title: 'Advanced',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The **Advanced** section gathers the operating parameters of the assistant. They are split in groups: **Turn**, **Timeouts**, **Model catalog**, **Write preview**, **Memory**, **Messages**, **Attachments** and **Costs**. Each field shows the **default value** and the allowed range, with the unit.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Empty a field to go back to the default value.',
+            'The page refuses values that do not fit together. For example, the maximum duration of the turn must stay below the maximum time of the queue, and the chain of models (main plus fallbacks) must fit in the maximum duration of the turn.',
+            'In the **Attachments** group you find the maximum number and size of files, the days of retention and the maximum number of rows read from a spreadsheet.',
+            'In the **Model catalog** group you set how long QNET2 keeps the list of models before reading it again.',
+            'Changes apply to requests that start after the save.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'The **Where the assistant appears** box has two switches: **Floating window** (the chat window available on every page) and **Assistant page** (the full page with the conversation list). Both are off by default. With both off, the assistant is not reachable from the app.',
         },
       ],
     },

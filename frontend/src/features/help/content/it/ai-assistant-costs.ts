@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-costs',
   title: 'Costi assistente AI',
   summary:
-    "Qui il super-admin vede quanto costa l'assistente AI in un periodo: totale, andamento per giorno e ripartizione per funzione aziendale, persona e modello.",
+    "Qui il super-admin vede quanto costa l'assistente AI in un periodo: totale, grafici di andamento e ripartizione per funzione aziendale, persona e modello.",
   sections: [
     {
       id: 'overview',
@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'I costi sono in **dollari**, come li addebita OpenRouter. Cancellare una conversazione non toglie il suo costo da questa pagina.',
+          text: 'I costi sono in **dollari**. Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con i prezzi per modello salvati nelle impostazioni. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina.',
         },
       ],
     },
@@ -36,18 +36,36 @@ const guide: HelpGuide = {
     },
     {
       id: 'figures',
-      title: 'Che cosa si vede',
+      title: 'Riquadri e grafici',
       blocks: [
         {
           type: 'table',
           headers: ['Parte', 'Significato'],
           rows: [
-            ['**Riquadri**', 'Costo, richieste e token del periodo. Il costo è la somma di ogni chiamata al modello, riassunti compresi.'],
-            ['**Costo per giorno**', "L'andamento giorno per giorno."],
-            ['**Per funzione aziendale**', 'Ogni richiesta si divide in parti uguali fra le funzioni aziendali della persona che ha chiesto. Chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale.'],
-            ['**Per persona**', 'Richieste, token e costo di ciascuna persona. Una persona eliminata compare come **Persona non più presente**.'],
-            ['**Per modello**', 'Richieste, token e costo di ogni modello usato.'],
+            ['**Riquadri**', 'Costo del periodo, richieste, **costo medio per richiesta**, token in ingresso e in uscita, token letti dalla cache e token di ragionamento. Il costo è la somma di ogni chiamata al modello, riassunti compresi.'],
+            ['**Costo per giorno**', 'Una linea con il costo di ogni giorno e una seconda linea con la **media mobile a 7 giorni**. La media toglie il rumore dei singoli giorni.'],
+            ['**Richieste al giorno per esito**', 'Barre impilate: per ogni giorno le richieste **completate**, **fallite** e con **limite raggiunto**. Sotto, una barra sola con il totale del periodo per esito.'],
+            ['**Costo per funzione aziendale**', 'Un radar con un vertice per funzione. Ogni richiesta si divide in parti uguali fra le funzioni della persona che ha chiesto. Chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale.'],
+            ['**Costo per modello**', 'Barre con il costo di ogni modello usato.'],
             ['**Mese corrente e tetti**', "Quanto hanno speso tutti questo mese rispetto ai tetti fissati nelle impostazioni dell'assistente."],
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Passa il puntatore su un punto o su una barra per leggere il valore. Un grafico senza dati mostra un messaggio al posto del disegno.',
+        },
+      ],
+    },
+    {
+      id: 'tables',
+      title: 'Tabelle',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'Le tabelle **Per funzione aziendale**, **Per modello** e **Prime 10 persone per costo** hanno le stesse funzioni delle altre tabelle di QNET2: ordina con un clic sull\'intestazione e filtra le colonne.',
+            'Ogni tabella ha richieste, token in ingresso, token in uscita e costo.',
+            'Una persona eliminata compare come **Persona non più presente**.',
           ],
         },
       ],
