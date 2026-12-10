@@ -9,4 +9,4 @@ use RuntimeException;
 /**
  * The service of a catalog cannot be read now (down, key missing or refused). Carries no key and no body.
  */
-final class ModelCatalogUnavailableException extends RuntimeException {}
+class ModelCatalogUnavailableException extends RuntimeException {}

@@ -6,8 +6,8 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AiAssistant\AiAssistantModelProvidersRequest;
-use App\Http\Requests\AiAssistant\IndexAiAssistantModelsRequest;
-use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\ModelFamily;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 use Illuminate\Http\JsonResponse;
@@ -15,29 +15,25 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Models and providers offered to the super-admin (spec 0433), read by the backend
+ * Models, families and providers offered to the super-admin (spec 0433, 0456), read by the backend
  * from OpenRouter; the browser never calls OpenRouter.
  */
 class AiAssistantModelCatalogController extends BaseApiController
 {
-    private const int DEFAULT_LIMIT = 50;
-
-    public function __construct(
-        private readonly OpenRouterCatalog $catalog,
-        private readonly AiAssistantSettingsService $settings,
-    ) {}
+    public function __construct(private readonly OpenRouterCatalog $catalog) {}
 
     /**
-     * GET /api/ai-assistant/models
+     * GET /api/ai-assistant/models: the whole list (no pagination) and the families as an aggregate.
      */
-    public function index(IndexAiAssistantModelsRequest $request): JsonResponse
+    public function index(): JsonResponse
     {
         try {
-            $offset = (int) $request->validated('offset', 0);
-            $limit = (int) $request->validated('limit', self::DEFAULT_LIMIT);
-            $models = $this->catalog->search((string) $request->validated('search'), $this->settings->current()->model_id);
+            $models = $this->catalog->models();
 
-            return $this->paginatedResponse(array_slice($models, $offset, $limit), count($models), $offset, $limit);
+            return $this->ok([
+                'models' => array_map(fn (ModelDescriptor $model): array => $model->toArray(), $models),
+                'families' => array_map(fn (ModelFamily $family): array => $family->toArray(), ModelFamily::aggregate($models)),
+            ]);
         } catch (OpenRouterCatalogUnavailableException) {
             return $this->unavailable();
         } catch (Throwable $exception) {
