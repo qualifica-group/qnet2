@@ -149,6 +149,15 @@ describe('endpoint', function () {
         Http::assertSentCount(1);
     });
 
+    it('exposes inputs and reasoning of each model for the tickets that read capabilities', function () {
+        $fable = $this->getJson('/api/ai-assistant/models')->assertOk()->json('data.models.0');
+
+        expect($fable['inputs'])->toBe(['text', 'document', 'image'])
+            ->and($fable['reasoning_levels'])->toBe(['max', 'high', 'low'])
+            ->and($fable['reasoning_default'])->toBe('high')
+            ->and($fable['reasoning_required'])->toBeTrue();
+    });
+
     it('caches the list: the second call does not reach OpenRouter', function () {
         $this->getJson('/api/ai-assistant/models')->assertOk();
         $this->getJson('/api/ai-assistant/models')->assertOk();

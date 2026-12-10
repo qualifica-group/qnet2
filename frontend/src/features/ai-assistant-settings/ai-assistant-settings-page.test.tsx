@@ -6,21 +6,32 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { MigrationRouteGuard } from '@/features/migrations/migration-route-guard'
 import AiAssistantSettingsPage from '@/features/ai-assistant-settings/ai-assistant-settings-page'
-import type { AiAssistantSettings, AiModelsPage } from '@/features/ai-assistant-settings/types'
+import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
 
 /** Spec 0433: the super-admin page. The API module is mocked: the browser never reaches OpenRouter. */
 
 const fetchSettingsMock = vi.fn()
 const updateSectionMock = vi.fn()
-const fetchModelsMock = vi.fn()
-const fetchProvidersMock = vi.fn()
 const hasRoleMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiAssistantSettings: () => fetchSettingsMock(),
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
-  fetchAiModels: (search: string, limit: number) => fetchModelsMock(search, limit),
-  fetchAiModelProviders: (modelId: string) => fetchProvidersMock(modelId),
+}))
+/** The catalog views have their own tests: here only what the model section hands them and takes back. */
+vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => ({
+  ServiceCatalogView: (props: {
+    service: string
+    selectedModelId: string | null
+    onSelectModel: (model: { id: string }) => void
+  }) => (
+    <div>
+      <p>{`catalog of ${props.service}, chosen ${props.selectedModelId}`}</p>
+      <button type="button" onClick={() => props.onSelectModel({ id: 'acme/text-pro' })}>
+        Acme Text Pro
+      </button>
+    </div>
+  ),
 }))
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/auth/use-abilities', () => ({
@@ -34,7 +45,7 @@ const settings: AiAssistantSettings = {
   sections: {
     general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
     service: { openrouter_key_present: true },
-    model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
+    model: { model_id: 'deepseek/deepseek-v4-flash-0731', service: 'openrouter' },
     fallbacks: {},
     reasoning: {},
     provider: {},
@@ -46,26 +57,6 @@ const settings: AiAssistantSettings = {
   },
   updated_at: null,
   updated_by: null,
-}
-
-const models: AiModelsPage = {
-  items: [
-    {
-      id: 'acme/text-pro',
-      name: 'Acme Text Pro',
-      context_length: 131072,
-      pricing: { prompt: '0.14', completion: '0.28', input_cache_read: null, request: null },
-      selected: false,
-    },
-    {
-      id: 'deepseek/deepseek-v4-flash-0731',
-      name: 'DeepSeek V4 Flash',
-      context_length: 1048576,
-      pricing: { prompt: '0.07', completion: '0.14', input_cache_read: '0.014', request: null },
-      selected: true,
-    },
-  ],
-  pagination: { total: 2, offset: 0, limit: 25 },
 }
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -90,18 +81,6 @@ describe('AiAssistantSettingsPage', () => {
     vi.clearAllMocks()
     hasRoleMock.mockReturnValue(true)
     fetchSettingsMock.mockResolvedValue(settings)
-    fetchModelsMock.mockResolvedValue(models)
-    fetchProvidersMock.mockResolvedValue([
-      {
-        name: 'Fast',
-        tag: 'fast',
-        zdr: true,
-        uptime_pct: 99.5,
-        throughput_tps: 193.5,
-        latency_ms: null,
-        pricing: { prompt: '0.07', completion: '0.14', input_cache_read: '0.014' },
-      },
-    ])
     updateSectionMock.mockImplementation(async (section: keyof AiAssistantSettings['sections'], payload: object) => ({
       ...settings,
       sections: { ...settings.sections, [section]: { ...settings.sections[section], ...payload } },
@@ -117,21 +96,18 @@ describe('AiAssistantSettingsPage', () => {
     expect(fetchSettingsMock).not.toHaveBeenCalled()
   })
 
-  it('shows the settings, the key presence only, the models with prices and the providers', async () => {
+  it('shows the settings, the key presence only and the catalog of the active service with the chosen model', async () => {
     const { container } = render(<AiAssistantSettingsPage />, { wrapper })
 
     expect(await screen.findByText('Present')).toBeInTheDocument()
-    expect(await screen.findByText('Acme Text Pro')).toBeInTheDocument()
-    expect(screen.getAllByText(/\$0\.14/).length).toBeGreaterThan(0)
-    expect(await screen.findByText('Fast')).toBeInTheDocument()
-    expect(screen.getByText('193.5 tokens/s')).toBeInTheDocument()
+    expect(await screen.findByText('catalog of openrouter, chosen deepseek/deepseek-v4-flash-0731')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Instructions' })).toHaveValue('## Ruolo\nAiuta.')
     expect(container.textContent).not.toContain(SECRET)
   })
 
   it('saves the model section alone, with only its own field', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    fireEvent.click(await screen.findByRole('radio', { name: /Acme Text Pro/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme Text Pro' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Instructions' }), { target: { value: 'Breve.' } })
 
     fireEvent.click(within(screen.getByRole('region', { name: 'Model' })).getByRole('button', { name: 'Save' }))
@@ -186,14 +162,5 @@ describe('AiAssistantSettingsPage', () => {
 
     expect(screen.getAllByRole('region')).toHaveLength(4)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
-  })
-
-  it('tells the model list is unavailable without hiding the rest of the page', async () => {
-    fetchModelsMock.mockRejectedValue(new Error('503'))
-
-    render(<AiAssistantSettingsPage />, { wrapper })
-
-    expect(await screen.findByText('The model list is not available. Try again later.')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Routing' })).getByRole('button', { name: 'Save' })).toBeInTheDocument()
   })
 })
