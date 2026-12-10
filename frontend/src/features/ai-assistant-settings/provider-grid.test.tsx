@@ -1,8 +1,10 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ComponentType } from 'react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { ColDef, ICellRendererParams } from 'ag-grid-community'
+import type { ColDef } from 'ag-grid-community'
 import i18n from '@/i18n'
 import type { ModelProvider } from '@/features/ai-assistant-settings/contracts'
+import type { ProviderRow } from '@/features/ai-assistant-settings/provider-choice-cell'
 import { ProviderGrid } from '@/features/ai-assistant-settings/provider-grid'
 import { providerGridNamespace, providerGridTexts } from '@/features/ai-assistant-settings/provider-grid-texts'
 
@@ -11,32 +13,28 @@ vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ 
 // The column choice is kept by the shared table's preferences; its own test is client-grid-columns-panel.test.tsx.
 vi.mock('@/components/data-table/use-client-grid-columns', () => ({ useClientGridColumns: () => ({ loading: false, initialState: undefined, saveColumns: () => {} }) }))
 
-// AG Grid stands in as a plain table that still runs the real value getters, formatters and row click.
+// AG Grid stands in as a plain table that still runs the real value getters, formatters and cell renderers.
 vi.mock('ag-grid-react', () => ({
-  AgGridReact: ({
-    columnDefs,
-    rowData,
-    onRowClicked,
-    rowClassRules,
-  }: {
-    columnDefs: ColDef<ModelProvider>[]
-    rowData: ModelProvider[]
-    onRowClicked: (event: { data: ModelProvider }) => void
-    rowClassRules: Record<string, (params: { data: ModelProvider }) => boolean>
-  }) => (
+  AgGridReact: ({ columnDefs, rowData }: { columnDefs: ColDef<ProviderRow>[]; rowData: ProviderRow[] }) => (
     <table>
       <tbody>
         {rowData.map((row) => (
-          <tr key={row.tag} className={Object.entries(rowClassRules).filter(([, applies]) => applies({ data: row })).map(([name]) => name).join(' ')} data-testid={`row-${row.tag}`} onClick={() => onRowClicked({ data: row })}>
-            {columnDefs.map((def) => (
-              <td key={def.colId}>
-                {(def.valueFormatter as (p: { value: unknown; data: ModelProvider }) => string)({
-                  value: (def.valueGetter as (p: { data: ModelProvider }) => unknown)({ data: row }),
-                  data: row,
-                }) ??
-                  (def.cellRenderer as (p: ICellRendererParams<ModelProvider>) => string)?.({ data: row } as ICellRendererParams<ModelProvider>)}
-              </td>
-            ))}
+          <tr key={row.tag} data-testid={`row-${row.tag}`}>
+            {columnDefs.map((def) => {
+              const Cell = def.cellRenderer as ComponentType<Record<string, unknown>> | undefined
+              return (
+                <td key={def.colId}>
+                  {Cell ? (
+                    <Cell data={row} {...def.cellRendererParams} />
+                  ) : (
+                    (def.valueFormatter as (p: { value: unknown; data: ProviderRow }) => string)({
+                      value: (def.valueGetter as (p: { data: ProviderRow }) => unknown)({ data: row }),
+                      data: row,
+                    })
+                  )}
+                </td>
+              )
+            })}
           </tr>
         ))}
       </tbody>
@@ -55,9 +53,22 @@ beforeAll(async () => {
   }
 })
 
+const ROW_HEIGHT = 40
+
+beforeEach(() => {
+  // @dnd-kit's keyboard sensor orders the rows by their rect: jsdom has none, so the top follows the DOM order
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const index = Array.from(document.querySelectorAll('li')).indexOf(this as HTMLLIElement)
+    const top = index === -1 ? 0 : index * ROW_HEIGHT
+    return { width: 400, height: ROW_HEIGHT, top, bottom: top + ROW_HEIGHT, left: 0, right: 400, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+  })
+})
+
+afterEach(() => vi.restoreAllMocks())
+
 describe('ProviderGrid', () => {
   it('shows speed, availability and prices of each provider, with a placeholder for what is missing', () => {
-    render(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred={null} onChange={() => {}} />)
+    render(<ProviderGrid providers={[fast, noSpeed]} speed="available" selected={[]} onChange={() => {}} />)
 
     const row = screen.getByTestId('row-fast')
     expect(row).toHaveTextContent('Fast Inc')
@@ -69,48 +80,68 @@ describe('ProviderGrid', () => {
     expect(screen.getByTestId('row-quiet')).toHaveTextContent('-')
   })
 
-  it('has "Fastest at the moment" selected when no provider is preferred, and picks it back', () => {
+  it('has "Fastest at the moment" selected with no provider chosen, and goes back to it with one gesture', () => {
     const onChange = vi.fn()
-    render(<ProviderGrid providers={[fast]} speed="available" preferred="fast" onChange={onChange} />)
+    const { rerender } = render(<ProviderGrid providers={[fast]} speed="available" selected={[]} onChange={onChange} />)
+    expect(screen.getByRole('radio', { name: 'Fastest at the moment' })).toBeChecked()
 
+    rerender(<ProviderGrid providers={[fast, noSpeed]} speed="available" selected={['fast', 'quiet']} onChange={onChange} />)
     const fastest = screen.getByRole('radio', { name: 'Fastest at the moment' })
     expect(fastest).not.toBeChecked()
     fireEvent.click(fastest)
-    expect(onChange).toHaveBeenCalledWith(null)
+    expect(onChange).toHaveBeenCalledWith([])
   })
 
-  it('fixes a provider as preferred on row click and marks it', () => {
+  it('adds a ticked provider at the end of the list and removes it when the tick is taken off', () => {
     const onChange = vi.fn()
-    render(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred="quiet" onChange={onChange} />)
+    render(<ProviderGrid providers={[fast, noSpeed]} speed="available" selected={['quiet']} onChange={onChange} />)
 
-    expect(screen.getByRole('radio', { name: 'Fastest at the moment' })).not.toBeChecked()
-    expect(screen.getByTestId('row-quiet')).toHaveClass('ag-row-selected')
-    fireEvent.click(screen.getByTestId('row-fast'))
-    expect(onChange).toHaveBeenCalledWith('fast')
+    expect(screen.getByRole('checkbox', { name: 'Choose Quiet' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Choose Fast Inc' })).not.toBeChecked()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Choose Fast Inc' }))
+    expect(onChange).toHaveBeenLastCalledWith(['quiet', 'fast'])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Choose Quiet' }))
+    expect(onChange).toHaveBeenLastCalledWith([])
   })
 
-  it('moves the mark when the preferred provider changes (rules are re-evaluated, classes never pile up)', () => {
-    const { rerender } = render(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred="fast" onChange={() => {}} />)
-    expect(screen.getByTestId('row-fast')).toHaveClass('ag-row-selected')
+  it('numbers the chosen providers in order, and keeps one that is no longer in the grid with its identifier', () => {
+    render(<ProviderGrid providers={[fast]} speed="available" selected={['gone/fp8', 'fast']} onChange={() => {}} />)
 
-    rerender(<ProviderGrid providers={[fast, noSpeed]} speed="available" preferred="quiet" onChange={() => {}} />)
-    expect(screen.getByTestId('row-fast')).not.toHaveClass('ag-row-selected')
-    expect(screen.getByTestId('row-quiet')).toHaveClass('ag-row-selected')
+    const [first, second] = screen.getAllByRole('listitem')
+    expect(first).toHaveTextContent('1.gone/fp8')
+    expect(second).toHaveTextContent('2.Fast Inc')
+  })
+
+  it('moves a provider from the keyboard and takes one off the list', async () => {
+    const onChange = vi.fn()
+    render(<ProviderGrid providers={[fast, noSpeed]} speed="available" selected={['fast', 'quiet']} onChange={onChange} />)
+
+    const [, secondHandle] = screen.getAllByRole('button', { name: 'Move provider' })
+    secondHandle.focus()
+    fireEvent.keyDown(secondHandle, { code: 'Space' })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.keyDown(document, { code: 'ArrowUp' })
+    fireEvent.keyDown(document, { code: 'Space' })
+    expect(onChange).toHaveBeenCalledWith(['quiet', 'fast'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Fast Inc from the list' }))
+    expect(onChange).toHaveBeenLastCalledWith(['quiet'])
   })
 
   it('says with a fixed text when speed figures are missing', () => {
-    const { rerender } = render(<ProviderGrid providers={[noSpeed]} speed="no_key" preferred={null} onChange={() => {}} />)
+    const { rerender } = render(<ProviderGrid providers={[noSpeed]} speed="no_key" selected={[]} onChange={() => {}} />)
     expect(screen.getByRole('status')).toHaveTextContent('Latency and tokens per second appear only when an OpenRouter key is saved.')
 
-    rerender(<ProviderGrid providers={[noSpeed]} speed="unavailable" preferred={null} onChange={() => {}} />)
+    rerender(<ProviderGrid providers={[noSpeed]} speed="unavailable" selected={[]} onChange={() => {}} />)
     expect(screen.getByRole('status')).toHaveTextContent('OpenRouter did not send latency and tokens per second right now.')
 
-    rerender(<ProviderGrid providers={[fast]} speed="available" preferred={null} onChange={() => {}} />)
+    rerender(<ProviderGrid providers={[fast]} speed="available" selected={[]} onChange={() => {}} />)
     expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('says so when no provider matches the criteria, and keeps the fastest option', () => {
-    render(<ProviderGrid providers={[]} speed="available" preferred={null} onChange={() => {}} />)
+    render(<ProviderGrid providers={[]} speed="available" selected={[]} onChange={() => {}} />)
 
     expect(screen.getByText('No provider serves this model with the data collection criteria set.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Fastest at the moment' })).toBeChecked()
@@ -125,8 +156,8 @@ describe('ProviderGrid', () => {
   it('gives each grid its own radio group, so two open grids do not share one selection', () => {
     render(
       <>
-        <ProviderGrid providers={[fast]} speed="available" preferred={null} onChange={() => {}} />
-        <ProviderGrid providers={[fast]} speed="available" preferred={null} onChange={() => {}} />
+        <ProviderGrid providers={[fast]} speed="available" selected={[]} onChange={() => {}} />
+        <ProviderGrid providers={[fast]} speed="available" selected={[]} onChange={() => {}} />
       </>,
     )
 
@@ -134,13 +165,11 @@ describe('ProviderGrid', () => {
     expect(first.getAttribute('name')).not.toBe(second.getAttribute('name'))
   })
 
-  it('ignores the fastest option and row clicks when disabled', () => {
-    const onChange = vi.fn()
-    render(<ProviderGrid providers={[fast]} speed="available" preferred="fast" onChange={onChange} disabled />)
+  it('ignores every control when disabled', () => {
+    render(<ProviderGrid providers={[fast]} speed="available" selected={['fast']} onChange={() => {}} disabled />)
 
-    const fastest = screen.getByRole('radio', { name: 'Fastest at the moment' })
-    expect(fastest).toBeDisabled()
-    fireEvent.click(screen.getByTestId('row-fast'))
-    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('radio', { name: 'Fastest at the moment' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Choose Fast Inc' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove Fast Inc from the list' })).toBeDisabled()
   })
 })

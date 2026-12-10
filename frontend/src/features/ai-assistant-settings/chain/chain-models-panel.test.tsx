@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import i18n from '@/i18n'
 import { ChainModelsPanel } from '@/features/ai-assistant-settings/chain/chain-models-panel'
 import type { ChainPosition } from '@/features/ai-assistant-settings/chain/chain-types'
@@ -12,8 +12,8 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
 }))
 // The grid has its own test (it needs AG Grid and the UI scale).
 vi.mock('@/features/ai-assistant-settings/provider-grid', () => ({
-  ProviderGrid: (props: { providers: { tag: string }[]; onChange: (tag: string | null) => void }) => (
-    <button type="button" onClick={() => props.onChange(props.providers[0].tag)}>
+  ProviderGrid: (props: { providers: { tag: string }[]; onChange: (tags: string[]) => void }) => (
+    <button type="button" onClick={() => props.onChange([props.providers[0].tag, 'slow'])}>
       pick first provider
     </button>
   ),
@@ -48,7 +48,7 @@ const models = {
   'acme/two': model('acme/two', 'Two'),
   'acme/three': model('acme/three', 'Three'),
 }
-const position = (id: string): ChainPosition => ({ model_id: id, reasoning_effort: null, preferred_provider: null })
+const position = (id: string): ChainPosition => ({ model_id: id, reasoning_effort: null, preferred_providers: [] })
 const chain = [position('acme/one'), position('acme/two'), position('acme/three')]
 const routing = { zdr: false, dataCollection: 'allow', requireParameters: true }
 
@@ -121,11 +121,25 @@ describe('ChainModelsPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Fornitore di Acme Two' }))
     fireEvent.click(await screen.findByRole('button', { name: 'pick first provider' }))
-    expect(onChange).toHaveBeenCalledWith([chain[0], { ...chain[1], preferred_provider: 'fast' }, chain[2]])
+    expect(onChange).toHaveBeenCalledWith([chain[0], { ...chain[1], preferred_providers: ['fast', 'slow'] }, chain[2]])
     unmount()
 
     renderPanel({ service: 'anthropic' })
     expect(screen.queryAllByRole('button', { name: /^Fornitore di/ })).toHaveLength(0)
+  })
+
+  it('names on the button the first provider and how many more, or the fastest at the moment', async () => {
+    renderPanel({ positions: [{ ...chain[0], preferred_providers: ['fast', 'slow', 'third'] }, { ...chain[1], preferred_providers: ['fast'] }, chain[2]] })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fornitore di Acme One' })).toHaveTextContent('Fast +2'))
+    expect(screen.getByRole('button', { name: 'Fornitore di Acme Two' })).toHaveTextContent('Fast')
+    expect(screen.getByRole('button', { name: 'Fornitore di Acme Three' })).toHaveTextContent(texts.providerFastest)
+  })
+
+  it('names the provider the server refused', () => {
+    renderPanel({ positions: [{ ...chain[0], preferred_providers: ['fast', 'nobody'] }, chain[1], chain[2]], errors: { 0: { providers: { 1: 'Non serve il modello.' } } } })
+
+    expect(screen.getByText('nobody: Non serve il modello.')).toBeTruthy()
   })
 
   it('removes a position, but not the last one', () => {

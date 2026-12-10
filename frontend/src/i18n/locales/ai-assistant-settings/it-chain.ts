@@ -19,6 +19,7 @@ export const chainSection = {
       levelPlaceholder: 'Predefinito',
       provider: 'Fornitore di {{name}}',
       providerFastest: 'Il più veloce al momento',
+      providerMore: '{{name}} +{{count}}',
       providerLoading: 'Caricamento dei fornitori...',
       providerLoadError: 'Impossibile caricare i fornitori.',
       remove: 'Togli {{name}} dalla catena',
