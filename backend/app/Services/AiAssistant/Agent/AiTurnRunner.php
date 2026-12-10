@@ -178,6 +178,7 @@ final class AiTurnRunner
         }
     }
 
+    /** `max_model_calls` counts the rounds of the turn, not the attempts down the chain: the money of a round is held by the reservation of each attempt. */
     private function assertCanCallModel(AgentRun $run, AiEffectiveSettings $settings): void
     {
         $this->assertWithinTime($run, $settings);
