@@ -21,7 +21,6 @@ final class AiOperatingParameterCatalog
         'agent.max_tool_calls' => [self::INT, 1, 100, 'calls', 'turn'],
         'agent.max_turn_seconds' => [self::INT, 30, 1500, 'seconds', 'turn'],
         'agent.max_output_tokens' => [self::INT, 256, 64000, 'tokens', 'turn'],
-        'agent.reasoning_max_tokens' => [self::INT, 128, 32000, 'tokens', 'turn'],
         'agent.max_active_turns_per_user' => [self::INT, 1, 20, 'turns', 'turn'],
         'agent.stale_margin_seconds' => [self::INT, 10, 900, 'seconds', 'turn'],
         'agent.poll_interval_ms' => [self::INT, 500, 10000, 'milliseconds', 'turn'],

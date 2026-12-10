@@ -127,9 +127,6 @@ return [
         'max_turn_seconds' => 600,
         'max_output_tokens' => 4096,
 
-        // `reasoning.max_tokens` for a model that reasons; the call always sends less than `max_output_tokens`.
-        'reasoning_max_tokens' => (int) env('AI_ASSISTANT_AGENT_REASONING_MAX_TOKENS', 2048),
-
         // Turns not yet final one person may have at once, over all their conversations: one more is refused with 409.
         'max_active_turns_per_user' => 3,
 
