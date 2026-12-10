@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SortableList } from '@/components/ui/sortable-list'
 import { chainModelsNamespace } from '@/features/ai-assistant-settings/chain/chain-models-texts'
-import { ChainLevelSelect, ChainProviderSelect } from '@/features/ai-assistant-settings/chain/chain-position-controls'
+import { ChainLevelSelect, ChainProviderControl } from '@/features/ai-assistant-settings/chain/chain-position-controls'
 import { removePosition, reorderPositions, withPositionChange } from '@/features/ai-assistant-settings/chain/chain-positions'
 import {
   MAX_CHAIN_POSITIONS,
@@ -78,7 +78,7 @@ export function ChainModelsPanel({
             />
           ) : null}
           {service === 'openrouter' ? (
-            <ChainProviderSelect
+            <ChainProviderControl
               modelId={id}
               name={name}
               value={position.preferred_provider}

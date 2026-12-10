@@ -8,12 +8,22 @@ import { aiAssistantInstructions as itInstructions } from '@/i18n/locales/it-ai-
 import { aiAssistantInstructions as enInstructions } from '@/i18n/locales/en-ai-assistant-instructions'
 import { MigrationRouteGuard } from '@/features/migrations/migration-route-guard'
 import AiAssistantSettingsPage from '@/features/ai-assistant-settings/ai-assistant-settings-page'
+import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
 
 /** Spec 0433: the super-admin page. The API module is mocked: the browser never reaches OpenRouter. */
 
 i18n.addResourceBundle('it', 'aiAssistantInstructions', itInstructions, true, true)
 i18n.addResourceBundle('en', 'aiAssistantInstructions', enInstructions, true, true)
+
+const ACME_TEXT_PRO = {
+  id: 'acme/text-pro',
+  name: 'Text Pro',
+  family: 'Acme',
+  reasoning_levels: [],
+  reasoning_default: null,
+  reasoning_required: false,
+} as unknown as ModelDescriptor
 
 const fetchSettingsMock = vi.fn()
 const updateSectionMock = vi.fn()
@@ -24,16 +34,16 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
   fetchProviderCatalog: () => Promise.resolve({ items: [], speed: 'available' }),
 }))
-/** The catalog views have their own tests: here only what the model section hands them and takes back. */
+/** The catalog views have their own tests: here only what the chain section hands them and takes back. */
 vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => ({
   ServiceCatalogView: (props: {
     service: string
     selectedModelId: string | null
-    onSelectModel: (model: { id: string }) => void
+    onSelectModel: (model: ModelDescriptor) => void
   }) => (
     <div>
       <p>{`catalog of ${props.service}, chosen ${props.selectedModelId}`}</p>
-      <button type="button" onClick={() => props.onSelectModel({ id: 'acme/text-pro' })}>
+      <button type="button" onClick={() => props.onSelectModel(ACME_TEXT_PRO)}>
         Acme Text Pro
       </button>
     </div>
@@ -70,10 +80,7 @@ const settings: AiAssistantSettings = {
       key_error: null,
       direct_prices: [],
     },
-    model: { model_id: 'deepseek/deepseek-v4-flash-0731', service: 'openrouter' },
-    fallbacks: { reserves: [] },
-    reasoning: { reasoning_effort: null },
-    provider: { preferred_provider: null, service: 'openrouter', model_id: 'deepseek/deepseek-v4-flash-0731', zdr: true, data_collection: 'deny' },
+    chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null }] },
     routing: { zdr: true, data_collection: 'deny', require_parameters: true },
     instructions: { instruction_sections: { role: 'Aiuta.', format: 'Tabelle brevi.' }, instructions_max_chars: 8000 },
     empty_screen: {
@@ -124,10 +131,11 @@ describe('AiAssistantSettingsPage', () => {
     expect(fetchSettingsMock).not.toHaveBeenCalled()
   })
 
-  it('shows the settings, the keys never, and the catalog of the active service with the chosen model', async () => {
+  it('shows the settings, the keys never, and the catalog of the active service when a model is added', async () => {
     const { container } = render(<AiAssistantSettingsPage />, { wrapper })
 
     expect(await screen.findByText('Service and keys')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a model' }))
     expect(await screen.findByText('catalog of openrouter, chosen deepseek/deepseek-v4-flash-0731')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: enInstructions.sections.role })).toHaveValue('Aiuta.')
     expect(screen.getByRole('textbox', { name: enInstructions.sections.format })).toHaveValue('Tabelle brevi.')
@@ -139,31 +147,42 @@ describe('AiAssistantSettingsPage', () => {
 
     await screen.findByText('Service and keys')
     const titles = screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby')).map((id) => document.getElementById(id ?? '')?.textContent)
-    expect(titles.slice(0, 3)).toEqual(['Service and keys', 'General', 'Model'])
+    expect(titles.slice(0, 3)).toEqual(['Service and keys', 'General', 'Models'])
   })
 
-  it('hands the catalog view the service of the model section, not a fixed one', async () => {
+  it('hands the catalog view the service of the service section, not a fixed one', async () => {
     fetchSettingsMock.mockResolvedValue({
       ...settings,
-      sections: { ...settings.sections, model: { model_id: 'claude-x', service: 'anthropic' } },
+      sections: {
+        ...settings.sections,
+        service: { ...settings.sections.service, service: 'anthropic' },
+        chain: { positions: [{ model_id: 'claude-x', reasoning_effort: null, preferred_provider: null }] },
+      },
     })
     render(<AiAssistantSettingsPage />, { wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a model' }))
 
     expect(await screen.findByText('catalog of anthropic, chosen claude-x')).toBeInTheDocument()
   })
 
-  it('saves the model section alone, with only its own field', async () => {
+  it('saves the chain section alone, with the added model after the main one and the defaults', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a model' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Acme Text Pro' }))
-    fireEvent.click(within(screen.getByRole('region', { name: 'Model' })).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Models' })).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
-    expect(updateSectionMock).toHaveBeenCalledWith('model', { model_id: 'acme/text-pro' })
+    expect(updateSectionMock).toHaveBeenCalledWith('chain', {
+      positions: [
+        { model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null },
+        { model_id: 'acme/text-pro', reasoning_effort: null, preferred_provider: null },
+      ],
+    })
   })
 
   it('saves only the changed instruction section and the caps, empty caps sent as null', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
     fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Breve.' } })
 
     await waitFor(() => expect(within(screen.getByRole('region', { name: enInstructions.title })).getByRole('button', { name: enInstructions.save })).toBeEnabled())
@@ -181,7 +200,7 @@ describe('AiAssistantSettingsPage', () => {
 
   it('saves the routing section with its four values', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
 
     fireEvent.click(within(screen.getByRole('region', { name: 'Routing' })).getByRole('button', { name: 'Save' }))
 
@@ -190,7 +209,7 @@ describe('AiAssistantSettingsPage', () => {
 
   it('shows the caps as dollar fields with two decimals and sends them with the decimal point', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
     const general = within(screen.getByRole('region', { name: 'General' }))
     const person = general.getByRole('textbox', { name: 'Per person' })
 
@@ -208,7 +227,7 @@ describe('AiAssistantSettingsPage', () => {
 
   it('restores one instruction section by its own key', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
 
     fireEvent.click(screen.getAllByRole('button', { name: enInstructions.restoreSection })[0])
 
@@ -221,7 +240,7 @@ describe('AiAssistantSettingsPage', () => {
       sections: { ...settings.sections, instructions: { instruction_sections: { role: 'Aiuta.' }, instructions_max_chars: 5 } },
     })
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
 
     fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Aiuta molto.' } })
 
@@ -231,10 +250,10 @@ describe('AiAssistantSettingsPage', () => {
 
   it('shows only the cards of the sections already built, not the placeholders', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
-    await screen.findByText('Acme Text Pro')
+    await screen.findByRole('region', { name: 'Models' })
 
-    // REQUIREMENT CHANGED (tickets 07, 18, 19): the provider, reserves and reasoning sections are built too
-    expect(screen.getAllByRole('region')).toHaveLength(11)
+    // REQUIREMENT CHANGED (ticket 06): one «Models» card replaces model, reserves, reasoning level and provider
+    expect(screen.getAllByRole('region')).toHaveLength(8)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })

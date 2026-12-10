@@ -1,11 +1,8 @@
+import type { ChainSectionData } from '@/features/ai-assistant-settings/chain/chain-types'
 import type { AdvancedSectionData } from '@/features/ai-assistant-settings/sections/advanced/types'
 import type { EmptyScreenSectionData } from '@/features/ai-assistant-settings/sections/empty-screen/types'
-import type { FallbacksSectionData } from '@/features/ai-assistant-settings/sections/fallbacks/types'
 import type { GeneralSectionData } from '@/features/ai-assistant-settings/sections/general/types'
 import type { InstructionsSectionData } from '@/features/ai-assistant-settings/sections/instructions/types'
-import type { ModelSectionData } from '@/features/ai-assistant-settings/sections/model/types'
-import type { ProviderSectionData } from '@/features/ai-assistant-settings/sections/provider/types'
-import type { ReasoningSectionData } from '@/features/ai-assistant-settings/sections/reasoning/types'
 import type { RoutingSectionData } from '@/features/ai-assistant-settings/sections/routing/types'
 import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
 import type { WritesSectionData } from '@/features/ai-assistant-settings/sections/writes/types'
@@ -16,10 +13,7 @@ import type { WritesSectionData } from '@/features/ai-assistant-settings/section
 export interface AiSettingsSections {
   general: GeneralSectionData
   service: ServiceSectionData
-  model: ModelSectionData
-  fallbacks: FallbacksSectionData
-  reasoning: ReasoningSectionData
-  provider: ProviderSectionData
+  chain: ChainSectionData
   routing: RoutingSectionData
   instructions: InstructionsSectionData
   empty_screen: EmptyScreenSectionData

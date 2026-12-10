@@ -1,6 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
-import i18n from '@/i18n'
+import { describe, expect, it } from 'vitest'
 import { reasoningLevelLocales } from '@/features/ai-assistant-settings/reasoning-level-locales'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import {
@@ -9,7 +7,6 @@ import {
   resolveReasoningLevel,
   sanitizeReasoningLevel,
 } from '@/features/ai-assistant-settings/reasoning-levels'
-import { ReasoningLevelSelect } from '@/features/ai-assistant-settings/reasoning-level-select'
 
 function model(levels: string[], def: string | null, required = false): ModelDescriptor {
   return {
@@ -52,41 +49,7 @@ describe('reasoning level rules', () => {
   })
 })
 
-describe('ReasoningLevelSelect', () => {
-  const onChange = vi.fn()
-
-  beforeEach(async () => {
-    onChange.mockReset()
-    await i18n.changeLanguage('en')
-  })
-
-  it('renders nothing when the model takes no level', () => {
-    const { container } = render(<ReasoningLevelSelect model={model([], null)} value={null} onChange={onChange} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('renders nothing without a model', () => {
-    const { container } = render(<ReasoningLevelSelect model={null} value={null} onChange={onChange} />)
-    expect(container).toBeEmptyDOMElement()
-  })
-
-  it('shows only the allowed levels with the default preselected', () => {
-    render(<ReasoningLevelSelect model={model(['high', 'low'], 'low')} value={null} onChange={onChange} />)
-    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual(['high', 'low', 'none'])
-    expect(screen.getByRole('radio', { name: 'Low (Default)' })).toBeChecked()
-  })
-
-  it('has no "none" option when reasoning is mandatory', () => {
-    render(<ReasoningLevelSelect model={model(['high', 'low'], 'high', true)} value={null} onChange={onChange} />)
-    expect(screen.queryByRole('radio', { name: 'None' })).toBeNull()
-  })
-
-  it('reports the chosen level', () => {
-    render(<ReasoningLevelSelect model={model(['high', 'low'], 'low')} value="low" onChange={onChange} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'High' }))
-    expect(onChange).toHaveBeenCalledWith('high')
-  })
-
+describe('reasoning level texts', () => {
   it('has Italian texts for every level of the English file', () => {
     expect(Object.keys(reasoningLevelLocales.it.levels).sort()).toEqual(Object.keys(reasoningLevelLocales.en.levels).sort())
   })
