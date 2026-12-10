@@ -1,14 +1,8 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AgGridReact } from 'ag-grid-react'
+import { useMemo } from 'react'
 import type { ColDef } from 'ag-grid-community'
-import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
-import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
-import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
-import { useUiScale } from '@/features/appearance/ui-scale-context'
+import { ClientGrid } from '@/components/data-table/client-grid'
 import { formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
-
-setupAgGrid()
 
 /** One line of a cost table; tokens are absent for the breakdowns that do not carry them. */
 export interface CostGridRow {
@@ -28,7 +22,6 @@ interface CostGridProps {
 }
 
 const NUMBER_COLUMN: ColDef<CostGridRow> = { type: 'rightAligned', filter: 'agNumberColumnFilter' }
-const GRID_FRAME_CLASS = 'overflow-hidden rounded-xl border border-border bg-card shadow-sm'
 
 /** Costs are decimal strings: sort and filter on the number, show the string untouched. */
 function costColumn(header: string): ColDef<CostGridRow> {
@@ -47,10 +40,7 @@ function costColumn(header: string): ColDef<CostGridRow> {
 
 /** Client-side AG Grid with the app theme: sorted by cost, sized to its rows, figures only. */
 export function CostGrid({ title, nameHeader, rows, note }: CostGridProps) {
-  const { t, i18n } = useTranslation('aiAssistantCosts')
-  const { factor } = useUiScale()
-  const theme = useMemo(() => buildDataTableTheme(factor), [factor])
-  const localeText = i18n.language.startsWith('it') ? AG_GRID_LOCALE_IT : AG_GRID_LOCALE_EN
+  const { t } = useTranslation('aiAssistantCosts')
   const hasTokens = rows.some((row) => row.inputTokens !== undefined)
 
   const columnDefs = useMemo<ColDef<CostGridRow>[]>(
@@ -74,17 +64,7 @@ export function CostGrid({ title, nameHeader, rows, note }: CostGridProps) {
       {rows.length === 0 ? (
         <p className="rounded-xl border border-border bg-card px-3 py-4 text-xs text-muted-foreground">{t('tables.empty')}</p>
       ) : (
-        <div className={GRID_FRAME_CLASS} style={{ height: estimateGridHeight(rows.length, factor) }}>
-          <AgGridReact<CostGridRow>
-            columnDefs={columnDefs}
-            getRowId={({ data }) => data.key}
-            localeText={localeText}
-            rowData={rows}
-            suppressCellFocus
-            suppressContextMenu
-            theme={theme}
-          />
-        </div>
+        <ClientGrid<CostGridRow> columnDefs={columnDefs} getRowId={(row) => row.key} rowData={rows} />
       )}
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
     </section>

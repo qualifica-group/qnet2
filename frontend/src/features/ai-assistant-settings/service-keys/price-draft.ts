@@ -33,11 +33,14 @@ function isValidPrice(text: string): boolean {
   return value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0
 }
 
+/** True when the field blocks the save: a mandatory price empty or a typed price that is not a number of zero or more. */
+export function isPriceFieldInvalid(draft: PriceDraft, field: DraftField): boolean {
+  return REQUIRED_FIELDS.includes(field) ? !isValidPrice(draft[field]) : draft[field].trim() !== '' && !isValidPrice(draft[field])
+}
+
 /** Input and output are mandatory; the cache prices may stay empty but, when typed, must be valid. */
 export function isPriceDraftComplete(draft: PriceDraft): boolean {
-  return DRAFT_FIELDS.every((field) =>
-    REQUIRED_FIELDS.includes(field) ? isValidPrice(draft[field]) : draft[field].trim() === '' || isValidPrice(draft[field]),
-  )
+  return DRAFT_FIELDS.every((field) => !isPriceFieldInvalid(draft, field))
 }
 
 /** The prices to send; `reasoning` is carried over untouched from the saved row. */

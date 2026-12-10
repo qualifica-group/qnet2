@@ -10,7 +10,7 @@ export const aiAssistantCosts = {
   },
   totals: {
     cost: 'Cost in the period',
-    requests: 'Requests',
+    requests: 'Model calls',
     inputTokens: 'Input tokens',
     outputTokens: 'Output tokens',
     cacheRead: 'Cache read tokens',
@@ -48,7 +48,7 @@ export const aiAssistantCosts = {
     function: 'Business function',
     user: 'Person',
     model: 'Model',
-    requests: 'Requests',
+    requests: 'Model calls',
     inputTokens: 'Input tokens',
     outputTokens: 'Output tokens',
     cost: 'Cost',

@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { OperatingParametersForm } from '@/features/ai-assistant-advanced/operating-parameters-form'
-import { QUEUE_ERROR_KEY, serverErrors } from '@/features/ai-assistant-advanced/server-errors'
 import { SurfaceSwitches } from '@/features/ai-assistant-advanced/surface-switches'
 import type { OperatingParameterChanges } from '@/features/ai-assistant-advanced/contracts'
 import { useUpdateAiAssistantSettingsSection } from '@/features/ai-assistant-settings/hooks'
+import { validationErrors } from '@/features/ai-assistant-settings/validation-errors'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
 import type { AdvancedSectionData } from '@/features/ai-assistant-settings/sections/advanced/types'
+
+/** Key the server reports a combination the queue cannot carry under (parameters are reported under their own name). */
+const QUEUE_ERROR_KEY = 'queue'
 
 function AdvancedBody({ data }: { data: AdvancedSectionData }) {
   const { t } = useTranslation('aiAssistantAdvanced')
@@ -23,7 +26,7 @@ function AdvancedBody({ data }: { data: AdvancedSectionData }) {
       {
         onSuccess: () => toast.success(t('saved')),
         onError: (error) => {
-          const found = serverErrors(error)
+          const found = validationErrors(error)
           setErrors(found)
           if (Object.keys(found).length === 0) toast.error(t('saveError'))
         },
@@ -49,10 +52,7 @@ function AdvancedBody({ data }: { data: AdvancedSectionData }) {
   )
 }
 
-/** Surface switches and operating parameters, drawn from the definitions the API lists. Remounted after a save, so no draft outlives it. */
+/** Surface switches and operating parameters, drawn from the definitions the API lists. Remounted (`key`) whenever the saved data change, so no draft outlives a save: same rule as the instructions editor. */
 export const AdvancedSection: SectionComponent<'advanced'> = ({ data }) => (
-  <AdvancedBody
-    key={`${data.surfaces.floating_enabled}${data.surfaces.page_enabled}${data.parameters.map((parameter) => parameter.value).join(',')}`}
-    data={data}
-  />
+  <AdvancedBody key={JSON.stringify(data)} data={data} />
 )

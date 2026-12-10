@@ -1,16 +1,10 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AgGridReact } from 'ag-grid-react'
-import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import type { ColDef } from 'ag-grid-community'
-import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
-import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
-import { useUiScale } from '@/features/appearance/ui-scale-context'
+import { ClientGrid } from '@/components/data-table/client-grid'
 import type { ModelProvider, ProviderSpeed } from '@/features/ai-assistant-settings/contracts'
 import { providerGridNamespace } from '@/features/ai-assistant-settings/provider-grid-texts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
-
-setupAgGrid()
 
 const FASTEST_NAME = 'provider-preference'
 const SELECTED_ROW_CLASS = 'ag-row-selected'
@@ -25,10 +19,7 @@ interface ProviderGridProps {
 
 /** Providers of the main model with speed, availability and prices; a click fixes one as preferred. */
 export function ProviderGrid({ providers, speed, preferred, onChange }: ProviderGridProps) {
-  const { t, i18n } = useTranslation(providerGridNamespace)
-  const { factor } = useUiScale()
-  const theme = useMemo(() => buildDataTableTheme(factor), [factor])
-  const localeText = useMemo(() => (i18n.language.startsWith('it') ? AG_GRID_LOCALE_IT : AG_GRID_LOCALE_EN), [i18n.language])
+  const { t } = useTranslation(providerGridNamespace)
   const none = t('notAvailable')
 
   const columnDefs = useMemo<ColDef<ModelProvider>[]>(() => {
@@ -81,19 +72,13 @@ export function ProviderGrid({ providers, speed, preferred, onChange }: Provider
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{t('pickHint')}</p>
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm" style={{ height: estimateGridHeight(providers.length, factor) }}>
-            <AgGridReact<ModelProvider>
-              columnDefs={columnDefs}
-              getRowId={({ data }) => data.tag}
-              getRowClass={({ data }) => (data?.tag === preferred ? SELECTED_ROW_CLASS : undefined)}
-              localeText={localeText}
-              onRowClicked={({ data }) => data && onChange(data.tag)}
-              rowData={providers}
-              suppressCellFocus
-              suppressContextMenu
-              theme={theme}
-            />
-          </div>
+          <ClientGrid<ModelProvider>
+            columnDefs={columnDefs}
+            getRowClass={({ data }) => (data?.tag === preferred ? SELECTED_ROW_CLASS : undefined)}
+            getRowId={(provider) => provider.tag}
+            onRowActivate={(provider) => onChange(provider.tag)}
+            rowData={providers}
+          />
         </>
       )}
     </div>

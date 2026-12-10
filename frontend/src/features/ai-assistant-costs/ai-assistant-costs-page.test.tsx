@@ -154,6 +154,14 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getByText('$0.291666666666')).toBeInTheDocument()
   })
 
+  it('calls a request a turn and labels the counts of model calls as such', async () => {
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    await screen.findByText('Average cost per request')
+    expect(screen.getByText('Model calls')).toBeInTheDocument()
+    expect(screen.queryByText('Requests')).not.toBeInTheDocument()
+  })
+
   it('shows only the 10 most expensive people', async () => {
     fetchReportMock.mockResolvedValue({
       ...report,

@@ -1,10 +1,7 @@
 import { isAxiosError } from 'axios'
 
-/** Name the server reports a combination the queue cannot carry under (parameters are reported under their own name). */
-export const QUEUE_ERROR_KEY = 'queue'
-
-/** First text of each field of a 422 answer: parameter name (or `queue`) => text. Empty for any other failure. */
-export function serverErrors(error: unknown): Record<string, string> {
+/** First text of each field of a 422 answer, by the key the server used. Empty for any other failure: the one reader of the 422 of the assistant settings. */
+export function validationErrors(error: unknown): Record<string, string> {
   const errors = isAxiosError(error) && error.response?.status === 422 ? error.response.data?.errors : null
   if (typeof errors !== 'object' || errors === null) return {}
 

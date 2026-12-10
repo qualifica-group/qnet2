@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
-import { CatalogGrid } from '@/features/ai-assistant-settings/catalog/catalog-grid'
+import { ClientGrid } from '@/components/data-table/client-grid'
 import type { ModelFamily } from '@/features/ai-assistant-settings/contracts'
 import { formatDate } from '@/lib/formatting/date-display'
 
@@ -31,9 +31,11 @@ export function FamiliesGrid({ families, onOpenFamily }: FamiliesGridProps) {
   )
 
   return (
-    <CatalogGrid<ModelFamily>
+    <ClientGrid<ModelFamily>
       columnDefs={columnDefs}
       getRowId={(family) => family.name}
+      maxRows={12}
+      minRows={3}
       label={t('families.title')}
       onRowActivate={(family) => onOpenFamily(family.name)}
       rowData={families}

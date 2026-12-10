@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm, type Control } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import {
   WRITE_CLASSES,
   type WritePolicy,
   type WritePolicyField,
-  type WritePolicyFieldError,
   type WritePolicyFormValues,
   type WritePolicyView,
+  buildWritePolicySchema,
   policyToForm,
   validateWritePolicyForm,
 } from '@/features/ai-assistant-writes/write-policy-form'
@@ -31,25 +33,26 @@ interface FieldProps {
   label: string
   ceiling: number | null
   unit?: number
-  values: WritePolicyFormValues
-  error: WritePolicyFieldError | undefined
-  onChange: (field: WritePolicyField, value: string) => void
+  control: Control<WritePolicyFormValues>
 }
 
-function PolicyField({ field, label, ceiling, unit = 1, values, error, onChange }: FieldProps) {
+function PolicyField({ field, label, ceiling, unit = 1, control }: FieldProps) {
   const { t } = useTranslation('aiAssistantWrites')
   return (
-    <label className="flex flex-col gap-1 text-xs">
-      <span>{label}</span>
-      <Input
-        type="number"
-        min={0}
-        value={values[field]}
-        aria-invalid={error !== undefined}
-        onChange={(event) => onChange(field, event.target.value)}
-      />
-      {ceiling !== null ? <span className="text-muted-foreground">{t('section.ceiling', { max: ceiling / unit })}</span> : null}
-    </label>
+    <FormField
+      control={control}
+      name={field}
+      render={({ field: input }) => (
+        <FormItem className="gap-1 text-xs">
+          <FormLabel className="text-xs">{label}</FormLabel>
+          <FormControl>
+            <Input type="number" min={0} {...input} />
+          </FormControl>
+          {ceiling !== null ? <FormDescription className="text-xs">{t('section.ceiling', { max: ceiling / unit })}</FormDescription> : null}
+          <FormMessage className="text-xs" />
+        </FormItem>
+      )}
+    />
   )
 }
 
@@ -60,20 +63,19 @@ function PolicyField({ field, label, ceiling, unit = 1, values, error, onChange 
  */
 export function WritePolicySection({ view, isSaving, saveError, onSave }: Props) {
   const { t } = useTranslation('aiAssistantWrites')
-  const [values, setValues] = useState(() => policyToForm(view.policy))
-  const [errors, setErrors] = useState<Partial<Record<WritePolicyField, WritePolicyFieldError>>>({})
   const { ceilings } = view
+  const form = useForm<WritePolicyFormValues>({
+    resolver: zodResolver(buildWritePolicySchema(ceilings, t)),
+    defaultValues: policyToForm(view.policy),
+  })
   const reason = UNKNOWN_REASONS.find((known) => known === view.ceilings_reason) ?? DEFAULT_UNKNOWN_REASON
-  const shownError = Object.values(errors)[0] ?? saveError
 
-  const change = (field: WritePolicyField, value: string) => setValues((current) => ({ ...current, [field]: value }))
-  const save = () => {
+  const save = form.handleSubmit((values) => {
     const result = validateWritePolicyForm(values, ceilings)
-    setErrors(result.ok ? {} : result.errors)
     if (result.ok) {
       onSave(result.policy)
     }
-  }
+  })
   const perClassFields = (title: string, prefix: 'threshold' | 'hour_limit' | 'day_limit', key: 'soglia' | 'limite_ora' | 'limite_giorno') => (
     <fieldset className="grid gap-3 sm:grid-cols-3">
       <legend className="mb-1 text-xs font-medium">{title}</legend>
@@ -85,9 +87,7 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
             field={field}
             label={`${title}: ${t(`section.classes.${writeClass}`)}`}
             ceiling={ceilings?.[key][writeClass] ?? null}
-            values={values}
-            error={errors[field]}
-            onChange={change}
+            control={form.control}
           />
         )
       })}
@@ -95,33 +95,37 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
   )
 
   return (
-    <section aria-label={t('section.title')} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-sm shadow-sm">
-      <header className="flex flex-col gap-0.5">
-        <h2 className="text-base font-semibold">{t('section.title')}</h2>
-        <p className="text-xs text-muted-foreground">{t('section.description')}</p>
-        {ceilings === null ? (
-          <p className="text-xs text-muted-foreground">
-            {t(`section.ceilingUnknown.${reason}`)} {t('section.ceilingUnknownHint')}
-          </p>
-        ) : null}
-      </header>
-      {perClassFields(t('section.threshold'), 'threshold', 'soglia')}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <PolicyField field="window_minutes" label={t('section.window')} ceiling={ceilings?.finestra_ms ?? null} unit={60_000} values={values} error={errors.window_minutes} onChange={change} />
-        <PolicyField field="max_group" label={t('section.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} values={values} error={errors.max_group} onChange={change} />
-      </div>
-      {perClassFields(t('section.hourLimit'), 'hour_limit', 'limite_ora')}
-      {perClassFields(t('section.dayLimit'), 'day_limit', 'limite_giorno')}
-      {shownError ? (
-        <p role="alert" className="text-xs text-destructive">
-          {t(`section.errors.${shownError}`)}
-        </p>
-      ) : null}
-      <div>
-        <Button type="button" size="sm" disabled={isSaving} onClick={save}>
-          {t('section.save')}
-        </Button>
-      </div>
-    </section>
+    <Form {...form}>
+      <section aria-label={t('section.title')} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 text-sm shadow-sm">
+        <header className="flex flex-col gap-0.5">
+          <h2 className="text-base font-semibold">{t('section.title')}</h2>
+          <p className="text-xs text-muted-foreground">{t('section.description')}</p>
+          {ceilings === null ? (
+            <p className="text-xs text-muted-foreground">
+              {t(`section.ceilingUnknown.${reason}`)} {t('section.ceilingUnknownHint')}
+            </p>
+          ) : null}
+        </header>
+        <form noValidate onSubmit={save} className="flex flex-col gap-3">
+          {perClassFields(t('section.threshold'), 'threshold', 'soglia')}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <PolicyField field="window_minutes" label={t('section.window')} ceiling={ceilings?.finestra_ms ?? null} unit={60_000} control={form.control} />
+            <PolicyField field="max_group" label={t('section.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} control={form.control} />
+          </div>
+          {perClassFields(t('section.hourLimit'), 'hour_limit', 'limite_ora')}
+          {perClassFields(t('section.dayLimit'), 'day_limit', 'limite_giorno')}
+          {saveError ? (
+            <p role="alert" className="text-xs text-destructive">
+              {t(`section.errors.${saveError}`)}
+            </p>
+          ) : null}
+          <div>
+            <Button type="submit" size="sm" disabled={isSaving}>
+              {t('section.save')}
+            </Button>
+          </div>
+        </form>
+      </section>
+    </Form>
   )
 }
