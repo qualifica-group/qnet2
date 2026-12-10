@@ -22,10 +22,10 @@ function entry<K extends AiSettingsSectionKey>(key: K, Component: SectionCompone
   return { key, render: (sections) => <Component key={key} data={sections[key]} /> }
 }
 
-/** The sections of the page, in the order the backend answers them. A new section is one line here. */
+/** The sections of the page, in the order shown: the service comes first, everything else depends on it. A new section is one line here. */
 export const SETTINGS_SECTIONS: SectionEntry[] = [
-  entry('general', GeneralSection),
   entry('service', ServiceSection),
+  entry('general', GeneralSection),
   entry('model', ModelSection),
   entry('fallbacks', FallbacksSection),
   entry('reasoning', ReasoningSection),

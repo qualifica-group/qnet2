@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 // at a time, `PUT /api/ai-assistant/settings/{section}`. The values and the rules of each field are the same as before.
 
 const AIS_SECTION_KEYS = [
-    'general', 'service', 'model', 'fallbacks', 'reasoning', 'provider', 'routing',
+    'general', 'service', 'model', 'chain', 'fallbacks', 'reasoning', 'provider', 'routing',
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
@@ -133,7 +133,7 @@ it('AC-014: PUT rejects a model outside the filtered list with the fixed text an
     Sanctum::actingAs(ais_super_admin());
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
-    foreach (['acme/image-out', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
+    foreach (['acme/image-only', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
         $this->putJson('/api/ai-assistant/settings/model', ['model_id' => $modelId])
             ->assertUnprocessable()->assertJsonValidationErrors('model_id')
             ->assertJsonPath('errors.model_id.0', 'The selected model is not available.');

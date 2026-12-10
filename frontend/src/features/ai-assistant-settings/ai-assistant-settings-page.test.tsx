@@ -134,6 +134,14 @@ describe('AiAssistantSettingsPage', () => {
     expect(container.textContent).not.toContain(SECRET)
   })
 
+  it('opens with Service and keys, then General, then the other sections in their order', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+
+    await screen.findByText('Service and keys')
+    const titles = screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby')).map((id) => document.getElementById(id ?? '')?.textContent)
+    expect(titles.slice(0, 3)).toEqual(['Service and keys', 'General', 'Model'])
+  })
+
   it('hands the catalog view the service of the model section, not a fixed one', async () => {
     fetchSettingsMock.mockResolvedValue({
       ...settings,

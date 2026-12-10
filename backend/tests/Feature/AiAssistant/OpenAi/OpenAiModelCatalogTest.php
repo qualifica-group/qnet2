@@ -4,6 +4,7 @@ use App\Enums\AiService;
 use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\ModelOutput;
 use App\Services\AiAssistant\OpenAi\OpenAiModelCatalog;
 use App\Services\AiAssistant\OpenAi\OpenAiModelMatcher;
 use Illuminate\Http\Client\Factory;
@@ -199,4 +200,12 @@ it('is unavailable without a key, when the key is refused or when the service is
 
 it('says it is the OpenAI catalog', function () {
     expect(oac_catalog()->service())->toBe(AiService::OpenAi);
+});
+
+it('takes the outputs of a model from its match on OpenRouter, text only when there is no match', function () {
+    oac_fake(['gpt-a', 'gpt-new'], [oac_router('gpt-a', ['architecture' => ['input_modalities' => ['text'], 'output_modalities' => ['text', 'image']]])]);
+
+    $outputs = collect(oac_catalog()->models())->mapWithKeys(fn ($m) => [$m->id => $m->outputs])->all();
+
+    expect($outputs)->toBe(['gpt-a' => [ModelOutput::Text, ModelOutput::Image], 'gpt-new' => [ModelOutput::Text]]);
 });

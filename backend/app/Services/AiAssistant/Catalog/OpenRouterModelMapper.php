@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Turns the raw OpenRouter `/models` list into descriptors (spec 0456): keeps the models that call tools
- * and answer in text only, splits the family from the name and puts prices in dollars per million tokens.
+ * and have text among their outputs, splits the family from the name and puts prices in dollars per million tokens.
  */
 final class OpenRouterModelMapper
 {
@@ -25,6 +25,13 @@ final class OpenRouterModelMapper
         'file' => ModelInput::Document,
         'image' => ModelInput::Image,
         'audio' => ModelInput::Audio,
+    ];
+
+    /** OpenRouter output modality to output type; the assistant uses the text, the rest is shown in the catalog. */
+    private const array OUTPUT_MODALITIES = [
+        'text' => ModelOutput::Text,
+        'image' => ModelOutput::Image,
+        'audio' => ModelOutput::Audio,
     ];
 
     /**
@@ -58,7 +65,7 @@ final class OpenRouterModelMapper
     {
         return is_array($model) && is_string($model['id'] ?? null)
             && is_array($model['supported_parameters'] ?? null) && in_array(self::TOOLS_PARAMETER, $model['supported_parameters'], true)
-            && ($model['architecture']['output_modalities'] ?? null) === ['text'];
+            && is_array($model['architecture']['output_modalities'] ?? null) && in_array('text', $model['architecture']['output_modalities'], true);
     }
 
     /**
@@ -104,6 +111,7 @@ final class OpenRouterModelMapper
             reasoningRequired: ($reasoning['mandatory'] ?? false) === true,
             supportsTools: true,
             prices: $this->prices($model['pricing'] ?? []),
+            outputs: self::outputs($model['architecture']['output_modalities']),
         );
     }
 
@@ -140,6 +148,15 @@ final class OpenRouterModelMapper
         $modalities = is_array($modalities) ? $modalities : ['text'];
 
         return array_values(array_filter(self::INPUT_MODALITIES, fn (string $modality): bool => in_array($modality, $modalities, true), ARRAY_FILTER_USE_KEY));
+    }
+
+    /**
+     * @param  list<string>  $modalities
+     * @return list<ModelOutput>
+     */
+    public static function outputs(array $modalities): array
+    {
+        return array_values(array_filter(self::OUTPUT_MODALITIES, fn (string $modality): bool => in_array($modality, $modalities, true), ARRAY_FILTER_USE_KEY));
     }
 
     private function prices(mixed $pricing): ModelPrices

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import {
+  applyServiceKey,
   fetchAiAssistantSettings,
   fetchProviderCatalog,
+  removeServiceKey,
   updateAiAssistantSettingsSection,
 } from '@/features/ai-assistant-settings/api'
-import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
+import type { AiService, CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
 import type {
   AiAssistantSettings,
   AiSettingsSectionKey,
@@ -39,6 +41,27 @@ export function useUpdateAiAssistantSettingsSection(section: AiSettingsSectionKe
       if (section === 'service') void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
     },
   })
+}
+
+/** A new or removed key lists other models: the settings answer replaces the cache and the cached catalogs are of the old key. */
+function useServiceKeyMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<AiAssistantSettings>) {
+  const queryClient = useQueryClient()
+
+  return useMutation<AiAssistantSettings, AxiosError, TVariables>({
+    mutationFn,
+    onSuccess: (saved) => {
+      queryClient.setQueryData(aiSettingsKeys.settings, saved)
+      void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
+    },
+  })
+}
+
+export function useApplyServiceKey(service: AiService) {
+  return useServiceKeyMutation((apiKey: string) => applyServiceKey(service, apiKey))
+}
+
+export function useRemoveServiceKey(service: AiService) {
+  return useServiceKeyMutation(() => removeServiceKey(service))
 }
 
 /** The criteria are part of the key: changing them in the routing section lists the providers again. */

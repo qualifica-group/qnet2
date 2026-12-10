@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\ModelOutput;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -46,6 +47,7 @@ function orc_body(): array
         orc_model('acme/router', 'Acme Router', ['created' => null, 'pricing' => ['prompt' => '-1', 'completion' => '-1']]),
         orc_model('acme/no-tools', 'Acme: No Tools', ['supported_parameters' => ['max_tokens']]),
         orc_model('acme/image-out', 'Acme: Image Out', ['architecture' => ['output_modalities' => ['text', 'image']]]),
+        orc_model('acme/image-only', 'Acme: Image Only', ['architecture' => ['output_modalities' => ['image']]]),
     ]];
 }
 
@@ -88,11 +90,11 @@ it('is the catalog of the OpenRouter service', function () {
     expect($catalog)->toBeInstanceOf(ModelCatalog::class)->and($catalog->service())->toBe(AiService::OpenRouter);
 });
 
-it('lists only models that call tools and answer in text, newest first, whole list in one request', function () {
+it('lists the models that call tools and have text among their outputs, newest first, whole list in one request', function () {
     $models = app(OpenRouterCatalog::class)->models();
 
     expect(array_map(fn ($m) => $m->id, $models))
-        ->toBe(['anthropic/claude-fable-5.2', 'amazon/ergo', 'amazon/nova', 'anthropic/claude-old', 'acme/router']);
+        ->toBe(['anthropic/claude-fable-5.2', 'acme/image-out', 'amazon/ergo', 'amazon/nova', 'anthropic/claude-old', 'acme/router']);
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', 'Bearer '.ORC_KEY));
 });
@@ -111,6 +113,15 @@ it('normalizes name without family, date, context, output, inputs, reasoning and
         ->and($fable->reasoningRequired)->toBeTrue()
         ->and($fable->supportsTools)->toBeTrue()
         ->and($fable->prices->toArray())->toBe(['input' => '8', 'output' => '40', 'cache_read' => '0.2', 'cache_write' => '10', 'reasoning' => '40']);
+});
+
+it('carries the output modalities of each model, text only when the list does not state them', function () {
+    $catalog = app(OpenRouterCatalog::class);
+
+    expect($catalog->find('acme/image-out')->outputs)->toBe([ModelOutput::Text, ModelOutput::Image])
+        ->and($catalog->find('amazon/nova')->outputs)->toBe([ModelOutput::Text])
+        ->and($catalog->find('acme/image-only'))->toBeNull()
+        ->and($catalog->find('acme/no-tools'))->toBeNull();
 });
 
 it('gives defaults for what the list does not state', function () {
@@ -153,13 +164,14 @@ describe('endpoint', function () {
     it('returns the whole list and the families as an aggregate, no pagination', function () {
         $response = $this->getJson('/api/ai-assistant/models')->assertOk();
 
-        expect(array_column($response->json('data.models'), 'id'))->toHaveCount(5)
+        expect(array_column($response->json('data.models'), 'id'))->toHaveCount(6)
             ->and($response->json('data.models.0.prices.input'))->toBe('8')
+            ->and($response->json('data.models.1.outputs'))->toBe(['text', 'image'])
             ->and($response->json('data.models.0.inputs'))->toBe(['text', 'document', 'image'])
             ->and($response->json('data.families'))->toBe([
+                ['name' => 'Acme', 'model_count' => 2, 'latest_release_at' => '2026-11-09T19:49:41+00:00'],
                 ['name' => 'Anthropic', 'model_count' => 2, 'latest_release_at' => '2026-11-09T19:49:41+00:00'],
                 ['name' => 'Amazon', 'model_count' => 2, 'latest_release_at' => '2025-10-09T08:53:20+00:00'],
-                ['name' => 'Acme', 'model_count' => 1, 'latest_release_at' => null],
             ])
             ->and($response->json())->not->toHaveKey('pagination');
         // The list, then the trend order and the ranking for the usage columns.
@@ -184,7 +196,7 @@ describe('endpoint', function () {
 
         $data = $this->getJson('/api/ai-assistant/models')->assertOk()->json('data');
 
-        expect($data['models'])->toHaveCount(5)
+        expect($data['models'])->toHaveCount(6)
             ->and(array_filter(array_column($data['models'], 'tool_usage_7d')))->toBe([])
             ->and($data['unavailable_reason'])->toBe('no_key')
             ->and($data['as_of'])->toBeNull();
@@ -201,7 +213,7 @@ describe('endpoint', function () {
 
         $response = $this->getJson('/api/ai-assistant/models')->assertOk();
 
-        expect($response->json('data.models'))->toHaveCount(5)
+        expect($response->json('data.models'))->toHaveCount(6)
             ->and($response->json('data.unavailable_reason'))->toBe('unavailable')
             ->and($response->json('data.models.0.tool_usage_7d'))->toBeNull()
             ->and($response->json('data.models.0.trend_rank'))->toBe(1)

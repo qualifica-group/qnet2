@@ -24,7 +24,7 @@ describe('formatContext', () => {
 
 function model(id: string, family: string, name: string): ModelDescriptor {
   return {
-    id, name, family, released_at: null, context_length: 1, max_output_tokens: null, inputs: ['text'],
+    id, name, family, released_at: null, context_length: 1, max_output_tokens: null, inputs: ['text'], outputs: ['text'],
     reasoning_levels: [], reasoning_default: null, reasoning_required: false, supports_tools: true,
     prices: { input: null, output: null, cache_read: null, cache_write: null, reasoning: null },
     tool_usage_7d: null, trend_rank: null,
