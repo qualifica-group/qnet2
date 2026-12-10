@@ -55,6 +55,8 @@ export function useAiActiveTurn({ conversationId, serverTurn, pollIntervalMs }: 
         // The closed turn has a saved assistant message and a title: refresh what lists them.
         void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.conversation(turn.conversation_id) })
         void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.conversations })
+        // An action refused in the turn means the restrictions of the person changed: the notice is read again.
+        void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.restrictions })
       }
       return turn
     },

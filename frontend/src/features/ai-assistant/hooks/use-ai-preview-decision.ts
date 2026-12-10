@@ -21,13 +21,7 @@ export function useAiPreviewDecision(conversationId: number, turnId: number, pre
       decision === 'confirm'
         ? confirmAiPreview(conversationId, turnId, previewId)
         : cancelAiPreview(conversationId, turnId, previewId),
-    onSuccess: (resumed) => {
-      queryClient.setQueryData(turnKey, resumed)
-      // A refusal for a restriction means the person's restrictions changed: the notice is read again.
-      if (resumed.preview?.outcome === 'restricted') {
-        void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.restrictions })
-      }
-    },
+    onSuccess: (resumed) => queryClient.setQueryData(turnKey, resumed),
     onError: () => queryClient.invalidateQueries({ queryKey: turnKey }),
   })
 

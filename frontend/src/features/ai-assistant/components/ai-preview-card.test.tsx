@@ -286,16 +286,6 @@ describe('AiPreviewCard', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.turn(1, 5) })
   })
 
-  it('reads the restrictions of the person again when the connector refused the confirmation for them', async () => {
-    vi.mocked(confirmAiPreview).mockResolvedValue(turn({ status: 'queued', preview: preview({ state: 'restricted', outcome: 'restricted' }) }))
-    const { queryClient } = setup()
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }))
-
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.restrictions }))
-  })
-
   it('shows a generic fixed text when the connector cannot be reached (503)', async () => {
     const error = new AxiosError('boom', '503', undefined, undefined, {
       status: 503, statusText: 'x', headers: {}, config: {} as never, data: {},

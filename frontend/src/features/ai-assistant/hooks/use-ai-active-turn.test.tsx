@@ -55,6 +55,7 @@ describe('useAiActiveTurn', () => {
     await waitFor(() => expect(result.current.turn?.status).toBe('completed'))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.conversation(1) })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.conversations })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: aiAssistantKeys.restrictions })
 
     const calls = vi.mocked(fetchAiTurn).mock.calls.length
     await new Promise((resolve) => setTimeout(resolve, POLL_MS * 6))
