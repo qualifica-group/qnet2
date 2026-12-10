@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Costs;
 
-use App\Models\AiSpendCounter;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -21,6 +20,7 @@ class AiCostReport
     public function __construct(
         private readonly AiAssistantSettingsService $settings,
         private readonly AiCostDailySeries $dailySeries,
+        private readonly AiSpendMeter $meter,
     ) {}
 
     /**
@@ -170,16 +170,14 @@ class AiCostReport
      */
     private function caps(): array
     {
-        $period = now()->format('Y-m');
-        $effective = $this->settings->effective();
-        $spent = AiSpendCounter::query()->where('period', $period)
-            ->where('user_id', AiSpendCounter::TOTAL_USER_ID)->value('spent_usd');
+        $now = now();
+        $setting = $this->settings->current();
 
         return [
-            'month' => $period,
-            'spent_total_usd' => AiMoney::from($spent ?? 0),
-            'spend_cap_total_usd' => $effective->spendCapTotalUsd === null ? null : AiMoney::from($effective->spendCapTotalUsd),
-            'spend_cap_person_usd' => $effective->spendCapPersonUsd === null ? null : AiMoney::from($effective->spendCapPersonUsd),
+            'month' => $now->copy()->setTimezone((string) config('ai-assistant.costs.period_timezone'))->format('Y-m'),
+            'spent_total_usd' => $this->meter->spent(AiSpendSubject::company(), $setting, $now),
+            'spend_cap_total_usd' => $setting->spend_cap_total_usd === null ? null : AiMoney::from($setting->spend_cap_total_usd),
+            'spend_cap_person_usd' => $setting->spend_cap_person_usd === null ? null : AiMoney::from($setting->spend_cap_person_usd),
         ];
     }
 

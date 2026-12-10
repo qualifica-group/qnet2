@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import '@/i18n'
+import i18n from '@/i18n'
 
 vi.mock('@/features/ai-assistant/api', () => ({ confirmAiPreview: vi.fn(), cancelAiPreview: vi.fn() }))
 
@@ -146,7 +146,7 @@ describe('AiTurnStatus', () => {
   it.each([
     ['failed', null, 'L\'assistente si è fermato. Il tuo messaggio è salvato'],
     ['cancelled', null, 'La richiesta è stata annullata'],
-    ['limit_reached', 'limit_person', 'limite mensile di spesa'],
+    ['limit_reached', 'limit_person', 'Hai raggiunto il tuo limite di spesa dell\'assistente.'],
     ['failed', 'not_a_known_code' as never, 'L\'assistente si è fermato. Il tuo messaggio è salvato'],
   ] as const)('falls back to the state text: %s / %s', (status, code, text) => {
     render(<AiTurnStatus turn={turn(status, { error_code: code })} />)
@@ -158,5 +158,42 @@ describe('AiTurnStatus', () => {
     expect(screen.getByText('Fatto')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  describe('limit texts', () => {
+    const RESETS = { resets_at: '2026-12-13T23:00:00+00:00', function_name: null }
+    const WHEN = 'Si azzera lunedì 14 dicembre alle 00:00.'
+
+    it.each([
+      ['person', 'limit_person', RESETS, `Hai raggiunto il tuo limite di spesa dell'assistente. ${WHEN}`],
+      ['function', 'limit_function', { ...RESETS, function_name: 'Formazione' }, `La funzione Formazione ha raggiunto il limite di spesa dell'assistente. ${WHEN}`],
+      ['company', 'limit_total', RESETS, `L'azienda ha raggiunto il limite di spesa dell'assistente. ${WHEN}`],
+    ] as const)('reads the %s limit with the day and hour of the reset in Italian time', (_name, code, limit, text) => {
+      render(<AiTurnStatus turn={turn('limit_reached', { error_code: code, limit })} />)
+      expect(screen.getByRole('alert')).toHaveTextContent(text)
+    })
+
+    it('reads a limit at zero without a date', () => {
+      render(<AiTurnStatus turn={turn('limit_reached', { error_code: 'limit_blocked' })} />)
+      expect(screen.getByRole('alert')).toHaveTextContent("L'assistente non è disponibile per te. Chiedi a chi amministra QNET2.")
+      expect(screen.getByRole('alert')).not.toHaveTextContent('azzera')
+    })
+
+    it.each(['limit_person', 'limit_function', 'limit_total'] as const)('reads a %s turn saved without a date, with the text without a date', (code) => {
+      render(<AiTurnStatus turn={turn('limit_reached', { error_code: code })} />)
+      const text = screen.getByRole('alert').textContent ?? ''
+      expect(text).toContain('limite di spesa')
+      expect(text).not.toMatch(/azzera|mensile|[$€]|\d/)
+    })
+
+    it('reads the text in English with the English day name', async () => {
+      await i18n.changeLanguage('en')
+      try {
+        render(<AiTurnStatus turn={turn('limit_reached', { error_code: 'limit_total', limit: RESETS })} />)
+        expect(screen.getByRole('alert')).toHaveTextContent('The company has reached the assistant spending limit. It resets on Monday 14 December at 00:00.')
+      } finally {
+        await i18n.changeLanguage('it')
+      }
+    })
   })
 })

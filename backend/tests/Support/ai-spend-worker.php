@@ -36,6 +36,10 @@ if ($mode === 'setup') {
         'database/migrations/2027_01_05_100000_create_ai_assistant_service_tables.php',
         'database/migrations/2027_01_08_100000_drop_instructions_from_ai_assistant_settings.php',
         'database/migrations/2027_01_10_100000_drop_routing_sort_from_ai_assistant_settings.php',
+        'database/migrations/2027_01_15_100000_add_spend_periods_to_ai_assistant_settings.php',
+        'database/migrations/2027_01_15_100001_create_ai_spend_limits_table.php',
+        'database/migrations/2027_01_15_100002_add_spend_indexes_to_ai_cost_tables.php',
+        'database/migrations/2027_01_15_100003_drop_ai_spend_counters.php',
     ]]);
     app(AiAssistantSettingsService::class)->current()->update(['spend_cap_person_usd' => '3.5', 'spend_cap_total_usd' => '3.5']);
     foreach ([1, 2, 3, 4] as $id) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Agent;
 
 use App\Enums\AiTurnErrorCode;
+use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
@@ -13,8 +14,12 @@ use RuntimeException;
  */
 final class AgentTurnLimitException extends RuntimeException
 {
-    public function __construct(public readonly AiTurnErrorCode $errorCode, public readonly bool $callMade = false)
-    {
+    public function __construct(
+        public readonly AiTurnErrorCode $errorCode,
+        public readonly bool $callMade = false,
+        public readonly ?CarbonInterface $resetsAt = null,
+        public readonly ?string $functionName = null,
+    ) {
         parent::__construct('The turn reached a cap.');
     }
 }

@@ -171,6 +171,34 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'spend-limit',
+      title: 'Se hai raggiunto un limite di spesa',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'L\'amministratore può fissare quanto l\'assistente può spendere per te, per la tua funzione o per tutta l\'azienda. Quando un limite è raggiunto, l\'assistente non risponde più e sotto il tuo messaggio leggi **quale** limite è e **quando si azzera**, in ora italiana. Il messaggio non mostra importi.',
+        },
+        {
+          type: 'table',
+          headers: ['Messaggio', 'Che cosa significa'],
+          rows: [
+            ['**Hai raggiunto il tuo limite di spesa dell\'assistente.**', 'È il tuo limite personale.'],
+            ['**La funzione … ha raggiunto il limite di spesa dell\'assistente.**', 'È il limite di una delle tue funzioni aziendali: si ferma chi ne fa parte.'],
+            ['**L\'azienda ha raggiunto il limite di spesa dell\'assistente.**', 'È il limite di tutta l\'azienda: si ferma chiunque.'],
+            ['**L\'assistente non è disponibile per te.**', 'Il tuo limite è a zero: non c\'è un\'ora da attendere. Chiedi a chi amministra QNET2.'],
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Se sono raggiunti più limiti insieme, leggi quello che si azzera per ultimo, perché fino ad allora l\'assistente resta fermo per te.',
+            'Il tuo messaggio resta salvato. Dopo l\'ora indicata, o appena l\'amministratore ti sblocca, scrivi di nuovo: il messaggio successivo parte senza ricaricare la pagina.',
+            'Le conversazioni precedenti restano leggibili. Il resto di QNET2 non cambia: continui a lavorare dalle pagine.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'model-unavailable',
       title: 'Se il modello non risponde',
       blocks: [
