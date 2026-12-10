@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Costs;
 
+use Carbon\CarbonImmutable;
 use RuntimeException;
 
 /**
- * A monthly cap leaves no room for the call: the turn closes with `limit_reached` and the fixed text.
+ * A spend limit leaves no room for the call: the turn closes with `limit_reached`. It says which limit
+ * and when it resets; the text shown to the person is the one of the turn error code.
  */
 final class AiSpendLimitReached extends RuntimeException
 {
@@ -15,16 +17,20 @@ final class AiSpendLimitReached extends RuntimeException
 
     public const string SCOPE_TOTAL = 'total';
 
-    public function __construct(public readonly string $scope)
-    {
-        parent::__construct(self::textFor($scope));
-    }
+    public readonly string $scope;
 
-    /** The fixed text shown to the person (translated in lang/it.json). */
-    public static function textFor(string $scope): string
+    public readonly CarbonImmutable $resetsAt;
+
+    public readonly ?string $functionName;
+
+    public readonly bool $zero;
+
+    public function __construct(AiSpendLimitHit $hit)
     {
-        return $scope === self::SCOPE_PERSON
-            ? __('You have reached your monthly assistant spending limit.')
-            : __('The company monthly assistant spending limit has been reached.');
+        parent::__construct('Spend limit reached: '.$hit->scope);
+        $this->scope = $hit->scope;
+        $this->resetsAt = $hit->resetsAt;
+        $this->functionName = $hit->functionName;
+        $this->zero = $hit->zero;
     }
 }

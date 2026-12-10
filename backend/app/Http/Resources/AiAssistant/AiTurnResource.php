@@ -35,6 +35,7 @@ class AiTurnResource extends JsonResource
             'queue_position' => $this->status === AiTurnStatus::Queued ? $this->queuePosition() : null,
             'error_code' => $this->error_code?->value,
             'error_message' => $this->error_code?->message($this->locale),
+            'limit' => $this->limit_resets_at === null ? null : ['resets_at' => $this->limit_resets_at->toIso8601String(), 'function_name' => $this->limit_function_name],
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'finished_at' => $this->finished_at?->toIso8601String(),

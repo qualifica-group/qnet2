@@ -19,7 +19,6 @@ export function buildGeneralSchema(t: TFunction) {
   return z.object({
     enabled: z.boolean(),
     spend_cap_person_usd: cap,
-    spend_cap_total_usd: cap,
   })
 }
 
@@ -29,7 +28,6 @@ export function toGeneralValues(data: GeneralSectionData): GeneralFormValues {
   return {
     enabled: data.enabled,
     spend_cap_person_usd: formatCapText(data.spend_cap_person_usd ?? ''),
-    spend_cap_total_usd: formatCapText(data.spend_cap_total_usd ?? ''),
   }
 }
 
@@ -37,6 +35,5 @@ export function toGeneralPayload(values: GeneralFormValues): GeneralSectionData 
   return {
     ...values,
     spend_cap_person_usd: capToPayload(values.spend_cap_person_usd),
-    spend_cap_total_usd: capToPayload(values.spend_cap_total_usd),
   }
 }

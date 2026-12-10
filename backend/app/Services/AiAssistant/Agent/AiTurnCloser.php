@@ -13,6 +13,7 @@ use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Preview\AiTurnSuspension;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\McpLinks\AssistantClientNotConfiguredException;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -61,7 +62,7 @@ final class AiTurnCloser
     {
         return match (true) {
             $exception instanceof AgentModelException, $exception instanceof AgentTurnLimitException => [
-                in_array($exception->errorCode, [AiTurnErrorCode::LimitPerson, AiTurnErrorCode::LimitTotal], true) ? AiTurnStatus::LimitReached : AiTurnStatus::Failed,
+                $exception->errorCode->isLimit() ? AiTurnStatus::LimitReached : AiTurnStatus::Failed,
                 $exception->errorCode,
             ],
             AiTurnLink::isLost($exception) => [AiTurnStatus::Cancelled, AiTurnErrorCode::LinkLost],
@@ -117,9 +118,10 @@ final class AiTurnCloser
 
     /**
      * Closes the turn with a status and a fixed code; when the turn had a write outcome nobody has
-     * been told yet, the person gets it as the fixed message of the assistant (D-18).
+     * been told yet, the person gets it as the fixed message of the assistant (D-18). A limit stop also
+     * saves when the limit resets and, for a function's limit, the name of the function (spec 0458).
      */
-    public function close(AgentRun $run, AiTurnStatus $status, AiTurnErrorCode $code): void
+    public function close(AgentRun $run, AiTurnStatus $status, AiTurnErrorCode $code, ?CarbonInterface $limitResetsAt = null, ?string $limitFunctionName = null): void
     {
         foreach ($run->steps as $index => $step) {
             if ($step['state'] === AiTurnStepState::Running->value) {
@@ -129,10 +131,12 @@ final class AiTurnCloser
 
         $note = $this->suspension->unreportedOutcome($run->turn);
 
-        DB::transaction(function () use ($run, $status, $code, $note): void {
+        DB::transaction(function () use ($run, $status, $code, $note, $limitResetsAt, $limitFunctionName): void {
             $closed = AiTurn::query()->whereKey($run->turn->id)->whereIn('status', AiTurnStatus::activeValues())->update([
                 'status' => $status,
                 'error_code' => $code,
+                'limit_resets_at' => $limitResetsAt,
+                'limit_function_name' => $limitFunctionName,
                 'assistant_text' => $note ?? ($run->text === '' ? null : $run->text),
                 'steps' => json_encode($run->steps),
                 'usage' => json_encode($run->usageForStorage()),

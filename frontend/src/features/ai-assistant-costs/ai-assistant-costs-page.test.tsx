@@ -76,7 +76,7 @@ const report: AiCostReport = {
     { user_id: 9, name: null, cost_usd: '0.250000000000', requests: 2, input_tokens: 400, output_tokens: 60 },
   ],
   by_model: [{ model_id: 'acme/text-pro', cost_usd: '1.750000000000', requests: 12, input_tokens: 3400, output_tokens: 560 }],
-  caps: { month: '2026-11', spent_total_usd: '12.340000000000', spend_cap_total_usd: '100.000000000000', spend_cap_person_usd: null },
+  caps: { period: 'weekly', month: '2026-11', spent_total_usd: '12.340000000000', spend_cap_total_usd: '100.000000000000', spend_cap_person_usd: null },
 }
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -137,7 +137,19 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getByText('Person no longer present')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'By model' })).getByText('acme/text-pro')).toBeInTheDocument()
     expect(screen.getByText('12,34 $')).toBeInTheDocument()
-    expect(screen.getByText('No cap')).toBeInTheDocument()
+  })
+
+  it('shows the limit of the whole company, what was spent in its period and the limit per person with the words of the spend limits page', async () => {
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    const caps = within(await screen.findByRole('region', { name: 'Current period and limits' }))
+    expect(caps.getByText('Spent in the current period')).toBeInTheDocument()
+    expect(caps.getByText('12,34 $')).toBeInTheDocument()
+    expect(caps.getByText('Weekly')).toBeInTheDocument()
+    expect(caps.getByText('Company-wide spend limit')).toBeInTheDocument()
+    expect(caps.getByText('100,00 $')).toBeInTheDocument()
+    expect(caps.getByText('Spend limit per person')).toBeInTheDocument()
+    expect(caps.getByText('No limit')).toBeInTheDocument()
   })
 
   it('shows requests per day by outcome, the period split and the average cost per request', async () => {

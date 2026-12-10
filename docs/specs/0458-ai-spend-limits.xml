@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0458-ai-spend-limits" status="approved" owner="committente" date="2026-12-10">
+
+  <goal>
+    Limiti di spesa dell'assistente AI e rifiniture delle impostazioni. Il super-admin da' un limite di spesa a tutta l'azienda, a ogni funzione aziendale e a ogni persona,
+    ciascuno con un periodo (giornaliero, settimanale o mensile, a calendario e in ora italiana) e con «Azzera ora» per sbloccare una sola riga. Chi raggiunge un limite legge quale
+    limite e' e quando si azzera, senza importi. Nelle impostazioni i fornitori del modello si scelgono con una spunta e si ordinano, servizio e instradamento si salvano da soli,
+    «Scritture» ha due riquadri e i pulsanti della chiave stanno dentro il campo. Riguarda solo QNET2: il codice del connettore non cambia.
+  </goal>
+
+  <context>
+    Fonti (repository del connettore, non versionate qui): `.scratch/limiti-spesa-ai/spec.md`, `decisioni.md` (21 decisioni del 10/12/2026) e i ticket 01-11.
+    Decisione del committente del 10/12/2026: il codice nuovo segue senza eccezioni lo stile gia' presente nella webapp. Ogni parte nuova imita il modulo piu' simile:
+    - pagina: `features/ai-assistant-restrictions` («Permessi AI»: schede, griglia, ricerca, filtro, «Salva» per scheda, uscita con modifiche non salvate);
+    - rotte e backend: gruppo `ai-assistant` con middleware `super-admin`, controller sottile, FormRequest, servizio, modello con `LogsModelActivity` (`AiRestriction*`);
+    - spesa: `Services/AiAssistant/Costs` (`AiSpendLedger`, `AiCostReport`), `Agent/MeteredLinkClient`, `Agent/AiTurnCloser`, `Enums/AiTurnErrorCode`;
+    - fornitori: `Catalog/OpenRouterRouting`, `Settings/Sections/ChainSettingsSection`, `ai-assistant-settings/chain`, `provider-grid`;
+    - guide: `features/help/content/{it,en}/ai-assistant-restrictions.ts` e la sua prova.
+    Punto di partenza: `86c4f7958`. Fuso dei periodi: `Europe/Rome`.
+  </context>
+
+  <decisions>
+    <item id="D-1">Un solo nome nel codice: `spend limit` (tabella `ai_spend_limits`, feature `ai-assistant-spend-limits`, chiave di menu e guida `ai-assistant-spend-limits`, namespace `aiAssistantSpendLimits`). «Limiti di spesa AI» e' solo l'etichetta mostrata. «Tetto di spesa» non si usa piu'.</item>
+    <item id="D-2">Lo speso si ricava dal registro dei costi, non da un contatore: somma dei costi registrati dall'istante piu' recente fra l'inizio del periodo e l'ultimo «Azzera ora» del soggetto. Cambiando periodo conta la spesa gia' fatta; un azzeramento non altera lo storico. Le prenotazioni aperte si sommano sempre. Per una funzione, la quota di ogni costo e' divisa in parti uguali fra le funzioni della persona fotografate sul messaggio.</item>
+    <item id="D-3">Limite personale in vigore: il proprio se c'e'; altrimenti il piu' alto fra gli importi «per ciascuna persona» delle funzioni attive; altrimenti il generale. Prima di ogni chiamata si verificano insieme limite personale, limite di ogni funzione della persona e limite dell'azienda. Vuoto = nessun limite; zero = assistente non disponibile. Il `super-admin` e' soggetto ai limiti. La regola vive in un solo punto del backend.</item>
+    <item id="D-4">Tre periodi, uno per scheda (azienda, funzioni, persone): `daily`, `weekly`, `monthly` (enum `AiSpendPeriod`), iniziale `monthly`. Giorno da mezzanotte, settimana dal lunedi', mese dal giorno 1, in `Europe/Rome`; nei giorni del cambio d'ora il periodo dura 23 o 25 ore. Il prossimo azzeramento e' l'inizio del periodo successivo, anche dopo un azzeramento manuale.</item>
+    <item id="D-5">Fornitori preferiti: `preferred_providers` (elenco ordinato, senza doppioni, massimo `config('ai-assistant.settings.preferred_providers_max')`, predefinito 10) al posto di `preferred_provider`, sul principale e su ogni riserva. Le regole sui dati accompagnano sempre la richiesta. Un fornitore nuovo si accetta solo se ammesso; uno gia' salvato e non piu' ammesso si puo' tenere, spostare o togliere.</item>
+    <item id="D-6">Salvataggio automatico: servizio del modello e i tre controlli di «Instradamento» si salvano da soli e non hanno «Salva». Il cambio di servizio chiede conferma solo se la catena contiene almeno un modello (salvato o scelto e non ancora salvato).</item>
+    <item id="D-7">«Scritture»: solo struttura e testi, due riquadri («Quando chiedere conferma», «Blocco di sicurezza»); valori, intervalli e contratto non cambiano.</item>
+    <item id="D-8">Storia: ogni modifica di importo e di periodo e ogni azzeramento entrano nel registro delle attivita' con autore, data e valori prima e dopo. Il soggetto della voce e' il limite, mai la persona o la funzione.</item>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Tabella `ai_spend_limits`, colonne nuove delle impostazioni, misura della spesa dal registro, regola dei limiti, rotte di gestione, pagina «Limiti di spesa AI» con le schede «Azienda», «Funzioni», «Persone».</item>
+      <item>Chat: testi per chi raggiunge un limite (persona, funzione, azienda, limite a zero), con il prossimo azzeramento in ora italiana e senza importi.</item>
+      <item>Fornitori scelti con spunta e ordine, fornitori non piu' ammessi con il motivo, servizio e instradamento a salvataggio automatico, «Scritture» in due riquadri, pulsanti dentro il campo della chiave.</item>
+      <item>Guide IT/EN: nuova «Limiti di spesa AI», impostazioni, costi e assistente aggiornate; termini nuovi nel glossario; pacchetto `guides.json` rigenerato.</item>
+    </in>
+    <out>
+      <item>Limiti visibili ai responsabili di funzione; avvisi prima di raggiungere un limite; importi o percentuali nella chat.</item>
+      <item>Periodi diversi da giorno, settimana e mese, o diversi per singola riga; azzeramento di piu' righe insieme; limiti ereditati fra funzioni.</item>
+      <item>Modalita' «solo i fornitori scelti»; modelli ricordati per servizio; soglia di conferma per singola richiesta; ogni modifica al connettore.</item>
+      <item>Limiti di spesa per ChatGPT e Claude: il loro costo non passa da QNET2. Rilascio in produzione.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <conventions>Involucro `{ success, message, data }`; 422 con `errors`; gestione solo `super-admin` (403 per gli altri); 401 senza token. Importi come stringhe in dollari con due decimali,
+      istanti ISO-8601. `reset_by` e `updated_by` sono `{ id, name }` o `null`. Nessun limite di frequenza nuovo.</conventions>
+
+    <data>
+      <item>`ai_assistant_settings`: restano `spend_cap_total_usd` (azienda) e `spend_cap_person_usd` (generale per persona). Nuove: `spend_period_total`, `spend_period_function`, `spend_period_person` (iniziale `monthly`), `spend_total_reset_at`, `spend_total_reset_by_id`.</item>
+      <item>`ai_spend_limits`: `business_function_id` e `user_id` (annullabili, unici, a cascata), `amount_usd`, `member_amount_usd` (solo funzione), `reset_at`, `reset_by_id`, `updated_by_id`, date. Una riga per soggetto; cade con la funzione o la persona eliminata, non con la disattivazione.</item>
+      <item>`preferred_providers: string[]` al posto di `preferred_provider` su riga delle impostazioni, riserve, posizioni della catena e fotografia del turno; un turno sospeso con un solo fornitore resta leggibile.</item>
+    </data>
+
+    <endpoint method="GET" path="/api/ai-assistant/spend-limits/company">
+      <response status="200">data: { "period", "period_started_at", "next_reset_at", "amount_usd", "spent_usd", "reset_at", "reset_by" }.</response>
+    </endpoint>
+    <endpoint method="PUT" path="/api/ai-assistant/spend-limits/company">
+      <request>{ "period": "daily"|"weekly"|"monthly", "amount_usd": string|null }.</request>
+      <response status="200">come la GET, aggiornata.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/ai-assistant/spend-limits/functions">
+      <response status="200">data: { "period", "period_started_at", "next_reset_at", "items": [{ "id", "name", "type": "business_unit"|"business_service"|null, "members_count", "amount_usd", "member_amount_usd", "spent_usd", "reset_at", "reset_by", "updated_at", "updated_by" }] }. Solo funzioni attive.</response>
+    </endpoint>
+    <endpoint method="PUT" path="/api/ai-assistant/spend-limits/functions">
+      <request>{ "period", "items": [{ "id", "amount_usd", "member_amount_usd" }] } — sole righe modificate, tutto o niente.</request>
+      <response status="200">come la GET, aggiornata.</response>
+      <errors>422 e nulla salvato se una funzione non e' attiva o un importo non e' valido (non negativo, due decimali, entro il massimo).</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/ai-assistant/spend-limits/users">
+      <response status="200">data: { "period", "period_started_at", "next_reset_at", "default_amount_usd", "items": [{ "id", "name", "functions": [{ "id", "name" }], "amount_usd" (proprio), "effective": { "amount_usd", "source": "own"|"function"|"default"|null, "function": { "id", "name" }|null }, "spent_usd", "reset_at", "reset_by", "updated_at", "updated_by" }] }. Persone attive, senza utenti tecnici.</response>
+    </endpoint>
+    <endpoint method="PUT" path="/api/ai-assistant/spend-limits/users">
+      <request>{ "period", "default_amount_usd", "items": [{ "id", "amount_usd" }] } — sole righe modificate, tutto o niente.</request>
+      <response status="200">come la GET, aggiornata.</response>
+      <errors>422 e nulla salvato se una persona non e' attiva o e' un utente tecnico, o un importo non e' valido.</errors>
+    </endpoint>
+    <endpoint method="POST" path="/api/ai-assistant/spend-limits/company/reset">
+      <request>Nessun dato.</request>
+      <response status="200">come la lettura dell'azienda.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/ai-assistant/spend-limits/functions/{businessFunction}/reset">
+      <request>Nessun dato.</request>
+      <response status="200">la riga aggiornata della funzione.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/ai-assistant/spend-limits/users/{user}/reset">
+      <request>Nessun dato.</request>
+      <response status="200">la riga aggiornata della persona.</response>
+    </endpoint>
+
+    <turn>Codici di chiusura: `limit_person`, `limit_total`, `limit_function` (nuovo), `limit_blocked` (limite a zero). Un turno chiuso da un limite porta `limit: { resets_at, function_name } | null`; colonne `limit_resets_at` e `limit_function_name`. I turni gia' salvati senza questi dati restano leggibili. Se piu' limiti sono raggiunti si comunica quello che si azzera per ultimo.</turn>
+    <providers>Elenco dei fornitori di un modello: oltre agli ammessi, `excluded: [{ tag, name }]` per quelli esclusi dalle regole sui dati. La sezione «Generale» non accetta ne' restituisce piu' gli importi.</providers>
+
+    <page>Voce `ai-assistant-spend-limits` (etichetta «Limiti di spesa AI» / «AI spend limits», ruolo `super-admin`) nel gruppo `config-ai-assistant`, indirizzo `/dev/ai-assistant-spend-limits`.
+      Testi per chi raggiunge un limite (mai importi, mai «mensile»): persona «Hai raggiunto il tuo limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; funzione «La funzione Formazione ha raggiunto il limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; azienda «L'azienda ha raggiunto il limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; zero «L'assistente non e' disponibile per te. Chiedi a chi amministra QNET2.»</page>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Misura: lo speso viene dal registro dei costi, parte dall'inizio del periodo o dall'ultimo azzeramento; il cambio di periodo conta la spesa gia' fatta; con 100.000 righe una prenotazione resta sotto i 100 ms; piu' chiamate insieme non superano il limite.</criterion>
+    <criterion id="AC-002">Regola e controllo: limite proprio, di una o piu' funzioni, generale e assente; vuoto e zero; persona senza funzioni; funzione disattivata; il messaggio che supererebbe un limite non parte e il turno dice quale; vince il limite che si azzera per ultimo.</criterion>
+    <criterion id="AC-003">Periodi e azzeramento: confini a mezzanotte, lunedi' e giorno 1 in ora italiana, giorni del cambio d'ora; «Azzera ora» sblocca solo il soggetto indicato, lascia intatti storico e rapporto dei costi e non sposta l'azzeramento automatico.</criterion>
+    <criterion id="AC-004">Accesso e salvataggio: 403 a chi non e' `super-admin`; tutto o niente; rifiuto di importi non validi e di soggetti non ammessi; voci nel registro con il limite come soggetto, nulla nella Cronologia della persona o della funzione; aggiornamento senza salvataggi: importi invariati con periodo mensile.</criterion>
+    <criterion id="AC-005">Pagina: tre schede con periodo, origine del limite in vigore, limite proprio dato e tolto, ricerca, filtro, «Salva», avviso all'uscita, «Azzera ora» con conferma e senza effetti sugli importi in scrittura, tastiera, 375 px; la pagina dei costi mostra gli stessi limiti.</criterion>
+    <criterion id="AC-006">Chat: i quattro testi, in italiano e inglese, senza importi e senza «mensile»; un turno vecchio senza data mostra il testo senza data; dopo lo sblocco il messaggio successivo parte senza ricaricare.</criterion>
+    <criterion id="AC-007">Fornitori: spunta, ordine con trascinamento e da tastiera, ritorno a «Il più veloce al momento», etichetta del pulsante, richiesta a OpenRouter con elenco in ordine e regole sui dati; avvisi per fornitori non ammessi, non verificabili o non piu' disponibili; un fornitore nuovo non ammesso e' rifiutato, uno salvato no; il valore singolo diventa il primo dell'elenco.</criterion>
+    <criterion id="AC-008">Salvataggio automatico e chiave: servizio e instradamento senza «Salva», conferma solo con modelli nella catena, errore che riporta il valore di prima, elenchi dei fornitori aggiornati, modifiche delle altre sezioni conservate; pulsanti della chiave dentro il campo, Invio ed Esc.</criterion>
+    <criterion id="AC-009">Scritture: due riquadri, intestazioni di colonna una volta sola, nome accessibile completo di riga e colonna, valori e contratto invariati.</criterion>
+    <criterion id="AC-010">Guide IT/EN della pagina nuova e di impostazioni, costi e assistente, senza «tetti» ne' «mensile» come limite fisso; glossario con i termini nuovi; parita' delle guide e delle traduzioni verde; pacchetto `guides.json` rigenerato; elenco delle sezioni del manuale completo da aggiornare al rilascio.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    Nessuna dipendenza nuova. Identificatori in inglese, testi con le chiavi di traduzione IT/EN. Componenti di `components/ui` e `ClientGrid` come nelle altre pagine: se uno non basta si estende
+    con una prop, senza cambiare le altre pagine. Pagine usabili a 375 px e da tastiera; stato non comunicato dal solo colore. Migrazioni reversibili. Tornando indietro il limite per funzione e quello proprio si
+    perdono; restano importo dell'azienda, importo generale e primo fornitore. Ordine di rilascio: solo QNET2; le rotte nuove sono operazioni amministrative sotto un prefisso gia' escluso dall'elenco chiuso del connettore.
+  </constraints>
+
+</spec>

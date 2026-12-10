@@ -19,7 +19,6 @@ final class AiReservation
      */
     public function __construct(
         public readonly int $id,
-        public readonly string $period,
         public readonly int $userId,
         public readonly ?int $conversationId,
         public readonly array $functionIds,

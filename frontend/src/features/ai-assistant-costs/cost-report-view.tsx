@@ -16,7 +16,7 @@ function CapsCard({ caps }: { caps: AiCostCaps }) {
 
   return (
     <section aria-label={t('caps.title')} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <StatCard label={t('caps.spent')} value={formatUsd(caps.spent_total_usd)} subtitle={`${t('caps.month')} ${caps.month}`} />
+      <StatCard label={t('caps.spent')} value={formatUsd(caps.spent_total_usd)} subtitle={caps.period ? t(`periodField.${caps.period}`, { ns: 'aiAssistantSpendLimits' }) : `${t('caps.month')} ${caps.month}`} />
       <StatCard label={t('caps.capTotal')} value={cap(caps.spend_cap_total_usd)} />
       <StatCard label={t('caps.capPerson')} value={cap(caps.spend_cap_person_usd)} />
     </section>

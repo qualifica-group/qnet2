@@ -35,5 +35,14 @@ return [
             'permission' => null,
             'role' => 'super-admin',
         ],
+        [
+            // AI spend limits (spec 0458): spend limits of the company, the functions and the people.
+            'key' => 'ai-assistant-spend-limits',
+            'label' => 'navigation.aiAssistantSpendLimits',
+            'icon' => 'sliders-horizontal',
+            'route' => '/dev/ai-assistant-spend-limits',
+            'permission' => null,
+            'role' => 'super-admin',
+        ],
     ],
 ];
