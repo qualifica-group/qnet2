@@ -40,7 +40,7 @@ const ReportRoseChartImpl = React.lazy(() => import("@/components/ui/report-rose
 
 /** Nightingale rose: petal area is the value, color intensity the share, the dashed contour the previous period (lazy). Composes `Card`. */
 function ReportRoseChart({ emptyLabel = "—", className, ...chart }: ReportRoseChartProps) {
-  const isEmpty = chart.points.every((point) => point.value <= 0)
+  const isEmpty = chart.points.every((point) => point.value <= 0 && (point.previousValue ?? 0) <= 0)
 
   return (
     <Card className={cn("gap-2 py-3", className)}>
