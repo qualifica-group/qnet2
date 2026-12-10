@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
 import { useWatch } from 'react-hook-form'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useOpenRouterCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
+import { useServiceCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
 import { useAiAssistantSettings } from '@/features/ai-assistant-settings/hooks'
 import { ReasoningLevelSelect } from '@/features/ai-assistant-settings/reasoning-level-select'
 import { allowedReasoningLevels } from '@/features/ai-assistant-settings/reasoning-levels'
@@ -20,7 +20,7 @@ import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-se
 export const ReasoningSection: SectionComponent<'reasoning'> = ({ data }) => {
   const { t } = useTranslation('aiAssistantSettings')
   const settings = useAiAssistantSettings()
-  const catalog = useOpenRouterCatalog()
+  const catalog = useServiceCatalog(settings.data?.sections.service.service ?? 'openrouter')
   const { form, onSubmit, isPending } = useSectionForm<'reasoning', ReasoningFormValues>({
     section: 'reasoning',
     resolver: zodResolver(reasoningSchema),

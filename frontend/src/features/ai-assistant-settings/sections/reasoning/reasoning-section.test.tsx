@@ -13,6 +13,7 @@ import { unknownReserve } from '@/features/ai-assistant-settings/sections/fallba
 const fetchSettingsMock = vi.fn()
 const updateSectionMock = vi.fn()
 let catalogModels: ModelDescriptor[] = []
+const requestedServices: string[] = []
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiAssistantSettings: () => fetchSettingsMock(),
@@ -21,23 +22,26 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiModelProviders: vi.fn(),
 }))
 vi.mock('@/features/ai-assistant-settings/catalog/catalog-api', () => ({
-  useOpenRouterCatalog: () => ({ data: { models: catalogModels, families: [] }, isLoading: false, isError: false }),
+  useServiceCatalog: (service: string) => {
+    requestedServices.push(service)
+    return { data: { models: catalogModels, families: [] }, isLoading: false, isError: false }
+  },
 }))
 
 function main(levels: string[], mandatory = false): ModelDescriptor {
   return { ...unknownReserve('acme/main'), name: 'Main', reasoning_levels: levels, reasoning_default: levels[0] ?? null, reasoning_required: mandatory }
 }
 
-function settings(effort: string | null): AiAssistantSettings {
+function settings(effort: string | null, service = 'openrouter'): AiAssistantSettings {
   return {
-    sections: { model: { model_id: 'acme/main' }, reasoning: { reasoning_effort: effort } },
+    sections: { service: { service }, model: { model_id: 'acme/main' }, reasoning: { reasoning_effort: effort } },
     updated_at: null,
     updated_by: null,
   } as unknown as AiAssistantSettings
 }
 
-function renderSection(effort: string | null) {
-  fetchSettingsMock.mockResolvedValue(settings(effort))
+function renderSection(effort: string | null, service = 'openrouter') {
+  fetchSettingsMock.mockResolvedValue(settings(effort, service))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
 
@@ -47,6 +51,7 @@ function renderSection(effort: string | null) {
 describe('ReasoningSection', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    requestedServices.length = 0
     await i18n.changeLanguage('en')
   })
 
@@ -56,6 +61,14 @@ describe('ReasoningSection', () => {
 
     expect(await screen.findByRole('radio', { name: 'Low (Default)' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'None' })).toBeTruthy()
+  })
+
+  it('reads the levels from the catalog of the active service', async () => {
+    catalogModels = [main(['low', 'high'])]
+    renderSection(null, 'anthropic')
+
+    await screen.findByRole('radio', { name: 'High' })
+    expect(requestedServices).toContain('anthropic')
   })
 
   it('has no "none" when the model requires reasoning', async () => {

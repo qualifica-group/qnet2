@@ -32,5 +32,3 @@ export function useServiceCatalog(service: AiService) {
     staleTime: CATALOG_STALE_MS,
   })
 }
-
-export const useOpenRouterCatalog = () => useServiceCatalog('openrouter')

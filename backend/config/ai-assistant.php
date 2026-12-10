@@ -179,7 +179,6 @@ return [
             'zdr' => true,
             'data_collection' => 'deny',
             'require_parameters' => true,
-            'sort' => 'throughput',
         ],
         // Monthly caps in dollars the settings row is created with (company total, each person); the
         // super-admin changes them on the settings page. Empty: no cap.

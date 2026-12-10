@@ -23,8 +23,10 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
 
 const two: ModelDescriptor = { ...unknownReserve('acme/two'), name: 'Two', family: 'Acme' }
 
+const haiku: ModelDescriptor = { ...unknownReserve('claude-haiku-4-5'), name: 'Haiku 4.5', family: 'Haiku' }
+
 vi.mock('@/features/ai-assistant-settings/catalog/catalog-api', () => ({
-  useOpenRouterCatalog: () => ({ data: { models: [two], families: [] }, isLoading: false, isError: false }),
+  useServiceCatalog: (service: string) => ({ data: { models: [service === 'anthropic' ? haiku : two], families: [] }, isLoading: false, isError: false }),
 }))
 vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => ({
   ServiceCatalogView: ({ service, selectedModelId, onSelectModel }: { service: string; selectedModelId: string | null; onSelectModel: (m: ModelDescriptor) => void }) => (
@@ -34,11 +36,11 @@ vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => (
   ),
 }))
 
-function settings(reserves: string[]): AiAssistantSettings {
+function settings(reserves: string[], service = 'openrouter'): AiAssistantSettings {
   return {
     sections: {
       general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: null },
-      service: { openrouter_key_present: true },
+      service: { service },
       model: { model_id: 'acme/main' },
       fallbacks: { reserves },
       reasoning: { reasoning_effort: null },
@@ -54,8 +56,8 @@ function settings(reserves: string[]): AiAssistantSettings {
   } as unknown as AiAssistantSettings
 }
 
-function renderSection(reserves: string[]) {
-  fetchSettingsMock.mockResolvedValue(settings(reserves))
+function renderSection(reserves: string[], service = 'openrouter') {
+  fetchSettingsMock.mockResolvedValue(settings(reserves, service))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
 
@@ -83,6 +85,13 @@ describe('FallbacksSection', () => {
 
     expect(screen.getByText('Acme Two')).toBeTruthy()
     expect(screen.getByText('1 di 4')).toBeTruthy()
+  })
+
+  it('names the saved reserves from the catalog of the active service, not from OpenRouter', async () => {
+    renderSection(['claude-haiku-4-5', 'acme/two'], 'anthropic')
+
+    expect(await screen.findByText('Haiku Haiku 4.5')).toBeTruthy()
+    expect(screen.queryByText('Acme Two')).toBeNull()
   })
 
   it('adds the model picked from the catalog view and saves the list in order', async () => {
