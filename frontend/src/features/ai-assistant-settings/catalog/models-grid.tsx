@@ -6,6 +6,7 @@ import { CatalogGrid } from '@/features/ai-assistant-settings/catalog/catalog-gr
 import { ModelInputIcons } from '@/features/ai-assistant-settings/catalog/model-input-icons'
 import type { ModelDescriptor, ModelPrices } from '@/features/ai-assistant-settings/contracts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
+import { buildUsageColumns } from '@/features/ai-assistant-settings/usage-stats'
 import { formatDate } from '@/lib/formatting/date-display'
 
 interface ModelsGridProps {
@@ -22,6 +23,7 @@ type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 /** Second level of the OpenRouter view: newest first by default; prices and dates sort as numbers and dates. */
 export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel, label }: ModelsGridProps) {
   const { t } = useTranslation('aiAssistantCatalog')
+  const { t: tUsage, i18n } = useTranslation('aiAssistantUsage')
   const none = t('models.none')
   const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
     // Sorting reads the number; the cell shows the exact decimal string the backend sent.
@@ -72,8 +74,9 @@ export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel,
         minWidth: 150,
         valueGetter: ({ data }) => data?.reasoning_levels.join(', ') || none,
       },
+      ...buildUsageColumns<ModelDescriptor>(tUsage, i18n.language),
     ]
-  }, [none, showFamily, t])
+  }, [i18n.language, none, showFamily, t, tUsage])
 
   return (
     <CatalogGrid<ModelDescriptor>

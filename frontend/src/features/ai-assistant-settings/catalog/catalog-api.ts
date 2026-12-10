@@ -3,9 +3,13 @@ import type { AxiosError } from 'axios'
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
 import type { ModelDescriptor, ModelFamily } from '@/features/ai-assistant-settings/contracts'
+import type { UsageStats } from '@/features/ai-assistant-settings/usage-stats'
 
-/** `GET /ai-assistant/models`: the whole filtered catalog and its families, in one answer. */
-export interface OpenRouterCatalog {
+/**
+ * `GET /ai-assistant/models`: the whole filtered catalog and its families, in one answer. Trend and tool usage
+ * are in each model; `as_of` and `unavailable_reason` say where they come from or why they are empty.
+ */
+export interface OpenRouterCatalog extends Pick<UsageStats, 'as_of' | 'unavailable_reason'> {
   models: ModelDescriptor[]
   families: ModelFamily[]
 }

@@ -2,20 +2,7 @@
 export const modelSection = {
   model: {
     title: 'Model',
-    description: 'Only models with tool calling and text-only input and output. Prices are dollars per million tokens.',
-    search: 'Search models',
-    searchPlaceholder: 'Name or id',
-    list: 'Models',
-    loadError: 'The model list is not available. Try again later.',
-    empty: 'No model matches the search.',
-    showMore: 'Show more',
-    context: 'Context',
-    tokens: '{{count}} tokens',
-    input: 'Input',
-    output: 'Output',
-    cacheRead: 'Cache read',
-    notAvailable: '-',
-    current: 'Chosen: {{id}}',
+    description: 'Choose the main model: first a family, then a model. Only models with tool calling and text output are listed; prices are dollars per million tokens.',
     validation: {
       required: 'Choose a model.',
     },

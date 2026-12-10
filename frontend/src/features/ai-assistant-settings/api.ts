@@ -4,7 +4,6 @@ import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/
 import type {
   AiAssistantSettings,
   AiModelProvider,
-  AiModelsPage,
   AiSettingsSectionKey,
 } from '@/features/ai-assistant-settings/types'
 
@@ -21,14 +20,6 @@ export async function updateAiAssistantSettingsSection(
 ): Promise<AiAssistantSettings> {
   const { data } = await apiClient.put<ApiResponse<AiAssistantSettings>>(`/ai-assistant/settings/${section}`, payload)
   return data.data
-}
-
-/** The list endpoint answers the paginated payload directly, not the envelope. */
-export async function fetchAiModels(search: string, limit: number): Promise<AiModelsPage> {
-  const { data } = await apiClient.get<AiModelsPage>('/ai-assistant/models', {
-    params: { search: search || undefined, offset: 0, limit },
-  })
-  return data
 }
 
 /** The providers of a model on OpenRouter, filtered by the criteria saved on the server. */
