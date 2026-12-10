@@ -384,8 +384,6 @@
     "The model list is not available. Try again later.": "L'elenco dei modelli non è disponibile. Riprova più tardi.",
     "The settings values are not valid.": "I valori delle impostazioni non sono validi.",
     "Not found.": "Non trovato.",
-    "You have reached your monthly assistant spending limit.": "Hai raggiunto il limite di spesa mensile dell'assistente.",
-    "The company monthly assistant spending limit has been reached.": "È stato raggiunto il limite di spesa mensile aziendale dell'assistente.",
     "The mentioned record does not exist.": "Il record menzionato non esiste.",
     "The value is outside the allowed range.": "Il valore è fuori dall'intervallo ammesso.",
     "The turn duration plus the model and connector timeouts must stay under the queue process timeout.": "La durata del turno più i timeout del modello e del connettore deve restare sotto il timeout del processo della coda.",

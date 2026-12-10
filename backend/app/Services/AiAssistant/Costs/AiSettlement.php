@@ -8,13 +8,12 @@ use App\Models\AiCostEntry;
 
 /**
  * Result of settling a reservation. `limit` is the limit now passed (the turn must close with
- * `limit_reached`), else null; `limitReached` is its scope, "person" or "total".
+ * `limit_reached`), else null.
  */
 final readonly class AiSettlement
 {
     public function __construct(
         public AiCostEntry $entry,
-        public ?string $limitReached,
         public ?AiSpendLimitHit $limit = null,
     ) {}
 }
