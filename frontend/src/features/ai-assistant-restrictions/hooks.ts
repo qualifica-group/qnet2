@@ -30,7 +30,11 @@ export function useSaveRoleRestrictions() {
 
   return useMutation<RoleRestrictionsList, AxiosError, RoleRestrictionsPayload>({
     mutationFn: saveRoleRestrictions,
-    onSuccess: (saved) => queryClient.setQueryData(aiRestrictionKeys.roles, saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(aiRestrictionKeys.roles, saved)
+      // The people inherit from the roles: their list is read again
+      void queryClient.invalidateQueries({ queryKey: aiRestrictionKeys.users })
+    },
   })
 }
 

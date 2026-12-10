@@ -11,11 +11,12 @@ import type { RoleRestrictions } from '@/features/ai-assistant-restrictions/type
 
 const fetchRolesMock = vi.fn()
 const saveRolesMock = vi.fn()
+const fetchUsersMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-restrictions/api', () => ({
   fetchRoleRestrictions: () => fetchRolesMock(),
   saveRoleRestrictions: (payload: unknown) => saveRolesMock(payload),
-  fetchUserRestrictions: () => Promise.resolve({ items: [] }),
+  fetchUserRestrictions: () => fetchUsersMock(),
   saveUserRestrictions: vi.fn(),
 }))
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
@@ -51,6 +52,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('en')
   fetchRolesMock.mockReset().mockResolvedValue({ items: [sales, support] })
   saveRolesMock.mockReset()
+  fetchUsersMock.mockReset().mockResolvedValue({ items: [] })
 })
 
 describe('Groups tab', () => {
@@ -85,6 +87,18 @@ describe('Groups tab', () => {
     expect(box('Sales', 'Forbid creating')).not.toBeChecked()
     expect(box('Sales', 'Forbid creating')).toBeEnabled()
     expect(box('Sales', 'Forbid deleting')).toBeChecked()
+  })
+
+  it('reads the people again after a save, because they inherit from the roles', async () => {
+    saveRolesMock.mockResolvedValue({ items: [sales, support] })
+    renderPage()
+    await screen.findByText('Sales')
+    expect(fetchUsersMock).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(box('Support', 'Forbid creating'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(fetchUsersMock).toHaveBeenCalledTimes(2))
   })
 
   it('saves only the rows that changed, and shows what the server answers', async () => {

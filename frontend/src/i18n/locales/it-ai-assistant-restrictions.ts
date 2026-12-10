@@ -32,7 +32,7 @@ export const aiAssistantRestrictions = {
     hint: 'Con «Vieta lettura» spuntata le altre tre caselle risultano spuntate e bloccate; se la togli tornano com’erano.',
   },
   users: {
-    hint: 'La casella mostra lo stato effettivo: un clic crea un’impostazione propria opposta a ciò che vedi. «Torna al gruppo» toglie le impostazioni proprie della riga.',
+    hint: 'La casella mostra lo stato effettivo: un clic crea un’impostazione propria opposta a ciò che vedi, segnata dall’icona «Impostato per la persona». «Torna al gruppo» toglie le impostazioni proprie della riga.',
   },
   own: {
     mark: 'Impostato per la persona',

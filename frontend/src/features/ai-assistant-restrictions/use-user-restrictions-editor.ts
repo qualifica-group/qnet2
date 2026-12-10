@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useSaveUserRestrictions, useUserRestrictions } from '@/features/ai-assistant-restrictions/hooks'
@@ -21,9 +21,10 @@ export function useUserRestrictionsEditor() {
   const [drafts, setDrafts] = useState<Record<number, UserOverrides>>({})
 
   const users = query.data?.items ?? NO_USERS
-  const rows: UserRow[] = users.map((user) => ({ user, overrides: drafts[user.id] ?? overridesOf(user) }))
+  const rows = useMemo<UserRow[]>(() => users.map((user) => ({ user, overrides: drafts[user.id] ?? overridesOf(user) })), [users, drafts])
 
-  function edit(id: number, change: (current: UserOverrides, user: UserRestrictions) => UserOverrides) {
+  // Stable, as the columns of the grid depend on them: new columns at each render would take the focus away from the box
+  const edit = useCallback((id: number, change: (current: UserOverrides, user: UserRestrictions) => UserOverrides) => {
     const user = users.find((candidate) => candidate.id === id)
     if (!user) return
     setDrafts((current) => {
@@ -32,16 +33,14 @@ export function useUserRestrictionsEditor() {
       delete rest[id]
       return sameOverrides(next, overridesOf(user)) ? rest : { ...rest, [id]: next }
     })
-  }
+  }, [users])
 
   /** A click gives the person an own setting opposite to what the box shows. */
-  function toggle(id: number, action: AiAction) {
+  const toggle = useCallback((id: number, action: AiAction) => {
     edit(id, (current, user) => ({ ...current, [action]: !userAction(user, current, action).checked }))
-  }
+  }, [edit])
 
-  function backToGroup(id: number) {
-    edit(id, () => NO_OVERRIDES)
-  }
+  const backToGroup = useCallback((id: number) => edit(id, () => NO_OVERRIDES), [edit])
 
   function submit() {
     const items = Object.entries(drafts).map(([id, overrides]) => ({ id: Number(id), overrides }))

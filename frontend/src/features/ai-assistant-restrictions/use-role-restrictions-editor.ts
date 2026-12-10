@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useRoleRestrictions, useSaveRoleRestrictions } from '@/features/ai-assistant-restrictions/hooks'
@@ -21,9 +21,10 @@ export function useRoleRestrictionsEditor() {
   const [drafts, setDrafts] = useState<Record<number, AiAction[]>>({})
 
   const roles = query.data?.items ?? NO_ROLES
-  const rows: RoleRow[] = roles.map((role) => ({ role, explicit: drafts[role.id] ?? role.forbidden }))
+  const rows = useMemo<RoleRow[]>(() => roles.map((role) => ({ role, explicit: drafts[role.id] ?? role.forbidden })), [roles, drafts])
 
-  function toggle(id: number, action: AiAction, forbidden: boolean) {
+  // Stable, as the columns of the grid depend on it: new columns at each render would take the focus away from the box
+  const toggle = useCallback((id: number, action: AiAction, forbidden: boolean) => {
     const role = roles.find((candidate) => candidate.id === id)
     if (!role) return
     setDrafts((current) => {
@@ -32,7 +33,7 @@ export function useRoleRestrictionsEditor() {
       delete rest[id]
       return sameActions(next, role.forbidden) ? rest : { ...rest, [id]: next }
     })
-  }
+  }, [roles])
 
   function submit() {
     const items = Object.entries(drafts).map(([id, forbidden]) => ({ id: Number(id), forbidden }))

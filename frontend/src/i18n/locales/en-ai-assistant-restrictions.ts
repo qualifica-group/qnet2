@@ -32,7 +32,7 @@ export const aiAssistantRestrictions = {
     hint: 'With "Forbid reading" ticked the other three boxes show as ticked and locked; clear it and they return as they were.',
   },
   users: {
-    hint: 'The box shows the effective state: a click creates an own setting opposite to what you see. "Back to group" removes the own settings of the row.',
+    hint: 'The box shows the effective state: a click creates an own setting opposite to what you see, marked by the "Set for the person" icon. "Back to group" removes the own settings of the row.',
   },
   own: {
     mark: 'Set for the person',
