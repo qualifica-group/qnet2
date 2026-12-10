@@ -41,7 +41,6 @@ export const aiAssistantAdvanced = {
     agent_max_tool_calls: 'Chiamate agli strumenti per turno',
     agent_max_turn_seconds: 'Durata massima del turno',
     agent_max_output_tokens: 'Output massimo per chiamata',
-    agent_reasoning_max_tokens: 'Ragionamento massimo per chiamata',
     agent_max_active_turns_per_user: 'Turni attivi per persona',
     agent_stale_margin_seconds: 'Margine prima di chiudere un turno bloccato',
     agent_poll_interval_ms: 'Intervallo di aggiornamento della chat',

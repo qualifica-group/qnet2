@@ -81,15 +81,23 @@ const guide: HelpGuide = {
     },
     {
       id: 'attachments',
-      title: 'Allegare file e immagini',
+      title: 'Allegare fogli di calcolo e altri file',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Gli allegati compaiono solo se il modello configurato dall\'amministratore li accetta. Oggi il modello è di solo testo: nel campo non c\'è la graffetta e il server rifiuta nuovi allegati. Se l\'amministratore passerà a un modello che li accetta, comparirà la graffetta per allegare PDF e immagini (PNG, JPG, WEBP), con i limiti di numero e dimensione mostrati prima dell\'invio.',
+          text: 'Con la graffetta puoi allegare un foglio di calcolo (.xlsx, .xls o CSV), per esempio un elenco di commesse da controllare o da creare: l\'assistente lo legge e agisce in base al suo contenuto. I fogli si possono allegare sempre, con qualunque modello.',
+        },
+        {
+          type: 'paragraph',
+          text: 'Immagini (PNG, JPG, WEBP), PDF e audio si possono allegare solo se il modello scelto dall\'amministratore li accetta: se il modello non li legge, il tipo di file viene rifiutato con un messaggio. Numero e dimensione massimi dei file sono quelli impostati dall\'amministratore.',
+        },
+        {
+          type: 'paragraph',
+          text: 'Di un foglio l\'assistente legge solo il primo foglio e un numero massimo di righe, indicato sotto il campo. Se il foglio è più lungo, sotto il messaggio compare un avviso con le righe lette e il resto viene tralasciato: dividi il file e allegalo a pezzi.',
         },
         {
           type: 'tip',
-          text: 'Gli allegati già inviati restano scaricabili dalla conversazione cliccando sul loro nome, anche se il modello in uso è poi diventato di solo testo.',
+          text: 'Gli allegati già inviati restano scaricabili dalla conversazione cliccando sul loro nome, anche se il modello in uso cambia.',
         },
       ],
     },

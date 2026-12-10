@@ -135,8 +135,13 @@ final class SendAiMessage
                     'page_guide_key' => $data->pageGuideKey,
                 ]);
 
-                foreach ($data->files as $file) {
-                    $stored[] = $message->attach($file, self::ATTACHMENT_COLLECTION);
+                foreach ($data->files as $index => $file) {
+                    $attachment = $message->attach($file, self::ATTACHMENT_COLLECTION);
+                    $stored[] = $attachment;
+
+                    if (isset($data->sheets[$index])) {
+                        $attachment->forceFill(['metadata' => $data->sheets[$index]->metadata()])->save();
+                    }
                 }
 
                 $conversation->update([

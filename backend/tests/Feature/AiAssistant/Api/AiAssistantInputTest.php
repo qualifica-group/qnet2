@@ -4,7 +4,7 @@ use App\Models\AiMessage;
 use App\Models\Attachment;
 use App\Models\Company;
 use App\Models\Task;
-use App\Services\AiAssistant\AiModelCapabilities;
+use App\Services\AiAssistant\Catalog\ModelInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -91,13 +91,13 @@ it('AC-010: the missing-record text exists in Italian and English', function () 
     }
 });
 
-it('AC-012: stores a PDF and an image as attachments, never sends their bytes to the model, and serves the download', function () {
-    aiapi_model_accepts_attachments();
+it('AC-012: stores a PDF and an image as attachments, sends them to a model that takes them, and serves the download', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image, ModelInput::Document]);
     aiapi_fake_agent([aiapi_text_body(['a'])]);
     $user = aiapi_user();
     $conversation = aiapi_conversation($user);
 
-    // REQUIREMENT CHANGED (spec 0433): the agent model is text-only in the loop; files are kept and listed, not forwarded.
+    // REQUIREMENT CHANGED (ticket 20): a model that takes images and PDFs receives them as content parts.
     $response = aiapi_send($user, $conversation, ['files' => [aiapi_pdf('doc.pdf'), aiapi_png('pic.png')]])->assertStatus(202);
 
     $attachments = Attachment::query()->orderBy('id')->get();
@@ -111,15 +111,16 @@ it('AC-012: stores a PDF and an image as attachments, never sends their bytes to
         Storage::disk($attachment->disk)->assertExists($attachment->path);
     }
 
-    $sent = json_encode(aiapi_sent('chat/completions')[0]['messages']);
-    expect($sent)->not->toContain('data:application/pdf')->not->toContain('image_url');
+    $sent = json_encode(aiapi_sent('chat/completions')[0]['messages'], JSON_UNESCAPED_SLASHES);
+    expect($sent)->toContain('data:application/pdf;base64,')->toContain('image_url');
 
     app('auth')->forgetGuards();
     Sanctum::actingAs($user);
     $this->get("/api/ai-assistant/messages/{$userMessage->id}/attachments/{$attachments[0]->id}")->assertOk();
 });
 
-it('spec 0433: a text-only model rejects new attachments with a fixed text and keeps the saved ones downloadable', function () {
+it('spec 0433 (REQUIREMENT CHANGED, ticket 20): a text-only model rejects a PDF with a fixed text and keeps the saved ones downloadable', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
     $user = aiapi_user();
     $conversation = aiapi_conversation($user);
     $message = AiMessage::factory()->for($conversation, 'conversation')->create();
@@ -127,12 +128,11 @@ it('spec 0433: a text-only model rejects new attachments with a fixed text and k
 
     Http::fake();
 
-    foreach (['en' => 'The assistant model accepts text only: attachments are not allowed.', 'it' => 'Il modello dell\'assistente accetta solo testo: gli allegati non sono ammessi.'] as $locale => $text) {
+    foreach (['en' => 'This file type is not allowed with the current model.', 'it' => 'Questo tipo di file non è ammesso con il modello attuale.'] as $locale => $text) {
         $this->withHeader('Accept-Language', $locale);
         aiapi_send($user, $conversation, ['files' => [aiapi_pdf('new.pdf')]])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['files'])
-            ->assertJsonPath('errors.files.0', $text);
+            ->assertJsonValidationErrors(['files.0' => $text]);
     }
     Http::assertNothingSent();
     expect(Attachment::query()->count())->toBe(1);
@@ -142,19 +142,13 @@ it('spec 0433: a text-only model rejects new attachments with a fixed text and k
     $this->get("/api/ai-assistant/messages/{$message->id}/attachments/{$attachment->id}")->assertOk();
 });
 
-it('spec 0433 (Q15, Q17): the model is text-only and the config tells the UI so', function () {
-    $user = aiapi_user();
-    Sanctum::actingAs($user);
-
-    expect(app(AiModelCapabilities::class)->acceptsAttachments())->toBeFalse();
-    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.limits.accepts_attachments', false);
-});
-
-it('spec 0433: the config reports a model that takes files once the list admits one', function () {
-    aiapi_model_accepts_attachments();
+it('spec 0433 (REQUIREMENT CHANGED, ticket 20): the config offers attachments even to a text-only model, because sheets are always allowed', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
     Sanctum::actingAs(aiapi_user());
 
-    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.limits.accepts_attachments', true);
+    $this->getJson('/api/ai-assistant/config')->assertOk()
+        ->assertJsonPath('data.limits.accepts_attachments', true)
+        ->assertJsonPath('data.limits.accepted_extensions', ['xlsx', 'xls', 'csv']);
 });
 
 dataset('invalid turns', [
@@ -169,7 +163,7 @@ dataset('invalid turns', [
 ]);
 
 it('AC-013: rejects invalid input with 422 and writes no row or file', function (Closure $data, string $errorKey, array $config) {
-    aiapi_model_accepts_attachments();
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image, ModelInput::Document]);
     foreach ($config as $key => $value) {
         config()->set($key, $value);
     }

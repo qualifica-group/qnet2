@@ -1,10 +1,5 @@
 import { useTranslation } from 'react-i18next'
-
-export interface AiSheetTruncation {
-  sheet: string
-  rows_shown: number
-  truncated: boolean
-}
+import type { AiSheetTruncation } from '@/features/ai-assistant/types'
 
 /** Tells the person that a sheet was read only in part (ticket 20); renders nothing when it was read whole. */
 export function AiSheetTruncationNotice({ info }: { info: AiSheetTruncation }) {

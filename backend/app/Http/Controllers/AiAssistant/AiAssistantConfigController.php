@@ -5,7 +5,7 @@ namespace App\Http\Controllers\AiAssistant;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Services\AiAssistant\Agent\ConnectorClient;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
-use App\Services\AiAssistant\AiModelCapabilities;
+use App\Services\AiAssistant\Attachments\AllowedAttachmentTypesResolver;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiEmptyScreenService;
@@ -22,7 +22,7 @@ class AiAssistantConfigController extends BaseApiController
 {
     public function __construct(
         private readonly AiMentionRegistry $registry,
-        private readonly AiModelCapabilities $capabilities,
+        private readonly AllowedAttachmentTypesResolver $attachmentTypes,
         private readonly AiAssistantSettingsService $settings,
         private readonly AiOperatingParametersService $parameters,
         private readonly AiEmptyScreenService $emptyScreens,
@@ -46,10 +46,7 @@ class AiAssistantConfigController extends BaseApiController
                     'max_message_chars' => (int) $limits->get('max_message_chars'),
                     'guide_max_chars' => (int) $limits->get('guide_max_chars'),
                     'max_mentions' => (int) $limits->get('max_mentions'),
-                    'max_files' => (int) $limits->get('max_files'),
-                    'max_file_size_kb' => (int) $limits->get('max_file_size_kb'),
-                    'accepts_attachments' => $this->capabilities->acceptsAttachments(),
-                    'accepted_mimes' => array_values((array) config('ai-assistant.accepted_mimes')),
+                    ...$this->attachmentTypes->current()->toArray(),
                     'poll_interval_ms' => (int) $limits->get('agent.poll_interval_ms'),
                 ],
                 'empty_screen' => $this->emptyScreens->get(app()->getLocale())->toArray(),

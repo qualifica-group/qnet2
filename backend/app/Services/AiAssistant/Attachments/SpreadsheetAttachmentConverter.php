@@ -6,6 +6,7 @@ namespace App\Services\AiAssistant\Attachments;
 
 use App\Imports\Support\SpreadsheetReader;
 use App\Imports\Support\SpreadsheetReaderException;
+use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Throwable;
 
@@ -16,15 +17,12 @@ use Throwable;
  */
 final class SpreadsheetAttachmentConverter
 {
-    /** shortcut: default until the "rows of a sheet" operating parameter is registered (phase B), then the caller passes it. */
-    public const int DEFAULT_MAX_ROWS = 200;
-
     public function __construct(private readonly SpreadsheetReader $reader = new SpreadsheetReader) {}
 
     /**
      * @throws SpreadsheetReaderException the file cannot be read
      */
-    public function convert(string $path, string $fileName, int $maxRows = self::DEFAULT_MAX_ROWS): SpreadsheetTable
+    public function convert(string $path, string $fileName, int $maxRows): SpreadsheetTable
     {
         // Step 1: read up to the maximum, then peek one row further to know whether the sheet goes on
         $headers = [];
@@ -45,6 +43,26 @@ final class SpreadsheetAttachmentConverter
         gc_collect_cycles();
 
         return new SpreadsheetTable($this->sheetName($path, $fileName), $fileName, $headers, $rows, $maxRows, $truncated);
+    }
+
+    /**
+     * An upload sits in a temporary file with no extension: it is copied under its own extension for the reader.
+     *
+     * @throws SpreadsheetReaderException the file cannot be read
+     */
+    public function convertUpload(UploadedFile $file, int $maxRows): SpreadsheetTable
+    {
+        $base = tempnam(sys_get_temp_dir(), 'ai-sheet');
+        $path = $base.'.'.strtolower($file->getClientOriginalExtension());
+
+        try {
+            copy((string) $file->getRealPath(), $path);
+
+            return $this->convert($path, $file->getClientOriginalName(), $maxRows);
+        } finally {
+            @unlink($path);
+            @unlink($base);
+        }
     }
 
     private function sheetName(string $path, string $fallback): string

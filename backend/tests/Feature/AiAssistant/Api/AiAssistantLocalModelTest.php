@@ -2,6 +2,7 @@
 
 use App\Models\AiMessage;
 use App\Models\Attachment;
+use App\Services\AiAssistant\Catalog\ModelInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -14,48 +15,25 @@ beforeEach(function () {
     aiapi_configure();
 });
 
-/**
- * Re-evaluates config/ai-assistant.php with the given AI_ASSISTANT_ACCEPTED_MIMES value.
- *
- * @return list<string>
- */
-function ai_local_accepted_mimes(?string $value): array
-{
-    $previous = getenv('AI_ASSISTANT_ACCEPTED_MIMES');
-    $value === null ? putenv('AI_ASSISTANT_ACCEPTED_MIMES') : putenv("AI_ASSISTANT_ACCEPTED_MIMES={$value}");
-
-    try {
-        return (require config_path('ai-assistant.php'))['accepted_mimes'];
-    } finally {
-        $previous === false ? putenv('AI_ASSISTANT_ACCEPTED_MIMES') : putenv("AI_ASSISTANT_ACCEPTED_MIMES={$previous}");
-    }
-}
-
-it('AC-029: the env can narrow the accepted types but never add unsupported ones', function () {
-    expect(ai_local_accepted_mimes(null))->toBe(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
-        ->and(ai_local_accepted_mimes(''))->toBe(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
-        ->and(ai_local_accepted_mimes('image/png, image/jpeg'))->toBe(['image/png', 'image/jpeg'])
-        ->and(ai_local_accepted_mimes('image/png,application/x-msdownload'))->toBe(['image/png']);
-});
-
-it('AC-029: a type removed from the accepted list is rejected with 422 before the provider is called', function () {
-    aiapi_model_accepts_attachments();
-    config()->set('ai-assistant.accepted_mimes', ['image/png']);
+// REQUIREMENT CHANGED (ticket 20): the types no longer come from AI_ASSISTANT_ACCEPTED_MIMES but from the inputs of the main model
+// (a local model with no vision lists only text), and sheets are always allowed. A local model never receives a type it did not declare.
+it('AC-029: a model that lists no vision gets no image and no PDF: 422 before the provider is called', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
     Http::fake();
     $user = aiapi_user();
 
-    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_pdf()]])
+    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_pdf(), aiapi_png()]])
         ->assertStatus(422)
-        ->assertJsonValidationErrors(['files.0']);
+        ->assertJsonValidationErrors(['files.0', 'files.1']);
 
     Http::assertNothingSent();
     expect(AiMessage::query()->count())->toBe(0)
         ->and(Attachment::query()->count())->toBe(0);
 });
 
-it('AC-029: with no accepted type any file is refused and the config endpoint says so', function () {
-    aiapi_model_accepts_attachments();
-    config()->set('ai-assistant.accepted_mimes', []);
+it('AC-029: with no file allowed (max_files 0) any file is refused and the config endpoint says so', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image]);
+    config()->set('ai-assistant.max_files', 0);
     Http::fake();
     $user = aiapi_user();
 
@@ -65,5 +43,5 @@ it('AC-029: with no accepted type any file is refused and the config endpoint sa
 
     Http::assertNothingSent();
     Sanctum::actingAs($user);
-    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.limits.accepted_mimes', []);
+    $this->getJson('/api/ai-assistant/config')->assertOk()->assertJsonPath('data.limits.accepts_attachments', false);
 });
