@@ -55,7 +55,7 @@ it('refuses a call that would pass the cap of the person and leaves no reservati
         $this->fail('the second reservation passes the person cap');
     } catch (AiSpendLimitReached $e) {
         // Requirement changed (spec 0458): the exception carries scope and reset, the text of the turn belongs to the error code
-        expect($e->scope)->toBe('person')->and($e->resetsAt->isFuture())->toBeTrue();
+        expect($e->hit->scope)->toBe('person')->and($e->hit->resetsAt->isFuture())->toBeTrue();
     }
     expect(AiCostReservation::query()->count())->toBe(1);
 });
@@ -108,7 +108,7 @@ it('replaces the reservation with the real cost, in the ledger, the shares and t
     $reservation = $ledger->reserve($message, 1000, 500, aic_prices());
     $settlement = $ledger->settle($reservation, aic_usage('0.001234'));
 
-    expect($settlement->limitReached)->toBeNull()
+    expect($settlement->limit)->toBeNull()
         ->and(AiCostReservation::query()->count())->toBe(0)
         ->and($settlement->entry->only(['user_id', 'conversation_id', 'model_id', 'provider', 'input_tokens', 'output_tokens', 'cached_tokens', 'reasoning_tokens', 'cost_usd', 'reserved_usd', 'signal']))
         ->toBe([
@@ -164,7 +164,7 @@ it('records a cost above the reservation as is, flags it and reports the cap as 
 
     $settlement = $ledger->settle($ledger->reserve(aic_turn_message($user), 1000, 500, aic_prices()), aic_usage('9'));
 
-    expect($settlement->limitReached)->toBe('person')
+    expect($settlement->limit->scope)->toBe('person')
         ->and($settlement->entry->cost_usd)->toBe('9.000000000000')
         ->and($settlement->entry->signal)->toBe('cost_above_reservation')
         ->and(aic_spent(AiSpendSubject::person($user->id)))->toBe('9.000000000000');
