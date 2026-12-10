@@ -34,8 +34,10 @@ const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
 const CHART_MARGIN = { top: 4, right: 8, bottom: 0, left: 4 } as const
 /** Width recharts reserves for the category axis's labels, in px. */
 const CATEGORY_AXIS_WIDTH = 96
+/** With `fitLabels`: width of the category axis, in px. */
+const FIT_CATEGORY_AXIS_WIDTH = 128
 /** With `fitLabels`: the longest category label, ellipsis included, that fits the axis width at the tick font size. */
-const CATEGORY_LABEL_MAX_CHARS = 16
+const CATEGORY_LABEL_MAX_CHARS = 22
 /** With `fitLabels`: vertical room per category and the fixed part (value axis, margins), in px. */
 const POINT_HEIGHT = 28
 const CHART_CHROME_HEIGHT = 32
@@ -48,6 +50,7 @@ interface ReportBarChartImplProps {
   color?: string
   formatShare?: (value: number) => string
   fitLabels: boolean
+  formatLabel?: (label: string) => string
   highlight: boolean
   animated: boolean
 }
@@ -73,6 +76,7 @@ export default function ReportBarChartImpl({
   color = SERIES_COLOR,
   formatShare,
   fitLabels,
+  formatLabel,
   highlight: highlighted,
   animated,
 }: ReportBarChartImplProps) {
@@ -130,10 +134,10 @@ export default function ReportBarChartImpl({
             <YAxis
               type="category"
               dataKey="label"
-              width={CATEGORY_AXIS_WIDTH}
+              width={fitLabels ? FIT_CATEGORY_AXIS_WIDTH : CATEGORY_AXIS_WIDTH}
               // Every category keeps its label (recharts drops colliding ones by default); the full name stays in the tooltip.
               interval={fitLabels ? 0 : undefined}
-              tickFormatter={fitLabels ? shortenLabel : undefined}
+              tickFormatter={fitLabels ? (label: string) => shortenLabel(formatLabel ? formatLabel(label) : label) : undefined}
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
