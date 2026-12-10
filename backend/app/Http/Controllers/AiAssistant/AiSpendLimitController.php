@@ -6,6 +6,8 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AiAssistant\SaveCompanySpendLimitRequest;
+use App\Http\Requests\AiAssistant\SaveFunctionSpendLimitsRequest;
+use App\Models\BusinessFunction;
 use App\Services\AiAssistant\SpendLimits\AiSpendLimitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +52,42 @@ class AiSpendLimitController extends BaseApiController
     {
         try {
             return $this->ok($this->limits->resetCompany($request->user()));
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * GET /api/ai-assistant/spend-limits/functions
+     */
+    public function functions(): JsonResponse
+    {
+        try {
+            return $this->ok($this->limits->functions());
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * PUT /api/ai-assistant/spend-limits/functions
+     */
+    public function updateFunctions(SaveFunctionSpendLimitsRequest $request): JsonResponse
+    {
+        try {
+            return $this->ok($this->limits->saveFunctions($request->validated(), $request->user()));
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * POST /api/ai-assistant/spend-limits/functions/{businessFunction}/reset
+     */
+    public function resetFunction(Request $request, BusinessFunction $businessFunction): JsonResponse
+    {
+        try {
+            return $this->ok($this->limits->resetFunction($businessFunction, $request->user()));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
