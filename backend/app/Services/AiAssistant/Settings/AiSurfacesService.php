@@ -16,4 +16,10 @@ class AiSurfacesService
     {
         return $this->settings->effective()->surfaces;
     }
+
+    /** Named for the menu configuration: `[AiSurfacesService::class, 'pageEnabled']` is a `feature` of a menu item. */
+    public function pageEnabled(): bool
+    {
+        return $this->current()->pageEnabled;
+    }
 }
