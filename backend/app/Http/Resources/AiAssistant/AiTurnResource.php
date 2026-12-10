@@ -60,9 +60,7 @@ class AiTurnResource extends JsonResource
      */
     private function previewPayload(array $stored): array
     {
-        $preview = AiPreview::fromArray($stored);
-
-        return [...$preview->toArray(), 'view' => $preview->view()];
+        return AiPreview::fromArray($stored)->toArray();
     }
 
     private function queuePosition(): int

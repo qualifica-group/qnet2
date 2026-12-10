@@ -283,11 +283,12 @@ describe('AiPreviewCard', () => {
   })
 })
 
-describe('AiPreviewCard with the view of the connector Markdown', () => {
+describe('AiPreviewCard with the structured view of the connector', () => {
   const view = {
-    actions: [{ title: 'Creare una categoria', table: '| Campo | Valore |\n|---|---|\n| Nome | Prova |', consequences: null }],
-    consequences: null,
-    notes: [],
+    actions: [{ title: 'Creare una categoria', rows: [{ label: 'Nome', value: 'Prova' }] }],
+    consequences: [],
+    warnings: [],
+    blocked_reason: null,
   }
 
   beforeEach(() => {

@@ -12,11 +12,17 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'aiAssistantWrites', writesEn, true, true)
 })
 
-const TABLE = '| Campo | Valore |\n|---|---|\n| Nome | Prova |\n| Attivo | true |'
 const view: AiPreviewView = {
-  actions: [1, 2, 3].map((n) => ({ title: 'Creare una categoria', table: TABLE.replace('Prova', `Prova ${n}`), consequences: null })),
-  consequences: 'nasce 1 categoria in coda. Si può annullare.',
-  notes: [],
+  actions: [1, 2, 3].map((n) => ({
+    title: 'Creare una categoria',
+    rows: [
+      { label: 'Nome', value: `Prova ${n}` },
+      { label: 'Attivo', value: 'sì' },
+    ],
+  })),
+  consequences: ['nasce 1 categoria in coda. Si può annullare.'],
+  warnings: [],
+  blocked_reason: null,
 }
 
 function preview(overrides: Partial<AiPreview> = {}): AiPreview {
@@ -47,9 +53,16 @@ describe('AiPreviewBody, open', () => {
     expect(screen.queryByText(/Gruppo di/)).not.toBeInTheDocument()
   })
 
-  it('shows the notes of the preview', () => {
-    render(<AiPreviewBody view={{ ...view, notes: ['Attenzione, possibile duplicato.'] }} preview={preview()} />)
+  it('shows the warnings and the reason a preview cannot be confirmed, as plain text', () => {
+    render(<AiPreviewBody view={{ ...view, warnings: ['Attenzione, possibile duplicato.'], blocked_reason: 'manca 1 campo obbligatorio.' }} preview={preview()} />)
     expect(screen.getByText('Attenzione, possibile duplicato.')).toBeInTheDocument()
+    expect(screen.getByText('manca 1 campo obbligatorio.')).toBeInTheDocument()
+  })
+
+  it('shows a value with Markdown or HTML characters as it is', () => {
+    const rows = [{ label: 'Nome', value: '**x** <b>y</b>' }]
+    render(<AiPreviewBody view={{ ...view, actions: [{ title: 'A', rows }] }} preview={preview()} />)
+    expect(screen.getByRole('cell', { name: '**x** <b>y</b>' })).toBeInTheDocument()
   })
 })
 
