@@ -8,7 +8,6 @@ export const generalSection = {
       title: 'Monthly spend caps',
       description: 'In dollars. Leave empty for no cap.',
       person: 'Per person',
-      total: 'Total',
     },
     validation: {
       cap: 'Enter an amount in dollars, for example 25 or 25,50.',

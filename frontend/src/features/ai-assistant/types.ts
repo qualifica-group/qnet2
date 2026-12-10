@@ -185,6 +185,8 @@ export const AI_TURN_ERROR_CODES = [
   'switched_off',
   'limit_person',
   'limit_total',
+  'limit_function',
+  'limit_blocked',
   'internal',
 ] as const
 
@@ -246,6 +248,13 @@ export interface AiPreview {
   actions?: AiPreviewAction[] | null
 }
 
+export interface AiTurnLimit {
+  /** Instant of the next reset of the limit that stopped the turn. */
+  resets_at: string
+  /** Name of the function whose limit stopped the turn; null for the limit of the person or the company. */
+  function_name: string | null
+}
+
 export interface AiTurn {
   id: number
   conversation_id: number
@@ -260,6 +269,8 @@ export interface AiTurn {
   queue_position: number | null
   error_code: AiTurnErrorCode | null
   error_message: string | null
+  /** Set when a spending limit stopped the turn and told when it resets; null for a limit at zero and for turns saved before. */
+  limit?: AiTurnLimit | null
   created_at: string
   updated_at: string
   finished_at: string | null
