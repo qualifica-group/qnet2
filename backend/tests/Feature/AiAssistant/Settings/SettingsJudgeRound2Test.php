@@ -61,23 +61,24 @@ it('reads the settings row with a lock inside the transaction of every section s
     });
 
     $admin = User::query()->latest('id')->firstOrFail();
-    app(AiAssistantSettingsService::class)->saveSection(app(AiSettingsSections::class)->find('fallbacks'), ['reserves' => []], $admin);
+    app(AiAssistantSettingsService::class)->saveSection(app(AiSettingsSections::class)->find('chain'), ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731']]], $admin);
     $connection->setQueryGrammar($original);
 
     expect($locked)->not->toBe([])->and($locked[0])->toBeGreaterThan(0);
 });
 
 it('does not rewrite the reserve rows when the same list is saved again (A3-6, B2-6)', function () {
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/text-pro', 'acme/vision']])->assertOk();
+    $list = ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731'], ['model_id' => 'acme/text-pro'], ['model_id' => 'acme/vision']]];
+    $this->putJson('/api/ai-assistant/settings/chain', $list)->assertOk();
     $ids = AiFallbackModel::query()->orderBy('position')->pluck('id')->all();
 
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/text-pro', 'acme/vision']])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/chain', $list)->assertOk();
 
     expect(AiFallbackModel::query()->orderBy('position')->pluck('id')->all())->toBe($ids);
 });
 
 it('refuses a JSON object where a list is expected (B1-1)', function () {
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['first' => 'acme/text-pro']])->assertUnprocessable()->assertJsonValidationErrors(['reserves']);
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => ['first' => ['model_id' => 'acme/text-pro']]])->assertUnprocessable()->assertJsonValidationErrors(['positions']);
     $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => ['x' => ['service' => 'anthropic', 'model_id' => 'm', 'prices' => ['input' => '1', 'output' => '2']]]])
         ->assertUnprocessable()->assertJsonValidationErrors(['direct_prices']);
 });
@@ -144,13 +145,14 @@ it('refuses a price list that drops the price of a reserve in use (B3-3)', funct
     expect(AiDirectModelPrice::query()->count())->toBe(2);
 });
 
-it('lets the reserves be emptied when the main model left the catalog (B3-4)', function () {
+it('lets the chain be replaced by one valid model when the main model left the catalog (B3-4)', function () {
     app(FallbackChainService::class)->replace(['acme/text-pro']);
     app(AiAssistantSettingsService::class)->current()->update(['model_id' => 'retired/model']);
 
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => []])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'acme/text-pro']]])->assertOk();
 
-    expect(AiFallbackModel::query()->count())->toBe(0);
+    expect(AiFallbackModel::query()->count())->toBe(0)
+        ->and(app(AiAssistantSettingsService::class)->current()->model_id)->toBe('acme/text-pro');
 });
 
 it('refuses prices of the same model id that differ only by case, with a 422 (B3-7)', function () {
@@ -175,12 +177,12 @@ it('changes only the price rows that differ when a list is saved again, and logs
         ->and(Activity::query()->count())->toBe($logged + 1);
 });
 
-it('answers 503, not 422, when the catalog is down while the reasoning level is saved (B4-4)', function () {
+it('answers 503, not 422, when the catalog is down while the chain is saved (B4-4)', function () {
     Http::swap(new Factory);
     Http::fake(['openrouter.test/api/v1/*' => Http::response('down', 500)]);
     Cache::flush();
 
-    $this->putJson('/api/ai-assistant/settings/reasoning', ['reasoning_effort' => 'high'])->assertStatus(503);
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731', 'reasoning_effort' => 'high']]])->assertStatus(503);
 });
 
 it('refuses a chain whose reservation would expire before the model timeout (B5-1)', function () {

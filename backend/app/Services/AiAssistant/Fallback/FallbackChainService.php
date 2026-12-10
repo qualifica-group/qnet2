@@ -78,7 +78,7 @@ final class FallbackChainService
     }
 
     /**
-     * Stores the list as it is and writes one activity row with the ids before and after (never one per
+     * Stores the list as it is and writes one activity row with the positions (model, level, provider) before and after (never one per
      * reserve row); nothing is written when the list did not change.
      *
      * @param  list<ChainPosition>  $reserves
@@ -99,9 +99,9 @@ final class FallbackChainService
                 }
             });
 
-            $ids = fn (array $list): array => array_map(fn (ChainPosition $position): string => $position->modelId, $list);
+            $rows = fn (array $list): array => array_map(fn (ChainPosition $position): array => $position->toArray(), $list);
             activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
-                ->withProperties(['before' => $ids($before), 'after' => $ids($reserves)])->log(self::ACTIVITY_EVENT);
+                ->withProperties(['before' => $rows($before), 'after' => $rows($reserves)])->log(self::ACTIVITY_EVENT);
         });
     }
 }

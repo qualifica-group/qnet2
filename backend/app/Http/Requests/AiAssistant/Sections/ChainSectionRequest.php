@@ -12,6 +12,12 @@ use App\Models\AiFallbackModel;
  */
 class ChainSectionRequest extends SettingsSectionRequest
 {
+    /** The shape of an OpenRouter id (`vendor/model`). */
+    public const string MODEL_ID_PATTERN = '/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.:-]+$/';
+
+    /** The shape of the id of a model of any service: the direct ones have no vendor part. */
+    private const string SERVICE_MODEL_ID_PATTERN = '/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.:-]+)?$/';
+
     /** Tags look like `deepinfra/fp8`; the value only travels in the JSON body of a request, never in a URL. */
     private const string PROVIDER_TAG_PATTERN = '/^[A-Za-z0-9_.:\/-]+$/';
 
@@ -22,7 +28,7 @@ class ChainSectionRequest extends SettingsSectionRequest
     {
         return [
             'positions' => ['required', 'array', 'list', 'min:1', 'max:'.AiFallbackModel::CHAIN_MAX],
-            'positions.*.model_id' => ['required', 'string', 'max:120'],
+            'positions.*.model_id' => ['required', 'string', 'max:120', 'regex:'.self::SERVICE_MODEL_ID_PATTERN],
             'positions.*.reasoning_effort' => ['sometimes', 'nullable', 'string', 'max:16'],
             'positions.*.preferred_provider' => ['sometimes', 'nullable', 'string', 'max:120', 'regex:'.self::PROVIDER_TAG_PATTERN],
         ];
