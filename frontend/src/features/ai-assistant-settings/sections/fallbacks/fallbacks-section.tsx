@@ -3,7 +3,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useOpenRouterCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
+import { useServiceCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
 import { ServiceCatalogView } from '@/features/ai-assistant-settings/catalog/service-catalog-view'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import { FallbackList } from '@/features/ai-assistant-settings/fallback-list'
@@ -24,7 +24,8 @@ interface FallbacksFormValues {
 export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
   const { t } = useTranslation('aiAssistantSettings')
   const settings = useAiAssistantSettings()
-  const catalog = useOpenRouterCatalog()
+  const service = settings.data?.sections.service.service ?? 'openrouter'
+  const catalog = useServiceCatalog(service)
   const update = useUpdateAiAssistantSettingsSection('fallbacks')
   const form = useForm<FallbacksFormValues>({ defaultValues: { reserves: data.reserves } })
   const reserves = useWatch({ control: form.control, name: 'reserves' })
@@ -33,7 +34,6 @@ export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
   const [refusals, setRefusals] = useState<Record<number, string>>({})
 
   const mainModelId = settings.data?.sections.model.model_id ?? null
-  const service = settings.data?.sections.service.service ?? 'openrouter'
   const known = { ...Object.fromEntries((catalog.data?.models ?? []).map((model) => [model.id, model])), ...picked }
 
   const setReserves = (ids: string[]) => {
