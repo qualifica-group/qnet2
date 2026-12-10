@@ -3,9 +3,11 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
+import { AiPreviewActions } from '@/features/ai-assistant/components/ai-preview-actions'
 import { useAiPreviewDecision } from '@/features/ai-assistant/hooks/use-ai-preview-decision'
 import { useNow } from '@/features/ai-assistant/hooks/use-now'
-import type { AiPreview, AiTurn } from '@/features/ai-assistant/types'
+import type { AiGroupPreview } from '@/features/ai-assistant/preview-group-contracts'
+import type { AiTurn } from '@/features/ai-assistant/types'
 
 const MS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
@@ -34,7 +36,7 @@ function failureText(error: unknown, t: TFunction): string | null {
 
 interface Props {
   turn: AiTurn
-  preview: AiPreview
+  preview: AiGroupPreview
 }
 
 /**
@@ -65,6 +67,7 @@ export function AiPreviewCard({ turn, preview }: Props) {
           {t(`aiAssistant.preview.outcome.${preview.outcome ?? preview.state}`)}
         </p>
       )}
+      {preview.actions ? <AiPreviewActions actions={preview.actions} /> : null}
       {isOpen && !preview.confirmable ? (
         <p className="text-muted-foreground">{t('aiAssistant.preview.notConfirmable')}</p>
       ) : null}
