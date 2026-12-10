@@ -7,7 +7,7 @@ namespace App\Services\AiAssistant\Preview;
 /**
  * What became of each action of a confirmed group, as the card shows it (ADR 0030). It comes only from
  * `dati.azioni` of the answer of the connector (`group-outcome.ts`): `partita` is `sent`, `non_partita`
- * `not_sent`, `incerta` `uncertain`, each with the number of the action and the connector code of the reason.
+ * `not_sent`, `incerta` (or `incerto`, which the verification data of an uncertain action writes over the envelope) `uncertain`, each with the number of the action and the connector code of the reason.
  */
 final class AiPreviewActions
 {
@@ -17,7 +17,7 @@ final class AiPreviewActions
 
     public const string UNCERTAIN = 'uncertain';
 
-    private const array STATES = ['partita' => self::SENT, 'non_partita' => self::NOT_SENT, 'incerta' => self::UNCERTAIN];
+    private const array STATES = ['partita' => self::SENT, 'non_partita' => self::NOT_SENT, 'incerta' => self::UNCERTAIN, 'incerto' => self::UNCERTAIN];
 
     /**
      * @param  array<string, mixed>  $envelope  the decoded answer of the connector

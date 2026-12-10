@@ -47,6 +47,11 @@ it('saves and returns the action by action outcome of a confirmed group', functi
         'uncertain', 'uncertain',
         [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'uncertain', 'code' => 'esito_incerto']],
     ],
+    'uncertain action as the connector really writes it (data.esito overrides the envelope)' => [
+        group_answer('fallita', [['numero' => 1, 'esito' => 'partita'], ['numero' => 2, 'esito' => 'incerto', 'codice' => 'esito_incerto', 'testo' => 'x', 'verifica' => ['risultato' => 'non_verificabile']], ['numero' => 3, 'esito' => 'non_partita', 'codice' => 'gruppo_interrotto']], 'gruppo_parziale'),
+        'uncertain', 'uncertain',
+        [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'uncertain', 'code' => 'esito_incerto'], ['number' => 3, 'state' => 'not_sent', 'code' => 'gruppo_interrotto']],
+    ],
     'limit that does not allow the write' => [
         group_answer('fallita', [['numero' => 1, 'esito' => 'non_partita', 'codice' => 'limite_non_ammette']], 'gruppo_parziale'),
         'rejected', 'rejected',
