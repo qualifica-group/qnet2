@@ -180,6 +180,24 @@ describe('AiAssistantSettingsPage', () => {
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('routing', settings.sections.routing))
   })
 
+  it('shows the caps as dollar fields with two decimals and sends them with the decimal point', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    await screen.findByText('Acme Text Pro')
+    const general = within(screen.getByRole('region', { name: 'General' }))
+    const person = general.getByRole('textbox', { name: 'Per person' })
+
+    expect(general.getByRole('textbox', { name: 'Total' })).toHaveValue('120,00')
+    expect(general.getAllByText('$')).toHaveLength(2)
+    fireEvent.change(person, { target: { value: '4,5' } })
+    fireEvent.blur(person)
+    expect(person).toHaveValue('4,50')
+    fireEvent.click(general.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(updateSectionMock).toHaveBeenCalledWith('general', { enabled: true, spend_cap_person_usd: '4.50', spend_cap_total_usd: '120.00' }),
+    )
+  })
+
   it('restores one instruction section by its own key', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
