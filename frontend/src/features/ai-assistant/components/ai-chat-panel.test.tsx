@@ -118,6 +118,28 @@ describe('AiChatPanel messages', () => {
 
     expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toHaveValue('Come si usa questa pagina?')
   })
+  it('shows the text and suggestions of the administrator, and a click fills the draft', async () => {
+    vi.mocked(fetchAiConversation).mockResolvedValue({ ...DETAIL, messages: [] })
+    const empty_screen = { text: 'Chiedimi di leggere o cambiare i tuoi dati', suggestions: ['Leggi A', 'Scrivi B', 'Guida C'] }
+    renderWithProviders(<Harness config={buildAiConfig({ empty_screen })} />)
+
+    expect(await screen.findByText('Chiedimi di leggere o cambiare i tuoi dati')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Come si usa questa pagina?' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Scrivi B' }))
+
+    expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toHaveValue('Scrivi B')
+  })
+
+  it('shows the same text on the page variant and keeps the privacy note', async () => {
+    vi.mocked(fetchAiConversation).mockResolvedValue({ ...DETAIL, messages: [] })
+    const empty_screen = { text: 'Testo della pagina', suggestions: ['Uno', 'Due', 'Tre'] }
+    vi.mocked(fetchAiAssistantConfig).mockResolvedValue(buildAiConfig({ empty_screen }))
+    renderWithProviders(<AiChatPanel variant="page" conversationId={3} onConversationChange={vi.fn()} />)
+
+    expect(await screen.findByText('Testo della pagina')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tre' })).toBeInTheDocument()
+    expect(screen.getByText(/servizio AI esterno/)).toBeInTheDocument()
+  })
 })
 
 describe('turn resumed from the conversation detail (spec 0433 D-15)', () => {

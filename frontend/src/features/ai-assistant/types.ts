@@ -92,6 +92,8 @@ export interface AiAssistantConfig {
   model: string | null
   limits: AiAssistantLimits
   mention_modules: AiMentionModule[]
+  /** Text and three suggestions of the empty screen, in the language of the user (ticket 10). */
+  empty_screen?: { text: string; suggestions: string[] }
 }
 
 export interface AiConversationsPage {
