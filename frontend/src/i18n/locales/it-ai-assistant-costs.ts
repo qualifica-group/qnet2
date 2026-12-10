@@ -19,12 +19,12 @@ export const aiAssistantCosts = {
     reasoning: 'Token di ragionamento',
   },
   caps: {
-    title: 'Mese corrente e tetti',
+    title: 'Periodo in corso e limiti',
     month: 'Mese',
-    spent: 'Speso da tutti',
-    capTotal: 'Tetto totale',
-    capPerson: 'Tetto per persona',
-    noCap: 'Nessun tetto',
+    spent: 'Speso nel periodo in corso',
+    capTotal: 'Limite di spesa di tutta l\'azienda',
+    capPerson: 'Limite di spesa per ogni persona',
+    noCap: 'Nessun limite',
   },
   charts: {
     total: 'Totale',

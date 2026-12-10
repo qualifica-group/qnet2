@@ -69,7 +69,7 @@ const WRITES_POLICY = {
 // REQUIREMENT CHANGED (ticket 03): the settings come as sections and each section saves itself with its own button.
 const settings: AiAssistantSettings = {
   sections: {
-    general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
+    general: { enabled: true, spend_cap_person_usd: null },
     service: {
       service: 'openrouter',
       credentials: {
@@ -179,7 +179,7 @@ describe('AiAssistantSettingsPage', () => {
     })
   })
 
-  it('saves only the changed instruction section and the caps, empty caps sent as null', async () => {
+  it('saves only the changed instruction section and the cap, an empty cap sent as null', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByRole('region', { name: 'Models' })
     fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Breve.' } })
@@ -193,7 +193,6 @@ describe('AiAssistantSettingsPage', () => {
     expect(updateSectionMock).toHaveBeenCalledWith('general', {
       enabled: true,
       spend_cap_person_usd: null,
-      spend_cap_total_usd: '120.00',
     })
   })
 
@@ -206,21 +205,22 @@ describe('AiAssistantSettingsPage', () => {
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('routing', settings.sections.routing))
   })
 
-  it('shows the caps as dollar fields with two decimals and sends them with the decimal point', async () => {
+  it('shows the cap as a dollar field with two decimals and sends them with the decimal point', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByRole('region', { name: 'Models' })
     const general = within(screen.getByRole('region', { name: 'General' }))
     const person = general.getByRole('textbox', { name: 'Per person' })
 
-    expect(general.getByRole('textbox', { name: 'Total' })).toHaveValue('120,00')
-    expect(general.getAllByText('$')).toHaveLength(2)
+    // The company-wide limit moved to the "AI spend limits" page (spec 0458)
+    expect(general.queryByRole('textbox', { name: 'Total' })).not.toBeInTheDocument()
+    expect(general.getAllByText('$')).toHaveLength(1)
     fireEvent.change(person, { target: { value: '4,5' } })
     fireEvent.blur(person)
     expect(person).toHaveValue('4,50')
     fireEvent.click(general.getByRole('button', { name: 'Save' }))
 
     await waitFor(() =>
-      expect(updateSectionMock).toHaveBeenCalledWith('general', { enabled: true, spend_cap_person_usd: '4.50', spend_cap_total_usd: '120.00' }),
+      expect(updateSectionMock).toHaveBeenCalledWith('general', { enabled: true, spend_cap_person_usd: '4.50' }),
     )
   })
 

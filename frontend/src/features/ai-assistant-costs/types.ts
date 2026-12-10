@@ -1,3 +1,5 @@
+import type { SpendPeriod } from '@/features/ai-assistant-spend-limits/types'
+
 /** Contract of GET /api/ai-assistant/costs (spec 0433): figures and counts only, never message text. Money is a decimal string in dollars. */
 export interface AiCostTotals {
   cost_usd: string
@@ -51,6 +53,8 @@ export interface AiCostModel {
 }
 
 export interface AiCostCaps {
+  /** Period of the company-wide limit (spec 0458): the spent below is the spent of this period. */
+  period?: SpendPeriod
   month: string
   spent_total_usd: string
   spend_cap_total_usd: string | null
