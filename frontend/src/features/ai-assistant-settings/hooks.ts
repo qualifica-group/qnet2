@@ -13,6 +13,7 @@ import type {
 
 export const aiSettingsKeys = {
   settings: ['ai-assistant-settings', 'settings'] as const,
+  catalogs: ['ai-assistant-settings', 'catalog'] as const,
   providerCatalog: (modelId: string, zdr: boolean, dataCollection: string) =>
     ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection] as const,
 }
@@ -34,6 +35,8 @@ export function useUpdateAiAssistantSettingsSection(section: AiSettingsSectionKe
     mutationFn: (payload) => updateAiAssistantSettingsSection(section, payload),
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
+      // A new key or service lists other models: the cached catalogs are of the old one.
+      if (section === 'service') void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
     },
   })
 }
