@@ -115,13 +115,28 @@ it('normalizes name without family, date, context, output, inputs, reasoning and
         ->and($fable->prices->toArray())->toBe(['input' => '8', 'output' => '40', 'cache_read' => '0.2', 'cache_write' => '10', 'reasoning' => '40']);
 });
 
-it('carries the output modalities of each model, text only when the list does not state them', function () {
+it('carries the output modalities of each model', function () {
     $catalog = app(OpenRouterCatalog::class);
 
     expect($catalog->find('acme/image-out')->outputs)->toBe([ModelOutput::Text, ModelOutput::Image])
         ->and($catalog->find('amazon/nova')->outputs)->toBe([ModelOutput::Text])
         ->and($catalog->find('acme/image-only'))->toBeNull()
         ->and($catalog->find('acme/no-tools'))->toBeNull();
+});
+
+it('leaves out a model whose list entry states no output modalities at all', function () {
+    $silent = orc_model('acme/silent', 'Acme: Silent');
+    unset($silent['architecture']['output_modalities']);
+    $body = orc_body();
+    $body['data'][] = $silent;
+    Cache::flush();
+    Http::fake(['openrouter.test/api/v1/models*' => Http::response($body)]);
+
+    $catalog = app(OpenRouterCatalog::class);
+
+    expect($silent['architecture'])->not->toHaveKey('output_modalities')
+        ->and($catalog->find('acme/silent'))->toBeNull()
+        ->and($catalog->find('amazon/nova')->outputs)->toBe([ModelOutput::Text]);
 });
 
 it('gives defaults for what the list does not state', function () {
