@@ -16,16 +16,7 @@ use App\Models\AbsenceRequest;
 use App\Models\AbsenceType;
 use App\Models\Address;
 use App\Models\AgentFiscalProfile;
-use App\Models\AiAssistantSetting;
 use App\Models\AiConversation;
-use App\Models\AiDirectModelPrice;
-use App\Models\AiEmptyScreenSetting;
-use App\Models\AiFallbackModel;
-use App\Models\AiInstructionSection;
-use App\Models\AiMessage;
-use App\Models\AiOperatingParameterSetting;
-use App\Models\AiServiceCredential;
-use App\Models\AiWritePolicySetting;
 use App\Models\Attachment;
 use App\Models\Attribute;
 use App\Models\AttributeLayout;
@@ -273,8 +264,6 @@ class AppServiceProvider extends ServiceProvider
             'contact' => Contact::class,
             'address' => Address::class,
             'attachment' => Attachment::class,
-            // Spec 0347: HasAttachments owner of the assistant's uploaded files.
-            'ai_message' => AiMessage::class,
             'user_table_preference' => UserTablePreference::class,
             'business_function' => BusinessFunction::class,
             'company' => Company::class,
@@ -441,16 +430,6 @@ class AppServiceProvider extends ServiceProvider
             'document_checklist' => DocumentChecklist::class,
             'document_checklist_category' => DocumentChecklistCategory::class,
             'archivio_smart_setting' => ArchivioSmartSetting::class,
-            // Spec 0433: activity-log subject of the assistant settings.
-            'ai_assistant_setting' => AiAssistantSetting::class,
-            // Spec 0456: activity-log subjects of the assistant improvements.
-            'ai_service_credential' => AiServiceCredential::class,
-            'ai_fallback_model' => AiFallbackModel::class,
-            'ai_direct_model_price' => AiDirectModelPrice::class,
-            'ai_operating_parameter_setting' => AiOperatingParameterSetting::class,
-            'ai_instruction_section' => AiInstructionSection::class,
-            'ai_empty_screen_setting' => AiEmptyScreenSetting::class,
-            'ai_write_policy_setting' => AiWritePolicySetting::class,
             'documenti_ok_setting' => DocumentiOkSetting::class,
             // Spec 0428: activity-log subject of the document requests.
             'document_request' => DocumentRequest::class,

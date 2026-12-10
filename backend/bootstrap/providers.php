@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\ActivitylogServiceProvider;
+use App\Providers\AiAssistantServiceProvider;
 use App\Providers\ApiClientsServiceProvider;
 use App\Providers\ApiDocsServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -15,5 +16,6 @@ return [
     ApiClientsServiceProvider::class,
     ApiDocsServiceProvider::class,
     McpLinksServiceProvider::class,
+    AiAssistantServiceProvider::class,
     FormalabServiceProvider::class,
 ];
