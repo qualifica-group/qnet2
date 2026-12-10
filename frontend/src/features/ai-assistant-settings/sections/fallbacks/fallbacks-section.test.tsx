@@ -41,7 +41,7 @@ function settings(reserves: string[]): AiAssistantSettings {
       service: { openrouter_key_present: true },
       model: { model_id: 'acme/main' },
       fallbacks: { reserves },
-      reasoning: {},
+      reasoning: { reasoning_effort: null },
       provider: {},
       routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
       instructions: { instructions: '', instructions_max_chars: 8000 },

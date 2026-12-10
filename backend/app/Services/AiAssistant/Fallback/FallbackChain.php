@@ -113,6 +113,7 @@ final class FallbackChain implements AiModelClient
             $request->timeoutSeconds,
             $request->connectTimeoutSeconds,
             routing: $request->routing,
+            sessionId: $request->sessionId,
         );
     }
 }

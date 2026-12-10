@@ -10,6 +10,9 @@ use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\AgentRun;
 use App\Services\AiAssistant\Agent\MeteredModelCall;
 use App\Services\AiAssistant\Agent\TurnPrompt;
+use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
@@ -28,7 +31,7 @@ beforeEach(function () {
     Cache::flush();
     $catalog = Mockery::mock(OpenRouterCatalog::class);
     $catalog->shouldReceive('priceCeiling')->andReturn(new AiPriceCeiling('0.000001', '0.000002', '0'));
-    $catalog->shouldReceive('supportsReasoning')->andReturn(false);
+    $catalog->shouldReceive('find')->andReturn(null);
     $this->metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
     $this->run = new AgentRun(AiTurn::factory()->create());
     $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', '', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
@@ -78,3 +81,29 @@ it('ends the turn with the key_rejected code and flags the service when the key 
     $credentials->apply([AiService::OpenRouter->value => 'sk-or-new-key-0000'], [], null);
     expect($credentials->isRejected(AiService::OpenRouter))->toBeFalse();
 })->with([401, 403]);
+
+// Spec 0456, ticket 18: the reservation is priced with the highest output the turn can have, reasoning included,
+// lowered to what the model itself can produce.
+it('prices the reservation with the output the model can produce when that is less than the turn maximum', function () {
+    // A closure: each call needs a fresh stream.
+    Http::fake(['openrouter.test/*' => fn () => Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])]);
+    $call = fn (?int $modelMax) => (function () use ($modelMax) {
+        $catalog = Mockery::mock(OpenRouterCatalog::class);
+        $catalog->shouldReceive('priceCeiling')->andReturn(new AiPriceCeiling('0.000001', '0.000002', '0'));
+        $catalog->shouldReceive('find')->andReturn($modelMax === null ? null : reservation_model($modelMax));
+        $metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
+        $metered->call(new AgentRun(AiTurn::factory()->create()), $this->settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
+
+        return AiCostEntry::query()->latest('id')->value('reserved_usd');
+    })->call($this);
+
+    $uncapped = $call(null);
+    $capped = $call(500);
+
+    expect((float) $capped)->toBeLessThan((float) $uncapped);
+});
+
+function reservation_model(int $maxOutputTokens): ModelDescriptor
+{
+    return new ModelDescriptor('vendor/model-y', 'Y', 'Vendor', null, 100000, $maxOutputTokens, [ModelInput::Text], [], null, false, true, new ModelPrices(null, null, null, null, null));
+}

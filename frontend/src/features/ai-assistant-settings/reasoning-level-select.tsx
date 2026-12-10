@@ -18,7 +18,7 @@ interface ReasoningLevelSelectProps {
 
 /** Reasoning level of the main model: shown only when the model takes one, with the levels it allows. */
 export function ReasoningLevelSelect({ model, value, onChange }: ReasoningLevelSelectProps) {
-  const { t } = useTranslation('aiAssistantReasoning')
+  const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'reasoningLevel' })
   const levels = model ? allowedReasoningLevels(model) : []
   if (!model || levels.length === 0) return null
 

@@ -7,21 +7,17 @@ namespace App\Services\AiAssistant\Agent\OpenRouter;
 use App\Services\AiAssistant\Model\ModelRequest;
 
 /**
- * The `reasoning` block of the request: the level when the settings set one, else the token limit that
- * keeps the reasoning under `max_tokens`, else none (a key the model does not declare would exclude
- * providers under `require_parameters`). OpenRouter takes one of the two, never both.
+ * The `reasoning` block of the request: the level of the model when the request carries one, else none (a key
+ * the model does not declare would exclude providers under `require_parameters`). The level reaches the request
+ * only for the main model; a reserve is sent without it and keeps its own default.
  */
 final class OpenRouterReasoningOptions
 {
     /**
-     * @return array<string, int|string>|null
+     * @return array{effort: string}|null
      */
     public function reasoning(ModelRequest $request): ?array
     {
-        return match (true) {
-            $request->reasoningEffort !== null => ['effort' => $request->reasoningEffort],
-            $request->reasoningMaxTokens !== null => ['max_tokens' => $request->reasoningMaxTokens],
-            default => null,
-        };
+        return $request->reasoningEffort === null ? null : ['effort' => $request->reasoningEffort];
     }
 }

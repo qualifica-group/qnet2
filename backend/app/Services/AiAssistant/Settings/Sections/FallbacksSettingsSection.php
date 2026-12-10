@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings\Sections;
 
-use App\Enums\AiService;
 use App\Http\Requests\AiAssistant\Sections\FallbacksSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\FallbacksSectionResource;
 use App\Models\AiAssistantSetting;
 use App\Models\User;
-use App\Services\AiAssistant\Anthropic\AnthropicModelCatalog;
-use App\Services\AiAssistant\Catalog\ModelCatalog;
+use App\Services\AiAssistant\Catalog\ActiveServiceCatalog;
 use App\Services\AiAssistant\Fallback\FallbackChainService;
 use App\Services\AiAssistant\Fallback\FallbackRejection;
 use App\Services\AiAssistant\Fallback\InvalidFallbackChainException;
-use App\Services\AiAssistant\OpenAi\OpenAiModelCatalog;
-use App\Services\AiAssistant\Settings\OpenRouterCatalog;
-use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,14 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FallbacksSettingsSection extends PlaceholderSettingsSection
 {
-    /** @var array<string, class-string<ModelCatalog>> */
-    private const array CATALOGS = [
-        'openrouter' => OpenRouterCatalog::class,
-        'anthropic' => AnthropicModelCatalog::class,
-        'openai' => OpenAiModelCatalog::class,
-    ];
-
-    public function __construct(private readonly FallbackChainService $chain, private readonly Container $container) {}
+    public function __construct(private readonly FallbackChainService $chain, private readonly ActiveServiceCatalog $catalog) {}
 
     public function key(): string
     {
@@ -59,11 +47,11 @@ class FallbacksSettingsSection extends PlaceholderSettingsSection
      */
     public function save(AiAssistantSetting $row, array $validated, User $actor): void
     {
-        $catalog = $this->container->make(self::CATALOGS[$row->service ?? AiService::OpenRouter->value])->models();
-        $main = collect($catalog)->first(fn ($model): bool => $model->id === $row->model_id);
+        $models = $this->catalog->models($row);
+        $main = $this->catalog->main($row, $models);
 
         try {
-            $this->chain->save($main ?? throw ValidationException::withMessages(['reserves' => __('ai_fallback.unknown_model')]), array_values($validated['reserves']), $catalog);
+            $this->chain->save($main ?? throw ValidationException::withMessages(['reserves' => __('ai_fallback.unknown_model')]), array_values($validated['reserves']), $models);
         } catch (InvalidFallbackChainException $exception) {
             throw ValidationException::withMessages(collect($exception->rejections)->mapWithKeys(
                 fn (FallbackRejection $rejection): array => ['reserves.'.($rejection->position - 1) => $rejection->message],

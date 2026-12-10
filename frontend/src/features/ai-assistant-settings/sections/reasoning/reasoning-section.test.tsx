@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import i18n from '@/i18n'
+import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
+import { ReasoningSection } from '@/features/ai-assistant-settings/sections/reasoning/reasoning-section'
+import { unknownReserve } from '@/features/ai-assistant-settings/sections/fallbacks/reserve-descriptors'
+
+/** Ticket 18: the section mounts the selector with the levels of the main model and saves the chosen one. */
+
+const fetchSettingsMock = vi.fn()
+const updateSectionMock = vi.fn()
+let catalogModels: ModelDescriptor[] = []
+
+vi.mock('@/features/ai-assistant-settings/api', () => ({
+  fetchAiAssistantSettings: () => fetchSettingsMock(),
+  updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
+  fetchAiModels: vi.fn(),
+  fetchAiModelProviders: vi.fn(),
+}))
+vi.mock('@/features/ai-assistant-settings/catalog/catalog-api', () => ({
+  useOpenRouterCatalog: () => ({ data: { models: catalogModels, families: [] }, isLoading: false, isError: false }),
+}))
+
+function main(levels: string[], mandatory = false): ModelDescriptor {
+  return { ...unknownReserve('acme/main'), name: 'Main', reasoning_levels: levels, reasoning_default: levels[0] ?? null, reasoning_required: mandatory }
+}
+
+function settings(effort: string | null): AiAssistantSettings {
+  return {
+    sections: { model: { model_id: 'acme/main' }, reasoning: { reasoning_effort: effort } },
+    updated_at: null,
+    updated_by: null,
+  } as unknown as AiAssistantSettings
+}
+
+function renderSection(effort: string | null) {
+  fetchSettingsMock.mockResolvedValue(settings(effort))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+
+  return render(<ReasoningSection data={{ reasoning_effort: effort }} />, { wrapper })
+}
+
+describe('ReasoningSection', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    await i18n.changeLanguage('en')
+  })
+
+  it('offers the levels of the main model with its default selected', async () => {
+    catalogModels = [main(['low', 'high'])]
+    renderSection(null)
+
+    expect(await screen.findByRole('radio', { name: 'Low (Default)' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'None' })).toBeTruthy()
+  })
+
+  it('has no "none" when the model requires reasoning', async () => {
+    catalogModels = [main(['low', 'high'], true)]
+    renderSection(null)
+
+    await screen.findByRole('radio', { name: 'High' })
+    expect(screen.queryByRole('radio', { name: 'None' })).toBeNull()
+  })
+
+  it('says so when the main model takes no level', async () => {
+    catalogModels = [main([])]
+    renderSection(null)
+
+    expect(await screen.findByText('The main model takes no reasoning level.')).toBeTruthy()
+  })
+
+  it('saves the level chosen', async () => {
+    catalogModels = [main(['low', 'high'])]
+    updateSectionMock.mockResolvedValue(settings('high'))
+    renderSection(null)
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'High' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('reasoning', { reasoning_effort: 'high' }))
+  })
+})

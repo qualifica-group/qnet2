@@ -8,8 +8,10 @@ use App\Enums\AiService;
 use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use App\Models\AiTurn;
+use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Costs\AiCallUsage;
 use App\Services\AiAssistant\Costs\AiReservation;
+use App\Services\AiAssistant\Costs\AiReservationTokenCap;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Costs\AiSpendLimitReached;
 use App\Services\AiAssistant\Model\AiModelClient;
@@ -63,7 +65,7 @@ final class MeteredLinkClient implements AiModelClient
         $bytes = strlen((string) json_encode([$request->system, NeutralHistory::toArray($request->messages), $request->tools], JSON_UNESCAPED_UNICODE));
 
         try {
-            $reservation = $this->ledger->reserve($this->run->turn->userMessage, $bytes, $request->maxOutputTokens, $prices, $this->settings->operatingParameters);
+            $reservation = $this->ledger->reserve($this->run->turn->userMessage, $bytes, $this->reservedTokens($request), $prices, $this->settings->operatingParameters);
         } catch (AiSpendLimitReached $limit) {
             throw new AgentTurnLimitException($limit->scope === AiSpendLimitReached::SCOPE_PERSON ? AiTurnErrorCode::LimitPerson : AiTurnErrorCode::LimitTotal);
         }
@@ -106,6 +108,21 @@ final class MeteredLinkClient implements AiModelClient
         return $response;
     }
 
+    /**
+     * The reservation is priced with the highest output the turn can have, reasoning included, lowered to what
+     * the model can produce; the turn maximum when the catalog cannot say.
+     */
+    private function reservedTokens(ModelRequest $request): int
+    {
+        try {
+            $model = $this->catalog->find($request->modelId);
+        } catch (ModelCatalogUnavailableException) {
+            $model = null;
+        }
+
+        return $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens);
+    }
+
     private function priced(ModelRequest $request, array $maxPrice): ModelRequest
     {
         return new ModelRequest(
@@ -118,9 +135,8 @@ final class MeteredLinkClient implements AiModelClient
             $request->connectTimeoutSeconds,
             $request->reasoningEffort,
             $request->preferredProvider,
-            $request->routing + ['max_price' => $maxPrice],
-            $request->reasoningMaxTokens,
-            $request->sessionId,
+            routing: $request->routing + ['max_price' => $maxPrice],
+            sessionId: $request->sessionId,
         );
     }
 

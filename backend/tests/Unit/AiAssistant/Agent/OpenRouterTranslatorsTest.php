@@ -88,11 +88,12 @@ it('sends the routing block as given', function () {
     expect((new OpenRouterRoutingOptions)->provider(or_request(extra: ['routing' => $routing])))->toBe($routing);
 });
 
-it('limits the reasoning by tokens, or by level when one is set, or not at all', function () {
+// REQUIREMENT CHANGED (ticket 18): the token limit under max_tokens is gone, the request carries the level or nothing.
+it('sends the reasoning level of the request, or no reasoning at all', function () {
     $options = new OpenRouterReasoningOptions;
 
-    expect($options->reasoning(or_request(extra: ['reasoningMaxTokens' => 2048])))->toBe(['max_tokens' => 2048])
-        ->and($options->reasoning(or_request(extra: ['reasoningMaxTokens' => 2048, 'reasoningEffort' => 'high'])))->toBe(['effort' => 'high'])
+    expect($options->reasoning(or_request(extra: ['reasoningEffort' => 'high'])))->toBe(['effort' => 'high'])
+        ->and($options->reasoning(or_request(extra: ['reasoningMaxTokens' => 2048])))->toBeNull()
         ->and($options->reasoning(or_request()))->toBeNull();
 });
 

@@ -7,6 +7,7 @@ namespace App\Services\AiAssistant\Agent;
 use App\Enums\AiTurnErrorCode;
 use App\Models\AiCallAttempt;
 use App\Models\AiConversation;
+use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Fallback\FallbackAttempt;
@@ -18,6 +19,7 @@ use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
+use App\Services\AiAssistant\Settings\AiReasoningLevel;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use WeakMap;
 
@@ -81,29 +83,37 @@ final class MeteredModelCall implements TurnModelCall
 
     /**
      * The request to the main model in the neutral format, with the operating parameters of the snapshot; the
-     * chain turns it into the request of each reserve. The reasoning is limited under `max_tokens` only for a
-     * model that declares it (a key it does not declare would exclude providers).
+     * chain turns it into the request of each reserve, which carry no reasoning level.
      */
     private function request(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt): ModelRequest
     {
         $parameters = $settings->operatingParameters;
-        $maxTokens = (int) $parameters->get('agent.max_output_tokens');
-        $reasoningMaxTokens = min((int) $parameters->get('agent.reasoning_max_tokens'), $maxTokens - 1);
 
         return new ModelRequest(
             modelId: $settings->modelId,
             system: $prompt->system,
             messages: $prompt->messages,
             tools: $prompt->tools,
-            maxOutputTokens: $maxTokens,
+            maxOutputTokens: (int) $parameters->get('agent.max_output_tokens'),
             timeoutSeconds: (int) $parameters->get('timeout_seconds'),
             connectTimeoutSeconds: (int) $parameters->get('connect_timeout_seconds'),
-            reasoningEffort: $settings->reasoningEffort,
+            reasoningEffort: $this->reasoningLevel($settings),
             preferredProvider: $settings->preferredProvider,
             routing: $settings->routing,
-            reasoningMaxTokens: $this->catalog->supportsReasoning($settings->modelId) && $reasoningMaxTokens >= 1 ? $reasoningMaxTokens : null,
             sessionId: (string) $run->turn->ai_conversation_id,
         );
+    }
+
+    /** The level of the main model: the saved one if it allows it, else its default; none when the catalog cannot say. */
+    private function reasoningLevel(AiEffectiveSettings $settings): ?string
+    {
+        try {
+            $main = $this->catalog->find($settings->modelId);
+        } catch (ModelCatalogUnavailableException) {
+            return null;
+        }
+
+        return $main === null ? null : AiReasoningLevel::requestOption($main, $settings->reasoningEffort, true)['effort'] ?? null;
     }
 
     private function codeFor(ModelCallException $exception, AgentRun $run, AiEffectiveSettings $settings): AiTurnErrorCode

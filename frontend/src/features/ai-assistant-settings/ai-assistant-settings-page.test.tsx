@@ -45,7 +45,7 @@ const settings: AiAssistantSettings = {
     },
     model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
     fallbacks: { reserves: [] },
-    reasoning: {},
+    reasoning: { reasoning_effort: null },
     provider: {},
     routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
     instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
@@ -196,7 +196,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(6)
+    expect(screen.getAllByRole('region')).toHaveLength(8)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })
