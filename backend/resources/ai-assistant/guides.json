@@ -984,7 +984,7 @@
               },
               {
                 "type": "note",
-                "text": "I costi sono in **dollari**. Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con i prezzi per modello salvati nelle impostazioni. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina."
+                "text": "I costi sono in **dollari**, nel formato italiano e con il simbolo **$** in coda (per esempio 1.234,5600 $): da due a quattro decimali, e un importo piccolissimo ma non nullo compare come «< 0,0001 $». Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con il prezzo pubblico del modello dal catalogo di OpenRouter. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina."
               }
             ]
           },
@@ -1019,7 +1019,7 @@
                   ],
                   [
                     "**Costo per giorno**",
-                    "Una linea con il costo di ogni giorno e una seconda linea con la **media mobile a 7 giorni**. La media toglie il rumore dei singoli giorni."
+                    "Una linea con un punto per ogni giorno e una seconda linea tratteggiata con la **media mobile a 7 giorni**, che toglie il rumore dei singoli giorni. In alto leggi il **Totale** del periodo."
                   ],
                   [
                     "**Richieste al giorno per esito**",
@@ -1027,11 +1027,11 @@
                   ],
                   [
                     "**Costo per funzione aziendale**",
-                    "Un radar con un vertice per funzione. Ogni richiesta si divide in parti uguali fra le funzioni della persona che ha chiesto. Chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale."
+                    "Una rosa di Nightingale con un petalo per funzione: l'**area** del petalo è il costo e l'intensità del colore è la quota sul totale. Il contorno tratteggiato è il costo della stessa funzione nel **Periodo precedente**, della stessa durata e subito prima di quello scelto. Passa il puntatore (o la tastiera, con Tab) su un petalo: si stacca dagli altri e sotto la rosa leggi funzione, costo e quota. Al centro vedi il totale. Se le funzioni sono più di 12, le meno costose si raccolgono nel petalo **Altre**. Ogni richiesta si divide in parti uguali fra le funzioni della persona che ha chiesto; chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale. Con meno di tre funzioni il grafico è a barre."
                   ],
                   [
                     "**Costo per modello**",
-                    "Barre con il costo di ogni modello usato."
+                    "Una barra orizzontale per ogni modello usato, con il costo e la quota sul totale. In alto leggi il **Totale** del periodo."
                   ],
                   [
                     "**Mese corrente e tetti**",
@@ -1041,7 +1041,7 @@
               },
               {
                 "type": "tip",
-                "text": "Passa il puntatore su un punto o su una barra per leggere il valore. Un grafico senza dati mostra un messaggio al posto del disegno."
+                "text": "I grafici hanno tutti lo stesso linguaggio: stesso colore per la serie principale, **Totale** in alto, legenda sotto quando le serie sono più d'una e, in basso, una riga che dice il valore dell'elemento evidenziato. Passa il puntatore su un punto, una barra, una colonna o un petalo, oppure raggiungilo con il tasto Tab: l'elemento si evidenzia, gli altri sfumano e la riga ne dà il valore. Alla comparsa i grafici si disegnano con una breve animazione; con la preferenza di sistema per il movimento ridotto compaiono già completi, senza animazione. Un grafico senza dati mostra un messaggio al posto del disegno."
               }
             ]
           },
@@ -1064,7 +1064,7 @@
       "ai-assistant-settings": {
         "key": "ai-assistant-settings",
         "title": "Impostazioni assistente AI",
-        "summary": "Qui il super-admin governa l'assistente AI: sceglie il servizio e il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola le scritture e i parametri di esercizio e accende o spegne l'assistente.",
+        "summary": "Qui il super-admin governa l'assistente AI: sceglie il servizio e ne applica le chiavi, sceglie il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola i tetti di spesa, le scritture e i parametri di esercizio e accende o spegne l'assistente.",
         "sections": [
           {
             "id": "overview",
@@ -1076,7 +1076,7 @@
               },
               {
                 "type": "note",
-                "text": "Ogni sezione ha il proprio pulsante **Salva**: salva solo quella sezione. La chiave del servizio si inserisce nella sezione **Servizio e chiavi**; la pagina non la mostra mai."
+                "text": "I riquadri della pagina sono nell'ordine in cui conviene compilarli: **Servizio e chiavi** è il primo, perché il resto dipende dal servizio scelto, e **Generale** è il secondo. Ogni riquadro ha il proprio pulsante **Salva**, che salva solo quel riquadro. Fanno eccezione le **chiavi** dei servizi: si applicano da sole, senza **Salva** (vedi **Servizio e chiavi**). La pagina non mostra mai una chiave già applicata."
               }
             ]
           },
@@ -1088,7 +1088,7 @@
                 "type": "list",
                 "items": [
                   "Con l'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.",
-                  "I **tetti di spesa mensili** (per persona e totale) sono in dollari; lascia vuoto un campo per nessun tetto.",
+                  "Ogni **Tetto di spesa** mensile (**Per persona** e **Totale**) è in dollari: il simbolo **$** sta in coda al campo e basta scrivere la cifra, per esempio 25 oppure 25,50 (due decimali). Lascia vuoto un campo per nessun tetto.",
                   "Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina."
                 ]
               }
@@ -1101,132 +1101,96 @@
               {
                 "type": "steps",
                 "items": [
-                  "Apri la sezione **Servizio e chiavi** e scegli il **Servizio del modello**: OpenRouter, Anthropic oppure OpenAI.",
-                  "Nel campo **Chiave** del servizio incolla la chiave che ti ha dato il servizio.",
-                  "Premi **Salva**."
+                  "Apri il riquadro **Servizio e chiavi**: elenca OpenRouter, Anthropic e OpenAI, ognuno con il suo pulsante di scelta e il suo campo **Chiave**.",
+                  "Nel campo della chiave del servizio incolla o scrivi la chiave che ti ha dato il servizio: resta visibile mentre la scrivi.",
+                  "Premi il segno ✓ (**Applica la chiave**) o il tasto Invio: la chiave è applicata subito, senza **Salva**. Per scartare ciò che hai scritto premi il segno ✗ (**Scarta la chiave scritta**) o il tasto Esc.",
+                  "Per far usare un servizio all'assistente scegli il suo pulsante di scelta e premi **Salva**."
                 ]
               },
               {
                 "type": "list",
                 "items": [
                   "Ogni servizio ha la sua chiave. Le chiavi dei servizi non attivi restano salvate: puoi passare da un servizio all'altro senza inserirle di nuovo.",
-                  "Dopo il salvataggio la chiave non si legge più. La pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l'autore dell'ultima modifica.",
-                  "Lascia il campo vuoto per mantenere la chiave salvata. Per sostituirla, scrivine una nuova. Per toglierla, premi **Rimuovi la chiave**: la chiave si rimuove al salvataggio, e **Annulla la rimozione** ferma l'operazione.",
-                  "Con Anthropic o OpenAI questa sezione contiene anche i **prezzi dei modelli**: vedi **Anthropic e OpenAI: i prezzi**.",
+                  "Dopo l'applicazione la chiave non si legge più. Sotto il campo la pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l'autore dell'ultima modifica.",
+                  "Per sostituire la chiave applica una chiave nuova. Per toglierla premi **Rimuovi la chiave**: compare una conferma con **Rimuovi** e **Annulla**, e la rimozione vale subito, senza **Salva**. Finché non applichi una nuova chiave l'assistente non usa quel servizio.",
+                  "Se l'applicazione o la rimozione non riesce, sotto il campo compare un messaggio e la chiave resta com'era.",
                   "La chiave non compare mai nella cronologia delle impostazioni, nei log e nelle risposte del server.",
                   "Se la chiave del servizio attivo manca o il servizio la rifiuta, la pagina lo dice e la chat risponde con un messaggio fisso. Inserisci una chiave valida."
                 ]
               },
               {
                 "type": "warning",
-                "text": "Cambiare servizio azzera il **modello principale**, le **riserve** e il **livello di ragionamento**. Dopo il salvataggio scegli di nuovo il modello, perché un servizio non ha i modelli dell'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita."
+                "text": "Cambiare servizio azzera il **Modello principale**, i **Modelli di riserva** e il **Livello di ragionamento**; il cambio vale al salvataggio. Dopo il salvataggio scegli di nuovo il modello, perché un servizio non ha i modelli dell'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita."
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "title": "Modelli: la catena",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Il riquadro **Modelli** è un'unica lista ordinata: la **Catena dei modelli**. In prima posizione c'è il **Modello principale** (etichetta **Principale**), poi le **Riserva 1**, **Riserva 2** e così via. Ogni **Modello di riserva** subentra solo se il modello prima non è disponibile (errore temporaneo del servizio). La lista ha da 1 a 5 modelli, dello stesso servizio, e il contatore accanto al titolo dice quanti ne hai (per esempio «3 di 5»). Il riquadro ha un solo **Salva** per tutta la catena."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "Per cambiare l'ordine afferra la maniglia **Trascina per cambiare l'ordine** con il mouse e spostala. Con la tastiera, porta il focus sulla maniglia, premi Spazio per sollevare la riga, sposta con le frecce su e giù, premi Spazio per lasciarla.",
+                  "Portare una riserva in prima posizione la rende il Modello principale.",
+                  "Per aggiungere un modello premi **Aggiungi un modello**: sotto la lista compare **Scegli un modello da aggiungere** con la stessa vista del servizio in uso (vedi **Scegliere un modello**). Un clic su un modello lo aggiunge in fondo alla catena e chiude la vista; **Chiudi** la chiude senza aggiungere nulla.",
+                  "Per togliere un modello premi la X della sua riga (**Togli il modello dalla catena**). L'ultimo modello rimasto non si può togliere.",
+                  "Premi **Salva** per salvare la catena."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Ogni riga mostra la posizione, il nome del modello, il **Livello di ragionamento** e, con OpenRouter, il **Fornitore**. Un modello non più presente nel catalogo compare con il suo identificativo e la scritta «non nel catalogo».",
+                  "Il **Livello di ragionamento** è un menu che compare solo se il modello lo prevede, con i soli livelli che il modello ammette (**Massimo**, **Molto alto**, **Alto**, **Medio**, **Basso**, **Minimo**, **Nessuno**). Il livello che il modello usa di partenza è già scelto e porta l'etichetta «predefinito». I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi.",
+                  "Il **Fornitore** esiste solo con OpenRouter. Il pulsante della riga dice la scelta (di partenza **Il più veloce al momento**: ogni richiesta va al fornitore con più token al secondo in quel momento). Premilo: sotto la riga si apre la tabella dei fornitori che servono quel modello, con **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi. Fai clic su una riga per fissare quel fornitore: gli altri subentrano se non è disponibile. Latenza e token al secondo compaiono solo con una chiave OpenRouter applicata e sono valori degli ultimi 30 minuti. La tabella rispetta i criteri di **Instradamento**: non vedi i fornitori che non puoi usare. Con Anthropic e OpenAI la riga non ha il fornitore.",
+                  "Ogni posizione chiama il proprio modello con il proprio livello e il proprio fornitore: passando a una riserva, l'assistente non porta con sé quelli del modello principale.",
+                  "Se il salvataggio è rifiutato, il messaggio compare sotto la riga della posizione interessata (per esempio una riserva che non accetta gli stessi tipi di allegato del modello principale); i rifiuti che riguardano tutta la lista (numero di modelli, durata massima del turno) compaiono sotto l'elenco. Un modello già presente nella catena non si aggiunge due volte, e con la catena piena **Aggiungi un modello** è spento.",
+                  "L'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello. Se il servizio **rifiuta la chiave** (401 o 403) il turno finisce con un messaggio fisso e la pagina mostra l'errore; con altri errori 4xx non si passa alla riserva, perché una risposta sbagliata non è un guasto.",
+                  "Il passaggio riparte dall'ultima chiamata al modello: gli strumenti già eseguiti, le scritture comprese, non si ripetono. La catena si ferma quando finisce il tempo massimo del turno. Il costo di ogni tentativo resta nella pagina dei costi, con il modello che ha risposto.",
+                  "Cambiare servizio svuota la catena (vedi **Servizio e chiavi**): dopo il salvataggio scegli di nuovo i modelli. Quando togli o sostituisci un modello, il livello salvato per quella posizione resta solo se il nuovo modello lo offre."
+                ]
               }
             ]
           },
           {
             "id": "model",
-            "title": "Scegliere il modello",
+            "title": "Scegliere un modello",
             "blocks": [
               {
                 "type": "list",
                 "items": [
-                  "Vedi i modelli del **servizio in uso**. Con OpenRouter vedi prima la griglia delle **famiglie** di modelli, con il numero di modelli e la data dell'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all'elenco. Con Anthropic e OpenAI vedi una **sola griglia** con tutti i modelli (con Anthropic la colonna **Famiglia** dice se è Opus, Sonnet o Haiku).",
-                  "La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.",
-                  "L'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Il controllo **Ordina per**, sopra la griglia, ordina per **Recenti** (predefinito) o per **Costo** (prezzo d'ingresso più prezzo d'uscita; i modelli senza prezzo vanno in fondo), e con OpenRouter anche per **Tendenza** e **Uso con strumenti**. Il clic sull'intestazione di una colonna ordina per quella colonna.",
+                  "La vista mostra i modelli del **servizio in uso**: sono elencati solo i modelli con chiamata di strumenti e uscita testo. Con OpenRouter vedi prima la griglia delle **famiglie**, con il numero di modelli e la data dell'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all'elenco. Con Anthropic e OpenAI vedi una **sola griglia** con tutti i modelli (con Anthropic la colonna **Famiglia** dice se è Opus, Sonnet o Haiku).",
+                  "La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo aggiunge alla catena.",
+                  "Le colonne danno il **Rilascio** (la data di uscita), il **Contesto** (per esempio 128K o 1M), i **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), gli **Ingressi** accettati (testo, documenti, immagini, audio) e l'**Uscita**: un modello che produce anche immagini o audio compare lo stesso e la colonna dice cosa produce. Il controllo **Ordina per**, sopra la griglia, ordina per **Recenti** (predefinito) o per **Costo** (prezzo d'ingresso più prezzo d'uscita; i modelli senza prezzo vanno in fondo), e con OpenRouter anche per **Tendenza** e **Uso con strumenti**. Il clic sull'intestazione di una colonna ordina per quella colonna.",
+                  "Le tabelle delle famiglie, dei modelli e dei fornitori hanno il pannello **Colonne**, sul bordo della tabella: mostra o nasconde le colonne e ne cambia l'ordine. Nella tabella dei modelli le colonne meno usate sono nascoste di partenza (uscita massima, lettura da cache, livelli di ragionamento e, con OpenRouter, le colonne di uso); nelle famiglie e nei fornitori sono tutte visibili. La scelta è tua, si ricorda alla visita successiva e vale nello stesso browser: un altro browser riparte dalle colonne di partenza.",
                   "Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** esistono solo con OpenRouter e dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L'uso è un minimo: OpenRouter pubblica solo i modelli più usati di ogni giorno, quindi i giorni in cui un modello è fuori da quell'elenco non sono contati, e i modelli che non vi compaiono mai mostrano «—». Si possono ordinare entrambe.",
                   "Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.",
-                  "L'elenco arriva da QNET2, che lo legge dal servizio con la chiave salvata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare. Quando cambi il modello principale, il livello di ragionamento salvato resta solo se il nuovo modello lo offre.",
-                  "Anthropic e OpenAI non hanno le colonne di uso. L'elenco Anthropic non mostra prezzi (il servizio non li pubblica); quello OpenAI prende contesto, ingressi e livelli dal catalogo pubblico di OpenRouter e ne mostra i prezzi quando elenca il modello. I prezzi che contano per il costo si salvano in **Servizio e chiavi** (vedi sotto)."
+                  "L'elenco arriva da QNET2, che lo legge dal servizio con la chiave applicata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare.",
+                  "Anthropic e OpenAI non hanno le colonne di uso. Prezzi, contesto, ingressi e livelli di ragionamento dei loro modelli vengono dal catalogo pubblico di OpenRouter (vedi **Prezzi dei modelli**)."
                 ]
               }
             ]
           },
           {
-            "id": "direct-prices",
-            "title": "Anthropic e OpenAI: i prezzi",
+            "id": "model-prices",
+            "title": "Prezzi dei modelli",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con Anthropic o OpenAI attivo, il costo di ogni risposta si calcola dai **prezzi per milione di token** che salvi nella sezione **Servizio e chiavi**: ingresso, uscita e, se il servizio li ha, lettura e scrittura della cache. **Ingresso e uscita sono obbligatori per ogni modello che l'assistente usa**, quello principale e le riserve: senza, la sezione non si salva e, se un prezzo manca, l'assistente si ferma con un messaggio fisso e non chiama nulla."
+                "text": "Con Anthropic e OpenAI i prezzi non si inseriscono: il prezzo di ogni modello arriva da solo dal **catalogo pubblico di OpenRouter**, in dollari per milione di token, e con quello l'assistente calcola il costo di ogni risposta. Con OpenRouter attivo il costo è quello che OpenRouter comunica."
               },
               {
                 "type": "list",
                 "items": [
-                  "Per i modelli che hai già scelto la sezione propone **Imposta i prezzi di** quel modello: il prezzo è precompilato con quello del catalogo pubblico di OpenRouter, quando elenca il modello, e puoi correggerlo. Gli altri modelli si aggiungono con il loro identificativo.",
-                  "Lettura e scrittura della cache sono facoltative: se vuote vale il prezzo d'ingresso.",
-                  "I tetti di spesa mensili contano anche questi costi. Con OpenRouter attivo il costo è quello che OpenRouter comunica e non ci sono prezzi da impostare."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "fallbacks",
-            "title": "Modelli di riserva",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "Le riserve sono i modelli a cui l'assistente passa quando il modello principale non è disponibile. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse."
-              },
-              {
-                "type": "steps",
-                "items": [
-                  "Nella sezione **Modelli di riserva** premi **Aggiungi una riserva**.",
-                  "Scegli il modello dalla stessa vista del modello principale (la stessa per i tre servizi).",
-                  "Con le frecce **Sposta più in alto** e **Sposta più in basso** metti le riserve nell'ordine che vuoi: l'assistente prova la prima, poi la seconda.",
-                  "Premi **Salva**. Per togliere una riserva usa **Togli dalle riserve**."
-                ]
-              },
-              {
-                "type": "list",
-                "items": [
-                  "Con Anthropic e OpenAI ogni riserva ha bisogno dei suoi prezzi, come il modello principale (vedi **Anthropic e OpenAI: i prezzi**).",
-                  "Una riserva deve accettare almeno gli stessi tipi di allegato del modello principale. Se non li accetta, il salvataggio è rifiutato.",
-                  "L'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello.",
-                  "Se il servizio **rifiuta la chiave** (401 o 403), il turno finisce con un messaggio fisso e la pagina mostra l'errore. L'assistente non passa alla riserva.",
-                  "Se il servizio rifiuta la richiesta per altri motivi (altri errori 4xx), l'assistente non passa alla riserva. Una risposta sbagliata non è un guasto.",
-                  "Il passaggio riparte dall'ultima chiamata al modello. Gli strumenti già eseguiti, le scritture comprese, non si ripetono.",
-                  "La catena si ferma quando finisce il tempo massimo del turno. Senza riserve, il turno si ferma al primo guasto.",
-                  "Il costo di ogni tentativo resta nella pagina dei costi, con il modello che ha risposto."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "reasoning",
-            "title": "Livello di ragionamento",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "Il **Livello di ragionamento** dice quanto ragiona il modello principale prima di rispondere. Più ragionamento costa di più e richiede più tempo. I livelli possibili sono: **Massimo**, **Molto alto**, **Alto**, **Medio**, **Basso**, **Minimo** e **Nessuno**. Ogni modello ne ammette solo alcuni."
-              },
-              {
-                "type": "list",
-                "items": [
-                  "Il livello che il modello usa di partenza è già selezionato e porta l'etichetta **Predefinito**.",
-                  "Se il modello principale non ha livelli di ragionamento, la sezione lo dice e non mostra il selettore.",
-                  "Quando cambi il modello principale, il livello salvato resta solo se il nuovo modello lo offre.",
-                  "Il livello vale solo per il modello principale. Le riserve usano il loro livello predefinito.",
-                  "I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "provider",
-            "title": "Fornitore del modello",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "La sezione **Fornitore preferito** esiste solo con OpenRouter. Dopo la scelta del modello principale mostra i fornitori che lo servono. Le colonne sono: **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi (**Ingresso**, **Uscita**, **Lettura cache**)."
-              },
-              {
-                "type": "list",
-                "items": [
-                  "La scelta di partenza è **Il più veloce al momento**: ogni richiesta va al fornitore con più token al secondo in quel momento.",
-                  "Per fissare un fornitore, fai clic sulla sua riga e premi **Salva**. Gli altri subentrano se il preferito non è disponibile.",
-                  "La griglia rispetta i criteri di **Instradamento** (raccolta dei dati): non vedi i fornitori che non puoi usare.",
-                  "Latenza e token al secondo compaiono solo con una chiave OpenRouter salvata. Sono valori degli ultimi 30 minuti.",
-                  "Con Anthropic o OpenAI la sezione dice che la scelta del fornitore non è disponibile."
+                  "Il prezzo compare nelle colonne di prezzo della tabella dei modelli.",
+                  "Un modello che il catalogo pubblico non elenca non ha un prezzo: la tabella lo mostra comunque, ma non si può scegliere. Sotto la tabella una riga dice **Prezzo non disponibile, modelli non selezionabili**, seguita dai nomi.",
+                  "Un modello senza prezzo non entra nella catena: se lo hai già nella catena, il salvataggio è rifiutato con il messaggio «Il prezzo di … non è disponibile: scegli un altro modello» sotto la sua riga, e devi sostituirlo.",
+                  "I tetti di spesa mensili contano anche questi costi."
                 ]
               }
             ]
@@ -1336,6 +1300,7 @@
                   "Svuota un campo per tornare al valore predefinito.",
                   "La pagina rifiuta i valori incompatibili fra loro. Per esempio, la durata massima del turno deve restare sotto il tempo massimo della coda, e la catena dei modelli (principale più riserve) deve stare nella durata massima del turno.",
                   "Nel gruppo **Allegati** trovi il numero e la dimensione massimi dei file, i giorni di conservazione e il numero massimo di righe lette di un foglio di calcolo.",
+                  "Nel gruppo **Messaggi** trovi, fra gli altri, tre parametri della ricerca nelle guide: **Caratteri della guida della pagina**, **Risultati della ricerca nelle guide** (da 1 a 20) e **Caratteri dei risultati della ricerca nelle guide** (da 500 a 100.000). Dicono quanta guida l'assistente legge per rispondere a una domanda su come si usa QNET2.",
                   "Nel gruppo **Catalogo dei modelli** stabilisci per quanto tempo QNET2 tiene l'elenco dei modelli prima di rileggerlo.",
                   "Le modifiche valgono per le richieste che iniziano dopo il salvataggio."
                 ]
@@ -21007,7 +20972,7 @@
               },
               {
                 "type": "note",
-                "text": "Costs are in **dollars**. With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the prices per model saved in the settings. The cost of a turn goes to the model that really answered, even if it is a fallback. Deleting a conversation does not remove its cost from this page."
+                "text": "Costs are in **dollars**, in the Italian format with the **$** symbol at the end (for example 1.234,5600 $): from two to four decimals, and a tiny non-zero amount shows as \"< 0,0001 $\". With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the public price of the model from the OpenRouter catalog. The cost of a turn goes to the model that really answered, even if it is a reserve model. Deleting a conversation does not remove its cost from this page."
               }
             ]
           },
@@ -21042,7 +21007,7 @@
                   ],
                   [
                     "**Cost per day**",
-                    "A line with the cost of each day and a second line with the **7-day moving average**. The average removes the noise of single days."
+                    "A line with one point per day and a second, dashed line with the **7-day moving average**, which removes the noise of single days. At the top you read the **Total** of the period."
                   ],
                   [
                     "**Requests per day by outcome**",
@@ -21050,11 +21015,11 @@
                   ],
                   [
                     "**Cost per business function**",
-                    "A radar with one vertex per function. Each request is split equally between the business functions of the person who asked. People with no function go under **No function**. The sum of the functions equals the total."
+                    "A Nightingale rose with one petal per function: the **area** of the petal is the cost and the color intensity is the share of the total. The dashed outline is the cost of the same function in the **Previous period**, of the same length and right before the selected one. Hover (or use the keyboard, with Tab) a petal: it detaches from the others and under the rose you read function, cost and share. The total is in the center. With more than 12 functions, the cheapest ones are gathered in the **Others** petal. Each request is split equally among the functions of the person who asked; people with no function go to **No function**. The sum of the functions equals the total. With fewer than three functions the chart is a bar chart."
                   ],
                   [
                     "**Cost per model**",
-                    "Bars with the cost of each model used."
+                    "One horizontal bar per model used, with the cost and the share of the total. At the top you read the **Total** of the period."
                   ],
                   [
                     "**Current month and caps**",
@@ -21064,7 +21029,7 @@
               },
               {
                 "type": "tip",
-                "text": "Move the pointer over a point or a bar to read the value. A chart with no data shows a message instead of the drawing."
+                "text": "All the charts speak the same visual language: the same color for the main series, the **Total** at the top, a legend below when there is more than one series and, at the bottom, a line that gives the value of the highlighted element. Move the pointer over a point, a bar, a column or a petal, or reach it with the Tab key: the element is highlighted, the others fade and the line gives its value. The charts are drawn with a short animation when they appear; with the system preference for reduced motion they appear already complete, with no animation. A chart with no data shows a message instead of the drawing."
               }
             ]
           },
@@ -21087,7 +21052,7 @@
       "ai-assistant-settings": {
         "key": "ai-assistant-settings",
         "title": "AI assistant settings",
-        "summary": "Here the super-admin runs the AI assistant: chooses the service and the model, the fallbacks and the reasoning level, writes the instructions, sets the writes and the operating parameters, and turns the assistant on or off.",
+        "summary": "Here the super-admin runs the AI assistant: chooses the service and applies its keys, chooses the model, the reserves and the reasoning level, writes the instructions, sets the spend caps, the writes and the operating parameters, and turns the assistant on or off.",
         "sections": [
           {
             "id": "overview",
@@ -21099,7 +21064,7 @@
               },
               {
                 "type": "note",
-                "text": "Every section has its own **Save** button: it saves that section only. You enter the key of the service in the **Service and keys** section; the page never shows it."
+                "text": "The boxes of the page are in the order you should fill them in: **Service and keys** is the first, because the rest depends on the service you choose, and **General** is the second. Every box has its own **Save** button, which saves that box only. The exception is the **keys** of the services: they apply on their own, without **Save** (see **Service and keys**). The page never shows a key that is already applied."
               }
             ]
           },
@@ -21111,7 +21076,7 @@
                 "type": "list",
                 "items": [
                   "With the assistant **off**, everyone gets a fixed message and no model is called.",
-                  "The **monthly spend caps** (per person and total) are in dollars; leave a field empty for no cap.",
+                  "Each monthly **Spend cap** (**Per person** and **Total**) is in dollars: the **$** symbol sits at the end of the field and you only type the figure, for example 25 or 25,50 (two decimals). Leave a field empty for no cap.",
                   "Every save records who changed the settings and when: you see it at the bottom of the page."
                 ]
               }
@@ -21124,132 +21089,96 @@
               {
                 "type": "steps",
                 "items": [
-                  "Open the **Service and keys** section and choose the **Model service**: OpenRouter, Anthropic or OpenAI.",
-                  "In the **key** field of the service, paste the key the service gave you.",
-                  "Press **Save**."
+                  "Open the **Service and keys** box: it lists OpenRouter, Anthropic and OpenAI, each with its own choice button and its own **Key** field.",
+                  "In the key field of the service, paste or type the key the service gave you: it stays visible while you type it.",
+                  "Press the ✓ sign (**Apply the key**) or the Enter key: the key is applied at once, without **Save**. To discard what you typed, press the ✗ sign (**Discard the typed key**) or the Esc key.",
+                  "To make the assistant use a service, choose its choice button and press **Save**."
                 ]
               },
               {
                 "type": "list",
                 "items": [
                   "Each service has its own key. The keys of the services that are not active stay saved: you can switch between services without entering them again.",
-                  "After saving, the key can no longer be read. The page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.",
-                  "Leave the field empty to keep the saved key. To replace it, type a new one. To delete it, press **Remove the key**: the key is removed when you save, and **Cancel the removal** stops the operation.",
-                  "With Anthropic or OpenAI this section also holds the **prices of the models**: see **Anthropic and OpenAI: prices**.",
+                  "After it is applied, the key can no longer be read. Under the field the page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.",
+                  "To replace the key, apply a new one. To delete it, press **Remove the key**: a confirmation appears with **Remove** and **Cancel**, and the removal applies at once, without **Save**. Until you apply a new key the assistant does not use that service.",
+                  "If applying or removing fails, a message appears under the field and the key stays as it was.",
                   "The key never appears in the settings history, in the logs or in the server answers.",
                   "If the key of the active service is missing or the service rejects it, the page says so and the chat answers with a fixed message. Enter a valid key."
                 ]
               },
               {
                 "type": "warning",
-                "text": "Changing the service clears the **main model**, the **fallbacks** and the **reasoning level**. After saving, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with."
+                "text": "Changing the service clears the **Main model**, the **Reserve models** and the **Reasoning level**; the change applies on save. After saving, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with."
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "title": "Models: the chain",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Models** box is a single ordered list: the **Model chain**. The **Main model** is in first position (label **Main**), then **Fallback 1**, **Fallback 2** and so on. Each **Reserve model** takes over only if the model before it is unavailable (temporary service error). The list holds from 1 to 5 models, all of the same service, and the counter next to the title tells how many you have (for example \"3 of 5\"). The box has a single **Save** for the whole chain."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "To change the order, grab the **Drag to change the order** handle with the mouse and move it. With the keyboard, put the focus on the handle, press Space to lift the row, move it with the up and down arrows, press Space to drop it.",
+                  "Moving a reserve to the first position makes it the Main model.",
+                  "To add a model press **Add a model**: below the list **Pick a model to add** appears, with the same view of the service in force (see **Choosing a model**). One click on a model adds it at the end of the chain and closes the view; **Close** closes it without adding anything.",
+                  "To remove a model press the X on its row (**Remove the model from the chain**). The last remaining model cannot be removed.",
+                  "Press **Save** to save the chain."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Each row shows the position, the model name, the **Reasoning level** and, with OpenRouter, the **Provider**. A model no longer in the catalog shows its id and the words \"not in the catalog\".",
+                  "The **Reasoning level** is a menu that appears only if the model takes one, with only the levels the model allows (**Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal**, **None**). The level the model uses by default is already chosen and carries the \"default\" label. Reasoning tokens are paid as output tokens: you see them in the costs page.",
+                  "The **Provider** exists only with OpenRouter. The button on the row tells the choice (by default **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment). Press it: under the row the table of the providers that serve that model opens, with **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices. Click a row to fix that provider: the others take over if it is unavailable. Latency and tokens per second appear only with an applied OpenRouter key and are values of the last 30 minutes. The table follows the **Routing** criteria: you do not see providers you cannot use. With Anthropic and OpenAI the row has no provider.",
+                  "Each position calls its own model with its own level and its own provider: when switching to a reserve, the assistant does not carry over those of the main model.",
+                  "If the save is refused, the message appears under the row of the position it is about (for example a reserve that does not accept the same attachment types as the main model); refusals about the whole list (number of models, maximum turn duration) appear under the list. A model already in the chain is not added twice, and with a full chain **Add a model** is off.",
+                  "The assistant switches to the reserve after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model. If the service **rejects the key** (401 or 403) the turn ends with a fixed message and the page shows the error; with other 4xx errors it does not switch to the reserve, because a wrong answer is not a failure.",
+                  "The switch restarts from the last call to the model: the tools already run, writes included, are not repeated. The chain stops when the maximum time of the turn ends. The cost of every attempt stays in the costs page, with the model that answered.",
+                  "Changing the service empties the chain (see **Service and keys**): after saving, choose the models again. When you remove or replace a model, the level saved for that position is kept only if the new model offers it."
+                ]
               }
             ]
           },
           {
             "id": "model",
-            "title": "Choosing the model",
+            "title": "Choosing a model",
             "blocks": [
               {
                 "type": "list",
                 "items": [
-                  "You see the models of the **service in force**. With OpenRouter you first see the grid of model **families**, with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With Anthropic and OpenAI you see **one grid** with every model (with Anthropic the **Family** column tells Opus, Sonnet or Haiku).",
-                  "The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.",
-                  "The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. The **Sort by** control above the grid sorts by **Most recent** (default) or by **Cost** (input price plus output price; models with no price go last), and with OpenRouter also by **Trend** and **Tool use**. Clicking a column header sorts by that column.",
+                  "The view shows the models of the **service in force**: only models that can call tools and produce text are listed. With OpenRouter you first see the grid of **families**, with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With Anthropic and OpenAI you see **one grid** with every model (with Anthropic the **Family** column tells Opus, Sonnet or Haiku).",
+                  "The **search** above the grid looks in every family by name, family or id. Clicking a model adds it to the chain.",
+                  "The columns give the **Released** date, the **Context** (for example 128K or 1M), the **prices in dollars per million tokens** (input, output, cache read), the **Inputs** accepted (text, documents, images, audio) and the **Output**: a model that also produces images or audio is listed too and the column tells what it produces. The **Sort by** control above the grid sorts by **Most recent** (default) or by **Cost** (input price plus output price; models with no price go last), and with OpenRouter also by **Trend** and **Tool use**. Clicking a column header sorts by that column.",
+                  "The families, models and providers tables have the **Columns** panel, on the edge of the table: it shows or hides the columns and changes their order. In the models table the less used columns are hidden by default (maximum output, cache read, reasoning levels and, with OpenRouter, the usage columns); in the families and providers tables all columns are visible. The choice is yours, is remembered on your next visit and applies in the same browser: another browser starts from the default columns.",
                   "The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is a minimum: OpenRouter publishes only the top models of each day, so the days when a model is outside that list are not counted, and models never in it show \"—\". Both columns can be sorted.",
                   "Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.",
-                  "The list comes from QNET2, which reads it from the service with the saved key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.",
-                  "Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model. The prices that count for the cost are saved in **Service and keys** (see below)."
+                  "The list comes from QNET2, which reads it from the service with the applied key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved.",
+                  "Anthropic and OpenAI have no usage columns. Prices, context, inputs and reasoning levels of their models come from the public OpenRouter catalog (see **Model prices**)."
                 ]
               }
             ]
           },
           {
-            "id": "direct-prices",
-            "title": "Anthropic and OpenAI: prices",
+            "id": "model-prices",
+            "title": "Model prices",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "With Anthropic or OpenAI active, the cost of every reply is computed from the **prices per million tokens** you save in the **Service and keys** section: input, output and, if the service has them, cache read and write. **Input and output are required for every model the assistant uses**, the main one and the reserves: without them the section cannot be saved and, if a price is missing, the assistant stops with a fixed message and calls nothing."
+                "text": "With Anthropic and OpenAI you do not enter prices: the price of each model comes on its own from the **public OpenRouter catalog**, in dollars per million tokens, and the assistant uses it to compute the cost of every reply. With OpenRouter active the cost is the one OpenRouter reports."
               },
               {
                 "type": "list",
                 "items": [
-                  "For the models you already chose, the section offers **Set the prices of** the model: the price is filled in with the one of the public OpenRouter catalog, when it lists the model, and you can correct it. Other models are added by their id.",
-                  "Cache read and write are optional: when empty, the input price applies.",
-                  "The monthly spend caps count these costs as well. With OpenRouter active the cost is the one OpenRouter reports and there are no prices to set."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "fallbacks",
-            "title": "Fallback models",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "Fallbacks are the models the assistant switches to when the main model is unavailable. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families."
-              },
-              {
-                "type": "steps",
-                "items": [
-                  "In the **Fallback models** section press **Add a fallback**.",
-                  "Choose the model from the same view as the main model (the same for the three services).",
-                  "With the **Move up** and **Move down** arrows put the fallbacks in the order you want: the assistant tries the first one, then the second.",
-                  "Press **Save**. To delete a fallback use **Remove from the fallbacks**."
-                ]
-              },
-              {
-                "type": "list",
-                "items": [
-                  "With Anthropic and OpenAI every fallback needs its own prices, like the main model (see **Anthropic and OpenAI: prices**).",
-                  "A fallback must accept at least the same attachment types as the main model. If it does not, the save is refused.",
-                  "The assistant switches to the fallback after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model.",
-                  "If the service **rejects the key** (401 or 403), the turn ends with a fixed message and the page shows the error. The assistant does not switch to the fallback.",
-                  "If the service refuses the request for other reasons (other 4xx errors), the assistant does not switch to the fallback. A wrong answer is not a failure.",
-                  "The switch restarts from the last call to the model. The tools already run, writes included, are not repeated.",
-                  "The chain stops when the maximum time of the turn ends. With no fallbacks, the turn stops at the first failure.",
-                  "The cost of every attempt stays in the costs page, with the model that answered."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "reasoning",
-            "title": "Reasoning level",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "The **Reasoning level** tells how much the main model reasons before answering. More reasoning costs more and takes longer. The possible levels are: **Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal** and **None**. Each model accepts only some of them."
-              },
-              {
-                "type": "list",
-                "items": [
-                  "The level the model uses by default is already selected and carries the **Default** label.",
-                  "If the main model has no reasoning levels, the section says so and does not show the selector.",
-                  "When you change the main model, the saved level is kept only if the new model offers it.",
-                  "The level applies only to the main model. The fallbacks use their own default level.",
-                  "Reasoning tokens are paid as output tokens: you see them in the costs page."
-                ]
-              }
-            ]
-          },
-          {
-            "id": "provider",
-            "title": "Model provider",
-            "blocks": [
-              {
-                "type": "paragraph",
-                "text": "The **Preferred provider** section exists only with OpenRouter. After you choose the main model, it shows the providers that serve it. The columns are: **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices (**Input**, **Output**, **Cache read**)."
-              },
-              {
-                "type": "list",
-                "items": [
-                  "The default choice is **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment.",
-                  "To fix a provider, click its row and press **Save**. The others take over if the preferred one is unavailable.",
-                  "The grid follows the **Routing** criteria (data collection): you do not see providers you cannot use.",
-                  "Latency and tokens per second appear only when an OpenRouter key is saved. They are values of the last 30 minutes.",
-                  "With Anthropic or OpenAI the section says that provider choice is not available."
+                  "The price appears in the price columns of the models table.",
+                  "A model the public catalog does not list has no price: the table shows it anyway, but it cannot be chosen. Under the table a line says **Price not available, so not selectable**, followed by the names.",
+                  "A model with no price does not enter the chain: if it is already in the chain, the save is refused with the message \"The price of ... is not available: choose another model\" under its row, and you must replace it.",
+                  "The monthly spend caps count these costs as well."
                 ]
               }
             ]
@@ -21359,6 +21288,7 @@
                   "Empty a field to go back to the default value.",
                   "The page refuses values that do not fit together. For example, the maximum duration of the turn must stay below the maximum time of the queue, and the chain of models (main plus fallbacks) must fit in the maximum duration of the turn.",
                   "In the **Attachments** group you find the maximum number and size of files, the days of retention and the maximum number of rows read from a spreadsheet.",
+                  "In the **Messages** group you find, among others, three parameters of the search in the guides: **Characters of the page guide**, **Results of the search in the guides** (1 to 20) and **Characters of the search results in the guides** (500 to 100,000). They say how much of the guide the assistant reads to answer a question about how to use QNET2.",
                   "In the **Model catalog** group you set how long QNET2 keeps the list of models before reading it again.",
                   "Changes apply to requests that start after the save."
                 ]
