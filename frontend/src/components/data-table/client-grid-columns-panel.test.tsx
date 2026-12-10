@@ -52,7 +52,7 @@ const visibleIds = (grid: GridApi) =>
   grid.getColumnState().filter((column) => !column.hide).map((column) => column.colId)
 
 /**
- * The person's click on the panel's «toggle all columns» box. The per-column list is virtualised and
+ * The person's click on the panel's Â«toggle all columnsÂ» box. The per-column list is virtualised and
  * stays empty in jsdom, and the public api cannot say a change came from the panel.
  */
 async function toggleAllInPanel(grid: GridApi) {

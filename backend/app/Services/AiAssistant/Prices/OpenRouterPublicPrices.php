@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
  * Prices of the models of Anthropic and OpenAI read from the public OpenRouter catalog (no key): a model
  * matches when its id is `<service>/<id>` there, with dots and dashes taken as the same character (Anthropic
  * writes `4-5`, OpenRouter `4.5`); a dated snapshot (`-YYYYMMDD`, `-YYYY-MM-DD`) that is not listed takes the
- * price of the undated model, as `OpenAiModelMatcher` does. Null means «prezzo non disponibile».
+ * price of the undated model, as `OpenAiModelMatcher` does. Null means Â«prezzo non disponibileÂ».
  */
 final class OpenRouterPublicPrices
 {

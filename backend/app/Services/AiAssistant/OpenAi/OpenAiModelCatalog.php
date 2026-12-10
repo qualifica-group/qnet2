@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Http;
  * The OpenAI view (ADR 0031 rule 6): the models of the key (`GET /v1/models`, which gives only id and date)
  * joined with the public OpenRouter catalog (`openai/*`) for context, inputs, levels and prices. A model of
  * the key with no match (see `OpenAiModelMatcher`) is listed with minimal data and no prices when it looks
- * like a chat model, without a price («prezzo non disponibile»): it cannot be chosen. If the public catalog is down the list is still
+ * like a chat model, without a price (Â«prezzo non disponibileÂ»): it cannot be chosen. If the public catalog is down the list is still
  * served, with minimal data, and is not cached.
  */
 final class OpenAiModelCatalog implements ModelCatalog
