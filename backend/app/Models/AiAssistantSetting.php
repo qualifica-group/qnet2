@@ -6,9 +6,7 @@ namespace App\Models;
 
 use App\Enums\AiService;
 use App\Models\Concerns\LogsModelActivity;
-use App\Observers\AiAssistantSettingObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,7 +21,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'spend_cap_person_usd', 'spend_cap_total_usd', 'updated_by_id',
     'service', 'reasoning_effort', 'preferred_providers', 'floating_enabled', 'page_enabled',
 ])]
-#[ObservedBy(AiAssistantSettingObserver::class)]
 class AiAssistantSetting extends Model
 {
     use LogsModelActivity;
