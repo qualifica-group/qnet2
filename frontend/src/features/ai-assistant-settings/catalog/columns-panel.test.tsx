@@ -45,6 +45,15 @@ describe('Columns panel on the catalog tables', () => {
     expect(hiddenIds().sort()).toEqual(['max_output_tokens', 'price_cache_read', 'reasoning_levels', 'tool_usage_7d', 'trend_rank'].sort())
   })
 
+  it('models: every price column is defined even when no model has a price, hidden so the panel can add it; the name cannot be hidden', () => {
+    const unpriced = { ...model, prices: { input: null, output: null, cache_read: null, cache_write: null, reasoning: null } }
+    render(<ModelsGrid label="m" models={[unpriced]} onSelectModel={() => {}} selectedModelId={null} requirePrice={false} showFamily={false} showUsage={false} />)
+    const ids = grid.columnDefs.map((column) => column.colId)
+    expect(ids).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
+    expect(hiddenIds()).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
+    expect(grid.columnDefs.find((column) => column.colId === 'name')?.lockVisible).toBe(true)
+  })
+
   it('families and providers: panel on, every column visible', () => {
     render(<FamiliesGrid families={[{ name: 'A', model_count: 1, latest_release_at: null }]} onOpenFamily={() => {}} />)
     expect(grid.sideBar?.toolPanels.map((panel) => panel.id)).toEqual(['columns'])
