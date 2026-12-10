@@ -26,6 +26,11 @@ final class ModelCatalogs
 
     public function __construct(private readonly Container $container) {}
 
+    public function openRouter(): OpenRouterCatalog
+    {
+        return $this->container->make(OpenRouterCatalog::class);
+    }
+
     public function for(AiService $service): ModelCatalog
     {
         $catalog = self::CATALOGS[$service->value] ?? throw new LogicException('There is no model catalog for this service.');

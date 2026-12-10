@@ -148,6 +148,7 @@ export const AI_TURN_ERROR_CODES = [
   'model_unavailable',
   'key_rejected',
   'model_bad_request',
+  'model_price_missing',
   'connector_unavailable',
   'link_lost',
   'too_many_steps',
