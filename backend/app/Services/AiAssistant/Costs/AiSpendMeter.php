@@ -30,6 +30,12 @@ class AiSpendMeter
         return $reset !== null && $reset->greaterThan($start) ? CarbonImmutable::instance($reset)->utc() : $start;
     }
 
+    /** The start of the period after the current one: when the automatic reset of the subject comes. */
+    public function nextResetAt(AiSpendSubject $subject, AiAssistantSetting $setting, CarbonInterface $now): CarbonImmutable
+    {
+        return $this->period($subject, $setting)->nextStartAt($now);
+    }
+
     /** Costs registered in the window of the subject, as a 12 decimals amount. */
     public function spent(AiSpendSubject $subject, AiAssistantSetting $setting, CarbonInterface $now): string
     {

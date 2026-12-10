@@ -54,7 +54,8 @@ it('refuses a call that would pass the cap of the person and leaves no reservati
         $ledger->reserve($message, 1000, 500, aic_prices());
         $this->fail('the second reservation passes the person cap');
     } catch (AiSpendLimitReached $e) {
-        expect($e->scope)->toBe('person')->and($e->getMessage())->toBe('You have reached your monthly assistant spending limit.');
+        // Requirement changed (spec 0458): the exception carries scope and reset, the text of the turn belongs to the error code
+        expect($e->scope)->toBe('person')->and($e->resetsAt->isFuture())->toBeTrue();
     }
     expect(AiCostReservation::query()->count())->toBe(1);
 });

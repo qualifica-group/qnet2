@@ -19,23 +19,42 @@ class AiSpendRule
     public function __construct(private readonly AiSpendMeter $meter) {}
 
     /**
-     * The scope of the first limit that has no room for $extra more dollars, or null when every limit has.
+     * The limit that has no room for $extra more dollars, or null when every limit has. When several have
+     * none, the one a reset does not lift (zero) comes first, then the one that resets last: until then the
+     * person stays stopped.
      *
      * @param  Collection<int, AiCostReservation>  $open  the open reservations that weigh on the limits
      */
-    public function exceeded(AiAssistantSetting $setting, int $userId, string $extra, Collection $open, CarbonInterface $now): ?string
+    public function exceeded(AiAssistantSetting $setting, int $userId, string $extra, Collection $open, CarbonInterface $now): ?AiSpendLimitHit
     {
+        $hits = [];
         foreach ($this->limits($setting, $userId) as $scope => [$subject, $limit]) {
             if ($limit === null) {
                 continue;
             }
             $needed = AiMoney::add(AiMoney::add($this->meter->spent($subject, $setting, $now), $this->meter->reserved($subject, $open)), $extra);
             if (AiMoney::compare($needed, AiMoney::from($limit)) > 0) {
-                return $scope;
+                $hits[] = new AiSpendLimitHit(
+                    $scope, $this->meter->nextResetAt($subject, $setting, $now), null, AiMoney::compare(AiMoney::from($limit), '0') === 0,
+                );
             }
         }
 
-        return null;
+        return $this->decisive($hits);
+    }
+
+    /**
+     * @param  list<AiSpendLimitHit>  $hits
+     */
+    private function decisive(array $hits): ?AiSpendLimitHit
+    {
+        foreach ($hits as $hit) {
+            if ($hit->zero) {
+                return $hit;
+            }
+        }
+
+        return array_reduce($hits, fn (?AiSpendLimitHit $best, AiSpendLimitHit $hit): AiSpendLimitHit => $best === null || $hit->resetsAt->greaterThan($best->resetsAt) ? $hit : $best);
     }
 
     /**
