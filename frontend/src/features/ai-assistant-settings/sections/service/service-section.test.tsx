@@ -75,11 +75,91 @@ describe('ServiceSection', () => {
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
     expect(updateSectionMock).toHaveBeenCalledWith('service', {
-      service: 'openrouter',
       api_keys: { openai: FAKE_KEY },
       remove_api_keys: ['anthropic'],
-      direct_prices: [],
     })
+  })
+
+  it('does not send a key typed for a service that is also marked for removal', async () => {
+    renderSection({ ...data, credentials: { ...data.credentials, anthropic: { ...none, present: true, last_four: 'wxyz' } } })
+
+    fireEvent.change(screen.getByLabelText('Anthropic key'), { target: { value: FAKE_KEY } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove the key' })[1])
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    expect(updateSectionMock).toHaveBeenCalledWith('service', { api_keys: {}, remove_api_keys: ['anthropic'] })
+  })
+
+  it('locks the key fields while the save is in progress', async () => {
+    updateSectionMock.mockReturnValue(new Promise(() => {}))
+    renderSection()
+
+    fireEvent.change(screen.getByLabelText('OpenAI key'), { target: { value: FAKE_KEY } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByLabelText('OpenAI key')).toBeDisabled())
+  })
+
+  it('saves after the service goes back to a service without prices, whatever an unfinished row of the other one holds', async () => {
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-new' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add model' }))
+    await screen.findByRole('group', { name: /claude-new/ })
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenRouter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { api_keys: {}, remove_api_keys: [], direct_prices: [] }))
+  })
+
+  it('keeps the reasoning price the catalog suggests for the model added', async () => {
+    suggestedMock.mockResolvedValue({ input: '3', output: '15', cache_read: null, cache_write: null, reasoning: '20' })
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-new' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add model' }))
+    await screen.findByRole('group', { name: /claude-new/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    expect(updateSectionMock.mock.calls[0][1].direct_prices[0].prices.reasoning).toBe('20')
+  })
+
+  it('does not erase the id typed while the suggestion for the previous one arrives', async () => {
+    let release: (value: unknown) => void = () => {}
+    suggestedMock.mockImplementation(() => new Promise((resolve) => { release = resolve }))
+    renderSection({ ...data, service: 'anthropic' })
+
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-a' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add model' }))
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-b' } })
+    release(null)
+
+    await screen.findByRole('group', { name: /claude-a/ })
+    expect(screen.getByLabelText('Model id')).toHaveValue('claude-b')
+  })
+
+  it('limits the model id to the length the server accepts', () => {
+    renderSection({ ...data, service: 'anthropic' })
+
+    expect(screen.getByLabelText('Model id')).toHaveAttribute('maxlength', '120')
+  })
+
+  it('refuses a price with more than 6 decimals before sending', async () => {
+    suggestedMock.mockResolvedValue({ input: '1', output: '1.1234567', cache_read: null, cache_write: null, reasoning: null })
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.change(screen.getByLabelText('Model id'), { target: { value: 'claude-new' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add model' }))
+    await screen.findByLabelText('Input')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
+    expect(updateSectionMock).not.toHaveBeenCalled()
   })
 
   it('warns that changing the service clears the model choice, and shows the price editor for a direct service', async () => {

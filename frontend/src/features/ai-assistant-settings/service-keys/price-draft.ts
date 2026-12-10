@@ -28,9 +28,13 @@ export function initialPriceDraft(saved: ModelPrices | null, suggested: ModelPri
   }
 }
 
+/** The server stores a price with at most this many decimals (`decimal:0,6`). */
+const PRICE_DECIMALS_MAX = 6
+const PRICE_PATTERN = new RegExp(`^\\d*\\.?\\d{0,${PRICE_DECIMALS_MAX}}$`)
+
 function isValidPrice(text: string): boolean {
   const value = text.trim()
-  return value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0
+  return value !== '' && PRICE_PATTERN.test(value) && Number.isFinite(Number(value)) && Number(value) >= 0
 }
 
 /** True when the field blocks the save: a mandatory price empty or a typed price that is not a number of zero or more. */
