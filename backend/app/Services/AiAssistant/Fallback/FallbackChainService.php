@@ -53,29 +53,55 @@ final class FallbackChainService
     }
 
     /**
-     * Stores the list as it is and writes one activity row with the ids before and after (never one per
-     * reserve row); nothing is written when the list did not change.
+     * @return list<ChainPosition> the reserves with their own level and provider, position order
+     */
+    public function reserves(): array
+    {
+        return AiFallbackModel::query()->orderBy('position')->get()
+            ->map(fn (AiFallbackModel $row): ChainPosition => new ChainPosition($row->model_id, $row->reasoning_effort, $row->preferred_provider))
+            ->all();
+    }
+
+    /**
+     * The reserves by model id only: a model already saved keeps its own level and provider.
      *
      * @param  list<string>  $reserveIds
      */
     public function replace(array $reserveIds, ?User $actor = null): void
     {
+        $saved = [];
+        foreach ($this->reserves() as $reserve) {
+            $saved[$reserve->modelId] = $reserve;
+        }
+
+        $this->replacePositions(array_map(fn (string $id): ChainPosition => $saved[$id] ?? new ChainPosition($id), $reserveIds), $actor);
+    }
+
+    /**
+     * Stores the list as it is and writes one activity row with the ids before and after (never one per
+     * reserve row); nothing is written when the list did not change.
+     *
+     * @param  list<ChainPosition>  $reserves
+     */
+    public function replacePositions(array $reserves, ?User $actor = null): void
+    {
         // The list and its activity row are one change: if the row cannot be written the list stays as it was
-        DB::transaction(function () use ($reserveIds, $actor): void {
-            $before = $this->reserveIds();
-            if ($before === $reserveIds) {
+        DB::transaction(function () use ($reserves, $actor): void {
+            $before = $this->reserves();
+            if ($before == $reserves) {
                 return;
             }
 
-            activity()->withoutLogs(function () use ($reserveIds): void {
+            activity()->withoutLogs(function () use ($reserves): void {
                 AiFallbackModel::query()->delete();
-                foreach ($reserveIds as $index => $modelId) {
-                    AiFallbackModel::query()->create(['position' => $index + 1, 'model_id' => $modelId]);
+                foreach ($reserves as $index => $reserve) {
+                    AiFallbackModel::query()->create(['position' => $index + 1, ...$reserve->toArray()]);
                 }
             });
 
+            $ids = fn (array $list): array => array_map(fn (ChainPosition $position): string => $position->modelId, $list);
             activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
-                ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
+                ->withProperties(['before' => $ids($before), 'after' => $ids($reserves)])->log(self::ACTIVITY_EVENT);
         });
     }
 }

@@ -14,6 +14,7 @@ class AiSettingsSections
         GeneralSettingsSection::class,
         ServiceSettingsSection::class,
         ModelSettingsSection::class,
+        ChainSettingsSection::class,
         FallbacksSettingsSection::class,
         ReasoningSettingsSection::class,
         ProviderSettingsSection::class,

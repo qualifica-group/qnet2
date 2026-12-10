@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 // at a time, `PUT /api/ai-assistant/settings/{section}`. The values and the rules of each field are the same as before.
 
 const AIS_SECTION_KEYS = [
-    'general', 'service', 'model', 'fallbacks', 'reasoning', 'provider', 'routing',
+    'general', 'service', 'model', 'chain', 'fallbacks', 'reasoning', 'provider', 'routing',
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
