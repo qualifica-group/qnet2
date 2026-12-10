@@ -34,7 +34,7 @@ final class AiEffectiveSettingsCodec
             'service' => $settings->service->value,
             'reserves' => array_map(fn (ChainPosition $reserve): array => $reserve->toArray(), $settings->reserves),
             'reasoning_effort' => $settings->reasoningEffort,
-            'preferred_provider' => $settings->preferredProvider,
+            'preferred_providers' => $settings->preferredProviders,
             'write_policy' => $settings->writePolicy->toArray(),
             'operating_parameters' => $settings->operatingParameters->overrides(),
             'instruction_sections' => $settings->instructionSections->all(),
@@ -55,9 +55,9 @@ final class AiEffectiveSettingsCodec
             spendCapPersonUsd: $data['spend_cap_person_usd'],
             spendCapTotalUsd: $data['spend_cap_total_usd'],
             service: AiService::from($data['service']),
-            reserves: array_map(fn (array $reserve): ChainPosition => new ChainPosition($reserve['model_id'], $reserve['reasoning_effort'], $reserve['preferred_provider']), $data['reserves'] ?? self::legacyReserves($data)),
+            reserves: array_map(fn (array $reserve): ChainPosition => new ChainPosition($reserve['model_id'], $reserve['reasoning_effort'], self::providers($reserve)), $data['reserves'] ?? self::legacyReserves($data)),
             reasoningEffort: $data['reasoning_effort'],
-            preferredProvider: $data['preferred_provider'],
+            preferredProviders: self::providers($data),
             writePolicy: AiWritePolicy::fromArray($data['write_policy']),
             operatingParameters: new AiOperatingParameters($data['operating_parameters']),
             instructionSections: new AiInstructionSections($data['instruction_sections']),
@@ -67,10 +67,21 @@ final class AiEffectiveSettingsCodec
     }
 
     /**
+     * A turn suspended before the list of providers (spec 0458) keeps one `preferred_provider` or none.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private static function providers(array $data): array
+    {
+        return $data['preferred_providers'] ?? (isset($data['preferred_provider']) ? [$data['preferred_provider']] : []);
+    }
+
+    /**
      * A turn suspended before the reserves had a level and a provider keeps only their ids: defaults for both.
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{model_id: string, reasoning_effort: null, preferred_provider: null}>
+     * @return list<array{model_id: string, reasoning_effort: null, preferred_providers: list<string>}>
      */
     private static function legacyReserves(array $data): array
     {

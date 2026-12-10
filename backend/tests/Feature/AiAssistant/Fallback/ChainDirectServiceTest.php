@@ -36,9 +36,9 @@ it('saves models of the service in force and refuses one the service does not li
 });
 
 it('refuses a preferred provider on a direct service', function () {
-    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'claude-opus-5-5', 'preferred_provider' => 'fast']]])
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'claude-opus-5-5', 'preferred_providers' => ['fast']]]])
         ->assertUnprocessable()
-        ->assertJsonPath('errors', ['positions.0.preferred_provider' => [__('ai_fallback.provider_needs_openrouter')]]);
+        ->assertJsonPath('errors', ['positions.0.preferred_providers.0' => [__('ai_fallback.provider_needs_openrouter')]]);
 });
 
 it('gives the default level to a new main model and keeps the level of a model already in the chain', function () {

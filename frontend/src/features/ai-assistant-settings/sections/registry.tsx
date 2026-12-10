@@ -23,7 +23,8 @@ function entry<K extends AiSettingsSectionKey>(key: K, Component: SectionCompone
 export const SETTINGS_SECTIONS: SectionEntry[] = [
   entry('service', ServiceSection),
   entry('general', GeneralSection),
-  entry('chain', ChainSection),
+  // The chain is cleared when the service changes: remounting drops the models chosen and not saved
+  { key: 'chain', render: (sections) => <ChainSection key={`chain-${sections.service.service}`} data={sections.chain} /> },
   entry('routing', RoutingSection),
   entry('instructions', InstructionsSection),
   entry('empty_screen', EmptyScreenSection),

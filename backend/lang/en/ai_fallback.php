@@ -13,5 +13,7 @@ return [
     'missing_inputs' => 'The main model also accepts :inputs: the fallback must accept them.',
     'level_not_allowed' => 'This model does not allow the reasoning level :level.',
     'provider_needs_openrouter' => 'Only OpenRouter lets you choose the provider.',
+    'provider_duplicate' => 'This provider is already in the list.',
+    'provider_too_many' => 'You can choose at most :max providers per model.',
     'provider_not_available' => 'This provider does not serve the model with the current data collection criteria.',
 ];

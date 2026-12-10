@@ -373,6 +373,26 @@ it('the turn reads model, routing and the saved instruction sections from the se
         ->and($system)->toBe($sections->effective()->compose());
 });
 
+it('the turn asks OpenRouter for the saved providers in order, with the data rules, and the fastest when none is saved (spec 0458)', function () {
+    aiapi_fake_agent([aiapi_text_body(), aiapi_text_body()]);
+    AiAssistantSetting::query()->delete();
+    AiAssistantSetting::query()->create([
+        'enabled' => true, 'model_id' => 'vendor/chosen-model', 'preferred_providers' => ['deepinfra', 'novita/fp8'],
+        'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true,
+    ]);
+
+    [, , $user] = turn_send();
+    AiAssistantSetting::query()->update(['preferred_providers' => null]);
+    app('auth')->forgetGuards();
+    turn_send($user);
+
+    [$ordered, $fastest] = aiapi_sent('chat/completions');
+    expect($ordered['provider'])->toMatchArray(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'order' => ['deepinfra', 'novita/fp8'], 'allow_fallbacks' => true])
+        ->and($ordered['provider'])->not->toHaveKey('sort')
+        ->and($fastest['provider'])->toMatchArray(['zdr' => true, 'data_collection' => 'deny', 'sort' => 'throughput'])
+        ->and($fastest['provider'])->not->toHaveKey('order');
+});
+
 it('a switched-off assistant: start answers 503 switched_off with no row, a queued turn closes failed without any call', function () {
     Queue::fake();
     $user = aiapi_user();

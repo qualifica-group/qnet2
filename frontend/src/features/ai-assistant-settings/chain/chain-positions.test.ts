@@ -3,8 +3,8 @@ import { addPosition, removePosition, reorderPositions, withPositionChange } fro
 import { chainErrors } from '@/features/ai-assistant-settings/chain/chain-errors'
 import type { ChainPosition } from '@/features/ai-assistant-settings/chain/chain-types'
 
-const main: ChainPosition = { model_id: 'acme/main', reasoning_effort: 'high', preferred_provider: 'fast' }
-const reserve: ChainPosition = { model_id: 'acme/reserve', reasoning_effort: 'low', preferred_provider: null }
+const main: ChainPosition = { model_id: 'acme/main', reasoning_effort: 'high', preferred_providers: ['fast'] }
+const reserve: ChainPosition = { model_id: 'acme/reserve', reasoning_effort: 'low', preferred_providers: [] }
 
 describe('chain positions', () => {
   it('reorders with every model keeping its own level and provider', () => {
@@ -17,13 +17,13 @@ describe('chain positions', () => {
   })
 
   it('adds a model with the defaults, once, up to the limit', () => {
-    expect(addPosition([main], 'acme/new').positions[1]).toEqual({ model_id: 'acme/new', reasoning_effort: null, preferred_provider: null })
+    expect(addPosition([main], 'acme/new').positions[1]).toEqual({ model_id: 'acme/new', reasoning_effort: null, preferred_providers: [] })
     expect(addPosition([main], 'acme/main').refused).toBe('present')
     expect(addPosition([main, reserve], 'acme/new', 2).refused).toBe('full')
   })
 
   it('changes level and provider of one position only', () => {
-    expect(withPositionChange([main, reserve], 1, { preferred_provider: 'slow' })).toEqual([main, { ...reserve, preferred_provider: 'slow' }])
+    expect(withPositionChange([main, reserve], 1, { preferred_providers: ['slow', 'fast'] })).toEqual([main, { ...reserve, preferred_providers: ['slow', 'fast'] }])
   })
 })
 
@@ -38,5 +38,14 @@ describe('chainErrors', () => {
       byPosition: { 1: { reasoning_effort: 'no level' }, 2: { model_id: 'twice' } },
       general: 'too long',
     })
+  })
+
+  it('reads the refusal of one provider of the list by its place', () => {
+    const error = Object.assign(new Error('422'), {
+      isAxiosError: true,
+      response: { status: 422, data: { errors: { 'positions.0.preferred_providers.1': ['not served'], 'positions.0.preferred_providers': ['too many'] } } },
+    })
+
+    expect(chainErrors(error).byPosition).toEqual({ 0: { preferred_providers: 'too many', providers: { 1: 'not served' } } })
   })
 })

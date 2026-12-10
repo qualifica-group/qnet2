@@ -35,7 +35,7 @@ it('writes one row for each key changed or removed, with the service and the aut
 });
 
 it('writes one row for each reserve list saved, with the positions before and after, level and provider included', function () {
-    $position = fn (string $id, ?string $level = null) => ['model_id' => $id, 'reasoning_effort' => $level, 'preferred_provider' => null];
+    $position = fn (string $id, ?string $level = null) => ['model_id' => $id, 'reasoning_effort' => $level, 'preferred_providers' => []];
     $save = fn (array $positions) => $this->putJson('/api/ai-assistant/settings/chain', ['positions' => $positions])->assertOk();
     $main = ['model_id' => 'deepseek/deepseek-v4-flash-0731'];
 

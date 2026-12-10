@@ -17,6 +17,10 @@ import { Label } from '@/components/ui/label'
 import type { AiService, ServiceCredentialStatus } from '@/features/ai-assistant-settings/contracts'
 import { useServiceKeyField } from './use-service-key-field'
 
+/** Same look as the reveal button of the password field, which also sits inside the field on the right. */
+const INNER_BUTTON =
+  'flex w-8 items-center justify-center text-muted-foreground outline-none transition-colors last:rounded-r-md hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40'
+
 interface ServiceKeyFieldProps {
   service: AiService
   status: ServiceCredentialStatus
@@ -26,7 +30,7 @@ interface ServiceKeyFieldProps {
 
 /**
  * Key of one service (spec assistente-ai-impostazioni-ui, ticket 02). The key is visible while it is typed and is
- * applied on its own, outside the Save of the section: check mark or Enter applies, cross or Escape goes back to
+ * applied on its own, apart from the choice of the service: check mark or Enter applies, cross or Escape goes back to
  * the saved key. The saved key is never read back: only presence, last four characters, date and author.
  */
 export function ServiceKeyField({ service, status, error = null }: ServiceKeyFieldProps) {
@@ -40,7 +44,7 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
         <Label htmlFor={inputId} className="sm:w-36 sm:shrink-0">
           {t('key.label', { service: serviceName })}
         </Label>
-        <div className="flex min-w-56 flex-1 items-center gap-1.5">
+        <div className="relative min-w-56 flex-1">
           <Input
             id={inputId}
             type="text"
@@ -50,6 +54,7 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
             spellCheck={false}
             data-1p-ignore
             data-lpignore="true"
+            className="pr-16"
             value={value}
             placeholder={t('key.placeholder')}
             aria-invalid={message ? true : undefined}
@@ -57,12 +62,14 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
             onChange={(event) => field.setValue(event.target.value)}
             onKeyDown={field.onKeyDown}
           />
-          <Button type="button" size="icon" variant="secondary" aria-label={t('key.apply')} disabled={!field.canApply} onClick={field.applyKey}>
-            <Check />
-          </Button>
-          <Button type="button" size="icon" variant="secondary" aria-label={t('key.discard')} disabled={value === '' || field.applyPending} onClick={field.discardKey}>
-            <X />
-          </Button>
+          <div className="absolute inset-y-0 right-0 flex">
+            <button type="button" aria-label={t('key.apply')} disabled={!field.canApply} onClick={field.applyKey} className={INNER_BUTTON}>
+              <Check className="size-4" aria-hidden />
+            </button>
+            <button type="button" aria-label={t('key.discard')} disabled={value === '' || field.applyPending} onClick={field.discardKey} className={INNER_BUTTON}>
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

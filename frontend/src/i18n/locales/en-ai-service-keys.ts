@@ -6,7 +6,10 @@ export const aiServiceKeys = {
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     changeWarning: 'Changing the service clears the main model, the fallbacks and the reasoning level.',
-    changePending: 'The service changes on save: the main model, the fallbacks and the reasoning level are cleared and must be chosen again.',
+    changeTitle: 'Change the service?',
+    changeDescription: 'The assistant leaves {{service}}. The models chosen for it will be deleted and the assistant stays stopped for everyone until a model is chosen on the new service.',
+    changeConfirm: 'Change service',
+    changeCancel: 'Cancel',
   },
   key: {
     label: '{{service}} key',

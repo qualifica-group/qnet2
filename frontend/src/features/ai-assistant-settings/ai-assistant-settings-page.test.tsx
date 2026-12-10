@@ -28,11 +28,12 @@ const ACME_TEXT_PRO = {
 const fetchSettingsMock = vi.fn()
 const updateSectionMock = vi.fn()
 const hasRoleMock = vi.fn()
+const fetchProvidersMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchAiAssistantSettings: () => fetchSettingsMock(),
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
-  fetchProviderCatalog: () => Promise.resolve({ items: [], speed: 'available' }),
+  fetchProviderCatalog: () => fetchProvidersMock(),
 }))
 /** The catalog views have their own tests: here only what the chain section hands them and takes back. */
 vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => ({
@@ -79,7 +80,7 @@ const settings: AiAssistantSettings = {
       },
       key_error: null,
     },
-    chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null }] },
+    chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_providers: [] }] },
     routing: { zdr: true, data_collection: 'deny', require_parameters: true },
     instructions: { instruction_sections: { role: 'Aiuta.', format: 'Tabelle brevi.' }, instructions_max_chars: 8000 },
     empty_screen: {
@@ -114,6 +115,7 @@ describe('AiAssistantSettingsPage', () => {
     await i18n.changeLanguage('en')
     vi.clearAllMocks()
     hasRoleMock.mockReturnValue(true)
+    fetchProvidersMock.mockResolvedValue({ items: [], speed: 'available' })
     fetchSettingsMock.mockResolvedValue(settings)
     updateSectionMock.mockImplementation(async (section: keyof AiAssistantSettings['sections'], payload: object) => ({
       ...settings,
@@ -155,7 +157,7 @@ describe('AiAssistantSettingsPage', () => {
       sections: {
         ...settings.sections,
         service: { ...settings.sections.service, service: 'anthropic' },
-        chain: { positions: [{ model_id: 'claude-x', reasoning_effort: null, preferred_provider: null }] },
+        chain: { positions: [{ model_id: 'claude-x', reasoning_effort: null, preferred_providers: [] }] },
       },
     })
     render(<AiAssistantSettingsPage />, { wrapper })
@@ -173,8 +175,8 @@ describe('AiAssistantSettingsPage', () => {
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
     expect(updateSectionMock).toHaveBeenCalledWith('chain', {
       positions: [
-        { model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null },
-        { model_id: 'acme/text-pro', reasoning_effort: null, preferred_provider: null },
+        { model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_providers: [] },
+        { model_id: 'acme/text-pro', reasoning_effort: null, preferred_providers: [] },
       ],
     })
   })
@@ -196,13 +198,88 @@ describe('AiAssistantSettingsPage', () => {
     })
   })
 
-  it('saves the routing section with its four values', async () => {
+  it('saves the routing section at each change, with its three values and no Save button', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    const routing = within(await screen.findByRole('region', { name: 'Routing' }))
+
+    expect(routing.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    fireEvent.click(routing.getAllByRole('switch')[0])
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('routing', { ...settings.sections.routing, zdr: false }))
+  })
+
+  it('puts a routing control back to the saved value when the save fails', async () => {
+    updateSectionMock.mockRejectedValue(new Error('refused'))
+    render(<AiAssistantSettingsPage />, { wrapper })
+    const routing = within(await screen.findByRole('region', { name: 'Routing' }))
+
+    fireEvent.click(routing.getAllByRole('switch')[0])
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    await waitFor(() => expect(routing.getAllByRole('switch')[0]).toBeChecked())
+  })
+
+  it('keeps the unsaved edits of another section after an automatic save', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    const routing = within(await screen.findByRole('region', { name: 'Routing' }))
+    fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Breve.' } })
+
+    fireEvent.click(routing.getAllByRole('switch')[0])
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('textbox', { name: enInstructions.sections.role })).toHaveValue('Breve.')
+  })
+
+  it('lists the providers again after a routing change, without other gestures', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: /Provider of/ }))
+    await waitFor(() => expect(fetchProvidersMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Routing' })).getAllByRole('switch')[0])
+
+    await waitFor(() => expect(fetchProvidersMock).toHaveBeenCalledTimes(2))
+  })
+
+  it('changes the service at once when the chain has no model', async () => {
+    fetchSettingsMock.mockResolvedValue({ ...settings, sections: { ...settings.sections, chain: { positions: [] } } })
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByRole('region', { name: 'Models' })
 
-    fireEvent.click(within(screen.getByRole('region', { name: 'Routing' })).getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { service: 'anthropic' }))
+  })
 
-    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('routing', settings.sections.routing))
+  it('asks before changing the service when a model was chosen and not yet saved, even with an empty saved chain', async () => {
+    fetchSettingsMock.mockResolvedValue({ ...settings, sections: { ...settings.sections, chain: { positions: [] } } })
+    render(<AiAssistantSettingsPage />, { wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a model' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme Text Pro' }))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(updateSectionMock).not.toHaveBeenCalled()
+  })
+
+  it('drops the models chosen and not saved once the service has changed', async () => {
+    let server = { ...settings, sections: { ...settings.sections, chain: { positions: [] } } }
+    fetchSettingsMock.mockImplementation(async () => server)
+    updateSectionMock.mockImplementation(async (_section: string, payload: object) => {
+      server = { ...server, sections: { ...server.sections, service: { ...server.sections.service, ...payload } } }
+      return server
+    })
+    render(<AiAssistantSettingsPage />, { wrapper })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a model' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Acme Text Pro' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Change service' }))
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { service: 'anthropic' }))
+
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'OpenRouter' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('radio', { name: 'OpenRouter' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('shows the cap as a dollar field with two decimals and sends them with the decimal point', async () => {
