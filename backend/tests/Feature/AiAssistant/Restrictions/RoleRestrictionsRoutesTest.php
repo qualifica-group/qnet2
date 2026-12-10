@@ -75,6 +75,26 @@ it('saves the rows sent, answers every role and keeps what the reading drags as 
     expect(AiRestriction::query()->count())->toBe(1);
 });
 
+it('saves the same action for two roles in one request', function () {
+    $hr = Role::query()->create(['name' => 'hr', 'guard_name' => 'web']);
+    $sales = Role::query()->create(['name' => 'sales', 'guard_name' => 'web']);
+
+    $this->putJson(ROLES_URL, ['items' => [['id' => $hr->id, 'forbidden' => ['delete']], ['id' => $sales->id, 'forbidden' => ['create', 'delete']]]])->assertOk()
+        ->assertJsonPath('data.items.0.forbidden', ['delete'])
+        ->assertJsonPath('data.items.1.forbidden', ['create', 'delete']);
+});
+
+it('saves no row and no history when the second row fails while it is written', function () {
+    $hr = Role::query()->create(['name' => 'hr', 'guard_name' => 'web']);
+    $sales = Role::query()->create(['name' => 'sales', 'guard_name' => 'web']);
+    AiRestriction::creating(fn (AiRestriction $row) => $row->role_id === $sales->id ? throw new RuntimeException('second row') : null);
+
+    $this->putJson(ROLES_URL, ['items' => [['id' => $hr->id, 'forbidden' => ['delete']], ['id' => $sales->id, 'forbidden' => ['create']]]])->assertServerError();
+
+    expect(AiRestriction::query()->count())->toBe(0)
+        ->and(Activity::query()->where('subject_type', 'ai_restriction')->count())->toBe(0);
+});
+
 it('keeps the row, with author and date, when every setting is removed', function () {
     $hr = Role::query()->create(['name' => 'hr', 'guard_name' => 'web']);
     air_forbid_role('hr', ['delete']);

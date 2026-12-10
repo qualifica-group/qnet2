@@ -23,7 +23,7 @@ class SaveRoleRestrictionsRequest extends FormRequest
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'distinct', Rule::exists('roles', 'id')->where(fn ($query) => $query->where('name', '!=', RoleAssignmentGuard::PRIVILEGED_ROLE))],
             'items.*.forbidden' => ['present', 'array'],
-            'items.*.forbidden.*' => ['distinct', Rule::enum(AiAction::class)],
+            'items.*.forbidden.*' => [Rule::enum(AiAction::class)],
         ];
     }
 }

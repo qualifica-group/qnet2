@@ -132,7 +132,8 @@ class AiRestrictionService
      */
     private function saveRow(array $subject, array $values, User $actor): void
     {
-        $row = AiRestriction::query()->firstOrNew($subject);
+        // Locked until commit, as the settings row: two saves of the same subject never compare with a copy the other is changing
+        $row = AiRestriction::query()->lockForUpdate()->firstOrNew($subject);
         $row->fill(array_combine(array_map(fn (string $action): string => AiAction::from($action)->column(), array_keys($values)), $values));
 
         if (! $row->exists && count(array_filter($values, fn (?bool $value): bool => $value !== null)) === 0) {
