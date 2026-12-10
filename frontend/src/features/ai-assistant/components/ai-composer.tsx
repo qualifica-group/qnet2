@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AtSign, Paperclip, SendHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { acceptAttribute, canAttachFiles, isSheetFile, type AiAttachmentLimits } from '@/features/ai-assistant/attachments/attachment-types'
+import { acceptAttribute, canAttachFiles, isSheetFile } from '@/features/ai-assistant/attachments/attachment-types'
 import { AiComposerChips } from '@/features/ai-assistant/components/ai-composer-chips'
 import { AiMentionPicker } from '@/features/ai-assistant/components/ai-mention-picker'
 import type { AiComposerController } from '@/features/ai-assistant/hooks/use-ai-composer'
@@ -38,10 +38,8 @@ export function AiComposer({ composer, allowedModules }: Props) {
   })
   const contentField = form.register('content')
   // A text-only or local model may accept no attachments at all (spec 0347 D-15, spec 0433): then the button is not offered.
-  // The extended limits (extensions, rows of a sheet) arrive with the chat configuration (phase B): read them through their own type.
-  const attachmentLimits: AiAttachmentLimits = limits
-  const canAttach = canAttachFiles(attachmentLimits)
-  const hasSheet = files.some((file) => isSheetFile(file, attachmentLimits))
+  const canAttach = canAttachFiles(limits)
+  const hasSheet = files.some((file) => isSheetFile(file, limits))
   const moduleStageOpen = picker.stage.kind === 'module'
 
   const dismissPicker = () => {
@@ -133,7 +131,7 @@ export function AiComposer({ composer, allowedModules }: Props) {
       ) : null}
       {hasSheet ? (
         <p role="status" className="text-xs text-muted-foreground">
-          {attachmentLimits.sheet_max_rows ? tAttachments('sheetNoticeRows', { max: attachmentLimits.sheet_max_rows }) : tAttachments('sheetNotice')}
+          {tAttachments('sheetNoticeRows', { max: limits.sheet_max_rows })}
         </p>
       ) : null}
       {errors.mentions ? (
@@ -157,7 +155,7 @@ export function AiComposer({ composer, allowedModules }: Props) {
               multiple
               hidden
               tabIndex={-1}
-              accept={acceptAttribute(attachmentLimits)}
+              accept={acceptAttribute(limits)}
               onChange={handleFiles}
               aria-label={t('aiAssistant.composer.attach')}
             />

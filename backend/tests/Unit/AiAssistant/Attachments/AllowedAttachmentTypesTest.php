@@ -54,3 +54,12 @@ it('accepts nothing when the maximum number of files is zero', function () {
     expect($types->accepts())->toBeFalse()
         ->and($types->toArray()['accepts_attachments'])->toBeFalse();
 });
+
+it('exposes the rows of a sheet the assistant reads, from the operating parameter', function () {
+    $default = AllowedAttachmentTypes::for([ModelInput::Text], new AiOperatingParameters);
+    $set = AllowedAttachmentTypes::for([ModelInput::Text], new AiOperatingParameters(['sheet_max_rows' => 50]));
+
+    expect($default->toArray()['sheet_max_rows'])->toBe(200)
+        ->and($set->sheetMaxRows)->toBe(50)
+        ->and($set->toArray()['sheet_max_rows'])->toBe(50);
+});

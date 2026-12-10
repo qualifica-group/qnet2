@@ -45,6 +45,7 @@ final class AiOperatingParameterCatalog
         'settings.instructions_max_chars' => [self::INT, 1000, 100000, 'characters', 'messages'],
         'max_files' => [self::INT, 0, 20, 'files', 'attachments'],
         'max_file_size_kb' => [self::INT, 64, 51200, 'kilobytes', 'attachments'],
+        'sheet_max_rows' => [self::INT, 10, 5000, 'rows', 'attachments'],
         'retention_days' => [self::INT, 1, 3650, 'days', 'attachments'],
         'costs.input_margin_tokens' => [self::INT, 0, 20000, 'tokens', 'costs'],
         'costs.reservation_ttl_minutes' => [self::INT, 5, 1440, 'minutes', 'costs'],

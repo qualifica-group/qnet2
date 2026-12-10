@@ -4,6 +4,7 @@ import { Bot, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { AiAttachmentChip } from '@/features/ai-assistant/components/ai-attachment-chip'
 import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
+import { AiSheetTruncationNotice } from '@/features/ai-assistant/components/ai-sheet-truncation-notice'
 import { AI_WIDGET_REPLY_CLASS } from '@/features/ai-assistant/components/ai-widget-styles'
 import { getAiMentionModule } from '@/features/ai-assistant/mention-modules'
 import type { AiMessage } from '@/features/ai-assistant/types'
@@ -51,6 +52,7 @@ export const AiMessageBubble = memo(function AiMessageBubble({ message }: Props)
             ))}
           </div>
         ) : null}
+        {message.attachments.map((attachment) => (attachment.sheet ? <AiSheetTruncationNotice key={attachment.id} info={attachment.sheet} /> : null))}
       </div>
     </li>
   )

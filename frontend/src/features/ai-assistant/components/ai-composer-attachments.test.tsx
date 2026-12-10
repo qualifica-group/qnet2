@@ -1,9 +1,8 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
-import i18n from 'i18next'
-import { aiAssistantAttachments } from '@/features/ai-assistant/attachments/attachments-i18n'
 import { AiChatPanel } from '@/features/ai-assistant/components/ai-chat-panel'
+import { AiMessageBubble } from '@/features/ai-assistant/components/ai-message-bubble'
 import { AiSheetTruncationNotice } from '@/features/ai-assistant/components/ai-sheet-truncation-notice'
 import { buildAiConfig, renderWithProviders } from '@/features/ai-assistant/components/ai-test-support'
 import type { AiAssistantConfig } from '@/features/ai-assistant/types'
@@ -25,13 +24,6 @@ vi.mock('@/features/ai-assistant/hooks/use-ai-page-guide', () => ({
 vi.mock('@/features/for-select/api', () => ({ fetchForSelect: vi.fn() }))
 
 import { fetchAiAssistantConfig } from '@/features/ai-assistant/api'
-
-// Phase B registers the namespace in i18n/index.ts; until then the test registers it.
-beforeAll(() => {
-  for (const locale of ['it', 'en'] as const) {
-    i18n.addResourceBundle(locale, 'aiAssistantAttachments', aiAssistantAttachments[locale], true, true)
-  }
-})
 
 beforeEach(() => {
   vi.mocked(fetchAiAssistantConfig).mockReset()
@@ -102,14 +94,37 @@ describe('composer attachments by allowed type (ticket 20)', () => {
 
 describe('AiSheetTruncationNotice', () => {
   it('names the sheet and the rows read when it was cut', () => {
-    render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 200, truncated: true }} />)
+    render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 200, max_rows: 200, truncated: true }} />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Il foglio «Commesse» è troppo lungo: l\'assistente ne ha letto solo le prime 200 righe.')
   })
 
   it('renders nothing when the sheet was read whole', () => {
-    const { container } = render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, truncated: false }} />)
+    const { container } = render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, max_rows: 200, truncated: false }} />)
 
     expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('sheet notice on the message bubble', () => {
+  const message = (sheet: { truncated: boolean }) => ({
+    id: 5,
+    role: 'user' as const,
+    content: 'Controlla',
+    mentions: [],
+    attachments: [{ id: 9, original_name: 'commesse.xlsx', mime_type: 'application/zip', size: 10, sheet: { sheet: 'Commesse', rows_shown: 200, max_rows: 200, ...sheet } }],
+    model: null,
+    input_tokens: null,
+    output_tokens: null,
+    created_at: '2026-12-10T10:00:00Z',
+  })
+
+  it('tells the person that a sheet was cut, and says nothing when it was read whole', () => {
+    const { unmount } = renderWithProviders(<ul><AiMessageBubble message={message({ truncated: true })} /></ul>)
+    expect(screen.getByRole('status')).toHaveTextContent('Il foglio «Commesse» è troppo lungo')
+    unmount()
+
+    renderWithProviders(<ul><AiMessageBubble message={message({ truncated: false })} /></ul>)
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

@@ -55,6 +55,16 @@ final readonly class SpreadsheetTable
     }
 
     /**
+     * What is saved with the attachment: the text the model reads and the summary the person sees.
+     *
+     * @return array{sheet: array{sheet: string, rows_shown: int, max_rows: int, truncated: bool}, text: string}
+     */
+    public function metadata(): array
+    {
+        return ['sheet' => $this->toArray(), 'text' => $this->toText()];
+    }
+
+    /**
      * @param  list<string>  $cells
      */
     private function line(array $cells): string

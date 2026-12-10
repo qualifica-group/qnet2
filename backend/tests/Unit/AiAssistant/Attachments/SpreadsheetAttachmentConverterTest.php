@@ -92,7 +92,3 @@ it('keeps a cell with a pipe or a line break on one table row', function () {
     expect($text)->toContain('| a\\|b c |');
     unlink($path);
 });
-
-it('uses a documented default maximum of rows', function () {
-    expect(SpreadsheetAttachmentConverter::DEFAULT_MAX_ROWS)->toBeInt()->toBeGreaterThan(0);
-});

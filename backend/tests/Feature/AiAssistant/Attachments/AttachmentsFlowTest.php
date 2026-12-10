@@ -1,0 +1,134 @@
+<?php
+
+use App\Models\AiMessage;
+use App\Models\Attachment;
+use App\Services\AiAssistant\Catalog\ModelInput;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Storage::fake('local');
+    aiapi_configure();
+});
+
+function attachments_csv(int $rows = 3): UploadedFile
+{
+    $lines = ['Code,Customer', ...array_map(fn (int $n): string => "C{$n},Customer{$n}", range(1, $rows))];
+
+    return UploadedFile::fake()->createWithContent('orders.csv', implode("\n", $lines)."\n");
+}
+
+function attachments_xlsx(): UploadedFile
+{
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setTitle('Orders')->fromArray([['Code', 'Customer'], ['X1', 'Rossi'], ['X2', 'Bianchi']]);
+    $path = tempnam(sys_get_temp_dir(), 'att');
+    (new Xlsx($spreadsheet))->save($path);
+
+    return new UploadedFile($path, 'orders.xlsx', null, null, true);
+}
+
+/** The content of the last person message the model received. */
+function attachments_sent_content(): string|array
+{
+    $messages = aiapi_sent('chat/completions')[0]['messages'];
+
+    return collect($messages)->where('role', 'user')->last()['content'];
+}
+
+it('reads a CSV for a text-only model, tells the model and the person where it was cut, and keeps the file', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    config()->set('ai-assistant.sheet_max_rows', 2);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    $response = aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_csv(3)]])->assertStatus(202);
+
+    $text = attachments_sent_content();
+    expect($text)->toBeString()->toContain('| C1 | Customer1 |', '| C2 | Customer2 |', 'Truncated: only the first 2 rows')
+        ->and($text)->not->toContain('C3')
+        ->and($response->json('data.user_message.attachments.0.sheet'))->toBe(['sheet' => 'orders.csv', 'rows_shown' => 2, 'max_rows' => 2, 'truncated' => true])
+        ->and(Attachment::query()->sole()->original_name)->toBe('orders.csv');
+});
+
+it('reads an xlsx even though its sniffed MIME type is a zip', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    $response = aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_xlsx()]])->assertStatus(202);
+
+    expect(attachments_sent_content())->toContain('Sheet "Orders"', '| X2 | Bianchi |')
+        ->and($response->json('data.user_message.attachments.0.sheet.truncated'))->toBeFalse();
+});
+
+it('sends an image and a PDF as content parts when the main model takes them', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image, ModelInput::Document]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_png('pic.png'), aiapi_pdf('doc.pdf')]])->assertStatus(202);
+
+    $types = collect(attachments_sent_content())->pluck('type')->all();
+    expect($types)->toContain('text', 'image_url', 'file')
+        ->and(json_encode(attachments_sent_content(), JSON_UNESCAPED_SLASHES))->toContain('data:image/png;base64,', 'data:application/pdf;base64,');
+});
+
+it('refuses an image when the model does not take images, with a fixed text and no row', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    Http::fake();
+    $user = aiapi_user();
+
+    foreach (['en' => 'This file type is not allowed with the current model.', 'it' => 'Questo tipo di file non è ammesso con il modello attuale.'] as $locale => $text) {
+        $this->withHeader('Accept-Language', $locale);
+        aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_png('pic.png')]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['files.0' => $text]);
+    }
+
+    Http::assertNothingSent();
+    expect(AiMessage::query()->count())->toBe(0)->and(Attachment::query()->count())->toBe(0);
+});
+
+it('refuses a sheet that cannot be read', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    Http::fake();
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_real_upload('broken.xlsx', 'not a workbook')]])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['files.0']);
+
+    expect(Attachment::query()->count())->toBe(0);
+});
+
+it('takes the number and the size of the files from the operating parameters', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    Http::fake();
+    $user = aiapi_user();
+
+    config()->set('ai-assistant.max_files', 1);
+    aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_csv(), attachments_csv()]])->assertStatus(422)->assertJsonValidationErrors(['files']);
+
+    config()->set('ai-assistant.max_files', 4);
+    config()->set('ai-assistant.max_file_size_kb', 1);
+    aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_csv(500)]])->assertStatus(422)->assertJsonValidationErrors(['files.0']);
+});
+
+it('exposes the allowed types, the extensions and the rows of a sheet in the chat configuration', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image]);
+    config()->set('ai-assistant.sheet_max_rows', 120);
+    Sanctum::actingAs(aiapi_user());
+
+    $limits = $this->getJson('/api/ai-assistant/config')->assertOk()->json('data.limits');
+
+    expect($limits)->toMatchArray(['accepts_attachments' => true, 'accepted_extensions' => ['xlsx', 'xls', 'csv'], 'sheet_max_rows' => 120])
+        ->and($limits['accepted_mimes'])->toContain('image/png')->not->toContain('application/pdf');
+});

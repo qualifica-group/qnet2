@@ -4,6 +4,7 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\Attachment;
 use App\Models\User;
+use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -42,6 +43,7 @@ it('answers 401 without authentication', function () {
 });
 
 it('AC-002: exposes config, limits and only the viewable mention modules, never keys or urls', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
     config()->set('ai-assistant.max_files', 3);
     Sanctum::actingAs(aiapi_user(['companies.view', 'tasks.view']));
 
@@ -54,7 +56,7 @@ it('AC-002: exposes config, limits and only the viewable mention modules, never 
         ->assertJsonPath('data.enabled', true)
         ->assertJsonPath('data.limits.max_files', 3)
         ->assertJsonPath('data.limits.poll_interval_ms', 1500)
-        ->assertJsonPath('data.limits.accepted_mimes', config('ai-assistant.accepted_mimes'))
+        ->assertJsonPath('data.limits.accepted_extensions', ['xlsx', 'xls', 'csv'])
         ->assertJsonPath('data.mention_modules', ['companies', 'tasks']);
 
     expect($response->getContent())->not->toContain(AIAPI_OPENROUTER_KEY)->not->toContain(AIAPI_CONNECTOR_SECRET)->not->toContain('openrouter.test')->not->toContain('connector.test');

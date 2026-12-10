@@ -3,10 +3,6 @@
 use App\Services\AiAssistant\Anthropic\AnthropicConnection;
 use App\Services\AiAssistant\OpenAi\OpenAiResponsesClient;
 
-// Types the drivers can forward; AI_ASSISTANT_ACCEPTED_MIMES can only narrow this list (a local
-// model may read images but not PDFs), never widen it.
-$supportedMimes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
-
 return [
 
     /*
@@ -31,14 +27,13 @@ return [
     |
     | The only model provider of the assistant (the drivers for OpenAI and
     | Anthropic of spec 0347 are gone). site_url / app_name are the optional
-    | attribution headers (HTTP-Referer / X-Title). The key lives only in .env,
+    | attribution headers (HTTP-Referer / X-Title). The key is set on the settings page,
     | never in responses or logs. Model and routing: see `agent` below.
     |
     */
 
     'openrouter' => [
         'base_url' => env('AI_ASSISTANT_OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
-        'api_key' => env('AI_ASSISTANT_OPENROUTER_API_KEY'),
         'site_url' => env('AI_ASSISTANT_OPENROUTER_SITE_URL') ?: env('FRONTEND_URL'),
         'app_name' => env('AI_ASSISTANT_OPENROUTER_APP_NAME') ?: env('APP_NAME'),
     ],
@@ -77,10 +72,9 @@ return [
 
     'max_files' => 4,
     'max_file_size_kb' => 10240,
-    'accepted_mimes' => array_values(array_intersect(
-        $supportedMimes,
-        array_map('trim', explode(',', (string) (env('AI_ASSISTANT_ACCEPTED_MIMES') ?: implode(',', $supportedMimes)))),
-    )),
+
+    // Rows of an attached spreadsheet the assistant reads; the rest is left out and the person is told.
+    'sheet_max_rows' => 200,
 
     'retention_days' => 30,
 

@@ -65,6 +65,7 @@ class Attachment extends BaseModel
         'mime_type' => 'string',
         'extension' => 'string',
         'size' => 'int',
+        'metadata' => 'array',
         'uploaded_by' => 'int',
         'external_url' => 'string',
         'old_source' => 'string',

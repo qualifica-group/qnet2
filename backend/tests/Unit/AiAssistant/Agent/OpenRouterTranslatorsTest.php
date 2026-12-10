@@ -100,9 +100,25 @@ it('limits the reasoning by tokens, or by level when one is set, or not at all',
         ->and($options->reasoning(or_request()))->toBeNull();
 });
 
-it('turns text parts into one string and refuses a file it cannot send yet', function () {
-    $translator = new OpenRouterContentPartTranslator;
+it('turns text parts into one string', function () {
+    expect((new OpenRouterContentPartTranslator)->content([new TextPart('a'), new TextPart('b')]))->toBe("a\n\nb");
+});
 
-    expect($translator->content([new TextPart('a'), new TextPart('b')]))->toBe("a\n\nb");
-    $translator->content([new AttachmentPart(ModelInput::Image, 'image/png', 'p.png', 'AAAA')]);
-})->throws(LogicException::class);
+// REQUIREMENT CHANGED (ticket 20): an attachment is no longer refused, it becomes a content part.
+it('sends image, PDF and audio as image_url, file and input_audio parts, the text first', function () {
+    $content = (new OpenRouterContentPartTranslator)->content([
+        new TextPart('look'),
+        new AttachmentPart(ModelInput::Image, 'image/png', 'p.png', 'AAAA'),
+        new AttachmentPart(ModelInput::Document, 'application/pdf', 'd.pdf', 'BBBB'),
+        new AttachmentPart(ModelInput::Audio, 'audio/mpeg', 'a.mp3', 'CCCC'),
+        new AttachmentPart(ModelInput::Audio, 'audio/x-wav', 'a.wav', 'DDDD'),
+    ]);
+
+    expect($content)->toBe([
+        ['type' => 'text', 'text' => 'look'],
+        ['type' => 'image_url', 'image_url' => ['url' => 'data:image/png;base64,AAAA']],
+        ['type' => 'file', 'file' => ['filename' => 'd.pdf', 'file_data' => 'data:application/pdf;base64,BBBB']],
+        ['type' => 'input_audio', 'input_audio' => ['data' => 'CCCC', 'format' => 'mp3']],
+        ['type' => 'input_audio', 'input_audio' => ['data' => 'DDDD', 'format' => 'wav']],
+    ]);
+});
