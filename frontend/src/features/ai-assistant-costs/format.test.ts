@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { formatUsd, formatUsdRounded } from '@/features/ai-assistant-costs/format'
+import { beforeEach, describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
+import { formatCount, formatUsd, formatUsdRounded } from '@/features/ai-assistant-costs/format'
 import { currentMonthPeriod, isValidPeriod } from '@/features/ai-assistant-costs/period'
+
+beforeEach(async () => {
+  await i18n.changeLanguage('en')
+})
 
 describe('formatUsd', () => {
   it('keeps the precision of the ledger, trimming zeros down to two decimals and never rounding', () => {
@@ -8,6 +13,16 @@ describe('formatUsd', () => {
     expect(formatUsd('0.000123456789')).toBe('$0.000123456789')
     expect(formatUsd('0.000000000000')).toBe('$0.00')
     expect(formatUsd('12345.500000000000')).toBe('$12,345.50')
+  })
+})
+
+describe('separators of the interface language', () => {
+  it('writes amounts and counts with the separators of Italian when the interface is Italian', async () => {
+    await i18n.changeLanguage('it')
+
+    expect(formatUsd('12345.500000000000')).toBe('$12.345,50')
+    expect(formatUsdRounded('0.291666666666')).toBe('$0,2917')
+    expect(formatCount(34000)).toBe('34.000')
   })
 })
 
