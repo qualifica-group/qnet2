@@ -51,7 +51,7 @@ describe('Columns panel on the catalog tables', () => {
     const ids = grid.columnDefs.map((column) => column.colId)
     expect(ids).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
     expect(hiddenIds()).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
-    expect(grid.columnDefs.find((column) => column.colId === 'name')?.lockVisible).toBe(true)
+    expect(grid.columnDefs.find((column) => column.colId === 'name')?.suppressColumnsToolPanel).toBe(true)
   })
 
   it('families and providers: panel on, every column visible', () => {

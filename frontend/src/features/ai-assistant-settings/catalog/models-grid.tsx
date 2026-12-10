@@ -69,7 +69,7 @@ export function ModelsGrid({ models, showFamily, showUsage, requirePrice, select
         field: 'name',
         flex: 2,
         minWidth: 180,
-        lockVisible: true,
+        suppressColumnsToolPanel: true,
         cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelNameCell name={data.name} disabled={requirePrice && isUnpriced(data)} /> : null),
       },
       {
