@@ -20,7 +20,7 @@ vi.mock('@/features/ai-assistant-restrictions/api', () => ({
 }))
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
-vi.mock('ag-grid-react', async () => ({ AgGridReact: (await import('@/features/ai-assistant-restrictions/grid-stub')).GridStub }))
+vi.mock('ag-grid-react', async () => ({ AgGridReact: (await import('@/features/ai-assistant-restrictions/ai-restriction-test-stubs')).GridStub }))
 
 const author = { id: 1, name: 'Ada Admin' }
 const state = (forbidden: boolean, inherited: boolean, override: boolean | null): ActionState => ({ forbidden, inherited, override })
