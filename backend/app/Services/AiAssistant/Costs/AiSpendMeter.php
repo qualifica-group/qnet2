@@ -5,89 +5,93 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Costs;
 
 use App\Enums\AiSpendPeriod;
+use App\Enums\AiSpendSubjectKind;
 use App\Models\AiAssistantSetting;
 use App\Models\AiCostReservation;
-use App\Models\AiSpendLimit;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Measures what a subject has spent (spec 0458): the sum of the costs registered in the cost ledger from the
- * latest of the start of its period and its last reset. A reset moves the start of the sum, never the ledger.
+ * start of its period (included) and after its last reset (excluded: a cost of the second of the reset is
+ * stopped by it). A reset moves the start of the sum, never the ledger.
  */
 class AiSpendMeter
 {
-    /**
-     * The first instant the costs of the subject count from.
-     */
-    public function windowStart(AiSpendSubject $subject, AiAssistantSetting $setting, CarbonInterface $now): CarbonImmutable
-    {
-        $start = $this->period($subject, $setting)->startAt($now);
-        $reset = $this->resetAt($subject, $setting);
-
-        return $reset !== null && $reset->greaterThan($start) ? CarbonImmutable::instance($reset)->utc() : $start;
-    }
-
     /** The start of the period after the current one: when the automatic reset of the subject comes. */
     public function nextResetAt(AiSpendSubject $subject, AiAssistantSetting $setting, CarbonInterface $now): CarbonImmutable
     {
-        return $this->period($subject, $setting)->nextStartAt($now);
+        return $this->period($subject->kind, $setting)->nextStartAt($now);
     }
 
     /** Costs registered in the window of the subject, as a 12 decimals amount. */
     public function spent(AiSpendSubject $subject, AiAssistantSetting $setting, CarbonInterface $now): string
     {
-        $since = $this->windowStart($subject, $setting, $now)->setTimezone((string) config('app.timezone'));
-        $isFunction = $subject->kind === AiSpendSubject::BUSINESS_FUNCTION;
-        // A function is measured on its shares of the entries, the company and a person on the entries themselves
-        $query = $isFunction
-            ? DB::table('ai_cost_shares as s')->join('ai_cost_entries as e', 'e.id', '=', 's.ai_cost_entry_id')->where('s.business_function_id', $subject->id)
-            : DB::table('ai_cost_entries as e')->when($subject->kind === AiSpendSubject::PERSON, fn ($q) => $q->where('e.user_id', $subject->id));
-
-        return AiMoney::from($query->where('e.created_at', '>=', $since)->sum($isFunction ? 's.cost_usd' : 'e.cost_usd'));
+        return match ($subject->kind) {
+            AiSpendSubjectKind::Company => $this->spentByCompany($setting, $now),
+            AiSpendSubjectKind::BusinessFunction => $this->spentByFunction($setting, $now, [(int) $subject->id])[$subject->id] ?? AiMoney::from('0'),
+            AiSpendSubjectKind::Person => $this->spentByPerson([(int) $subject->id], $setting, $now)[$subject->id],
+        };
     }
 
     /**
-     * Costs registered in the window of every business function, by function id: the same measure as
-     * `spent()` for each of them, in one query for the list of the limits.
+     * Costs registered in the window of every business function (or of $functionIds), by function id: in one
+     * query, a function being measured on its shares of the entries.
      *
+     * @param  list<int>|null  $functionIds
      * @return array<int, string>
      */
-    public function spentByFunction(AiAssistantSetting $setting, CarbonInterface $now): array
+    public function spentByFunction(AiAssistantSetting $setting, CarbonInterface $now, ?array $functionIds = null): array
     {
-        $since = $this->period(AiSpendSubject::businessFunction(0), $setting)->startAt($now)->setTimezone((string) config('app.timezone'));
-
-        return DB::table('ai_cost_shares as s')
+        $query = DB::table('ai_cost_shares as s')
             ->join('ai_cost_entries as e', 'e.id', '=', 's.ai_cost_entry_id')
             ->leftJoin('ai_spend_limits as l', 'l.business_function_id', '=', 's.business_function_id')
-            ->where('e.created_at', '>=', $since)
-            ->where(fn ($q) => $q->whereNull('l.reset_at')->orWhereColumn('e.created_at', '>=', 'l.reset_at'))
             ->whereNotNull('s.business_function_id')
+            ->when($functionIds !== null, fn ($q) => $q->whereIn('s.business_function_id', $functionIds))
             ->groupBy('s.business_function_id')
-            ->selectRaw('s.business_function_id as function_id, sum(s.cost_usd) as total')
-            ->pluck('total', 'function_id')
-            ->map(fn ($total): string => AiMoney::from($total))->all();
+            ->selectRaw('s.business_function_id as function_id, sum(s.cost_usd) as total');
+
+        return $this->inWindow($query, AiSpendSubjectKind::BusinessFunction, $setting, $now, 'l.reset_at')
+            ->pluck('total', 'function_id')->map(fn ($total): string => AiMoney::from($total))->all();
     }
 
     /**
-     * The spent amount of each person, from their own reset: one query whatever the number of people. Same
-     * window as `spent()`: the latest of the start of the period and the last reset of the person.
+     * The spent amount of each person, from their own reset: one query whatever the number of people.
      *
      * @param  list<int>  $userIds
      * @return array<int, string>
      */
     public function spentByPerson(array $userIds, AiAssistantSetting $setting, CarbonInterface $now): array
     {
-        $since = $this->period(AiSpendSubject::person(0), $setting)->startAt($now)->setTimezone((string) config('app.timezone'));
-        $rows = DB::table('ai_cost_entries as e')
+        $query = DB::table('ai_cost_entries as e')
             ->leftJoin('ai_spend_limits as l', 'l.user_id', '=', 'e.user_id')
-            ->whereIn('e.user_id', $userIds)->where('e.created_at', '>=', $since)
-            ->where(fn ($q) => $q->whereNull('l.reset_at')->orWhereColumn('e.created_at', '>=', 'l.reset_at'))
-            ->groupBy('e.user_id')->selectRaw('e.user_id, SUM(e.cost_usd) as spent')->pluck('spent', 'user_id');
+            ->whereIn('e.user_id', $userIds)
+            ->groupBy('e.user_id')->selectRaw('e.user_id, SUM(e.cost_usd) as spent');
+        $rows = $this->inWindow($query, AiSpendSubjectKind::Person, $setting, $now, 'l.reset_at')->pluck('spent', 'user_id');
 
         return array_combine($userIds, array_map(fn (int $id): string => AiMoney::from($rows->get($id, 0)), $userIds)) ?: [];
+    }
+
+    private function spentByCompany(AiAssistantSetting $setting, CarbonInterface $now): string
+    {
+        $reset = $setting->spend_total_reset_at;
+        $query = DB::table('ai_cost_entries as e')->when($reset !== null, fn ($q) => $q->where('e.created_at', '>', CarbonImmutable::instance($reset)->setTimezone((string) config('app.timezone'))));
+
+        return AiMoney::from($this->inWindow($query, AiSpendSubjectKind::Company, $setting, $now, null)->sum('e.cost_usd'));
+    }
+
+    /**
+     * The one window of the costs: from the start of the period of the kind, and after the reset kept in $resetColumn.
+     */
+    private function inWindow(Builder $query, AiSpendSubjectKind $kind, AiAssistantSetting $setting, CarbonInterface $now, ?string $resetColumn): Builder
+    {
+        $since = $this->period($kind, $setting)->startAt($now)->setTimezone((string) config('app.timezone'));
+
+        return $query->where('e.created_at', '>=', $since)
+            ->when($resetColumn !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull($resetColumn)->orWhereColumn('e.created_at', '>', $resetColumn)));
     }
 
     /**
@@ -101,9 +105,9 @@ class AiSpendMeter
         $sum = '0';
         foreach ($open as $reservation) {
             $sum = AiMoney::add($sum, match ($subject->kind) {
-                AiSpendSubject::COMPANY => $reservation->amount_usd,
-                AiSpendSubject::PERSON => $reservation->user_id === $subject->id ? $reservation->amount_usd : '0',
-                default => $this->functionShare($reservation, (int) $subject->id),
+                AiSpendSubjectKind::Company => $reservation->amount_usd,
+                AiSpendSubjectKind::Person => $reservation->user_id === $subject->id ? $reservation->amount_usd : '0',
+                AiSpendSubjectKind::BusinessFunction => $this->functionShare($reservation, (int) $subject->id),
             });
         }
 
@@ -117,22 +121,13 @@ class AiSpendMeter
         return in_array($functionId, $ids, true) ? AiMoney::divide($reservation->amount_usd, count($ids)) : '0';
     }
 
-    public function period(AiSpendSubject $subject, AiAssistantSetting $setting): AiSpendPeriod
+    public function period(AiSpendSubjectKind $kind, AiAssistantSetting $setting): AiSpendPeriod
     {
         // A row created in this request has no column default loaded yet
-        return match ($subject->kind) {
-            AiSpendSubject::COMPANY => $setting->spend_period_total,
-            AiSpendSubject::BUSINESS_FUNCTION => $setting->spend_period_function,
-            default => $setting->spend_period_person,
+        return match ($kind) {
+            AiSpendSubjectKind::Company => $setting->spend_period_total,
+            AiSpendSubjectKind::BusinessFunction => $setting->spend_period_function,
+            AiSpendSubjectKind::Person => $setting->spend_period_person,
         } ?? AiSpendPeriod::Monthly;
-    }
-
-    private function resetAt(AiSpendSubject $subject, AiAssistantSetting $setting): ?CarbonInterface
-    {
-        return match ($subject->kind) {
-            AiSpendSubject::COMPANY => $setting->spend_total_reset_at,
-            AiSpendSubject::BUSINESS_FUNCTION => AiSpendLimit::query()->where('business_function_id', $subject->id)->first()?->reset_at,
-            default => AiSpendLimit::query()->where('user_id', $subject->id)->first()?->reset_at,
-        };
     }
 }

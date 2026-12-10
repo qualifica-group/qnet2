@@ -143,6 +143,8 @@ it('measures the three kinds of subject from the ledger: company, function by it
 
     $this->travelTo(asm_at('2026-12-10 10:05'));
     AiSpendLimit::query()->create(['business_function_id' => $a->id, 'reset_at' => now()]);
+    // REQUIREMENT CHANGED (review of spec 0458): a cost of the second of the reset no longer counts, so the new cost comes a second later
+    $this->travelTo(asm_at('2026-12-10 10:05:01'));
     asm_spend($user, '1');
 
     expect(aic_spent(AiSpendSubject::businessFunction($a->id)))->toBe('0.500000000000')
@@ -170,4 +172,27 @@ it('writes the Italian day on a new cost, so the costs page and the limits speak
     $entry = $ledger->settle($ledger->reserve(aic_turn_message(), 10, 10, aic_prices()), aic_usage())->entry;
 
     expect(AiCostEntry::query()->findOrFail($entry->id)->incurred_on->toDateString())->toBe('2027-01-01');
+});
+
+it('does not count after a manual reset the cost registered in the same second', function () {
+    aic_caps('5', '5');
+    $this->travelTo(asm_at('2026-12-10 10:00'));
+    $user = User::factory()->create();
+    asm_spend($user, '4');
+    expect(asm_has_room($user))->toBeFalse();
+
+    AiSpendLimit::query()->create(['user_id' => $user->id, 'reset_at' => now()]);
+    app(AiAssistantSettingsService::class)->current()->update(['spend_total_reset_at' => now()]);
+
+    expect(asm_has_room($user))->toBeTrue()->and(aic_spent(AiSpendSubject::company()))->toBe('0.000000000000');
+});
+
+it('counts the cost registered at the very instant the period starts', function () {
+    aic_caps('5', null);
+    $user = User::factory()->create();
+    $this->travelTo(asm_at('2026-12-01 00:00'));
+    asm_spend($user, '4');
+    $this->travelTo(asm_at('2026-12-10 10:00'));
+
+    expect(asm_has_room($user))->toBeFalse();
 });

@@ -193,15 +193,14 @@ class ChainSettingsSection implements SettingsSection
     }
 
     /**
-     * A new provider is one of those serving the model with the parameters of the position; one already saved (with the same
-     * level) can stay and move without asking OpenRouter, even when it no longer qualifies.
+     * A new provider is one of those serving the model with the parameters of the position; one already saved on the model
+     * can stay and move without asking OpenRouter, whatever the level, even when it no longer qualifies.
      *
      * @return array<int, string> the error of each provider refused, by its place in the list
      */
     private function providerErrors(AiAssistantSetting $row, ChainPosition $position, ?ChainPosition $saved): array
     {
-        $kept = $saved !== null && $saved->reasoningEffort === $position->reasoningEffort ? $saved->preferredProviders : [];
-        $new = array_diff($position->preferredProviders, $kept);
+        $new = array_diff($position->preferredProviders, $saved?->preferredProviders ?? []);
         if ($new === []) {
             return [];
         }

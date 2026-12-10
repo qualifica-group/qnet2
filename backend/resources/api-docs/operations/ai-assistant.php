@@ -77,6 +77,42 @@ return [
         'summary' => 'Save the AI restrictions of the users',
         'description' => 'Takes items, each with the user id and overrides for the four actions (read, create, update, delete): true forbids, false allows even when a role forbids, null follows the roles; four null values give the user back to the roles. Users not sent stay as they are. All or nothing: 422 when an id is not in the list of the read or is repeated, and nothing is saved. Records author and date in the activity log. Answers the same body as the read. Reserved to the super-admin role.',
     ],
+    'GET /ai-assistant/spend-limits/company' => [
+        'summary' => 'Get the AI spend limit of the company',
+        'description' => 'Returns the period (daily, weekly, monthly), when it began and when it resets, the company limit in dollars (null when none), what was spent in the period, and the last manual reset with its author. Reserved to the super-admin role (403 otherwise).',
+    ],
+    'PUT /ai-assistant/spend-limits/company' => [
+        'summary' => 'Save the AI spend limit of the company',
+        'description' => 'Takes the period and the amount in dollars (null removes the limit; zero stops every call). Answers the same body as the read. Reserved to the super-admin role.',
+    ],
+    'POST /ai-assistant/spend-limits/company/reset' => [
+        'summary' => 'Reset the AI spend of the company',
+        'description' => 'Starts the spent amount of the company from zero without deleting any cost; records who and when. Answers the same body as the read. Reserved to the super-admin role.',
+    ],
+    'GET /ai-assistant/spend-limits/functions' => [
+        'summary' => 'List the AI spend limits of the business functions',
+        'description' => 'Returns the period and, for each active function, its type, its people, the amount for the whole function, the amount for each of its people, what it spent and its last reset and change. Reserved to the super-admin role (403 otherwise).',
+    ],
+    'PUT /ai-assistant/spend-limits/functions' => [
+        'summary' => 'Save the AI spend limits of the business functions',
+        'description' => 'Takes the period and items, each with the function id and the two amounts (null for none). Functions not sent stay as they are. All or nothing: 422 when an id is unknown, inactive or repeated, and nothing is saved. Answers the same body as the read. Reserved to the super-admin role.',
+    ],
+    'POST /ai-assistant/spend-limits/functions/{businessFunction}/reset' => [
+        'summary' => 'Reset the AI spend of a business function',
+        'description' => 'Starts the spent amount of one active function from zero; the others and the company do not change (422 for an inactive function). Answers the row of the function. Reserved to the super-admin role.',
+    ],
+    'GET /ai-assistant/spend-limits/users' => [
+        'summary' => 'List the AI spend limits of the users',
+        'description' => 'Returns the period, the general amount for each person and, for each active user, the own amount, the limit in effect (own, from a function, general or none) with where it comes from, what was spent and the last reset and change. Reserved to the super-admin role (403 otherwise).',
+    ],
+    'PUT /ai-assistant/spend-limits/users' => [
+        'summary' => 'Save the AI spend limits of the users',
+        'description' => 'Takes the period, the general amount and items, each with the user id and the own amount (null for none). Users not sent stay as they are. All or nothing: 422 when an id is not an active user or is repeated, and nothing is saved. Answers the same body as the read. Reserved to the super-admin role.',
+    ],
+    'POST /ai-assistant/spend-limits/users/{user}/reset' => [
+        'summary' => 'Reset the AI spend of a user',
+        'description' => 'Starts the spent amount of one active user from zero; the others and the company do not change (422 for an inactive or technical user). Answers the row of the user. Reserved to the super-admin role.',
+    ],
     'GET /ai-assistant/messages/{message}/attachments/{attachment}' => [
         'summary' => 'Download an AI message attachment',
         'description' => 'Downloads the file attached to a message, as a binary response with its original name. Only the owner of the message\'s conversation can download it (403 otherwise); 404 when the file no longer exists. Requires ai-assistant.use.',

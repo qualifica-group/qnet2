@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\SpendLimits;
 
+use App\Enums\AiSpendSubjectKind;
 use App\Models\AiAssistantSetting;
 use App\Models\AiSpendLimit;
 use App\Models\BusinessFunction;
 use App\Models\User;
 use App\Services\AiAssistant\Costs\AiMoney;
 use App\Services\AiAssistant\Costs\AiSpendMeter;
-use App\Services\AiAssistant\Costs\AiSpendSubject;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,14 +18,14 @@ use Illuminate\Validation\ValidationException;
 /**
  * The spend limits of the business functions (spec 0458): the amount of the whole function and the amount for
  * each of its people, which the limit of a person reads (`AiPersonalLimit`). The period, the reading and the
- * lock of the settings row are the ones of `AiSpendLimitService`.
+ * lock of the settings row are the ones of `AiSpendLimitPageSupport`.
  */
 class AiFunctionSpendLimitService
 {
     public function __construct(
         private readonly AiAssistantSettingsService $settings,
         private readonly AiSpendMeter $meter,
-        private readonly AiSpendLimitService $limits,
+        private readonly AiSpendLimitPageSupport $support,
     ) {}
 
     /**
@@ -38,15 +38,12 @@ class AiFunctionSpendLimitService
         $setting = $this->settings->current();
         $rows = AiSpendLimit::query()->whereNotNull('business_function_id')->with('resetBy:id,name', 'updatedBy:id,name')->get()->keyBy('business_function_id');
         $spent = $this->meter->spentByFunction($setting, now());
-        $members = DB::table('business_function_user as m')->join('users as u', 'u.id', '=', 'm.user_id')
-            ->where('u.is_active', true)->where('u.is_service_account', false)
-            ->groupBy('m.business_function_id')->selectRaw('m.business_function_id as function_id, count(*) as total')->pluck('total', 'function_id');
-
-        $items = BusinessFunction::query()->where('is_active', true)->orderBy('name')->orderBy('id')->get()
-            ->map(fn (BusinessFunction $function): array => $this->row($function, $rows->get($function->id), $spent[$function->id] ?? AiMoney::from('0'), (int) $members->get($function->id, 0)))
+        $items = BusinessFunction::query()->where('is_active', true)->withCount(['users as members_count' => fn ($query) => $query->activePeople()])
+            ->orderBy('name')->orderBy('id')->get()
+            ->map(fn (BusinessFunction $function): array => $this->row($function, $rows->get($function->id), $spent[$function->id] ?? AiMoney::from('0')))
             ->all();
 
-        return $this->limits->reading($this->meter->period(AiSpendSubject::businessFunction(0), $setting)) + ['items' => $items];
+        return $this->support->reading($this->meter->period(AiSpendSubjectKind::BusinessFunction, $setting)) + ['items' => $items];
     }
 
     /**
@@ -57,7 +54,7 @@ class AiFunctionSpendLimitService
      */
     public function save(array $values, User $actor): array
     {
-        $this->limits->lockedSetting(function (AiAssistantSetting $row) use ($values, $actor): void {
+        $this->support->lockedSetting(function (AiAssistantSetting $row) use ($values, $actor): void {
             $row->fill(['spend_period_function' => $values['period']]);
             if ($row->isDirty()) {
                 $row->updated_by_id = $actor->id;
@@ -95,24 +92,16 @@ class AiFunctionSpendLimitService
     /**
      * @return array<string, mixed>
      */
-    private function row(BusinessFunction $function, ?AiSpendLimit $limit, string $spent, int $members): array
+    private function row(BusinessFunction $function, ?AiSpendLimit $limit, string $spent): array
     {
         return [
             'id' => $function->id,
             'name' => $function->name,
-            'type' => match (true) {
-                $function->is_business_unit => 'business_unit',
-                $function->is_business_service => 'business_service',
-                default => null,
-            },
-            'members_count' => $members,
+            'type' => $function->type(),
+            'members_count' => $function->members_count,
             'amount_usd' => $limit?->amount_usd,
             'member_amount_usd' => $limit?->member_amount_usd,
             'spent_usd' => $spent,
-            'reset_at' => $limit?->reset_at?->toIso8601String(),
-            'reset_by' => $this->limits->person($limit?->resetBy),
-            'updated_at' => $limit?->updated_at?->toIso8601String(),
-            'updated_by' => $this->limits->person($limit?->updatedBy),
-        ];
+        ] + $this->support->authorship($limit);
     }
 }
