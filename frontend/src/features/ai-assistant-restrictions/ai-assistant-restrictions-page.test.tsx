@@ -133,6 +133,22 @@ describe('Groups tab', () => {
     expect(box('Support', 'Forbid creating')).toBeChecked()
   })
 
+  it('keeps an edit undone while its save is under way: the box stays free and can be saved', async () => {
+    let answer: (list: { items: RoleRestrictions[] }) => void = () => {}
+    saveRolesMock.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderPage()
+    await screen.findByText('Sales')
+    fireEvent.click(box('Support', 'Forbid creating'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saveRolesMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(box('Support', 'Forbid creating'))
+    answer({ items: [sales, { ...support, forbidden: ['create'] }] })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(box('Support', 'Forbid creating')).not.toBeChecked()
+  })
+
   it('drops a row from the save when its edit is undone', async () => {
     renderPage()
     await screen.findByText('Sales')

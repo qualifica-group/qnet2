@@ -29,7 +29,7 @@ vi.mock('@/features/ai-assistant/hooks/use-ai-page-guide', () => ({
   useAiPageGuide: () => ({ locale: 'it', guideKey: null, guideText: null }),
 }))
 
-import { fetchAiAssistantConfig, fetchAiConversations } from '@/features/ai-assistant/api'
+import { fetchAiAssistantConfig, fetchAiConversations, fetchAiRestrictions } from '@/features/ai-assistant/api'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -109,6 +109,18 @@ describe('AiDockWindow', () => {
 
     expect(screen.getByRole('button', { name: 'Apri' })).toBeInTheDocument()
     expect(screen.getByDisplayValue('bozza')).toBeInTheDocument()
+  })
+
+  it('reads the restrictions again when the minimized window is opened', async () => {
+    renderWithProviders(<MinimizableWindow />, '/companies')
+    await screen.findByRole('textbox', { name: 'Scrivi un messaggio' })
+    expect(screen.queryByText('Assistente AI: operatività limitata.')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Riduci' }))
+    vi.mocked(fetchAiRestrictions).mockResolvedValueOnce({ forbidden: ['delete'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Apri' }))
+
+    expect(await screen.findByText('Assistente AI: operatività limitata.')).toBeInTheDocument()
   })
 
   it('switches to the conversation history and back', async () => {

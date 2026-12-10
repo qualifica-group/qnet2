@@ -27,16 +27,12 @@ export function useRoleRestrictionsEditor() {
   const toggle = useCallback((id: number, action: AiAction, forbidden: boolean) => {
     const role = roles.find((candidate) => candidate.id === id)
     if (!role) return
-    setDrafts((current) => {
-      const next = withAction(current[id] ?? role.forbidden, action, forbidden)
-      const rest = { ...current }
-      delete rest[id]
-      return sameActions(next, role.forbidden) ? rest : { ...rest, [id]: next }
-    })
+    setDrafts((current) => ({ ...current, [id]: withAction(current[id] ?? role.forbidden, action, forbidden) }))
   }, [roles])
 
-  // Only the roles still listed: an edit of a role deleted in the meantime is not sent
-  const edited = roles.filter((role) => drafts[role.id] !== undefined)
+  // Compared here and not while editing: an edit undone during a save is an edit again once the save answers.
+  // Only the roles still listed: an edit of a role deleted in the meantime is not sent.
+  const edited = roles.filter((role) => drafts[role.id] !== undefined && !sameActions(drafts[role.id], role.forbidden))
 
   function submit() {
     const items = edited.map((role) => ({ id: role.id, forbidden: drafts[role.id] }))

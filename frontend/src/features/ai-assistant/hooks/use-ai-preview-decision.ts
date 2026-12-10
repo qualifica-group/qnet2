@@ -21,7 +21,11 @@ export function useAiPreviewDecision(conversationId: number, turnId: number, pre
       decision === 'confirm'
         ? confirmAiPreview(conversationId, turnId, previewId)
         : cancelAiPreview(conversationId, turnId, previewId),
-    onSuccess: (resumed) => queryClient.setQueryData(turnKey, resumed),
+    onSuccess: (resumed) => {
+      queryClient.setQueryData(turnKey, resumed)
+      // The answer may be a turn already closed, polled no more: a confirmation refused by a restriction shows the notice from here
+      void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.restrictions })
+    },
     onError: () => queryClient.invalidateQueries({ queryKey: turnKey }),
   })
 

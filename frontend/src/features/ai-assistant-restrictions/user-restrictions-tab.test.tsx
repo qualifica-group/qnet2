@@ -123,6 +123,22 @@ describe('People tab', () => {
     expect(saveUsersMock.mock.calls[1][0].items.map((item: { id: number }) => item.id)).toEqual([ann.id])
   })
 
+  it('keeps "Back to group" pressed while the save of the same person is under way', async () => {
+    let answer: (list: { items: UserRestrictions[] }) => void = () => {}
+    saveUsersMock.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderPeople()
+    await screen.findByText('Ann')
+    fireEvent.click(box('Ann', 'Forbid creating'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(saveUsersMock).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(within(rowOf('Ann')).getByRole('button', { name: 'Back to group' }))
+    answer({ items: [{ ...ann, actions: { ...ann.actions, create: state(true, false, true) } }, bob, cara] })
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(box('Ann', 'Forbid creating')).not.toBeChecked()
+  })
+
   it('gives back the own state of the other three when reading is reopened for the person', async () => {
     renderPeople()
     await screen.findByText('Bob')

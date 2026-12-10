@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, History, MessageSquarePlus, MessagesSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AiChatPanel } from '@/features/ai-assistant/components/ai-chat-panel'
 import { AiConversationList } from '@/features/ai-assistant/components/ai-conversation-list'
 import { AiDockAvatar } from '@/features/ai-assistant/components/ai-dock-avatar'
 import { useAiAssistantConfig } from '@/features/ai-assistant/hooks/use-ai-assistant-config'
+import { aiAssistantKeys } from '@/features/ai-assistant/query-keys'
 import { AI_ASSISTANT_ROUTE } from '@/features/ai-assistant/routes'
 import { useActiveWorkspaceSlug } from '@/features/workspaces/use-active-workspace-slug'
 import { workspacePath } from '@/features/workspaces/workspace-path'
@@ -28,6 +30,7 @@ interface AiDockWindowProps {
  */
 export default function AiDockWindow({ minimized, onToggleMinimized, onClose }: AiDockWindowProps) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const slug = useActiveWorkspaceSlug()
   const pageEnabled = useAiAssistantConfig().data?.page_enabled ?? false
   const [conversationId, setConversationId] = useState<number | null>(null)
@@ -39,12 +42,18 @@ export default function AiDockWindow({ minimized, onToggleMinimized, onClose }: 
     setShowHistory(false)
   }
 
+  const toggleMinimized = () => {
+    // The chat stays mounted while minimized: opening it again is an opening also for the restrictions
+    if (minimized) void queryClient.invalidateQueries({ queryKey: aiAssistantKeys.restrictions })
+    onToggleMinimized()
+  }
+
   return (
     <DockWindowFrame
       title={t('aiAssistant.title')}
       leading={<AiDockAvatar className="size-4 bg-primary-foreground text-primary" />}
       minimized={minimized}
-      onToggleMinimized={onToggleMinimized}
+      onToggleMinimized={toggleMinimized}
       onClose={onClose}
       openWidthClass="sm:w-96"
       keepMounted

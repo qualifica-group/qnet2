@@ -27,12 +27,7 @@ export function useUserRestrictionsEditor() {
   const edit = useCallback((id: number, change: (current: UserOverrides, user: UserRestrictions) => UserOverrides) => {
     const user = users.find((candidate) => candidate.id === id)
     if (!user) return
-    setDrafts((current) => {
-      const next = change(current[id] ?? overridesOf(user), user)
-      const rest = { ...current }
-      delete rest[id]
-      return sameOverrides(next, overridesOf(user)) ? rest : { ...rest, [id]: next }
-    })
+    setDrafts((current) => ({ ...current, [id]: change(current[id] ?? overridesOf(user), user) }))
   }, [users])
 
   /** A click gives the person an own setting opposite to what the box shows. */
@@ -42,8 +37,9 @@ export function useUserRestrictionsEditor() {
 
   const backToGroup = useCallback((id: number) => edit(id, () => NO_OVERRIDES), [edit])
 
-  // Only the people still listed: an edit of a person disabled in the meantime is not sent
-  const edited = users.filter((user) => drafts[user.id] !== undefined)
+  // Compared here and not while editing: an edit undone during a save is an edit again once the save answers.
+  // Only the people still listed: an edit of a person disabled in the meantime is not sent.
+  const edited = users.filter((user) => drafts[user.id] !== undefined && !sameOverrides(drafts[user.id], overridesOf(user)))
 
   function submit() {
     const items = edited.map((user) => ({ id: user.id, overrides: drafts[user.id] }))
