@@ -42,6 +42,18 @@ class BusinessFunction extends BaseModel
     }
 
     /**
+     * The client-facing mutually-exclusive selector, derived from the two boolean columns (spec 0010).
+     */
+    public function type(): ?string
+    {
+        return match (true) {
+            $this->is_business_unit => 'business_unit',
+            $this->is_business_service => 'business_service',
+            default => null,
+        };
+    }
+
+    /**
      * The function's single responsible user, if any.
      */
     public function manager(): BelongsTo

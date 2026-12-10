@@ -28,7 +28,7 @@ function snapshot_settings(): AiEffectiveSettings
     return new AiEffectiveSettings(
         enabled: true, modelId: 'vendor/main',
         routing: ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'],
-        spendCapPersonUsd: '5.00', spendCapTotalUsd: null, service: AiService::Anthropic,
+        service: AiService::Anthropic,
         reserves: [new ChainPosition('vendor/second', 'low', ['beta', 'gamma']), new ChainPosition('vendor/third')], reasoningEffort: 'high', preferredProviders: ['acme', 'delta'],
         writePolicy: new AiWritePolicy(['create' => 3, 'modify' => 4, 'delete' => 5], 120_000, 20, ['create' => 1, 'modify' => 2, 'delete' => 3], ['create' => 4, 'modify' => 5, 'delete' => 6]),
         operatingParameters: new AiOperatingParameters(['agent.max_model_calls' => 7, 'memory.bytes_per_token' => 2.5]),
@@ -49,7 +49,7 @@ it('gives the same settings back after the JSON of the saved state', function ()
 });
 
 it('gives back the settings without an empty screen', function () {
-    $settings = new AiEffectiveSettings(true, 'm', ['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price'], null, null);
+    $settings = new AiEffectiveSettings(true, 'm', ['zdr' => false, 'data_collection' => 'allow', 'require_parameters' => false, 'sort' => 'price']);
 
     expect(AiEffectiveSettingsCodec::fromArray(AiEffectiveSettingsCodec::toArray($settings)))->toEqual($settings);
 });

@@ -74,6 +74,15 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * The people who can be given a limit or a restriction: active, not the technical users of the API clients.
+     */
+    #[Scope]
+    protected function activePeople(Builder $query): void
+    {
+        $query->excludingServiceAccounts()->where($query->qualifyColumn('is_active'), true);
+    }
+
+    /**
      * The technical users of the API clients are not addressable through the
      * users routes (spec 0210): route binding answers 404 for them.
      */

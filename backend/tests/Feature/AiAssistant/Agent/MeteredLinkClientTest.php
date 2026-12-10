@@ -36,7 +36,7 @@ function link_client(AiModelClient $inner, ?int $modelMax = null): array
     $catalog = Mockery::mock(ModelCatalog::class);
     $catalog->shouldReceive('find')->andReturn($modelMax === null ? null : new ModelDescriptor('claude-x', 'X', 'Anthropic', null, 100000, $modelMax, [ModelInput::Text], [], null, false, true, new ModelPrices(null, null, null, null, null)));
     $run = new AgentRun(AiTurn::factory()->create());
-    $settings = new AiEffectiveSettings(true, 'claude-x', [], null, null, service: AiService::Anthropic);
+    $settings = new AiEffectiveSettings(true, 'claude-x', [], service: AiService::Anthropic);
 
     return [new MeteredLinkClient($inner, $run, $settings, $catalog, app(AiSpendLedger::class), new DirectLinkPricing(AiService::Anthropic, new AiDirectCostCalculator, app(DirectModelPriceService::class))), $run];
 }
