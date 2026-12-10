@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { initialPriceDraft, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
 import { PriceEditor } from '@/features/ai-assistant-settings/service-keys/price-editor'
 import { fetchSuggestedPrices, useSuggestedPrices } from '@/features/ai-assistant-settings/service-keys/suggested-prices'
-import { newPriceRow, type PriceRow } from '@/features/ai-assistant-settings/sections/service/service-form'
+import { MODEL_ID_MAX, newPriceRow, type PriceRow } from '@/features/ai-assistant-settings/sections/service/service-form'
 
 interface ServicePricesProps {
   service: PriceRow['service']
@@ -52,7 +52,7 @@ export function ServicePrices({ service, rows, chosenModelIds, onChange }: Servi
     const suggested = await fetchSuggestedPrices(service, id).catch(() => null)
     // The duplicate check runs on the rows as they are after the wait: the person may have edited meanwhile
     onChange((current) =>
-      current.some((row) => row.service === service && row.model_id === id) ? current : [...current, newPriceRow(service, id, initialPriceDraft(null, suggested))],
+      current.some((row) => row.service === service && row.model_id === id) ? current : [...current, newPriceRow(service, id, initialPriceDraft(null, suggested), suggested?.reasoning ?? null)],
     )
     setAdding(false)
   }
@@ -79,9 +79,13 @@ export function ServicePrices({ service, rows, chosenModelIds, onChange }: Servi
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
           <Label htmlFor={`add-model-${service}`}>{t('prices.modelId')}</Label>
-          <Input id={`add-model-${service}`} value={modelId} autoComplete="off" onChange={(event) => setModelId(event.target.value)} />
+          <Input id={`add-model-${service}`} value={modelId} maxLength={MODEL_ID_MAX} autoComplete="off" onChange={(event) => setModelId(event.target.value)} />
         </div>
-        <Button type="button" variant="secondary" disabled={adding} onClick={() => void addModel(modelId.trim()).then(() => setModelId(''))}>
+        <Button type="button" variant="secondary" disabled={adding} onClick={() => {
+            const id = modelId.trim()
+            // The field is emptied only if it still holds the id just added: the person may have typed another meanwhile
+            void addModel(id).then(() => setModelId((current) => (current.trim() === id ? '' : current)))
+          }}>
           {t('prices.addModel')}
         </Button>
       </div>

@@ -22,5 +22,5 @@ export function unknownReserve(id: string): ModelDescriptor {
 
 /** The descriptors of the reserve ids, in order: from what is known, else a stand-in made of the id. */
 export function describeReserves(ids: string[], known: Record<string, ModelDescriptor>): ModelDescriptor[] {
-  return ids.map((id) => known[id] ?? unknownReserve(id))
+  return ids.map((id) => (Object.hasOwn(known, id) ? known[id] : undefined) ?? unknownReserve(id))
 }

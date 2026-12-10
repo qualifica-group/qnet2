@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -14,8 +14,6 @@ import { FamiliesGrid } from '@/features/ai-assistant-settings/catalog/families-
 import { ModelsGrid } from '@/features/ai-assistant-settings/catalog/models-grid'
 import { UsageSourceNote } from '@/features/ai-assistant-settings/usage-source-note'
 
-const SORT_SELECT_ID = 'ai-catalog-sort'
-
 /**
  * The view of one service (spec 0456): for OpenRouter the families grid, one click to the models of a family, a
  * search over every family. The other services (decision 12: Anthropic has one grid) and a single family open on one
@@ -24,6 +22,7 @@ const SORT_SELECT_ID = 'ai-catalog-sort'
  */
 export function ServiceModelsView({ service, selectedModelId, onSelectModel }: CatalogViewProps) {
   const { t } = useTranslation('aiAssistantCatalog')
+  const sortSelectId = useId()
   const { data, isLoading, isError } = useServiceCatalog(service)
   const [chosenFamily, setFamily] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -32,7 +31,9 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
   const searching = search.trim() !== ''
   const models = useMemo(() => data?.models ?? [], [data])
   const flat = service !== 'openrouter' || data?.families.length === 1
-  const manyFamilies = (data?.families.length ?? 0) > 1
+  // Direct services have one grid whose family column carries the line (Opus, Haiku): it stays even with one family.
+  const familyColumn = service !== 'openrouter' || (data?.families.length ?? 0) > 1
+  const selected = selectedModelId === null ? null : (models.find((model) => model.id === selectedModelId)?.name ?? selectedModelId)
   const shown = useMemo(() => {
     if (searching) return sortModels(filterModels(models, search), order)
     if (flat) return sortModels(models, order)
@@ -49,6 +50,7 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
 
   return (
     <div className="space-y-3">
+      {selected === null ? null : <p className="text-sm font-medium">{t('models.selected', { name: selected })}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {chosenFamily !== null && !searching ? (
           <Button onClick={() => setFamily(null)} size="sm" type="button" variant="secondary">
@@ -64,10 +66,10 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
           type="search"
           value={search}
         />
-        <Label className="flex items-center gap-2 text-sm" htmlFor={SORT_SELECT_ID}>
+        <Label className="flex items-center gap-2 text-sm" htmlFor={sortSelectId}>
           {t('sortBy')}
           <Select onValueChange={(value) => setOrder(value as ModelOrder)} value={order}>
-            <SelectTrigger id={SORT_SELECT_ID} size="sm">
+            <SelectTrigger id={sortSelectId} size="sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -87,7 +89,7 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
             models={shown}
             onSelectModel={onSelectModel}
             selectedModelId={selectedModelId}
-            showFamily={(searching || flat) && manyFamilies}
+            showFamily={(searching || flat) && familyColumn}
             showUsage={service === 'openrouter'}
           />
           {service === 'openrouter' ? <UsageSourceNote stats={data} /> : null}

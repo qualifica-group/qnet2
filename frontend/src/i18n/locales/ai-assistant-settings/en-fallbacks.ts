@@ -6,6 +6,7 @@ export const fallbacksSection = {
     title: 'Fallback models',
     description: 'Models to switch to when the main one does not answer.',
     pickTitle: 'Choose a fallback model',
+    pickRefused: { main: 'The main model cannot also be a reserve.', present: 'This model is already a reserve.' },
     pickClose: 'Close',
   },
   fallbackList: fallbackListTexts.en,

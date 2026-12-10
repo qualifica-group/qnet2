@@ -25,8 +25,8 @@ export function AiEmptyState({ text, suggestions, onPickSuggestion }: Props) {
         <p className="text-xs text-muted-foreground">{text?.trim() || t('aiAssistant.empty.description')}</p>
       </div>
       <ul className="flex w-full max-w-sm flex-col gap-1.5">
-        {shownSuggestions.map((suggestion) => (
-          <li key={suggestion}>
+        {shownSuggestions.map((suggestion, index) => (
+          <li key={`${index}-${suggestion}`}>
             <Button
               type="button"
               variant="outline"

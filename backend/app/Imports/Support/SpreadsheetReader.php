@@ -2,10 +2,12 @@
 
 namespace App\Imports\Support;
 
+use DateInterval;
 use DateTimeInterface;
 use Generator;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Row;
+use OpenSpout\Reader\CSV\Options as CsvOptions;
 use OpenSpout\Reader\CSV\Reader as CsvSpreadsheetReader;
 use OpenSpout\Reader\XLSX\Reader as XlsxSpreadsheetReader;
 use Throwable;
@@ -28,7 +30,7 @@ use Throwable;
  * structurally duplicated header cell (byte-identical name) is flagged in
  * `columns`, distinct from ColumnMapper's normalized/alias matching against
  * the domain's mappable fields. No formula is ever evaluated (openspout reads
- * values, not formulas; the xls path is opened with `setReadDataOnly(true)`)
+ * values, not formulas; the xls path keeps formulas as text)
  * and rows beyond `imports.max_rows` abort the read defensively.
  */
 final class SpreadsheetReader
@@ -119,11 +121,12 @@ final class SpreadsheetReader
      * Every row of one sheet (0-based) as trimmed strings, the header row first, blank rows included: the
      * rows exactly as the file holds them, for readers that choose their own header and limits. Sheet 0 is
      * what `rows()` and `analyze()` read (multi-sheet workbooks are out of scope for the imports). Dispatches
-     * by extension to the format-specific engine; every engine yields the same shape.
+     * by extension to the format-specific engine; every engine yields the same shape. A null `$maxRows` reads
+     * an xls without a physical row cap (the caller counts the non-blank rows itself).
      *
      * @return iterable<int, array<int, string>>
      */
-    public function cells(string $absolutePath, int $maxRows, int $sheet = 0): iterable
+    public function cells(string $absolutePath, ?int $maxRows, int $sheet = 0): iterable
     {
         $extension = Str::lower(pathinfo($absolutePath, PATHINFO_EXTENSION));
 
@@ -145,7 +148,7 @@ final class SpreadsheetReader
      */
     private function openSpoutCells(string $absolutePath, string $extension, int $sheet): iterable
     {
-        $reader = $extension === 'xlsx' ? new XlsxSpreadsheetReader : new CsvSpreadsheetReader;
+        $reader = $extension === 'xlsx' ? new XlsxSpreadsheetReader : new CsvSpreadsheetReader(new CsvOptions(FIELD_DELIMITER: $this->csvDelimiter($absolutePath)));
 
         try {
             $reader->open($absolutePath);
@@ -184,8 +187,26 @@ final class SpreadsheetReader
             is_string($value) => $value,
             is_bool($value) => $value ? '1' : '0',
             $value instanceof DateTimeInterface => $value->format('Y-m-d H:i:s'),
+            // openspout gives a `[h]:mm:ss` cell as an interval whose hours are the total hours
+            $value instanceof DateInterval => ($value->invert ? '-' : '').($value->d * 24 + $value->h).$value->format(':%I:%S'),
             default => (string) $value,
         });
+    }
+
+    /**
+     * The delimiter of a CSV from its first line, outside quotes: `;` (Italian Excel) or tab when they outnumber the comma.
+     */
+    private function csvDelimiter(string $absolutePath): string
+    {
+        $handle = @fopen($absolutePath, 'rb');
+        $line = $handle === false ? '' : (string) preg_replace('/"[^"]*"/', '', (string) fgets($handle));
+        if ($handle !== false) {
+            fclose($handle);
+        }
+        $counts = [',' => substr_count($line, ','), ';' => substr_count($line, ';'), "\t" => substr_count($line, "\t")];
+        arsort($counts);
+
+        return (string) array_key_first($counts);
     }
 
     private function isBlank(array $cells): bool

@@ -19,6 +19,7 @@ use App\Services\AiAssistant\Model\ModelResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use JsonException;
 use Throwable;
 
@@ -30,6 +31,9 @@ use Throwable;
  */
 final class OpenRouterAgentClient implements AiModelClient
 {
+    /** Phrases of an error message that say the request does not fit the context: the next model may have a larger one. */
+    private const array CONTEXT_TOO_LONG = ['context length', 'context_length', 'too long'];
+
     public function __construct(
         private readonly ApiKeySource $keys,
         private readonly OpenRouterMessageTranslator $messages,
@@ -58,7 +62,7 @@ final class OpenRouterAgentClient implements AiModelClient
                 ->post($this->url(), $this->payload($request));
 
             if (! $response->successful()) {
-                $this->fail($this->kindOf($response->status()), 'http_status', ['status' => $response->status()]);
+                $this->fail($this->kindOf($response->status(), (string) $response->json('error.message')), 'http_status', ['status' => $response->status()]);
             }
 
             return $this->assemble(SseLineReader::events($response->toPsrResponse()->getBody()), $onText);
@@ -113,7 +117,9 @@ final class OpenRouterAgentClient implements AiModelClient
     {
         if (isset($chunk['error'])) {
             $stream->usage = is_array($chunk['usage'] ?? null) ? $chunk['usage'] : $stream->usage;
-            $this->fail(ModelFailureKind::Outage, 'stream_error_chunk', ['code' => $chunk['error']['code'] ?? null], brokenStream: true);
+            $code = $chunk['error']['code'] ?? null;
+            $kind = is_int($code) ? $this->kindOf($code, (string) ($chunk['error']['message'] ?? '')) : ModelFailureKind::Outage;
+            $this->fail($kind, 'stream_error_chunk', ['code' => $code], brokenStream: true);
         }
     }
 
@@ -188,13 +194,15 @@ final class OpenRouterAgentClient implements AiModelClient
     }
 
     /**
-     * 401 and 403 are a key the service refuses; 408, 429, 5xx and anything unexpected are an outage;
-     * any other 4xx is a request the service will not accept, whatever model answers it.
+     * 401 and 403 are a key the service refuses; 408, 429, 5xx, anything unexpected and a context too long
+     * (the next model may be larger) are an outage; any other 4xx is a request the service will not accept.
+     * The message is only read, never kept.
      */
-    private function kindOf(int $status): ModelFailureKind
+    private function kindOf(int $status, string $message = ''): ModelFailureKind
     {
         return match (true) {
             in_array($status, [401, 403], true) => ModelFailureKind::KeyRejected,
+            $status >= 400 && $status < 500 && Str::contains(strtolower($message), self::CONTEXT_TOO_LONG) => ModelFailureKind::Outage,
             $status >= 400 && $status < 500 && $status !== 408 && $status !== 429 => ModelFailureKind::BadRequest,
             default => ModelFailureKind::Outage,
         };

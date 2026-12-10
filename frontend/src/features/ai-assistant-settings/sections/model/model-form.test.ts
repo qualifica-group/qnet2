@@ -9,4 +9,8 @@ describe('model section form', () => {
     expect(buildModelSchema(t).safeParse({ model_id: '' }).success).toBe(false)
     expect(toModelPayload(toModelValues({ model_id: 'acme/text-pro', service: 'openrouter' }))).toEqual({ model_id: 'acme/text-pro' })
   })
+
+  it('refuses an id made of spaces only', () => {
+    expect(buildModelSchema(t).safeParse({ model_id: '   ' }).success).toBe(false)
+  })
 })

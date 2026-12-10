@@ -15,6 +15,7 @@ use App\Services\AiAssistant\Instructions\AiStartingInstructions;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -578,4 +579,19 @@ it('deleting the conversation while the turn runs stops the turn without writing
     app(AiTurnRunner::class)->run($id);
 
     expect(AiTurn::query()->count())->toBe(0)->and(AiMessage::query()->count())->toBe(0);
+});
+
+it('a failure of the progress save in the middle of the text is not a failure of the model (giro 2, F2-6)', function () {
+    aiapi_fake_agent([aiapi_text_body(['Ci', 'ao', '!'])]);
+    $armed = true;
+    DB::listen(function ($query) use (&$armed): void {
+        if ($armed && str_contains($query->sql, 'assistant_text')) {
+            $armed = false;
+            throw new RuntimeException('progress save failed');
+        }
+    });
+
+    [, $turn] = turn_send(data: ['content' => 'Ciao']);
+
+    expect($turn->fresh()->status)->toBe(AiTurnStatus::Completed)->and($turn->fresh()->assistant_text)->toBe('Ciao!');
 });

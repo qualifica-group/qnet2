@@ -45,7 +45,7 @@ class AiAssistantConfigController extends BaseApiController
                     'max_message_chars' => (int) $limits->get('max_message_chars'),
                     'guide_max_chars' => (int) $limits->get('guide_max_chars'),
                     'max_mentions' => (int) $limits->get('max_mentions'),
-                    ...$this->attachmentTypes->current()->toArray(),
+                    ...$this->attachmentTypes->current($settings)->toArray(),
                     'poll_interval_ms' => (int) $limits->get('agent.poll_interval_ms'),
                 ],
                 'empty_screen' => $this->emptyScreens->get(app()->getLocale())->toArray(),
