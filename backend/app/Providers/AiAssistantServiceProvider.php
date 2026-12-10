@@ -10,6 +10,7 @@ use App\Models\AiMessage;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiRestriction;
 use App\Models\AiServiceCredential;
+use App\Models\AiSpendLimit;
 use App\Models\AiWritePolicySetting;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +33,7 @@ class AiAssistantServiceProvider extends ServiceProvider
             'ai_empty_screen_setting' => AiEmptyScreenSetting::class,
             'ai_write_policy_setting' => AiWritePolicySetting::class,
             'ai_restriction' => AiRestriction::class,
+            'ai_spend_limit' => AiSpendLimit::class,
         ]);
     }
 }

@@ -23,7 +23,6 @@ class GeneralSectionResource extends JsonResource
         return [
             'enabled' => $this->enabled,
             'spend_cap_person_usd' => $this->spend_cap_person_usd,
-            'spend_cap_total_usd' => $this->spend_cap_total_usd,
         ];
     }
 }

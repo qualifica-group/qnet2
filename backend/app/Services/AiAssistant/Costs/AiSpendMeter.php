@@ -76,7 +76,7 @@ class AiSpendMeter
         return in_array($functionId, $ids, true) ? AiMoney::divide($reservation->amount_usd, count($ids)) : '0';
     }
 
-    private function period(AiSpendSubject $subject, AiAssistantSetting $setting): AiSpendPeriod
+    public function period(AiSpendSubject $subject, AiAssistantSetting $setting): AiSpendPeriod
     {
         // A row created in this request has no column default loaded yet
         return match ($subject->kind) {

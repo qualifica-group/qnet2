@@ -174,6 +174,8 @@ class AiCostReport
         $setting = $this->settings->current();
 
         return [
+            // The spent amount below is the one of this period (spec 0458)
+            'period' => $this->meter->period(AiSpendSubject::company(), $setting)->value,
             'month' => $now->copy()->setTimezone((string) config('ai-assistant.costs.period_timezone'))->format('Y-m'),
             'spent_total_usd' => $this->meter->spent(AiSpendSubject::company(), $setting, $now),
             'spend_cap_total_usd' => $setting->spend_cap_total_usd === null ? null : AiMoney::from($setting->spend_cap_total_usd),
