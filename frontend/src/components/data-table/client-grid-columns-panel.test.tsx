@@ -136,6 +136,28 @@ describe('ClientGrid columns panel', () => {
     expect(visibleIds(await gridOf())).toEqual([])
   })
 
+  it('saves nothing when the grid itself hides a column after new column definitions', async () => {
+    const withColumns = (columnDefs: ColDef<{ id: string }>[]) => (
+      <Providers>
+        <ClientGrid
+          columnDefs={columnDefs}
+          columnsPanel={{ domain: DOMAIN }}
+          getRowId={(row) => row.id}
+          rowData={[{ id: 'a' }]}
+          onGridReady={(event: GridReadyEvent) => {
+            api = event.api
+          }}
+        />
+      </Providers>
+    )
+    vi.mocked(saveTablePreferences).mockClear()
+    const view = render(withColumns(COLUMNS))
+    const grid = await gridOf()
+    view.rerender(withColumns(COLUMNS.map((column) => (column.colId === 'output' ? { ...column, hide: true } : column))))
+    await waitFor(() => expect(visibleIds(grid)).toEqual(['name']))
+    expect(saveTablePreferences).not.toHaveBeenCalled()
+  })
+
   it('keeps a separate choice for each grid domain', async () => {
     const first = render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     await toggleAllInPanel(await gridOf())
