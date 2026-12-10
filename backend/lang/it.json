@@ -390,6 +390,8 @@
     "The turn duration plus the model and connector timeouts must stay under the queue retry_after.": "La durata del turno più i timeout del modello e del connettore deve restare sotto il retry_after della coda.",
     "The queue process timeout must stay under the queue retry_after.": "Il timeout del processo della coda deve restare sotto il retry_after della coda.",
     "The models of the chain, each at the model timeout, must fit in the turn duration.": "I modelli della catena, ciascuno al timeout del modello, devono stare nella durata del turno.",
+    "The cost reservation lifetime must be longer than the model timeout.": "La durata della prenotazione di costo deve essere maggiore del timeout del modello.",
+    "The preview lifetime must be longer than its margin.": "La durata dell'anteprima deve essere maggiore del suo margine.",
     "A price has at most six decimals.": "Un prezzo ha al massimo sei decimali.",
     "A price is too large.": "Un prezzo è troppo grande."
 }

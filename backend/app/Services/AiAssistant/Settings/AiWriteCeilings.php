@@ -42,8 +42,9 @@ final readonly class AiWriteCeilings
 
     /**
      * @param  string  $credential  the link credential of the person, the same the entry receives
+     * @param  AiOperatingParameters|null  $parameters  the saved timeouts of the connector; the defaults when absent
      */
-    public function read(string $credential): self
+    public function read(string $credential, ?AiOperatingParameters $parameters = null): self
     {
         // Step 1: the connector is configured and the secret does not travel in the clear
         if (! ConnectorClient::isConfigured()) {
@@ -57,7 +58,8 @@ final readonly class AiWriteCeilings
         try {
             $response = Http::withHeaders(['Accept' => 'application/json'] + ConnectorClient::authenticationHeaders($credential))
                 ->withoutRedirecting()
-                ->timeout((int) config('ai-assistant.connector.connect_timeout_seconds'))
+                ->timeout((int) ($parameters ??= new AiOperatingParameters)->get('connector.timeout_seconds'))
+                ->connectTimeout((int) $parameters->get('connector.connect_timeout_seconds'))
                 ->get(rtrim((string) config('ai-assistant.connector.url'), '/').self::PATH);
         } catch (ConnectionException) {
             return $this->unknown(self::REASON_UNREACHABLE);

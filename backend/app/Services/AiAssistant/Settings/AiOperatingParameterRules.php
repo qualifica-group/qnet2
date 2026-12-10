@@ -53,6 +53,16 @@ final class AiOperatingParameterRules
             $violations['agent.max_turn_seconds'] = $chainText;
         }
 
+        // Step 4: a reservation outlives the longest call it covers, or a live call is closed as expired and counted twice
+        if ((int) $parameters->get('costs.reservation_ttl_minutes') * 60 <= $model) {
+            $violations['costs.reservation_ttl_minutes'] = __('The cost reservation lifetime must be longer than the model timeout.');
+        }
+
+        // Step 5: a preview lives longer than the margin kept before its expiry
+        if ((int) $parameters->get('agent.preview_ttl_seconds') <= (int) $parameters->get('agent.preview_margin_seconds')) {
+            $violations['agent.preview_ttl_seconds'] = __('The preview lifetime must be longer than its margin.');
+        }
+
         return $violations;
     }
 }

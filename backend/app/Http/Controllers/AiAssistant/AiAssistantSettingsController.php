@@ -6,8 +6,8 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Resources\AiAssistant\AiAssistantSettingsResource;
-use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
+use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\Sections\AiSettingsSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
