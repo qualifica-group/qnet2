@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Limiti di spesa dell'assistente AI e rifiniture delle impostazioni (spec 0458) - GUIDE E GLOSSARIO (ticket 10), COMMITTATO NEL RAMO `limiti-spesa-ai/t10`
+
+- Il `super-admin` da' un limite di spesa a tutta l'azienda, a ogni funzione aziendale (funzione intera e ciascuna persona) e a ogni persona; tre periodi (giornaliero, settimanale, mensile) a calendario in ora italiana; «Azzera ora» sblocca una sola riga. Chi raggiunge un limite legge quale e quando si azzera, senza importi. Contratto congelato nella spec: tabella `ai_spend_limits`, rotte `ai-assistant/spend-limits/{company,functions,users}` (GET, PUT, POST `.../reset`), codici di turno `limit_person`, `limit_total`, `limit_function`, `limit_blocked`.
+- Guide in-app IT/EN: nuova `ai-assistant-spend-limits` (chiave in `HELP_GUIDE_KEYS`), aggiornate impostazioni (limiti spostati nella pagina nuova, fornitori con spunta e ordine, salvataggio automatico di servizio e instradamento, «Scritture» in due riquadri, pulsanti nel campo della chiave), costi e assistente (nuova sezione `spend-limit`). Nessuna guida parla piu' di tetti mensili; la prova `ai-assistant-guides-content.test.ts` lo vieta e cambia perche' e' cambiato il requisito (`Tetto di spesa` diventa `Limiti di spesa AI`).
+- Glossario: `Limite di spesa`, `Periodo del limite`, `Azzeramento`, `Limite personale in vigore`, `Funzione aziendale`, `Fornitori preferiti`, `Soglia di conferma`, `Blocco di sicurezza`; `Tetto di spesa` e' tolto.
+- Testi delle guide scritti dalla specifica mentre le pagine erano in costruzione: da riallineare alle etichette finali (nomi dei campi della pagina nuova, filtro delle persone, finestra di conferma del servizio, avvisi dei fornitori) prima di rigenerare `guides.json` con `npm run export:ai-guides`.
+- Manuale Claude Docs: DA AGGIORNARE il giorno del rilascio con la pagina «Limiti di spesa AI», le impostazioni e il messaggio per chi raggiunge un limite.
+
 ## Divieti dell'AI e pagina "Permessi AI" (spec 0457) - VERDE MIRATO, COMMITTATO NEL RAMO `permessi-ai/integrazione`
 
 - Il `super-admin` toglie all'AI lettura, inserimento, modifica o cancellazione, per ruolo o per persona; la persona prevale sul ruolo; i permessi di QNET2 non cambiano. Regola in un solo punto: `AiRestrictionService::states()`.
