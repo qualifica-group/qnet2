@@ -12,6 +12,6 @@ export function toModelValues(data: ModelSectionData): ModelFormValues {
   return { model_id: data.model_id }
 }
 
-export function toModelPayload(values: ModelFormValues): ModelSectionData {
+export function toModelPayload(values: ModelFormValues): Pick<ModelSectionData, 'model_id'> {
   return values
 }

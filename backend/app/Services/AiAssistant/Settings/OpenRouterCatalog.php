@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Settings;
 
 use App\Enums\AiService;
+use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
@@ -26,6 +27,8 @@ class OpenRouterCatalog implements ModelCatalog
     private const string TOOLS_PARAMETER = 'tools';
 
     private const string REASONING_PARAMETER = 'reasoning';
+
+    public function __construct(private readonly ApiKeySource $keys) {}
 
     /**
      * The whole list of models with tool calling and text out, newest first, as descriptors.
@@ -258,7 +261,7 @@ class OpenRouterCatalog implements ModelCatalog
         $request = Http::acceptJson()
             ->timeout((int) config('ai-assistant.settings.catalog_timeout_seconds'))
             ->withoutRedirecting();
-        $key = config('ai-assistant.openrouter.api_key');
+        $key = $this->keys->keyFor(AiService::OpenRouter);
 
         // The key only unlocks speed and latency; the lists are public.
         return filled($key) ? $request->withToken($key) : $request;

@@ -6,6 +6,7 @@ use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterReasoningOptions;
 use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterRoutingOptions;
 use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterToolTranslator;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\OpenRouterRouting;
 use App\Services\AiAssistant\Model\AttachmentPart;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\NeutralMessage;
@@ -82,10 +83,13 @@ it('sends the tools as OpenAI function definitions in the order given, and none 
     ])->and($translator->translate([]))->toBe([]);
 });
 
-it('sends the routing block as given', function () {
-    $routing = ['zdr' => true, 'sort' => 'throughput', 'max_price' => ['prompt' => '1']];
+it('builds the routing block from the criteria, the max price and the preference (REQUIREMENT CHANGED: no longer sent as given)', function () {
+    $routing = ['zdr' => true, 'sort' => 'price', 'max_price' => ['prompt' => '1']];
+    $options = new OpenRouterRoutingOptions(new OpenRouterRouting);
 
-    expect((new OpenRouterRoutingOptions)->provider(or_request(extra: ['routing' => $routing])))->toBe($routing);
+    expect($options->provider(or_request(extra: ['routing' => $routing])))->toBe(['zdr' => true, 'sort' => 'throughput', 'max_price' => ['prompt' => '1']])
+        ->and($options->provider(or_request(extra: ['routing' => $routing, 'preferredProvider' => 'acme'])))
+        ->toBe(['zdr' => true, 'order' => ['acme'], 'allow_fallbacks' => true, 'max_price' => ['prompt' => '1']]);
 });
 
 // REQUIREMENT CHANGED (ticket 18): the token limit under max_tokens is gone, the request carries the level or nothing.

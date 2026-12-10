@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useOpenRouterCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
 import { ServiceCatalogView } from '@/features/ai-assistant-settings/catalog/service-catalog-view'
-import type { AiService, ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import { FallbackList } from '@/features/ai-assistant-settings/fallback-list'
 import { useAiAssistantSettings, useUpdateAiAssistantSettingsSection } from '@/features/ai-assistant-settings/hooks'
 import { reserveErrorsByPosition } from '@/features/ai-assistant-settings/sections/fallbacks/fallbacks-errors'
@@ -15,11 +15,6 @@ import { SectionForm } from '@/features/ai-assistant-settings/sections/section-f
 
 interface FallbacksFormValues {
   reserves: string[]
-}
-
-/** Until the service section says which service is active, the assistant works with OpenRouter. */
-function activeService(service: unknown): AiService {
-  return (service as { service?: AiService } | undefined)?.service ?? 'openrouter'
 }
 
 /**
@@ -38,7 +33,7 @@ export const FallbacksSection: SectionComponent<'fallbacks'> = ({ data }) => {
   const [refusals, setRefusals] = useState<Record<number, string>>({})
 
   const mainModelId = settings.data?.sections.model.model_id ?? null
-  const service = activeService(settings.data?.sections.service)
+  const service = settings.data?.sections.service.service ?? 'openrouter'
   const known = { ...Object.fromEntries((catalog.data?.models ?? []).map((model) => [model.id, model])), ...picked }
 
   const setReserves = (ids: string[]) => {
