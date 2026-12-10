@@ -24,7 +24,7 @@ export const costsSections: HelpSection[] = [
         },
         {
           type: 'note',
-          text: 'I costi generici dell\'offerta, non imputati a nessuna riga di ricavo, sono mostrati a parte come informazione e non entrano nei totali del confronto.',
+          text: 'I costi generici dell\'offerta, non imputati a nessuna riga di ricavo, sono mostrati a parte come informazione e non entrano nei totali del confronto. Sulle offerte migrate dal vecchio QNet non compaiono i costi generici con un prodotto di costo [OLD]: nel vecchio QNet non erano costi di nessuna commessa (restano visibili nell\'offerta).',
         },
         {
           type: 'steps',
@@ -40,7 +40,7 @@ export const costsSections: HelpSection[] = [
         },
         {
           type: 'paragraph',
-          text: 'Con il permesso di gestire i costi, nella scheda **Costi effettivi** c\'è **Sincronizza con l\'offerta**, a destra del titolo **Costi effettivi (N)** (se l\'offerta non ha righe di costo per la commessa, il popup lo spiega e non sincronizza nulla). Copia nei costi effettivi le righe di costo dell\'offerta (quelle imputate alle righe di ricavo della commessa e quelle generiche): prodotto, quantità, prezzo, IVA, fornitore (il predefinito del prodotto se la riga non ne ha), riga offerta di riferimento, descrizione e sottoconto costo del prodotto, con la data di oggi. Prima chiede conferma; se ci sono già costi effettivi, il popup avvisa che verranno **tutti sostituiti** e che le modifiche non salvate andranno perse. ODA e fatture d\'acquisto non cambiano. Se un prodotto dell\'offerta non è più utilizzabile come costo, la sincronizzazione non avviene e il messaggio dice quale.',
+          text: 'Con il permesso di gestire i costi, nella scheda **Costi effettivi** c\'è **Sincronizza con l\'offerta**, a destra del titolo **Costi effettivi (N)** (se l\'offerta non ha righe di costo per la commessa, il popup lo spiega e non sincronizza nulla). Copia nei costi effettivi le righe di costo dell\'offerta (quelle imputate alle righe di ricavo della commessa e quelle generiche, esclusi i costi generici [OLD] delle offerte migrate): prodotto, quantità, prezzo, IVA, fornitore (il predefinito del prodotto se la riga non ne ha), riga offerta di riferimento, descrizione e sottoconto costo del prodotto, con la data di oggi. Prima chiede conferma; se ci sono già costi effettivi, il popup avvisa che verranno **tutti sostituiti** e che le modifiche non salvate andranno perse. ODA e fatture d\'acquisto non cambiano. Se un prodotto dell\'offerta non è più utilizzabile come costo, la sincronizzazione non avviene e il messaggio dice quale.',
         },
         {
           type: 'tip',

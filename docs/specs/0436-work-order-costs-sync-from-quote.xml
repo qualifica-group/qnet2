@@ -32,6 +32,12 @@
         richiesta utente). Sempre cliccabile: senza righe di budget il popup spiega che non c'e' nulla da
         sincronizzare, con solo Chiudi (prima era nascosto sul ~90% delle commesse); popup di conferma sempre; con costi effettivi gia' salvati il popup dice quanti verranno sostituiti. Le
         modifiche non salvate del modulo vengono scartate.
+    D-7 (Rev. 2026-12-10, segnalazione utente su COM-18060/COM-15080) Su un'offerta migrata (`quotes.old_id`) le righe
+        generiche con un prodotto di costo legacy (`old_source` expense_reports/user_levels) non sono nella selezione
+        di D-1, quindi ne' nel riepilogo ne' nella sincronizzazione: il legacy mostra a una commessa solo i costi dei
+        suoi servizi, quei costi (stima iniziale poi ripartita, o costi su un servizio tolto dall'offerta) non erano
+        di nessuna commessa; copiarli ricreava i costi tolti da `LegacyOrphanWorkOrderCostsCleanupSeeder`. Le righe
+        generiche aggiunte in qnet-2 (prodotti non legacy) restano incluse.
   </decisions>
 
   <data_contract>
@@ -50,6 +56,7 @@
     <criterion id="AC-005">Offerta senza righe di costo: 422, costi invariati.</criterion>
     <criterion id="AC-006">Prodotto non piu' utilizzabile come costo: 422 con il nome, costi invariati.</criterion>
     <criterion id="AC-007">Fornitore mancante su prodotto con fornitori: usato il predefinito del prodotto.</criterion>
+    <criterion id="AC-009">Offerta migrata: le righe generiche con prodotto di costo legacy non sono sincronizzate ne' mostrate nel budget; solo quelle = 422 come AC-005.</criterion>
     <criterion id="AC-008">FE: pulsante solo in Costi effettivi, nascosto senza permesso; senza budget il popup lo spiega e non sincronizza; popup con avviso di sostituzione se ci sono costi.</criterion>
   </acceptance>
 </spec>
