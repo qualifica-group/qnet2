@@ -54,7 +54,7 @@ it('reads a CSV for a text-only model, tells the model and the person where it w
     $text = attachments_sent_content();
     expect($text)->toBeString()->toContain('| C1 | Customer1 |', '| C2 | Customer2 |', 'Truncated: only the first 2 rows')
         ->and($text)->not->toContain('C3')
-        ->and($response->json('data.user_message.attachments.0.sheet'))->toBe(['sheet' => 'orders.csv', 'rows_shown' => 2, 'max_rows' => 2, 'truncated' => true])
+        ->and($response->json('data.user_message.attachments.0.sheet'))->toBe(['sheet' => 'orders.csv', 'rows_shown' => 2, 'max_rows' => 2, 'truncated' => true, 'other_sheets' => 0])
         ->and(Attachment::query()->sole()->original_name)->toBe('orders.csv');
 });
 
@@ -131,4 +131,33 @@ it('exposes the allowed types, the extensions and the rows of a sheet in the cha
 
     expect($limits)->toMatchArray(['accepts_attachments' => true, 'accepted_extensions' => ['xlsx', 'xls', 'csv'], 'sheet_max_rows' => 120])
         ->and($limits['accepted_mimes'])->toContain('image/png')->not->toContain('application/pdf');
+});
+
+it('tells the model and the person that only the first sheet of a workbook was read', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setTitle('Orders')->fromArray([['Code'], ['X1']]);
+    $spreadsheet->createSheet()->setTitle('Archive')->fromArray([['Code'], ['Z9']]);
+    $path = tempnam(sys_get_temp_dir(), 'att');
+    (new Xlsx($spreadsheet))->save($path);
+
+    $response = aiapi_send($user, aiapi_conversation($user), ['files' => [new UploadedFile($path, 'two-sheets.xlsx', null, null, true)]])->assertStatus(202);
+
+    expect(attachments_sent_content())->toContain('Sheet "Orders"', 'were not read')->not->toContain('Z9')
+        ->and($response->json('data.user_message.attachments.0.sheet.other_sheets'))->toBe(1);
+});
+
+it('keeps the text of the sheets of earlier messages in the history of the turn', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    aiapi_fake_agent([aiapi_text_body(['first']), aiapi_text_body(['second'])]);
+    $user = aiapi_user();
+    $conversation = aiapi_conversation($user);
+
+    aiapi_send($user, $conversation, ['files' => [attachments_csv(2)]])->assertStatus(202);
+    aiapi_send($user, $conversation, ['content' => 'And the second customer?'])->assertStatus(202);
+
+    $second = collect(aiapi_sent('chat/completions')[1]['messages'])->where('role', 'user')->map(fn (array $m): string => json_encode($m['content']))->implode("\n");
+    expect($second)->toContain('Customer2', 'And the second customer?');
 });

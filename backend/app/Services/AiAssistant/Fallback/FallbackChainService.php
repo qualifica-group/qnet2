@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Fallback;
 
 use App\Models\AiFallbackModel;
+use App\Models\User;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class FallbackChainService
 {
+    public const string ACTIVITY_EVENT = 'fallbacks_changed';
+
     public function __construct(private readonly FallbackChainValidator $validator) {}
 
     /**
@@ -29,18 +32,48 @@ final class FallbackChainService
      *
      * @throws InvalidFallbackChainException
      */
-    public function save(ModelDescriptor $main, array $reserveIds, array $catalog): void
+    public function check(ModelDescriptor $main, array $reserveIds, array $catalog): void
     {
         $rejections = $this->validator->validate($main, $reserveIds, $catalog);
         if ($rejections !== []) {
             throw new InvalidFallbackChainException($rejections);
         }
+    }
+
+    /**
+     * @param  list<string>  $reserveIds
+     * @param  list<ModelDescriptor>  $catalog  the models of the active service
+     *
+     * @throws InvalidFallbackChainException
+     */
+    public function save(ModelDescriptor $main, array $reserveIds, array $catalog, ?User $actor = null): void
+    {
+        $this->check($main, $reserveIds, $catalog);
+        $this->replace($reserveIds, $actor);
+    }
+
+    /**
+     * Stores the list as it is and writes one activity row with the ids before and after (never one per
+     * reserve row); nothing is written when the list did not change.
+     *
+     * @param  list<string>  $reserveIds
+     */
+    public function replace(array $reserveIds, ?User $actor = null): void
+    {
+        $before = $this->reserveIds();
 
         DB::transaction(function () use ($reserveIds): void {
-            AiFallbackModel::query()->delete();
-            foreach ($reserveIds as $index => $modelId) {
-                AiFallbackModel::query()->create(['position' => $index + 1, 'model_id' => $modelId]);
-            }
+            activity()->withoutLogs(function () use ($reserveIds): void {
+                AiFallbackModel::query()->delete();
+                foreach ($reserveIds as $index => $modelId) {
+                    AiFallbackModel::query()->create(['position' => $index + 1, 'model_id' => $modelId]);
+                }
+            });
         });
+
+        if ($before !== $reserveIds) {
+            activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
+                ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
+        }
     }
 }

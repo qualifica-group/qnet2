@@ -105,7 +105,7 @@ final class AgentMessageBuilder
 
     /**
      * What the person attached to the message that starts the turn: a sheet as the text table saved at upload,
-     * any other file as bytes for the model. Files of earlier messages are not sent again.
+     * any other file as bytes for the model. Earlier messages keep their sheets as text (see `entries()`), never their files.
      *
      * @return list<TextPart|AttachmentPart>
      */
@@ -115,9 +115,9 @@ final class AgentMessageBuilder
 
         /** @var Attachment $attachment */
         foreach ($turn->userMessage->attachments()->orderBy('id')->get() as $attachment) {
-            $table = $attachment->metadata['text'] ?? null;
-            if ($table !== null) {
-                $parts[] = new TextPart('<attachment name="'.$this->xml($attachment->original_name).'">'."\n".$this->xml($table, attribute: false)."\n</attachment>");
+            $sheet = $this->sheetBlock($attachment);
+            if ($sheet !== null) {
+                $parts[] = new TextPart($sheet);
 
                 continue;
             }
@@ -134,6 +134,14 @@ final class AgentMessageBuilder
         }
 
         return $parts;
+    }
+
+    /** The sheet of an attachment as the text table saved at upload; null for any other file. */
+    private function sheetBlock(Attachment $attachment): ?string
+    {
+        $table = $attachment->metadata['text'] ?? null;
+
+        return $table === null ? null : '<attachment name="'.$this->xml($attachment->original_name).'">'."\n".$this->xml($table, attribute: false)."\n</attachment>";
     }
 
     /**
@@ -157,9 +165,19 @@ final class AgentMessageBuilder
             ->get(['id', 'user_message_id', 'steps'])
             ->mapWithKeys(fn (AiTurn $earlier): array => [$earlier->user_message_id => $earlier->steps ?? []]);
 
+        // The text of the sheets of earlier messages stays in the history (the memory summarises it when the
+        // window is short); files that are not sheets are not sent again
+        $sheets = Attachment::query()
+            ->where('attachable_type', (new AiMessage)->getMorphClass())
+            ->whereIn('attachable_id', array_map(fn (AiMemoryEntry $entry): ?int => $entry->id, $history))
+            ->orderBy('id')->get()
+            ->groupBy('attachable_id')
+            ->map(fn ($attachments): string => $attachments->map(fn (Attachment $attachment): ?string => $this->sheetBlock($attachment))->filter()->implode("\n\n"))
+            ->filter();
+
         $entries = [];
         foreach ($history as $entry) {
-            $entries[] = $entry;
+            $entries[] = isset($sheets[$entry->id]) ? new AiMemoryEntry($entry->role, $entry->text."\n\n".$sheets[$entry->id], id: $entry->id) : $entry;
 
             foreach ($steps[$entry->id] ?? [] as $step) {
                 $entries[] = new AiMemoryEntry('tool', '', $step['tool'], AssistantTools::historyOperation($step['operation'] ?? null), $entry->id);

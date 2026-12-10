@@ -99,6 +99,12 @@ describe('AiSheetTruncationNotice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Il foglio «Commesse» è troppo lungo: l\'assistente ne ha letto solo le prime 200 righe.')
   })
 
+  it('names the first sheet when the workbook has more, also when no row was cut', () => {
+    render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, max_rows: 200, truncated: false, other_sheets: 2 }} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Il file ha altri fogli: l\'assistente ha letto solo il primo, «Commesse».')
+  })
+
   it('renders nothing when the sheet was read whole', () => {
     const { container } = render(<AiSheetTruncationNotice info={{ sheet: 'Commesse', rows_shown: 5, max_rows: 200, truncated: false }} />)
 

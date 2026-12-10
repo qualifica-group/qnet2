@@ -133,6 +133,7 @@ final class MeteredModelCall implements TurnModelCall
         return match (true) {
             $exception->kind === ModelFailureKind::KeyRejected => AiTurnErrorCode::KeyRejected,
             $exception->kind === ModelFailureKind::BadRequest => AiTurnErrorCode::ModelBadRequest,
+            $exception->kind === ModelFailureKind::PriceMissing => AiTurnErrorCode::ModelPriceMissing,
             $run->elapsedSeconds() >= (int) $settings->operatingParameters->get('agent.max_turn_seconds') => AiTurnErrorCode::TurnTimeout,
             $exception->brokenStream => AiTurnErrorCode::StreamError,
             default => AiTurnErrorCode::ModelUnavailable,
