@@ -261,3 +261,24 @@ it('reports a stream that began and broke as started and broken, with the usage 
     }
     expect($refused->responseStarted)->toBeFalse()->and($refused->brokenStream)->toBeFalse();
 });
+
+it('logs that the capabilities are unknown when the catalog does not answer, and still calls the model (giro 2, F1-3)', function () {
+    Http::fake([
+        'anthropic.test/v1/models*' => Http::response([], 500),
+        'anthropic.test/v1/messages' => Http::response(anthropic_text_stream(), 200, ['Content-Type' => 'text/event-stream']),
+    ]);
+    Log::spy();
+
+    anthropic_client()->complete(anthropic_request());
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ($context['reason'] ?? null) === 'catalog_unavailable' && ! str_contains(json_encode($context), ANTHROPIC_TEST_KEY));
+});
+
+it('does not run a tool call cut by max_tokens: its arguments go back as invalid (giro 2, F2-7)', function () {
+    anthropic_fake(anthropic_stream([[['type' => 'tool_use', 'id' => 'toolu_1', 'name' => 'search_operations', 'input' => []], []]], 'max_tokens'));
+
+    $response = anthropic_client()->complete(anthropic_request());
+
+    expect($response->finishReason)->toBe('length')
+        ->and(json_decode($response->toolCalls[0]->arguments))->not->toBeInstanceOf(stdClass::class);
+});

@@ -75,7 +75,8 @@ final class AnthropicModelClient implements AiModelClient
         try {
             $model = $this->catalog->find($request->modelId);
             $adaptive = $this->catalog->adaptiveThinking($request->modelId);
-        } catch (ModelCatalogUnavailableException) {
+        } catch (ModelCatalogUnavailableException $exception) {
+            Log::warning('AI Anthropic call without the catalog', ['reason' => 'catalog_unavailable', 'catalog_reason' => $exception->getMessage()]);
             // Without the catalog the capabilities are unknown: no level and no thinking, the model's defaults.
             $model = null;
             $adaptive = false;

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColDef, GetRowIdParams, GridOptions, RowClassRules } from 'ag-grid-community'
+import type { ColDef, GetRowIdParams, RowClassRules } from 'ag-grid-community'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
 import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
@@ -21,7 +21,6 @@ interface ClientGridProps<T> {
   /** A click or Enter on a row. Without it the rows are not interactive and take no cell focus. */
   onRowActivate?: (data: T) => void
   rowClassRules?: RowClassRules<T>
-  getRowClass?: GridOptions<T>['getRowClass']
   /** The grid is sized to its rows, within these bounds, and scrolls inside its frame beyond the maximum. */
   minRows?: number
   maxRows?: number
@@ -35,7 +34,6 @@ export function ClientGrid<T>({
   label,
   onRowActivate,
   rowClassRules,
-  getRowClass,
   minRows = 1,
   maxRows = Number.POSITIVE_INFINITY,
 }: ClientGridProps<T>) {
@@ -50,7 +48,6 @@ export function ClientGrid<T>({
     <div aria-label={label} className={GRID_FRAME_CLASS} role={label ? 'region' : undefined} style={{ height }}>
       <AgGridReact<T>
         columnDefs={columnDefs}
-        getRowClass={getRowClass}
         getRowId={(params: GetRowIdParams<T>) => getRowId(params.data)}
         localeText={localeText}
         maintainColumnOrder

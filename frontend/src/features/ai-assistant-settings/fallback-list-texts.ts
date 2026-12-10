@@ -4,8 +4,8 @@
 export const fallbackListTexts = {
   it: {
     title: 'Modelli di riserva',
-    hint: 'Se il modello principale non risponde, l\'assistente continua con la prima riserva, poi con la seconda, nell\'ordine qui sotto. Le riserve sono dello stesso servizio.',
-    empty: 'Nessuna riserva: se il modello principale non risponde, il turno si ferma.',
+    hint: 'Se il modello principale non è disponibile (errore temporaneo del servizio), l\'assistente continua con la prima riserva, poi con la seconda, nell\'ordine qui sotto. Le riserve sono dello stesso servizio.',
+    empty: 'Nessuna riserva: se il modello principale non è disponibile, il turno si ferma.',
     position: 'Riserva {{position}}',
     count: '{{count}} di {{max}}',
     add: 'Aggiungi una riserva',
@@ -17,8 +17,8 @@ export const fallbackListTexts = {
   },
   en: {
     title: 'Fallback models',
-    hint: 'If the main model does not answer, the assistant continues with the first fallback, then the second, in the order below. Fallbacks belong to the same service.',
-    empty: 'No fallback: if the main model does not answer, the turn stops.',
+    hint: 'If the main model is unavailable (temporary service error), the assistant continues with the first fallback, then the second, in the order below. Fallbacks belong to the same service.',
+    empty: 'No fallback: if the main model is unavailable, the turn stops.',
     position: 'Fallback {{position}}',
     count: '{{count}} of {{max}}',
     add: 'Add a fallback',
