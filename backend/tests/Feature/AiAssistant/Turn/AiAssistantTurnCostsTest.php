@@ -76,8 +76,8 @@ it('AC-010: a monthly cap too small for the next call closes the turn limit_reac
         ->and(AiCostReservation::query()->count())->toBe(0)
         ->and(AiMessage::query()->where('content', 'keep me')->exists())->toBeTrue();
 })->with([
-    'person' => ['spend_cap_person_usd', 'limit_person', 'You have reached your monthly assistant spending limit.'],
-    'total' => ['spend_cap_total_usd', 'limit_total', 'The company monthly assistant spending limit has been reached.'],
+    'person' => ['spend_cap_person_usd', 'limit_person', 'You have reached your assistant spending limit.'],
+    'total' => ['spend_cap_total_usd', 'limit_total', 'The company has reached the assistant spending limit.'],
 ]);
 
 it('AC-010: a call whose real cost passes the cap closes the turn limit_reached before any tool runs', function () {
