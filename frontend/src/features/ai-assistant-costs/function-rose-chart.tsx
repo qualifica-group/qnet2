@@ -42,7 +42,7 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
   const petals = buildPetals(rows, { noFunctionLabel: labels.noFunction, othersLabel: labels.others })
   const entrance = useChartEntrance()
   const { animate } = entrance
-  const { activeKey, stateOf, bind } = useHighlight()
+  const { activeKey, stateOf, bind } = useHighlight(petals.map((petal) => petal.key))
   const total = petals.reduce((sum, petal) => sum + petal.cost, 0)
   const largest = Math.max(0, ...petals.map((petal) => Math.max(petal.cost, petal.previous)))
   const largestShare = Math.max(0, ...petals.map((petal) => petal.share))
@@ -78,8 +78,7 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
                     key={petal.key}
                     role="img"
                     aria-label={describe(petal)}
-                    tabIndex={0}
-                    data-state={state}
+                      data-state={state}
                     style={opening}
                     className="outline-none"
                     {...bind(petal.key)}

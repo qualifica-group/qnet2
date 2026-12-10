@@ -19,7 +19,7 @@ interface CostBarsChartProps {
 /** One horizontal bar per label with its amount at the end; the bar under the pointer or the focus is read out and the others recede. */
 export function CostBarsChart({ title, points, totalLabel, emptyLabel, formatValue, formatShare }: CostBarsChartProps) {
   const entrance = useChartEntrance()
-  const { activeKey, stateOf, bind } = useHighlight()
+  const { activeKey, stateOf, bind } = useHighlight(points.map((_, index) => String(index)))
   const total = points.reduce((sum, point) => sum + point.value, 0)
   const largest = Math.max(0, ...points.map((point) => point.value))
   const shareOf = (point: CostBarPoint) => (total > 0 ? point.value / total : 0)
@@ -45,7 +45,6 @@ export function CostBarsChart({ title, points, totalLabel, emptyLabel, formatVal
               key={index}
               role="img"
               aria-label={describe(point)}
-              tabIndex={0}
               data-state={state}
               className="flex items-center gap-2 rounded-sm px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-muted"
               style={dimStyle(state, entrance.animate)}

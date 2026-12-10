@@ -31,7 +31,7 @@ const centerOf = (index: number, count: number) => ((index + 0.5) / count) * 100
 /** Cost over time: a line with one marker per day and a dashed reference line; the day under the pointer or the focus is read out and the others recede. */
 export function CostTrendChart({ title, categories, series, totalLabel, emptyLabel, formatValue }: CostTrendChartProps) {
   const entrance = useChartEntrance()
-  const { activeKey, stateOf, bind } = useHighlight()
+  const { activeKey, stateOf, bind } = useHighlight(categories.map((_, index) => String(index)))
   const [main, reference] = series
   const scale = niceScale(Math.max(0, ...main.values, ...reference.values))
   const total = main.values.reduce((sum, value) => sum + value, 0)
@@ -81,7 +81,6 @@ export function CostTrendChart({ title, categories, series, totalLabel, emptyLab
                   key={category}
                   role="img"
                   aria-label={describe(index)}
-                  tabIndex={0}
                   data-state={state}
                   className="relative h-full min-w-0 flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-muted"
                   {...bind(String(index))}

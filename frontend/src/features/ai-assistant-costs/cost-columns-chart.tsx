@@ -25,7 +25,7 @@ const COLUMN_MAX_WIDTH = 'max-w-5'
 /** Columns stacked by series, one per category; the column under the pointer or the focus is read out and the others recede. */
 export function CostColumnsChart({ title, categories, series, totalLabel, emptyLabel, formatValue }: CostColumnsChartProps) {
   const entrance = useChartEntrance()
-  const { activeKey, stateOf, bind } = useHighlight()
+  const { activeKey, stateOf, bind } = useHighlight(categories.map((_, index) => String(index)))
   const columnTotals = categories.map((_, index) => series.reduce((sum, item) => sum + item.values[index], 0))
   const scale = niceScale(Math.max(0, ...columnTotals), true)
   const describe = (index: number) => `${categories[index]}: ${series.map((item) => `${item.label} ${formatValue(item.values[index])}`).join(', ')}`
@@ -56,7 +56,6 @@ export function CostColumnsChart({ title, categories, series, totalLabel, emptyL
                 key={category}
                 role="img"
                 aria-label={describe(index)}
-                tabIndex={0}
                 data-state={state}
                 className="flex h-full min-w-0 flex-1 items-end justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-muted"
                 style={dimStyle(state, entrance.animate)}
