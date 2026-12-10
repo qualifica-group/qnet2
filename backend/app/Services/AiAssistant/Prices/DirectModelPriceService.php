@@ -26,6 +26,14 @@ class DirectModelPriceService
     }
 
     /**
+     * Whether the public price list could be read: the catalog of a service built without it is not kept in cache.
+     */
+    public function reachable(): bool
+    {
+        return $this->publicPrices->reachable();
+    }
+
+    /**
      * The given models of a direct service that have no price; OpenRouter models are never in the list.
      *
      * @param  list<string>  $modelIds
