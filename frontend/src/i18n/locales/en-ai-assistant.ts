@@ -73,6 +73,7 @@ export const aiAssistant = {
       internal: 'Something went wrong. Try again later.',
     },
   },
+  restrictedNotice: 'AI assistant: limited operation.',
   preview: {
     label: 'Change to confirm',
     groupLead: 'Group of {{count}} actions. One confirmation authorises them all; each one is checked again on its own before it starts.',
@@ -89,6 +90,7 @@ export const aiAssistant = {
       rejected: 'Rejected: nothing was written.',
       uncertain: 'Result uncertain: check the record before trying again.',
       stale: 'No longer valid: the record changed and nothing was written.',
+      restricted: 'AI assistant: limited operation. For this action use the QNET2 pages.',
     },
     confirm: 'Confirm',
     cancel: 'Cancel',

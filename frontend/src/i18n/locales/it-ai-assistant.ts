@@ -73,6 +73,7 @@ export const aiAssistant = {
       internal: 'Qualcosa è andato storto. Riprova più tardi.',
     },
   },
+  restrictedNotice: 'Assistente AI: operatività limitata.',
   preview: {
     label: 'Modifica da confermare',
     groupLead: 'Gruppo di {{count}} azioni. Una sola conferma le autorizza tutte; ognuna è ricontrollata da sola prima di partire.',
@@ -89,6 +90,7 @@ export const aiAssistant = {
       rejected: 'Rifiutata: non è stato scritto nulla.',
       uncertain: 'Esito incerto: verifica il record prima di riprovare.',
       stale: 'Non più valida: il record è cambiato e non è stato scritto nulla.',
+      restricted: 'Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.',
     },
     confirm: 'Conferma',
     cancel: 'Annulla',

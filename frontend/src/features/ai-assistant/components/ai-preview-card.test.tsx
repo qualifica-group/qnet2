@@ -253,6 +253,7 @@ describe('AiPreviewCard', () => {
     ['rejected', 'rejected', 'Rifiutata: non è stato scritto nulla.'],
     ['uncertain', 'uncertain', 'Esito incerto: verifica il record prima di riprovare.'],
     ['stale', 'stale', 'Non più valida: il record è cambiato e non è stato scritto nulla.'],
+    ['restricted', 'restricted', 'Assistente AI: operatività limitata. Per questa azione usa le pagine di QNET2.'],
   ] as const)('shows a closed card without buttons for state %s and outcome %s', (state, outcome, text) => {
     setup(turn({ status: 'completed', preview: preview({ state, outcome }) }))
 

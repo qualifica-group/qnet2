@@ -23,6 +23,8 @@ export function actionOutcome(preview: AiPreview, number: number): AiActionOutco
       return { kind: 'not_sent', code: null }
     case 'stale':
       return { kind: 'not_sent', code: 'record_cambiato' }
+    case 'restricted':
+      return { kind: 'not_sent', code: 'operativita_limitata' }
     case 'uncertain':
       return { kind: 'uncertain', code: null }
     case 'cancelled':

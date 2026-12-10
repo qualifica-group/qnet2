@@ -119,6 +119,11 @@ export interface AiAssistantConfig {
   empty_screen?: { text: string; suggestions: string[] }
 }
 
+/** What GET /auth/me/ai-restrictions answers: the actions the AI may not do for the person (empty: none). */
+export interface AiRestrictions {
+  forbidden: ('read' | 'create' | 'update' | 'delete')[]
+}
+
 export interface AiConversationsPage {
   items: AiConversation[]
   pagination: {
@@ -185,9 +190,9 @@ export const AI_TURN_ERROR_CODES = [
 
 export type AiTurnErrorCode = (typeof AI_TURN_ERROR_CODES)[number]
 
-export type AiPreviewState = 'open' | 'confirmed' | 'cancelled' | 'expired' | 'rejected' | 'uncertain' | 'stale'
+export type AiPreviewState = 'open' | 'confirmed' | 'cancelled' | 'expired' | 'rejected' | 'uncertain' | 'stale' | 'restricted'
 
-export type AiPreviewOutcome = 'succeeded' | 'rejected' | 'uncertain' | 'expired' | 'cancelled' | 'stale'
+export type AiPreviewOutcome = 'succeeded' | 'rejected' | 'uncertain' | 'expired' | 'cancelled' | 'stale' | 'restricted'
 
 /**
  * What became of one action of a group preview (ADR 0030): `sent` is a write that went through,

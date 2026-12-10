@@ -103,6 +103,7 @@ it('AC-004: the answer of the connector decides the outcome the person sees and 
 })->with([
     'refused by QNET2' => ['{"connettore":{"esito":"fallita","codice":"validazione"},"dati":{"testo":"no","codice_http":422}}', 'rejected'],
     'record changed' => ['{"connettore":{"esito":"fallita","codice":"record_cambiato"},"dati":null}', 'stale'],
+    'limited by a restriction' => ['{"connettore":{"esito":"fallita","codice":"operativita_limitata","testo":"Assistente AI: operatività limitata."},"dati":null}', 'restricted'],
     'connector preview expired first' => ['{"connettore":{"esito":"fallita","codice":"anteprima_scaduta"},"dati":null}', 'expired'],
     'uncertain' => ['{"connettore":{"esito":"fallita","codice":"esito_incerto"},"dati":{"testo":"verifica"}}', 'uncertain'],
 ]);

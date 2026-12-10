@@ -152,6 +152,25 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'limited-operation',
+      title: 'If you see "AI assistant: limited operation"',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The notice **AI assistant: limited operation.** at the top of the chat means that, for you, the assistant cannot perform every action on the data: some reads, inserts, changes or deletions are not available through the assistant. With no limit the notice does not appear.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Your access to QNet does not change: for what the assistant cannot do, use the QNet pages as usual.',
+            'You can still type in the field, attach files, ask questions about an attached file and ask how to do something: the assistant answers from the guides.',
+            'If you press **Confirm** on a change that is no longer allowed in the meantime, the card says **AI assistant: limited operation. For this action use the QNET2 pages.** and nothing is written. The conversation goes on; to try again after the limit is lifted, repeat the request.',
+            'Earlier conversations stay readable.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'model-unavailable',
       title: 'If the model does not answer',
       blocks: [

@@ -17,6 +17,7 @@ vi.mock('@/features/ai-assistant/api', () => ({
   downloadAiAttachment: vi.fn(),
   sendAiMessage: vi.fn(),
   fetchAiTurn: vi.fn(),
+  fetchAiRestrictions: vi.fn(),
 }))
 vi.mock('@/features/ai-assistant/hooks/use-ai-page-guide', () => ({
   useAiPageGuide: vi.fn(() => ({ locale: 'it', guideKey: 'general', guideText: 'GUIDE' })),
@@ -28,6 +29,7 @@ import {
   fetchAiAssistantConfig,
   fetchAiConversation,
   fetchAiConversations,
+  fetchAiRestrictions,
   fetchAiTurn,
 } from '@/features/ai-assistant/api'
 import { useAiPageGuide } from '@/features/ai-assistant/hooks/use-ai-page-guide'
@@ -82,6 +84,7 @@ beforeEach(() => {
     items: [{ id: 3, title: 'Preventivo ACME', last_message_at: '2026-11-01T10:00:00Z', created_at: '2026-11-01T09:00:00Z' }],
     pagination: { total: 1, offset: 0, limit: 30, total_pages: 1 },
   })
+  vi.mocked(fetchAiRestrictions).mockResolvedValue({ forbidden: [] })
   saveBlob.mockClear()
 })
 
@@ -92,6 +95,37 @@ describe('AiChatPanel not configured (AC-026)', () => {
     expect(await screen.findByText('Assistente non configurato')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Invia' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AiChatPanel restricted operation notice', () => {
+  const NOTICE = 'Assistente AI: operatività limitata.'
+
+  it.each([['widget'], ['page']] as const)('shows the fixed notice on the %s surface while the field and the attachments stay active', async (variant) => {
+    vi.mocked(fetchAiRestrictions).mockResolvedValue({ forbidden: ['read', 'create', 'update', 'delete'] })
+    vi.mocked(fetchAiAssistantConfig).mockResolvedValue(buildAiConfig())
+    renderWithProviders(<AiChatPanel variant={variant} conversationId={3} onConversationChange={vi.fn()} />)
+
+    expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Scrivi un messaggio' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Allega file' })).toBeEnabled()
+  })
+
+  it('shows no notice without a restriction', async () => {
+    renderWithProviders(<Harness config={buildAiConfig()} />)
+
+    await screen.findByRole('textbox', { name: 'Scrivi un messaggio' })
+    await waitFor(() => expect(fetchAiRestrictions).toHaveBeenCalled())
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+  })
+
+  it('keeps the chat usable, without notice, when the restrictions can not be read', async () => {
+    vi.mocked(fetchAiRestrictions).mockRejectedValue(new Error('down'))
+    renderWithProviders(<Harness config={buildAiConfig()} />)
+
+    expect(await screen.findByRole('textbox', { name: 'Scrivi un messaggio' })).toBeEnabled()
+    await waitFor(() => expect(fetchAiRestrictions).toHaveBeenCalled())
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
   })
 })
 

@@ -21,6 +21,7 @@ export const aiAssistantWrites = {
     anteprima_scaduta: 'The preview expired.',
     anteprima_sostituita: 'The preview was replaced by another one.',
     gruppo_interrotto: 'An earlier action of the group stopped with a failure.',
+    operativita_limitata: 'AI assistant: limited operation. For this action use the QNET2 pages.',
     other: 'Nothing was written: QNET2 refused the action.',
   },
   section: {

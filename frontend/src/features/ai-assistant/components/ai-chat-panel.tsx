@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { InfoNotice } from '@/components/info-notice'
 import { AiComposer } from '@/features/ai-assistant/components/ai-composer'
 import { AiEmptyState } from '@/features/ai-assistant/components/ai-empty-state'
 import { AiMessageList } from '@/features/ai-assistant/components/ai-message-list'
@@ -8,6 +9,7 @@ import { useAiAssistantConfig } from '@/features/ai-assistant/hooks/use-ai-assis
 import { useAiComposer } from '@/features/ai-assistant/hooks/use-ai-composer'
 import { useAiActiveTurn } from '@/features/ai-assistant/hooks/use-ai-active-turn'
 import { useAiConversation } from '@/features/ai-assistant/hooks/use-ai-conversation'
+import { useAiRestrictions } from '@/features/ai-assistant/hooks/use-ai-restrictions'
 import { isAiTurnAwaitingConfirmation, isAiTurnFinal } from '@/features/ai-assistant/turn-status'
 import type { AiAssistantConfig, AiConversation, AiMessage, AiTurn } from '@/features/ai-assistant/types'
 import { cn } from '@/lib/utils'
@@ -88,6 +90,7 @@ function AiChatBody({
 }: AiChatPanelProps & { config: AiAssistantConfig }) {
   const { t } = useTranslation()
   const conversationQuery = useAiConversation(conversationId)
+  const restrictionsQuery = useAiRestrictions()
   const activeTurn = useAiActiveTurn({
     conversationId,
     serverTurn: conversationQuery.data?.active_turn ?? conversationQuery.data?.last_turn,
@@ -109,6 +112,11 @@ function AiChatBody({
 
   return (
     <div className={cn('mx-auto flex min-h-0 w-full flex-1 flex-col', variant === 'page' && 'max-w-3xl')}>
+      {restrictionsQuery.data?.forbidden.length ? (
+        <div className="px-3 pt-2">
+          <InfoNotice>{t('aiAssistant.restrictedNotice')}</InfoNotice>
+        </div>
+      ) : null}
       {isLoadingMessages ? (
         <p role="status" className="p-4 text-xs text-muted-foreground">
           {t('aiAssistant.loading')}
