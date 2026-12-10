@@ -6,6 +6,8 @@ export const aiAssistantCatalog = {
     search: 'Search all models',
     searchPlaceholder: 'Family, name or id',
     searchResults: 'Search results',
+    sortBy: 'Sort by',
+    orders: { recent: 'Most recent', cost: 'Cost (input + output)', trend: 'Trend', toolUsage: 'Tool use' },
     families: {
       title: 'Families',
       name: 'Family',
@@ -43,6 +45,8 @@ export const aiAssistantCatalog = {
     search: 'Cerca in tutti i modelli',
     searchPlaceholder: 'Famiglia, nome o identificativo',
     searchResults: 'Risultati della ricerca',
+    sortBy: 'Ordina per',
+    orders: { recent: 'Recenti', cost: 'Costo (ingresso + uscita)', trend: 'Tendenza', toolUsage: 'Uso con strumenti' },
     families: {
       title: 'Famiglie',
       name: 'Famiglia',

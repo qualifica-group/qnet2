@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatContext } from '@/features/ai-assistant-settings/catalog/catalog-format'
+import { sortModels } from '@/features/ai-assistant-settings/catalog/catalog-order'
 import { filterModels, modelsOfFamily } from '@/features/ai-assistant-settings/catalog/catalog-search'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 
@@ -49,5 +50,32 @@ describe('catalog search', () => {
 
   it('returns everything for an empty search', () => {
     expect(filterModels(models, '  ')).toHaveLength(3)
+  })
+})
+
+describe('sortModels', () => {
+  const priced = (id: string, input: string | null, output: string | null, extra: Partial<ModelDescriptor> = {}): ModelDescriptor => ({
+    ...model(id, 'F', id),
+    prices: { input, output, cache_read: null, cache_write: null, reasoning: null },
+    ...extra,
+  })
+  const list = [
+    priced('dear', '10', '30', { released_at: '2026-01-01T00:00:00Z', trend_rank: 3, tool_usage_7d: 5 }),
+    priced('cheap', '1', '2', { released_at: '2026-03-01T00:00:00Z', trend_rank: 1, tool_usage_7d: 50 }),
+    priced('unpriced', null, null, { released_at: null }),
+  ]
+  const ids = (order: Parameters<typeof sortModels>[1]) => sortModels(list, order).map((m) => m.id)
+
+  it('puts the newest first and the undated last', () => {
+    expect(ids('recent')).toEqual(['cheap', 'dear', 'unpriced'])
+  })
+
+  it('sorts by input plus output price, unpriced last', () => {
+    expect(ids('cost')).toEqual(['cheap', 'dear', 'unpriced'])
+  })
+
+  it('sorts by trend position and by tool usage, unknown last', () => {
+    expect(ids('trend')).toEqual(['cheap', 'dear', 'unpriced'])
+    expect(ids('toolUsage')).toEqual(['cheap', 'dear', 'unpriced'])
   })
 })

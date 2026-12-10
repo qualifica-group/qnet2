@@ -135,7 +135,8 @@ describe('ServiceModelsView on OpenRouter', () => {
     fireEvent.click(await screen.findByText('Anthropic'))
 
     const byId = (colId: string) => lastColumnDefs.find((def) => def.colId === colId) as ColDef
-    expect(byId('released_at').sort).toBe('desc')
+    const names = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent)
+    expect(names).toEqual(['Claude Fable 5.2', 'Claude Old'])
     const input = byId('price_input').valueGetter as (p: unknown) => number | null
     expect(input({ data: models[0] })).toBe(8)
     expect(input({ data: models[1] })).toBeNull()
@@ -166,6 +167,13 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(compare('trend_rank')(1, 2, null, null, false)).toBeLessThan(0)
     expect(compare('tool_usage_7d')(1500, 70, null, null, false)).toBeLessThan(0)
     expect(compare('tool_usage_7d')(null, 70, null, null, false)).toBeGreaterThan(0)
+  })
+
+  it('has a visible sort control named Sort by, on the most recent order at first', async () => {
+    renderView()
+    fireEvent.click(await screen.findByText('Anthropic'))
+
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Most recent')
   })
 
   it('says why the usage is empty with the fixed text, and the models still work', async () => {
