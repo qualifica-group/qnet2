@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
+import type { AiService, CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
 import type {
   AiAssistantSettings,
   AiSettingsSectionKey,
@@ -18,6 +18,18 @@ export async function updateAiAssistantSettingsSection(
   payload: object,
 ): Promise<AiAssistantSettings> {
   const { data } = await apiClient.put<ApiResponse<AiAssistantSettings>>(`/ai-assistant/settings/${section}`, payload)
+  return data.data
+}
+
+/** Applies the key of one service on its own; the answer is the whole settings, which never hold the key. */
+export async function applyServiceKey(service: AiService, apiKey: string): Promise<AiAssistantSettings> {
+  const { data } = await apiClient.put<ApiResponse<AiAssistantSettings>>(`/ai-assistant/service-keys/${service}`, { api_key: apiKey })
+  return data.data
+}
+
+/** Removes the key of one service. */
+export async function removeServiceKey(service: AiService): Promise<AiAssistantSettings> {
+  const { data } = await apiClient.delete<ApiResponse<AiAssistantSettings>>(`/ai-assistant/service-keys/${service}`)
   return data.data
 }
 

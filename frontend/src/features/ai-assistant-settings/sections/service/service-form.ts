@@ -7,7 +7,6 @@ import type { ServiceSectionData } from '@/features/ai-assistant-settings/sectio
 export const AI_SERVICES = ['openrouter', 'anthropic', 'openai'] as const satisfies readonly AiService[]
 
 const draftSchema = z.object({ input: z.string(), output: z.string(), cache_read: z.string(), cache_write: z.string() })
-const flags = z.object({ openrouter: z.boolean(), anthropic: z.boolean(), openai: z.boolean() })
 
 /** Same limit as the server's `max:120` on a model id. */
 export const MODEL_ID_MAX = 120
@@ -15,8 +14,6 @@ export const MODEL_ID_MAX = 120
 export const serviceSchema = z
   .object({
     service: z.enum(AI_SERVICES),
-    api_keys: z.object({ openrouter: z.string(), anthropic: z.string(), openai: z.string() }),
-    remove: flags,
     prices: z.array(
       z.object({
         service: z.enum(['anthropic', 'openai']),
@@ -50,12 +47,9 @@ export function newPriceRow(service: PriceRow['service'], modelId: string, draft
   return { service, model_id: modelId, reasoning, draft }
 }
 
-/** Keys always start empty: the saved key never reaches the browser. */
 export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
   return {
     service: data.service,
-    api_keys: { openrouter: '', anthropic: '', openai: '' },
-    remove: { openrouter: false, anthropic: false, openai: false },
     prices: data.direct_prices.map((row) =>
       newPriceRow(row.service, row.model_id, initialPriceDraft(row.prices, null), row.prices.reasoning),
     ),
@@ -64,15 +58,12 @@ export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
 
 /**
  * Only what the person changed travels, so a form opened before another save does not send old values back:
- * the service when it was changed, the prices (the whole set, the server replaces it) when they were touched,
- * the keys typed (an empty field keeps the saved key, the server's rule too) unless marked for removal.
- * An unfinished row of a service that is not active is not a saved price and is left out.
+ * the service when it was changed and the prices (the whole set, the server replaces it) when they were touched.
+ * The keys have their own routes. An unfinished row of a service that is not active is not a saved price and is left out.
  */
 export function toServicePayload(values: ServiceFormValues, dirty: Partial<Record<keyof ServiceFormValues, unknown>>) {
   return {
     ...(dirty.service ? { service: values.service } : {}),
-    api_keys: Object.fromEntries(Object.entries(values.api_keys).filter(([name, key]) => key.trim() !== '' && !values.remove[name as AiService])),
-    remove_api_keys: AI_SERVICES.filter((service) => values.remove[service]),
     ...(dirty.prices
       ? {
           direct_prices: values.prices

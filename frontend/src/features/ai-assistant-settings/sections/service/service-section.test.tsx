@@ -9,12 +9,14 @@ import type { ServiceSectionData } from '@/features/ai-assistant-settings/sectio
 import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
 
 const updateSectionMock = vi.fn()
+const applyKeyMock = vi.fn()
 const suggestedMock = vi.fn()
 const settingsMock = vi.fn()
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
   fetchAiAssistantSettings: () => settingsMock(),
+  applyServiceKey: (service: string, key: string) => applyKeyMock(service, key),
 }))
 vi.mock('@/features/ai-assistant-settings/service-keys/suggested-prices', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/ai-assistant-settings/service-keys/suggested-prices')>()),
@@ -48,57 +50,60 @@ beforeAll(async () => {
 
 beforeEach(() => {
   updateSectionMock.mockReset()
+  applyKeyMock.mockReset().mockResolvedValue(saved(data))
   suggestedMock.mockReset().mockResolvedValue(null)
   settingsMock.mockReset().mockResolvedValue({ sections: {} })
   updateSectionMock.mockImplementation(async () => saved(data))
 })
 
 describe('ServiceSection', () => {
-  it('shows a write-only field per service and never the saved key', () => {
+  it('lists the three services as radios, each with its own key field and status, and never shows a saved key', () => {
     const { container } = renderSection()
 
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    for (const name of ['OpenRouter', 'Anthropic', 'OpenAI']) expect(screen.getByRole('radio', { name })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'OpenRouter' })).toBeChecked()
     for (const name of ['OpenRouter key', 'Anthropic key', 'OpenAI key']) {
       const input = screen.getByLabelText(name)
-      expect(input).toHaveAttribute('type', 'password')
+      expect(input).toHaveAttribute('type', 'text')
       expect(input).toHaveValue('')
     }
     expect(screen.getByText(/last 4 characters: 0000/)).toBeInTheDocument()
+    expect(screen.getAllByText('Not set')).toHaveLength(2)
     expect(container.textContent).not.toContain(FAKE_KEY)
   })
 
-  it('sends only the keys typed, the explicit removals and the service, never an empty key', async () => {
-    renderSection({ ...data, credentials: { ...data.credentials, anthropic: { ...none, present: true, last_four: 'wxyz' } } })
-
-    fireEvent.change(screen.getByLabelText('OpenAI key'), { target: { value: FAKE_KEY } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove the key' })[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
-    expect(updateSectionMock).toHaveBeenCalledWith('service', {
-      api_keys: { openai: FAKE_KEY },
-      remove_api_keys: ['anthropic'],
-    })
-  })
-
-  it('does not send a key typed for a service that is also marked for removal', async () => {
-    renderSection({ ...data, credentials: { ...data.credentials, anthropic: { ...none, present: true, last_four: 'wxyz' } } })
-
-    fireEvent.change(screen.getByLabelText('Anthropic key'), { target: { value: FAKE_KEY } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove the key' })[1])
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-
-    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
-    expect(updateSectionMock).toHaveBeenCalledWith('service', { api_keys: {}, remove_api_keys: ['anthropic'] })
-  })
-
-  it('locks the key fields while the save is in progress', async () => {
-    updateSectionMock.mockReturnValue(new Promise(() => {}))
+  it('applies a key at once with the check mark, without saving the section', async () => {
     renderSection()
 
     fireEvent.change(screen.getByLabelText('OpenAI key'), { target: { value: FAKE_KEY } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Apply the key' })[2])
+
+    await waitFor(() => expect(applyKeyMock).toHaveBeenCalledWith('openai', FAKE_KEY))
+    await waitFor(() => expect(screen.getByLabelText('OpenAI key')).toHaveValue(''))
+    expect(updateSectionMock).not.toHaveBeenCalled()
+  })
+
+  it('does not save the section on Enter in a key field', async () => {
+    renderSection()
+
+    fireEvent.change(screen.getByLabelText('Anthropic key'), { target: { value: FAKE_KEY } })
+    fireEvent.keyDown(screen.getByLabelText('Anthropic key'), { key: 'Enter' })
+
+    await waitFor(() => expect(applyKeyMock).toHaveBeenCalledWith('anthropic', FAKE_KEY))
+    expect(updateSectionMock).not.toHaveBeenCalled()
+  })
+
+  it('saves only the service chosen, never a key', async () => {
+    renderSection()
+
+    fireEvent.change(screen.getByLabelText('Anthropic key'), { target: { value: FAKE_KEY } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(screen.getByLabelText('OpenAI key')).toBeDisabled())
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
+    expect(updateSectionMock.mock.calls[0][1]).toEqual({ service: 'anthropic' })
+    expect(JSON.stringify(updateSectionMock.mock.calls)).not.toContain('FAKE-SECRET')
   })
 
   it('saves after the service goes back to a service without prices, whatever an unfinished row of the other one holds', async () => {
@@ -111,7 +116,7 @@ describe('ServiceSection', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'OpenRouter' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { api_keys: {}, remove_api_keys: [], direct_prices: [] }))
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { direct_prices: [] }))
   })
 
   it('keeps the reasoning price the catalog suggests for the model added', async () => {
