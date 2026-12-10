@@ -1,33 +1,52 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '@/i18n'
 import { ClientGrid } from '@/components/data-table/client-grid'
 import { UiScaleContext } from '@/features/appearance/ui-scale-context'
-import { AuthContext, type AuthContextValue } from '@/features/auth/auth-context'
-import { clientGridColumnsKey } from '@/features/table/client-grid-columns-storage'
+import { fetchTableConfig, saveTablePreferences } from '@/features/table/api'
+import type { ColumnPreferenceInput, TableConfig } from '@/features/table/types'
 
 const SCALE = { scale: 50, factor: 1, setScale: () => {} }
-const AUTH = { user: { id: 7 } } as unknown as AuthContextValue
 const COLUMNS: ColDef<{ id: string }>[] = [
   { colId: 'name', headerName: 'Name', field: 'id' },
   { colId: 'output', headerName: 'Output', field: 'id' },
   { colId: 'cache', headerName: 'Cache', field: 'id', hide: true },
 ]
-const KEY = clientGridColumnsKey(7, 'models')
+const DOMAIN = 'models'
+
+// The server of the shared table: one saved layout per domain, merged over the default columns.
+const saved = new Map<string, ColumnPreferenceInput[]>()
+vi.mock('@/features/table/api', () => ({
+  fetchTableConfig: vi.fn(),
+  saveTablePreferences: vi.fn(),
+  resetTablePreferences: vi.fn(),
+}))
+
+function configOf(domain: string): TableConfig {
+  const layout = saved.get(domain)
+  const defaults = [
+    { id: 'name', visible: true },
+    { id: 'output', visible: true },
+    { id: 'cache', visible: false },
+  ]
+  const columns = defaults.map((column, index) => ({ ...column, ...layout?.find((item) => item.id === column.id), order: layout?.find((item) => item.id === column.id)?.order ?? index }))
+  return { columns: columns.sort((a, b) => a.order - b.order), customized: layout !== undefined } as unknown as TableConfig
+}
 
 function Providers({ children }: { children: ReactNode }) {
   return (
-    <AuthContext.Provider value={AUTH}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <UiScaleContext.Provider value={SCALE}>{children}</UiScaleContext.Provider>
-    </AuthContext.Provider>
+    </QueryClientProvider>
   )
 }
 
 let api: GridApi | null = null
 
-function Grid({ columnsPanel }: { columnsPanel?: { storageKey: string } }) {
+function Grid({ columnsPanel }: { columnsPanel?: { domain: string } }) {
   return (
     <Providers>
       <ClientGrid
@@ -62,54 +81,68 @@ async function toggleAllInPanel(grid: GridApi) {
 
 describe('ClientGrid columns panel', () => {
   beforeEach(() => {
-    window.localStorage.clear()
+    saved.clear()
     api = null
+    vi.mocked(fetchTableConfig).mockImplementation(async (domain) => configOf(domain))
+    vi.mocked(saveTablePreferences).mockImplementation(async (domain, columns) => {
+      saved.set(domain, columns)
+      return configOf(domain)
+    })
   })
 
-  it('has no side bar without the option', async () => {
+  it('has no side bar and asks the server for nothing without the option', async () => {
     render(<Grid />)
     const grid = await gridOf()
     expect(grid.getSideBar()).toBeUndefined()
     expect(visibleIds(grid)).toEqual(['name', 'output'])
+    expect(fetchTableConfig).not.toHaveBeenCalled()
   })
 
   it('offers the Columns panel and keeps the default visible and hidden columns', async () => {
-    render(<Grid columnsPanel={{ storageKey: 'models' }} />)
+    render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     const grid = await gridOf()
     expect(grid.getSideBar()?.toolPanels?.map((panel) => (typeof panel === 'string' ? panel : panel.id))).toEqual(['columns'])
     expect(visibleIds(grid)).toEqual(['name', 'output'])
   })
 
-  it('restores and removes columns, and remembers the choice after a new mount', async () => {
-    const first = render(<Grid columnsPanel={{ storageKey: 'models' }} />)
+  it('opens on defaults when the server cannot be read', async () => {
+    vi.mocked(fetchTableConfig).mockRejectedValue(new Error('forbidden'))
+    render(<Grid columnsPanel={{ domain: DOMAIN }} />)
+    expect(visibleIds(await gridOf())).toEqual(['name', 'output'])
+  })
+
+  it('restores and removes columns, saves them for the person, and restores them after a new mount', async () => {
+    const first = render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     const grid = await gridOf()
     // With one column hidden by default, the box shows them all.
     await toggleAllInPanel(grid)
     expect(visibleIds(grid)).toEqual(['name', 'output', 'cache'])
-    await waitFor(() => expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}').hidden).toEqual([]))
+    await waitFor(() => expect(saveTablePreferences).toHaveBeenCalledTimes(1))
+    expect(saved.get(DOMAIN)?.map((column) => [column.id, column.visible])).toEqual([['name', true], ['output', true], ['cache', true]])
+    expect(saved.get(DOMAIN)?.every((column) => column.width === undefined)).toBe(true)
 
     first.unmount()
     api = null
-    const second = render(<Grid columnsPanel={{ storageKey: 'models' }} />)
+    const second = render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     const remounted = await gridOf()
     expect(visibleIds(remounted)).toEqual(['name', 'output', 'cache'])
 
     await toggleAllInPanel(remounted)
     expect(visibleIds(remounted)).toEqual([])
-    await waitFor(() => expect(JSON.parse(window.localStorage.getItem(KEY) ?? '{}').hidden).toHaveLength(3))
+    await waitFor(() => expect(saved.get(DOMAIN)?.every((column) => !column.visible)).toBe(true))
     second.unmount()
     api = null
-    render(<Grid columnsPanel={{ storageKey: 'models' }} />)
+    render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     expect(visibleIds(await gridOf())).toEqual([])
   })
 
-  it('keeps a separate choice for each grid key', async () => {
-    const first = render(<Grid columnsPanel={{ storageKey: 'models' }} />)
+  it('keeps a separate choice for each grid domain', async () => {
+    const first = render(<Grid columnsPanel={{ domain: DOMAIN }} />)
     await toggleAllInPanel(await gridOf())
-    await waitFor(() => expect(window.localStorage.getItem(KEY)).not.toBeNull())
+    await waitFor(() => expect(saved.has(DOMAIN)).toBe(true))
     first.unmount()
     api = null
-    render(<Grid columnsPanel={{ storageKey: 'families' }} />)
+    render(<Grid columnsPanel={{ domain: 'families' }} />)
     expect(visibleIds(await gridOf())).toEqual(['name', 'output'])
   })
 })

@@ -38,7 +38,8 @@ function chain_models_response(): array
 beforeEach(function () {
     ais_fake_openrouter(fn (Request $request) => preg_match('#/models/.+/endpoints$#', $request->url()) === 1
         ? Http::response(['data' => ['endpoints' => [[
-            'tag' => 'fast', 'provider_name' => 'Fast', 'supported_parameters' => ['tools'], 'quantization' => 'fp8',
+            // REQUIREMENT CHANGED: require_parameters is on by default and the positions save levels, so the provider must declare the reasoning
+            'tag' => 'fast', 'provider_name' => 'Fast', 'supported_parameters' => ['tools', 'reasoning'], 'quantization' => 'fp8',
             'pricing' => ['prompt' => '0.000001', 'completion' => '0.000002'],
         ]]]])
         : Http::response(chain_models_response()));

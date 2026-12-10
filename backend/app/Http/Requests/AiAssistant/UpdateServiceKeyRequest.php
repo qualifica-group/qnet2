@@ -10,8 +10,13 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * The key of one service, applied on its own. Authorization is the `super-admin` route middleware.
  */
-class ApplyServiceKeyRequest extends FormRequest
+class UpdateServiceKeyRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

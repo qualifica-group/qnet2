@@ -126,6 +126,25 @@ describe('ServiceKeyField', () => {
     expect(applyKeyMock).not.toHaveBeenCalled()
   })
 
+  it('keeps a key typed while the previous one is being applied, and ignores Escape until the answer', async () => {
+    let answer: (value: unknown) => void = () => undefined
+    applyKeyMock.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderField(<ServiceKeyField service="anthropic" status={savedStatus} />)
+    const input = screen.getByLabelText('Anthropic key')
+
+    fireEvent.change(input, { target: { value: FAKE_KEY } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(screen.getByLabelText('Apply the key')).toBeDisabled())
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(input).toHaveValue(FAKE_KEY)
+    fireEvent.change(input, { target: { value: 'sk-test-FAKE-SECOND-5678' } })
+    answer({ sections: {} })
+
+    await waitFor(() => expect(applyKeyMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByLabelText('Apply the key')).toBeEnabled())
+    expect(input).toHaveValue('sk-test-FAKE-SECOND-5678')
+  })
+
   it('shows the error next to the field and keeps what was typed when the server refuses the key', async () => {
     applyKeyMock.mockRejectedValue({ isAxiosError: true, response: { status: 422, data: { errors: { api_key: ['too short'] } } } })
     renderField(<ServiceKeyField service="anthropic" status={emptyStatus} />)

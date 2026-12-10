@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
  * Prices of the models of Anthropic and OpenAI read from the public OpenRouter catalog (no key): a model
  * matches when its id is `<service>/<id>` there, with dots and dashes taken as the same character (Anthropic
  * writes `4-5`, OpenRouter `4.5`); a dated snapshot (`-YYYYMMDD`, `-YYYY-MM-DD`) that is not listed takes the
- * price of the undated model, as `OpenAiModelMatcher` does. Null means «prezzo non disponibile».
+ * price of the undated model, as `OpenAiModelMatcher` does; variants (`:batch`) are never read, as there. Null means «prezzo non disponibile».
  */
 final class OpenRouterPublicPrices
 {
@@ -25,25 +25,31 @@ final class OpenRouterPublicPrices
 
     public function forModel(AiService $service, string $modelId): ?ModelPrices
     {
-        $prefix = self::PREFIX[$service->value] ?? null;
-
-        if ($prefix === null) {
-            return null;
-        }
-        $index = $this->index();
-        $id = $prefix.'/'.$this->normalise($modelId);
-
-        return $index[$id] ?? $index[preg_replace(OpenAiModelMatcher::DATE_SUFFIX, '', $id)] ?? null;
+        return $this->forModels($service, [$modelId])[$modelId] ?? null;
     }
 
     /**
-     * @return array<string, ModelPrices>
+     * The prices of many models with one read of the list; null when the list cannot be read (nothing is remembered about it).
+     *
+     * @param  list<string>  $modelIds
+     * @return array<string, ModelPrices|null>|null keyed by model id
      */
-    private function index(): array
+    public function forModels(AiService $service, array $modelIds): ?array
     {
-        $rows = Cache::remember(self::CACHE_KEY, (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
+        $prefix = self::PREFIX[$service->value] ?? null;
+        $rows = $prefix === null ? [] : Cache::remember(self::CACHE_KEY, (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
+        if ($rows === null) {
+            return null;
+        }
 
-        return array_map(fn (array $row): ModelPrices => new ModelPrices(...$row), $rows ?? []);
+        $found = [];
+        foreach ($modelIds as $modelId) {
+            $id = $prefix.'/'.$this->normalise($modelId);
+            $row = $rows[$id] ?? $rows[preg_replace(OpenAiModelMatcher::DATE_SUFFIX, '', $id)] ?? null;
+            $found[$modelId] = $prefix === null || $row === null ? null : new ModelPrices(...$row);
+        }
+
+        return $found;
     }
 
     /**
@@ -58,7 +64,8 @@ final class OpenRouterPublicPrices
 
         $index = [];
         foreach ($models as $model) {
-            $pricing = is_array($model) && is_string($model['id'] ?? null) && is_array($model['pricing'] ?? null) ? $model['pricing'] : null;
+            // A variant (`:batch`, `:free`) has its own price and shares the canonical slug of the model: it never prices the model
+            $pricing = is_array($model) && is_string($model['id'] ?? null) && ! str_contains($model['id'], ':') && is_array($model['pricing'] ?? null) ? $model['pricing'] : null;
             $input = OpenRouterModelMapper::perMillion($pricing['prompt'] ?? null);
             $output = OpenRouterModelMapper::perMillion($pricing['completion'] ?? null);
             // A negative price marks a variable-price router: it cannot prefill anything.

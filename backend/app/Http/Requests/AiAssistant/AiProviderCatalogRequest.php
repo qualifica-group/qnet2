@@ -32,6 +32,7 @@ class AiProviderCatalogRequest extends FormRequest
         return [
             'service' => ['required', Rule::in([AiService::OpenRouter->value])],
             'model' => ['required', 'string', 'max:120', 'regex:'.ChainSectionRequest::MODEL_ID_PATTERN, 'not_regex:'.self::DOT_SEGMENT_PATTERN],
+            'reasoning_effort' => ['sometimes', 'nullable', 'string', 'max:16'],
         ];
     }
 }

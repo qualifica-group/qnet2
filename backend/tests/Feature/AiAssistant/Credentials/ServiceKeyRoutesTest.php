@@ -63,6 +63,7 @@ it('refuses an empty, blank, short, non-string or too long key and writes nothin
 it('answers 404 to an unknown service on both routes', function () {
     $this->putJson('/api/ai-assistant/service-keys/gemini', ['api_key' => ROUTE_FAKE_KEY])->assertNotFound();
     $this->deleteJson('/api/ai-assistant/service-keys/gemini')->assertNotFound();
+    $this->putJson('/api/ai-assistant/service-keys/gemini', ['api_key' => 'short'])->assertNotFound();
 });
 
 it('answers 403 to a user who is not super-admin, even with the assistant permission', function () {

@@ -16,8 +16,9 @@ import type {
 export const aiSettingsKeys = {
   settings: ['ai-assistant-settings', 'settings'] as const,
   catalogs: ['ai-assistant-settings', 'catalog'] as const,
-  providerCatalog: (modelId: string, zdr: boolean, dataCollection: string) =>
-    ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection] as const,
+  providerCatalogs: ['ai-assistant-settings', 'provider-catalog'] as const,
+  providerCatalog: (modelId: string, zdr: boolean, dataCollection: string, requireParameters: boolean, reasoningEffort: string | null) =>
+    ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection, requireParameters, reasoningEffort] as const,
 }
 
 /** Lists are cached by the backend for a few minutes: no point in refetching sooner. */
@@ -52,6 +53,7 @@ function useServiceKeyMutation<TVariables>(mutationFn: (variables: TVariables) =
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
       void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
+      void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.providerCatalogs })
     },
   })
 }
@@ -64,11 +66,18 @@ export function useRemoveServiceKey(service: AiService) {
   return useServiceKeyMutation(() => removeServiceKey(service))
 }
 
-/** The criteria are part of the key: changing them in the routing section lists the providers again. */
-export function useProviderCatalog(modelId: string, zdr: boolean, dataCollection: string, enabled: boolean) {
+/** The criteria and the level of the position are part of the key: changing them lists the providers again. */
+export function useProviderCatalog(
+  modelId: string,
+  zdr: boolean,
+  dataCollection: string,
+  requireParameters: boolean,
+  reasoningEffort: string | null,
+  enabled: boolean,
+) {
   return useQuery<CatalogProvidersResponse, AxiosError>({
-    queryKey: aiSettingsKeys.providerCatalog(modelId, zdr, dataCollection),
-    queryFn: () => fetchProviderCatalog(modelId),
+    queryKey: aiSettingsKeys.providerCatalog(modelId, zdr, dataCollection, requireParameters, reasoningEffort),
+    queryFn: () => fetchProviderCatalog(modelId, reasoningEffort),
     staleTime: CATALOG_STALE_MS,
     enabled: enabled && modelId !== '',
   })

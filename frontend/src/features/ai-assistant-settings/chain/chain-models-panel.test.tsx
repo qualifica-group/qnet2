@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import { ChainModelsPanel } from '@/features/ai-assistant-settings/chain/chain-models-panel'
-import { chainModelsNamespace, chainModelsTexts } from '@/features/ai-assistant-settings/chain/chain-models-texts'
 import type { ChainPosition } from '@/features/ai-assistant-settings/chain/chain-types'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+import { chainSection } from '@/i18n/locales/ai-assistant-settings/it-chain'
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchProviderCatalog: () => Promise.resolve({ items: [{ name: 'Fast', tag: 'fast' }], speed: 'available' }),
@@ -22,7 +22,7 @@ vi.mock('@/features/ai-assistant-settings/provider-grid', () => ({
 /** Ticket 06, phase A: the «Modelli» panel is pure UI; saving and picking are wired by the page. */
 
 const ROW_HEIGHT = 60
-const texts = chainModelsTexts.it
+const texts = chainSection.chain.panel
 
 function model(id: string, name: string, levels: string[] = []): ModelDescriptor {
   return {
@@ -50,7 +50,7 @@ const models = {
 }
 const position = (id: string): ChainPosition => ({ model_id: id, reasoning_effort: null, preferred_provider: null })
 const chain = [position('acme/one'), position('acme/two'), position('acme/three')]
-const routing = { zdr: false, dataCollection: 'allow' }
+const routing = { zdr: false, dataCollection: 'allow', requireParameters: true }
 
 function renderPanel(props: Partial<Parameters<typeof ChainModelsPanel>[0]> = {}) {
   const onChange = vi.fn()
@@ -64,8 +64,6 @@ function renderPanel(props: Partial<Parameters<typeof ChainModelsPanel>[0]> = {}
 }
 
 beforeAll(async () => {
-  i18n.addResourceBundle('it', chainModelsNamespace, texts, true, true)
-  i18n.addResourceBundle('en', chainModelsNamespace, chainModelsTexts.en, true, true)
   await i18n.changeLanguage('it')
 })
 
@@ -108,6 +106,13 @@ describe('ChainModelsPanel', () => {
 
     expect(screen.getByRole('combobox', { name: 'Livello di ragionamento di Acme One' })).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: 'Livello di ragionamento di Acme Two' })).toBeNull()
+  })
+
+  it('names the default when a direct model has levels but no default level and none is saved', () => {
+    const direct = { ...model('acme/direct', 'Direct', ['low', 'high']), reasoning_default: null }
+    renderPanel({ positions: [position('acme/direct')], models: { 'acme/direct': direct }, service: 'anthropic' })
+
+    expect(screen.getByRole('combobox', { name: 'Livello di ragionamento di Acme Direct' }).textContent).toContain(texts.levelPlaceholder)
   })
 
   it('shows the provider choice only with OpenRouter, and changes it from the grid of the row', async () => {

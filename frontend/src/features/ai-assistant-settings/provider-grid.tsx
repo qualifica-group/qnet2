@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { ClientGrid } from '@/components/data-table/client-grid'
@@ -6,8 +6,7 @@ import type { ModelProvider, ProviderSpeed } from '@/features/ai-assistant-setti
 import { providerGridNamespace } from '@/features/ai-assistant-settings/provider-grid-texts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
 
-const FASTEST_NAME = 'provider-preference'
-const COLUMNS_STORAGE_KEY = 'ai-providers'
+const COLUMNS_DOMAIN = 'ai-assistant-providers'
 const SELECTED_ROW_CLASS = 'ag-row-selected'
 
 interface ProviderGridProps {
@@ -16,10 +15,13 @@ interface ProviderGridProps {
   /** Tag of the preferred provider; null is "Fastest at the moment". */
   preferred: string | null
   onChange: (preferred: string | null) => void
+  disabled?: boolean
 }
 
 /** Providers of the main model with speed, availability and prices; a click fixes one as preferred. */
-export function ProviderGrid({ providers, speed, preferred, onChange }: ProviderGridProps) {
+export function ProviderGrid({ providers, speed, preferred, onChange, disabled = false }: ProviderGridProps) {
+  // Own group per grid: two grids open at once must not share one radio selection
+  const groupName = useId()
   const { t } = useTranslation(providerGridNamespace)
   const none = t('notAvailable')
 
@@ -51,16 +53,17 @@ export function ProviderGrid({ providers, speed, preferred, onChange }: Provider
       <label className="flex cursor-pointer items-start gap-2 text-sm">
         <input
           type="radio"
-          name={FASTEST_NAME}
+          name={groupName}
           checked={preferred === null}
           onChange={() => onChange(null)}
-          aria-labelledby={`${FASTEST_NAME}-label`}
-          aria-describedby={`${FASTEST_NAME}-hint`}
+          disabled={disabled}
+          aria-labelledby={`${groupName}-label`}
+          aria-describedby={`${groupName}-hint`}
           className="mt-1"
         />
         <span>
-          <span id={`${FASTEST_NAME}-label`} className="font-medium">{t('fastest')}</span>
-          <span id={`${FASTEST_NAME}-hint`} className="block text-xs text-muted-foreground">{t('fastestHint')}</span>
+          <span id={`${groupName}-label`} className="font-medium">{t('fastest')}</span>
+          <span id={`${groupName}-hint`} className="block text-xs text-muted-foreground">{t('fastestHint')}</span>
         </span>
       </label>
 
@@ -75,9 +78,11 @@ export function ProviderGrid({ providers, speed, preferred, onChange }: Provider
           <p className="text-xs text-muted-foreground">{t('pickHint')}</p>
           <ClientGrid<ModelProvider>
             columnDefs={columnDefs}
-            columnsPanel={{ storageKey: COLUMNS_STORAGE_KEY }}
+            columnsPanel={{ domain: COLUMNS_DOMAIN }}
             getRowId={(provider) => provider.tag}
-            onRowActivate={(provider) => onChange(provider.tag)}
+            onRowActivate={(provider) => {
+              if (!disabled) onChange(provider.tag)
+            }}
             rowClassRules={{ [SELECTED_ROW_CLASS]: ({ data }) => data?.tag === preferred }}
             rowData={providers}
           />

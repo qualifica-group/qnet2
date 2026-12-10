@@ -80,3 +80,17 @@ it('answers 403 to a user who is not super-admin', function () {
 
     $this->getJson(APC_URL)->assertForbidden();
 });
+
+it('lists only the providers that carry the reasoning when the position has a level, and the level of the position changes the answer', function () {
+    Http::fake([
+        'openrouter.test/api/v1/models/acme/params-pro/endpoints' => Http::response(['data' => ['endpoints' => [
+            ['tag' => 'full', 'provider_name' => 'Full', 'supported_parameters' => ['tools', 'reasoning'], 'pricing' => []],
+            apc_endpoint('no-reasoning'),
+        ]]]),
+    ]);
+    $this->putJson('/api/ai-assistant/settings/routing', ['zdr' => false, 'data_collection' => 'allow'])->assertOk();
+
+    $url = '/api/ai-assistant/catalog/providers?service=openrouter&model=acme/params-pro';
+    expect(collect($this->getJson($url)->assertOk()->json('data.items'))->pluck('tag')->all())->toBe(['full', 'no-reasoning'])
+        ->and(collect($this->getJson($url.'&reasoning_effort=low')->assertOk()->json('data.items'))->pluck('tag')->all())->toBe(['full']);
+});

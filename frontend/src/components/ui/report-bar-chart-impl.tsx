@@ -3,12 +3,21 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from "recharts"
 
+import {
+  CHART_DIMMED_OPACITY,
+  CHART_ENTRANCE_DURATION_MS,
+  ChartReadout,
+  useChartAnimation,
+  useChartHighlight,
+} from "@/components/ui/chart-highlight"
 import type { ReportBarChartPoint } from "@/components/ui/report-bar-chart"
 
 /** Every theme color comes from a CSS variable so the chart follows dark mode (spec 0107 constraint). */
@@ -31,6 +40,10 @@ interface ReportBarChartImplProps {
   points: ReportBarChartPoint[]
   formatValue?: (value: number) => string
   allowDecimals: boolean
+  color?: string
+  formatShare?: (value: number) => string
+  highlight: boolean
+  animated: boolean
 }
 
 function defaultFormatValue(value: number): string {
@@ -47,13 +60,48 @@ export default function ReportBarChartImpl({
   points,
   formatValue = defaultFormatValue,
   allowDecimals,
-}:ReportBarChartImplProps) {
+  color = SERIES_COLOR,
+  formatShare,
+  highlight: highlighted,
+  animated,
+}: ReportBarChartImplProps) {
+  const animate = useChartAnimation(animated)
+  const highlight = useChartHighlight(points.map((_, index) => String(index)))
+  const total = points.reduce((sum, point) => sum + point.value, 0)
+  const describe = (point: ReportBarChartPoint) =>
+    formatShare
+      ? `${point.label}: ${formatValue(point.value)}, ${formatShare(total > 0 ? point.value / total : 0)}`
+      : `${point.label}: ${formatValue(point.value)}`
+  const dimmable = (shape: BarShapeProps) => (
+    <Rectangle
+      x={shape.x}
+      y={shape.y}
+      width={shape.width}
+      height={shape.height}
+      fill={shape.fill}
+      radius={shape.radius}
+      fillOpacity={highlight.stateOf(String(shape.index)) === "dimmed" ? CHART_DIMMED_OPACITY : 1}
+    />
+  )
+
   return (
     <figure className="m-0 flex flex-col">
       {/* The chart itself is decorative for assistive tech: the data is exposed as text below. */}
       <div aria-hidden className="h-48 w-full sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={points} layout="vertical" margin={CHART_MARGIN}>
+          <BarChart
+            // The readout below is the keyboard layer once the highlight is on: one tab stop, not two
+            accessibilityLayer={!highlighted}
+            data={points}
+            layout="vertical"
+            margin={CHART_MARGIN}
+            onMouseMove={
+              highlighted
+                ? (state) => highlight.setActiveKey(state.activeTooltipIndex === undefined ? null : String(state.activeTooltipIndex))
+                : undefined
+            }
+            onMouseLeave={highlighted ? () => highlight.setActiveKey(null) : undefined}
+          >
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" horizontal={false} />
             <XAxis
               type="number"
@@ -78,16 +126,23 @@ export default function ReportBarChartImpl({
               itemStyle={{ color: "var(--popover-foreground)" }}
               formatter={(value) => formatValue(Number(value))}
             />
-            <Bar dataKey="value" fill={SERIES_COLOR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+            <Bar
+              dataKey="value"
+              fill={color}
+              radius={[0, 4, 4, 0]}
+              isAnimationActive={animate}
+              animationDuration={CHART_ENTRANCE_DURATION_MS}
+              shape={highlighted ? dimmable : undefined}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <figcaption className="sr-only">{title}</figcaption>
-      <ul className="sr-only">
-        {points.map((point) => (
-          <li key={point.label}>{`${point.label}: ${formatValue(point.value)}`}</li>
-        ))}
-      </ul>
+      <ChartReadout
+        label={title}
+        items={points.map((point, index) => ({ key: String(index), text: describe(point) }))}
+        highlight={highlighted ? highlight : undefined}
+      />
     </figure>
   )
 }

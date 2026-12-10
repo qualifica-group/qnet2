@@ -124,6 +124,24 @@ it('AC-003: a list in one tool call: the model asks, the connector answers with 
     expect($turn->fresh()->usage)->toMatchArray(['model_calls' => 2, 'tool_calls' => 1, 'input_tokens' => 150, 'cost_usd' => '0.001700']);
 });
 
+it('runs the tool calls of one round one after the other, in the order the model asked, and answers each one', function () {
+    $two = aiapi_sse([['model' => 'model-x', 'choices' => [['delta' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [
+        ['index' => 0, 'id' => 'call_a', 'type' => 'function', 'function' => ['name' => 'list_records', 'arguments' => '{"domain":"first"}']],
+        ['index' => 1, 'id' => 'call_b', 'type' => 'function', 'function' => ['name' => 'list_records', 'arguments' => '{"domain":"second"}']],
+    ]]]]], ['model' => 'model-x', 'choices' => [['delta' => [], 'finish_reason' => 'tool_calls']]]]);
+    aiapi_fake_agent([$two, aiapi_text_body(['ok'])], ['{"connettore":{"esito":"riuscita"},"dati":"one"}', '{"connettore":{"esito":"riuscita"},"dati":"two"}']);
+
+    [, $turn] = turn_send();
+
+    $executed = Http::recorded()->map(fn (array $pair) => $pair[0])
+        ->filter(fn (Request $r): bool => str_contains($r->url(), 'connector.test') && ($r->data()['method'] ?? '') === 'tools/call')
+        ->map(fn (Request $r): string => $r->data()['params']['arguments']['domain'])->values()->all();
+    $answers = array_slice(aiapi_sent('chat/completions')[1]['messages'], -2);
+    expect($turn->fresh()->status)->toBe(AiTurnStatus::Completed)
+        ->and($executed)->toBe(['first', 'second'])
+        ->and(array_column($answers, 'tool_call_id'))->toBe(['call_a', 'call_b']);
+});
+
 it('sends the reasoning blocks back unchanged after a tool call', function () {
     $details = [['type' => 'reasoning.encrypted', 'data' => 'abc', 'id' => 'r1', 'index' => 0], ['type' => 'reasoning.text', 'text' => 'hm', 'signature' => 'sg', 'index' => 1]];
     aiapi_fake_agent([aiapi_tool_body('search_operations', ['{}'], reasoningDetails: $details), aiapi_text_body(['ok'])]);

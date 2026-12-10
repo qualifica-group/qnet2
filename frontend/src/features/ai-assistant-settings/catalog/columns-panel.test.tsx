@@ -11,6 +11,8 @@ import type { ModelDescriptor, ModelPrices, ModelProvider } from '@/features/ai-
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
+// The column choice is kept by the shared table's preferences; its own test is client-grid-columns-panel.test.tsx.
+vi.mock('@/components/data-table/use-client-grid-columns', () => ({ useClientGridColumns: () => ({ loading: false, initialState: undefined, saveColumns: () => {} }) }))
 
 let grid: { columnDefs: ColDef[]; sideBar?: { toolPanels: { id: string }[] } } = { columnDefs: [] }
 vi.mock('ag-grid-react', () => ({
@@ -43,6 +45,15 @@ describe('Columns panel on the catalog tables', () => {
     expect(grid.sideBar?.toolPanels.map((panel) => panel.id)).toEqual(['columns'])
     expect(visibleIds()).toEqual(['name', 'released_at', 'context_length', 'price_input', 'price_output', 'inputs', 'outputs'])
     expect(hiddenIds().sort()).toEqual(['max_output_tokens', 'price_cache_read', 'reasoning_levels', 'tool_usage_7d', 'trend_rank'].sort())
+  })
+
+  it('models: every price column is defined even when no model has a price, hidden so the panel can add it; the name cannot be hidden', () => {
+    const unpriced = { ...model, prices: { input: null, output: null, cache_read: null, cache_write: null, reasoning: null } }
+    render(<ModelsGrid label="m" models={[unpriced]} onSelectModel={() => {}} selectedModelId={null} requirePrice={false} showFamily={false} showUsage={false} />)
+    const ids = grid.columnDefs.map((column) => column.colId)
+    expect(ids).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
+    expect(hiddenIds()).toEqual(expect.arrayContaining(['price_input', 'price_output', 'price_cache_read']))
+    expect(grid.columnDefs.find((column) => column.colId === 'name')?.suppressColumnsToolPanel).toBe(true)
   })
 
   it('families and providers: panel on, every column visible', () => {

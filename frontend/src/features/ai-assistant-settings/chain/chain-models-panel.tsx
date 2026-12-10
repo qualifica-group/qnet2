@@ -3,7 +3,6 @@ import { Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SortableList } from '@/components/ui/sortable-list'
-import { chainModelsNamespace } from '@/features/ai-assistant-settings/chain/chain-models-texts'
 import { ChainLevelSelect, ChainProviderControl } from '@/features/ai-assistant-settings/chain/chain-position-controls'
 import { removePosition, reorderPositions, withPositionChange } from '@/features/ai-assistant-settings/chain/chain-positions'
 import {
@@ -47,7 +46,7 @@ export function ChainModelsPanel({
   onChange,
   onAdd,
 }: ChainModelsPanelProps) {
-  const { t } = useTranslation(chainModelsNamespace)
+  const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const items = useMemo(() => positions.map((position) => ({ id: position.model_id })), [positions])
   const full = positions.length >= max
 
@@ -64,7 +63,7 @@ export function ChainModelsPanel({
           <span className="w-20 shrink-0 text-xs text-muted-foreground">
             {index === 0 ? t('main') : t('reserve', { position: index })}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm">
+          <span className="min-w-48 flex-1 truncate text-sm">
             {name}
             {model ? null : <span className="ml-2 text-xs text-muted-foreground">({t('unknown')})</span>}
           </span>
@@ -81,6 +80,7 @@ export function ChainModelsPanel({
             <ChainProviderControl
               modelId={id}
               name={name}
+              level={position.reasoning_effort}
               value={position.preferred_provider}
               routing={routing}
               disabled={disabled}
@@ -120,6 +120,7 @@ export function ChainModelsPanel({
         renderItem={renderRow}
         onReorder={(orderedIds) => onChange(reorderPositions(positions, orderedIds))}
         dragHandleLabel={t('dragHandle')}
+        disabled={disabled}
       />
 
       {generalError ? (

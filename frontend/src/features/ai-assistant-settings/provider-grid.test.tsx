@@ -8,6 +8,8 @@ import { providerGridNamespace, providerGridTexts } from '@/features/ai-assistan
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
+// The column choice is kept by the shared table's preferences; its own test is client-grid-columns-panel.test.tsx.
+vi.mock('@/components/data-table/use-client-grid-columns', () => ({ useClientGridColumns: () => ({ loading: false, initialState: undefined, saveColumns: () => {} }) }))
 
 // AG Grid stands in as a plain table that still runs the real value getters, formatters and row click.
 vi.mock('ag-grid-react', () => ({
@@ -118,5 +120,27 @@ describe('ProviderGrid', () => {
     const keys = (tree: object, prefix = ''): string[] =>
       Object.entries(tree).flatMap(([k, v]) => (typeof v === 'string' ? [`${prefix}${k}`] : keys(v, `${prefix}${k}.`)))
     expect(keys(providerGridTexts.it).sort()).toEqual(keys(providerGridTexts.en).sort())
+  })
+
+  it('gives each grid its own radio group, so two open grids do not share one selection', () => {
+    render(
+      <>
+        <ProviderGrid providers={[fast]} speed="available" preferred={null} onChange={() => {}} />
+        <ProviderGrid providers={[fast]} speed="available" preferred={null} onChange={() => {}} />
+      </>,
+    )
+
+    const [first, second] = screen.getAllByRole('radio', { name: 'Fastest at the moment' })
+    expect(first.getAttribute('name')).not.toBe(second.getAttribute('name'))
+  })
+
+  it('ignores the fastest option and row clicks when disabled', () => {
+    const onChange = vi.fn()
+    render(<ProviderGrid providers={[fast]} speed="available" preferred="fast" onChange={onChange} disabled />)
+
+    const fastest = screen.getByRole('radio', { name: 'Fastest at the moment' })
+    expect(fastest).toBeDisabled()
+    fireEvent.click(screen.getByTestId('row-fast'))
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

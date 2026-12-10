@@ -123,4 +123,15 @@ describe('ServiceSection', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(new RegExp(text.slice(0, 18)))
   })
+
+  it('disables the service radios while the section saves, so a choice made meanwhile cannot be lost', async () => {
+    updateSectionMock.mockImplementation(() => new Promise(() => {}))
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled())
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled()
+  })
 })

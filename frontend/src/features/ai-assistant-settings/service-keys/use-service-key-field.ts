@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { AiService, ServiceCredentialStatus } from '@/features/ai-assistant-settings/contracts'
 import { useApplyServiceKey, useRemoveServiceKey } from '@/features/ai-assistant-settings/hooks'
+import { formatDate } from '@/lib/formatting/date-display'
 
 /** State and keys of the key field of one service: typing, applying outside the section Save, confirmed removal. */
 export function useServiceKeyField(service: AiService, status: ServiceCredentialStatus, error: 'rejected' | 'missing' | null) {
-  const { t, i18n } = useTranslation('aiServiceKeys')
+  const { t } = useTranslation('aiServiceKeys')
   const inputId = useId()
   const [value, setValue] = useState('')
   const [confirmingRemoval, setConfirmingRemoval] = useState(false)
@@ -17,15 +18,18 @@ export function useServiceKeyField(service: AiService, status: ServiceCredential
 
   function applyKey() {
     if (!canApply) return
-    apply.mutate(value.trim(), {
+    const applied = value.trim()
+    apply.mutate(applied, {
       onSuccess: () => {
-        setValue('')
+        // The field stays editable while the key is sent: a key typed meanwhile is not the one just applied
+        setValue((current) => (current.trim() === applied ? '' : current))
         toast.success(t('key.applied', { service: serviceName }))
       },
     })
   }
 
   function discardKey() {
+    if (apply.isPending) return
     setValue('')
     apply.reset()
   }
@@ -61,7 +65,7 @@ export function useServiceKeyField(service: AiService, status: ServiceCredential
     setConfirmingRemoval,
     serviceName,
     message: apply.isError ? t('key.applyError') : remove.isError ? t('key.removeError') : error ? t(`key.${error}`) : null,
-    updatedAt: status.updated_at ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(status.updated_at)) : null,
+    updatedAt: status.updated_at ? formatDate(status.updated_at) : null,
     applyKey,
     discardKey,
     onKeyDown,

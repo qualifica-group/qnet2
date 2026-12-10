@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReactNode } from 'react'
+import { cloneElement, type ReactElement, type ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -17,6 +17,15 @@ const hasRoleMock = vi.fn()
 vi.mock('@/features/ai-assistant-costs/api', () => ({
   fetchAiCostReport: (period: unknown) => fetchReportMock(period),
 }))
+// jsdom reports a 0x0 layout: only the sizing wrapper is replaced, the charts stay real.
+vi.mock('recharts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('recharts')>()
+
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement }) => cloneElement(children as ReactElement<{ width: number; height: number }>, { width: 400, height: 300 }),
+  }
+})
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => false, hasRole: (role: string) => hasRoleMock(role), roles: [], isLoading: false }),
@@ -86,6 +95,12 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
+/** The chart libraries load lazily: the text read-out of a chart appears when its chunk is in. */
+const readout = async (name: string) =>
+  within(await screen.findByRole('list', { name }, { timeout: 5000 }))
+    .getAllByRole('listitem')
+    .map((item) => item.textContent)
+
 describe('AiAssistantCostsPage', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en')
@@ -110,14 +125,12 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getAllByText('1,75 $').length).toBeGreaterThan(0)
     expect(fetchReportMock).toHaveBeenCalledWith(currentMonthPeriod())
     expect(screen.getAllByText('3,400').length).toBeGreaterThan(0)
-    const perDay = screen.getByRole('group', { name: 'Cost per day' })
-    expect(within(perDay).getAllByRole('img').map((day) => day.getAttribute('aria-label'))).toEqual([
+    expect(await readout('Cost per day')).toEqual([
       '2026-11-01: Cost 1,50\u00a0$, 7-day moving average 1,50\u00a0$',
       '2026-11-02: Cost 0,00\u00a0$, 7-day moving average 0,75\u00a0$',
     ])
-    const perFunction = screen.getByRole('group', { name: 'Cost per business function' })
-    expect(within(perFunction).getAllByRole('img').map((bar) => bar.getAttribute('aria-label'))).toEqual(['Sales: 1,20\u00a0$, 68.6%', 'No function: 0,55\u00a0$, 31.4%'])
-    expect(within(screen.getByRole('group', { name: 'Cost per model' })).getByRole('img', { name: 'acme/text-pro: 1,75\u00a0$, 100%' })).toBeInTheDocument()
+    expect(await readout('Cost per business function')).toEqual(['Sales: 1,20\u00a0$, 68.6%', 'No function: 0,55\u00a0$, 31.4%'])
+    expect(await readout('Cost per model')).toEqual(['acme/text-pro: 1,75\u00a0$, 100%'])
     const byFunction = screen.getByRole('region', { name: 'By business function' })
     expect(within(byFunction).getByText('No function')).toBeInTheDocument()
     expect(within(byFunction).getByText('0,55 $')).toBeInTheDocument()
@@ -130,8 +143,7 @@ describe('AiAssistantCostsPage', () => {
   it('shows requests per day by outcome, the period split and the average cost per request', async () => {
     render(<AiAssistantCostsPage />, { wrapper })
 
-    const perOutcome = await screen.findByRole('group', { name: 'Requests per day by outcome' })
-    expect(within(perOutcome).getAllByRole('img').map((day) => day.getAttribute('aria-label'))).toEqual([
+    expect(await readout('Requests per day by outcome')).toEqual([
       '2026-11-01: Completed 3, Failed 1, Limit reached 0',
       '2026-11-02: Completed 0, Failed 0, Limit reached 2',
     ])
@@ -162,21 +174,23 @@ describe('AiAssistantCostsPage', () => {
 
   it('draws the cost per function as bars when fewer than 3 functions, as a rose from 3 on', async () => {
     const { unmount } = render(<AiAssistantCostsPage />, { wrapper })
-    const bars = await screen.findByRole('group', { name: 'Cost per business function' })
-    expect(within(bars).getByRole('img', { name: /^Sales: 1,20/ })).toBeInTheDocument()
-    expect(bars.querySelector('svg')).toBeNull()
+    expect((await readout('Cost per business function'))[0]).toMatch(/^Sales: 1,20/)
+    expect(screen.queryByText('Previous period')).not.toBeInTheDocument()
     unmount()
 
     fetchReportMock.mockResolvedValue({
       ...report,
       by_function: [...report.by_function, { business_function_id: 4, name: 'Support', cost_usd: '0.100000000000', requests: 1, previous_cost_usd: '0.200000000000' }],
     })
-    render(<AiAssistantCostsPage />, { wrapper })
-    const rose = await screen.findByRole('group', { name: 'Cost per business function' })
-    expect(within(rose).getByRole('img', { name: 'Sales: 1,20\u00a0$, 64.9%, Previous period: 0,90\u00a0$' })).toBeInTheDocument()
-    expect(within(rose).getByRole('img', { name: /^No function: 0,55\u00a0\$/ })).toBeInTheDocument()
-    expect(within(rose).getByText('1,85 $')).toBeInTheDocument()
-    expect(rose.tagName.toLowerCase()).toBe('svg')
+    const { container } = render(<AiAssistantCostsPage />, { wrapper })
+    const petals = await readout('Cost per business function')
+    await waitFor(() => expect(container.querySelectorAll('g[data-state]')).toHaveLength(3))
+    // Sales and Support had a previous period: two dashed contours
+    expect(container.querySelectorAll('[data-previous]')).toHaveLength(2)
+    expect(petals[0]).toBe('Sales: 1,20\u00a0$, 64.9%, Previous period: 0,90\u00a0$')
+    expect(petals[1]).toMatch(/^No function: 0,55\u00a0\$/)
+    expect(screen.getAllByText('1,85 $').length).toBeGreaterThan(0)
+    expect(screen.getByText('Previous period')).toBeInTheDocument()
   })
 
   it('keeps the tile labels readable: at most 4 tiles per row on wide screens', async () => {

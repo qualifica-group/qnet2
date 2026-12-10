@@ -22,4 +22,5 @@ export type ChainErrors = Record<number, Partial<Record<ChainField, string>>>
 export interface ChainRouting {
   zdr: boolean
   dataCollection: string
+  requireParameters: boolean
 }
