@@ -19,6 +19,9 @@ beforeEach(function () {
     config()->set('ai-assistant.anthropic.base_url', 'https://anthropic.test');
     AiServiceCredential::query()->create(['service' => 'anthropic', 'api_key' => ANTHROPIC_TEST_KEY]);
     anthropic_fake([]);
+    foreach (['claude-opus-5-5', 'claude-haiku-4-5', 'claude-old'] as $modelId) {
+        aiapi_price_direct_model(AiService::Anthropic, $modelId);
+    }
     app(AiAssistantSettingsService::class)->current()->update(['service' => AiService::Anthropic->value, 'model_id' => 'claude-opus-5-5', 'reasoning_effort' => 'max']);
     Sanctum::actingAs(ais_super_admin());
 });

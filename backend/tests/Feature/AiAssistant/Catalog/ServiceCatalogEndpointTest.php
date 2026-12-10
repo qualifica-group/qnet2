@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AiService;
 use App\Models\AiServiceCredential;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -23,15 +24,18 @@ beforeEach(function () {
     AiServiceCredential::query()->create(['service' => 'openai', 'api_key' => 'sk-fake-openai-key-4242']);
 });
 
-it('lists the Anthropic models of the key, in families, with no usage figures and no call to OpenRouter', function () {
+it('lists the Anthropic models of the key, in families, with the cached OpenRouter price, no usage figures and no call to OpenRouter', function () {
     anthropic_fake([]);
+    aiapi_price_direct_model(AiService::Anthropic, 'claude-opus-5-5', '5', '25');
 
     $data = $this->getJson('/api/ai-assistant/models?service=anthropic')->assertOk()->json('data');
 
     expect(array_column($data['models'], 'id'))->toContain('claude-opus-5-5', 'claude-haiku-4-5')
         ->and(array_column($data['families'], 'name'))->toEqualCanonicalizing(['Opus', 'Haiku'])
         ->and(array_filter(array_column($data['models'], 'tool_usage_7d')))->toBe([])
-        ->and($data['unavailable_reason'])->toBeNull();
+        ->and($data['unavailable_reason'])->toBeNull()
+        ->and(collect($data['models'])->firstWhere('id', 'claude-opus-5-5')['prices'])->toMatchArray(['input' => '5', 'output' => '25'])
+        ->and(collect($data['models'])->firstWhere('id', 'claude-haiku-4-5')['prices']['input'])->toBeNull();
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'openrouter'));
 });
 

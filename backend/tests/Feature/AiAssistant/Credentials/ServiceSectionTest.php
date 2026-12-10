@@ -4,13 +4,10 @@ use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
 use App\Models\AiFallbackModel;
 use App\Models\AiServiceCredential;
-use App\Models\User;
 use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Credentials\DatabaseApiKeySource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Factory;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
@@ -37,7 +34,7 @@ it('GET reports the active service, the status of each key and no error when the
         ->and($section['credentials']['openrouter'])->toMatchArray(['present' => true, 'last_four' => '0000'])
         ->and($section['credentials']['anthropic']['present'])->toBeFalse()
         ->and($section['key_error'])->toBeNull()
-        ->and($section['direct_prices'])->toBe([]);
+        ->and($section)->not->toHaveKey('direct_prices');
 });
 
 it('GET reports missing when the active service has no key, rejected when the service refused it', function () {
@@ -82,36 +79,8 @@ it('changing the service clears model, reserves, level and provider; saving the 
     expect(AiAssistantSetting::query()->first()->model_id)->toBe('');
 });
 
-it('PUT saves the prices of the direct services as the whole list and requires input and output', function () {
-    $body = ['direct_prices' => [
-        ['service' => 'anthropic', 'model_id' => 'claude-sonnet-4-5', 'prices' => ['input' => '3', 'output' => '15', 'cache_read' => '0.3', 'cache_write' => null, 'reasoning' => null]],
-        ['service' => 'openai', 'model_id' => 'gpt-5', 'prices' => ['input' => '1.25', 'output' => '10']],
-    ]];
-
-    $this->putJson('/api/ai-assistant/settings/service', $body)->assertOk()
-        ->assertJsonPath('data.sections.service.direct_prices.0.model_id', 'claude-sonnet-4-5')
-        ->assertJsonPath('data.sections.service.direct_prices.0.prices.cache_read', '0.3')
-        ->assertJsonPath('data.sections.service.direct_prices.1.service', 'openai');
-
-    $body['direct_prices'][1]['prices']['output'] = null;
-    $this->putJson('/api/ai-assistant/settings/service', $body)->assertUnprocessable();
-
+it('has no route to save or suggest prices: the prices of the direct services come from OpenRouter', function () {
     $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => []])->assertOk()
-        ->assertJsonPath('data.sections.service.direct_prices', []);
-});
-
-it('GET suggested-prices proposes the OpenRouter public prices for a model, null when unlisted, and is super-admin only', function () {
-    Http::swap(new Factory);
-    ais_fake_openrouter(Http::response(['data' => [
-        ['id' => 'anthropic/claude-sonnet-4.5', 'pricing' => ['prompt' => '0.000003', 'completion' => '0.000015', 'input_cache_read' => '0.0000003']],
-    ]]));
-
-    $this->getJson('/api/ai-assistant/suggested-prices?service=anthropic&model_id=claude-sonnet-4-5')->assertOk()
-        ->assertJsonPath('data.prices.input', '3')->assertJsonPath('data.prices.output', '15')->assertJsonPath('data.prices.cache_read', '0.3');
-    $this->getJson('/api/ai-assistant/suggested-prices?service=anthropic&model_id=claude-unknown')->assertOk()->assertJsonPath('data.prices', null);
-    $this->getJson('/api/ai-assistant/suggested-prices?service=openrouter&model_id=x')->assertUnprocessable();
-    $this->getJson('/api/ai-assistant/suggested-prices?service=openai')->assertUnprocessable();
-
-    Sanctum::actingAs(User::factory()->create());
-    $this->getJson('/api/ai-assistant/suggested-prices?service=openai&model_id=gpt-5')->assertForbidden();
+        ->assertJsonMissingPath('data.sections.service.direct_prices');
+    $this->getJson('/api/ai-assistant/suggested-prices?service=anthropic&model_id=claude-sonnet-4-5')->assertNotFound();
 });

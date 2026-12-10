@@ -8,7 +8,7 @@ return [
     'unknown_model' => 'The model does not exist in the active service.',
     'duplicate' => 'This model is already in the fallback list.',
     'same_as_main' => 'A fallback cannot be the main model.',
-    'price_missing' => 'No price is saved for :models. Save its price in the service section first.',
+    'price_missing' => 'The price of :models is not available: choose another model.',
     'reserve_conflict' => 'The fallback in position :position does not fit this model: :reason',
     'missing_inputs' => 'The main model also accepts :inputs: the fallback must accept them.',
     'level_not_allowed' => 'This model does not allow the reasoning level :level.',

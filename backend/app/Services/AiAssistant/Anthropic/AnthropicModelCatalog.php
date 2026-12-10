@@ -11,13 +11,14 @@ use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
  * The models of the saved Anthropic key (`GET /v1/models`, active ones). The API gives no prices and no
- * default effort: `prices` is empty here and the direct prices of the settings fill it; the default stays
- * null. The raw list is cached per key for `settings.models_cache_seconds`.
+ * default effort: `prices` come from the public OpenRouter catalog and stay empty («prezzo non disponibile»)
+ * when it has none; the default stays null. The raw list is cached per key for `settings.models_cache_seconds`.
  */
 final class AnthropicModelCatalog implements ModelCatalog
 {
@@ -32,7 +33,7 @@ final class AnthropicModelCatalog implements ModelCatalog
     /** @var array<string, list<array<string, mixed>>> */
     private array $loaded = [];
 
-    public function __construct(private readonly ApiKeySource $keys, private readonly AnthropicConnection $connection) {}
+    public function __construct(private readonly ApiKeySource $keys, private readonly AnthropicConnection $connection, private readonly DirectModelPriceService $directPrices) {}
 
     public function service(): AiService
     {
@@ -164,7 +165,7 @@ final class AnthropicModelCatalog implements ModelCatalog
                 && ! ($caps['thinking']['types']['disabled']['supported'] ?? false)
                 && ! ($caps['thinking']['types']['between_tools']['supported'] ?? false),
             supportsTools: true,
-            prices: new ModelPrices,
+            prices: $this->directPrices->priceOf(AiService::Anthropic, (string) $model['id']) ?? new ModelPrices,
         );
     }
 

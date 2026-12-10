@@ -6,8 +6,6 @@ import i18n from '@/i18n'
 import { aiServiceKeys as enTexts } from '@/i18n/locales/en-ai-service-keys'
 import { aiServiceKeys as itTexts } from '@/i18n/locales/it-ai-service-keys'
 import { ServiceKeyField } from '@/features/ai-assistant-settings/service-keys/service-key-field'
-import { PriceEditor } from '@/features/ai-assistant-settings/service-keys/price-editor'
-import { initialPriceDraft, isPriceDraftComplete, toPricesPayload } from '@/features/ai-assistant-settings/service-keys/price-draft'
 import type { ServiceCredentialStatus } from '@/features/ai-assistant-settings/contracts'
 
 const applyKeyMock = vi.fn()
@@ -164,69 +162,5 @@ describe('ServiceKeyField', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('The service rejected the key.')
     expect(screen.getByLabelText('OpenAI key')).toHaveAttribute('aria-invalid', 'true')
-  })
-})
-
-describe('price draft', () => {
-  const suggested = { input: '1.25', output: '10', cache_read: '0.125', cache_write: null, reasoning: null }
-  const saved = { input: '2', output: '8', cache_read: null, cache_write: null, reasoning: null }
-
-  it('starts from the saved prices, else from the suggestion, else empty', () => {
-    expect(initialPriceDraft(saved, suggested)).toEqual({ input: '2', output: '8', cache_read: '', cache_write: '' })
-    expect(initialPriceDraft(null, suggested)).toEqual({ input: '1.25', output: '10', cache_read: '0.125', cache_write: '' })
-    expect(initialPriceDraft(null, null)).toEqual({ input: '', output: '', cache_read: '', cache_write: '' })
-  })
-
-  it('is complete only with a non-negative input and output', () => {
-    expect(isPriceDraftComplete({ input: '1', output: '0', cache_read: '', cache_write: '' })).toBe(true)
-    expect(isPriceDraftComplete({ input: '', output: '1', cache_read: '', cache_write: '' })).toBe(false)
-    expect(isPriceDraftComplete({ input: '1', output: '-1', cache_read: '', cache_write: '' })).toBe(false)
-    expect(isPriceDraftComplete({ input: '1', output: 'abc', cache_read: '', cache_write: '' })).toBe(false)
-    expect(isPriceDraftComplete({ input: '1', output: '2', cache_read: '-3', cache_write: '' })).toBe(false)
-  })
-
-  it('builds the payload prices: empty optional fields become null and reasoning is kept', () => {
-    expect(toPricesPayload({ input: ' 1.5 ', output: '2', cache_read: '', cache_write: '0.5' }, '9')).toEqual({
-      input: '1.5',
-      output: '2',
-      cache_read: null,
-      cache_write: '0.5',
-      reasoning: '9',
-    })
-  })
-})
-
-describe('PriceEditor', () => {
-  const draft = { input: '', output: '', cache_read: '', cache_write: '' }
-
-  it('edits one field at a time and flags the missing mandatory prices', () => {
-    const onChange = vi.fn()
-    render(<PriceEditor modelId="gpt-5" draft={draft} suggested={null} onChange={onChange} />)
-
-    fireEvent.change(screen.getByLabelText('Input'), { target: { value: '1.25' } })
-    expect(onChange).toHaveBeenCalledWith({ ...draft, input: '1.25' })
-    const alert = screen.getByRole('alert')
-    expect(alert).toHaveTextContent('Input and output are required before saving.')
-    for (const name of ['Input', 'Output']) {
-      expect(screen.getByLabelText(name)).toHaveAttribute('aria-invalid', 'true')
-      expect(screen.getByLabelText(name).getAttribute('aria-describedby')).toContain(alert.id)
-    }
-    expect(screen.getByLabelText('Cache read')).not.toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('No suggested price: the OpenRouter public price list, which the suggestions come from, does not list this model. Enter the prices by hand.')).toBeInTheDocument()
-  })
-
-  it('offers the suggested prices and applies them on request', () => {
-    const onChange = vi.fn()
-    const suggested = { input: '1.25', output: '10', cache_read: '0.125', cache_write: null, reasoning: null }
-    render(<PriceEditor modelId="gpt-5" draft={draft} suggested={suggested} onChange={onChange} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Use the suggested prices' }))
-    expect(onChange).toHaveBeenCalledWith({ input: '1.25', output: '10', cache_read: '0.125', cache_write: '' })
-  })
-
-  it('shows no error once input and output are valid', () => {
-    render(<PriceEditor modelId="gpt-5" draft={{ input: '1', output: '2', cache_read: '', cache_write: '' }} suggested={null} onChange={vi.fn()} />)
-
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
