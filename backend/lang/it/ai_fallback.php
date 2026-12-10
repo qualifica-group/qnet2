@@ -1,0 +1,12 @@
+<?php
+
+return [
+    'key_rejected' => 'Il servizio del modello ha rifiutato la chiave. Controlla la chiave nelle impostazioni dell\'assistente.',
+    'all_failed' => 'Il modello principale e le riserve non rispondono. Riprova tra poco.',
+    'time_up' => 'Il tempo del turno è finito prima che un modello rispondesse.',
+    'too_many' => 'Puoi scegliere al massimo :max modelli di riserva.',
+    'unknown_model' => 'Il modello non esiste nel servizio attivo.',
+    'duplicate' => 'Questo modello è già nell\'elenco delle riserve.',
+    'same_as_main' => 'La riserva non può essere il modello principale.',
+    'missing_inputs' => 'Il modello principale accetta anche :inputs: la riserva deve accettarli.',
+];

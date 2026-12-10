@@ -1,0 +1,30 @@
+/**
+ * Texts of the fallback list (ticket 19). Phase B merges them under `aiAssistantSettings.fallbackList`
+ * in the two settings locale files; until then the component tests register them by hand.
+ */
+export const fallbackListTexts = {
+  it: {
+    title: 'Modelli di riserva',
+    hint: 'Se il modello principale non risponde, l\'assistente continua con la prima riserva, poi con la seconda, nell\'ordine qui sotto. Le riserve sono dello stesso servizio.',
+    empty: 'Nessuna riserva: se il modello principale non risponde, il turno si ferma.',
+    position: 'Riserva {{position}}',
+    count: '{{count}} di {{max}}',
+    add: 'Aggiungi una riserva',
+    full: 'Hai raggiunto il massimo di {{max}} riserve.',
+    moveUp: 'Sposta {{name}} più in alto',
+    moveDown: 'Sposta {{name}} più in basso',
+    remove: 'Togli {{name}} dalle riserve',
+  },
+  en: {
+    title: 'Fallback models',
+    hint: 'If the main model does not answer, the assistant continues with the first fallback, then the second, in the order below. Fallbacks belong to the same service.',
+    empty: 'No fallback: if the main model does not answer, the turn stops.',
+    position: 'Fallback {{position}}',
+    count: '{{count}} of {{max}}',
+    add: 'Add a fallback',
+    full: 'You have reached the maximum of {{max}} fallbacks.',
+    moveUp: 'Move {{name}} up',
+    moveDown: 'Move {{name}} down',
+    remove: 'Remove {{name}} from the fallbacks',
+  },
+} as const
