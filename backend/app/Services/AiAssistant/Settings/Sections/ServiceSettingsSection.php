@@ -40,7 +40,7 @@ class ServiceSettingsSection implements SettingsSection
 
     public function read(AiAssistantSetting $row): mixed
     {
-        $service = $this->activeService($row);
+        $service = $row->activeService();
         $statuses = $this->credentials->statuses();
 
         return [
@@ -54,7 +54,7 @@ class ServiceSettingsSection implements SettingsSection
     {
         // A different service starts from a clean choice of model
         $service = isset($validated['service']) ? AiService::from($validated['service']) : null;
-        if ($service !== null && $service !== $this->activeService($row)) {
+        if ($service !== null && $service !== $row->activeService()) {
             $row->fill([
                 'service' => $service->value,
                 'model_id' => '',
@@ -63,11 +63,5 @@ class ServiceSettingsSection implements SettingsSection
             ]);
             $this->chain->replace([], $actor);
         }
-    }
-
-    private function activeService(AiAssistantSetting $row): AiService
-    {
-        // A row just created has no `service` loaded: the column default (OpenRouter) applies
-        return AiService::tryFrom((string) $row->service) ?? AiService::OpenRouter;
     }
 }

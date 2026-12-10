@@ -19,14 +19,6 @@ final class FallbackChainService
     public function __construct(private readonly FallbackChainValidator $validator) {}
 
     /**
-     * @return list<string> model ids, position order
-     */
-    public function reserveIds(): array
-    {
-        return AiFallbackModel::query()->orderBy('position')->pluck('model_id')->all();
-    }
-
-    /**
      * @param  list<string>  $reserveIds
      * @param  list<ModelDescriptor>  $catalog  the models of the active service
      *
