@@ -1,11 +1,27 @@
-import { useMemo } from 'react'
+import { useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { ColDef, GetRowIdParams, RowClassRules } from 'ag-grid-community'
+import type {
+  ColDef,
+  ColumnMovedEvent,
+  ColumnVisibleEvent,
+  GetRowIdParams,
+  GridReadyEvent,
+  RowClassRules,
+} from 'ag-grid-community'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
+import { buildSideBar } from '@/components/data-table/data-table-overlays'
 import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
+import { AuthContext } from '@/features/auth/auth-context'
 import { useUiScale } from '@/features/appearance/ui-scale-context'
+import {
+  clientGridColumnsKey,
+  gridStateFromColumns,
+  readClientGridColumns,
+  storedColumnsFromState,
+  writeClientGridColumns,
+} from '@/features/table/client-grid-columns-storage'
 
 setupAgGrid()
 
@@ -24,7 +40,15 @@ interface ClientGridProps<T> {
   /** The grid is sized to its rows, within these bounds, and scrolls inside its frame beyond the maximum. */
   minRows?: number
   maxRows?: number
+  /**
+   * Adds the side panel «Columns» of the shared table and keeps each person's choice of columns in the browser,
+   * under `storageKey`. Without it the grid has no panel and no persistence.
+   */
+  columnsPanel?: { storageKey: string }
+  onGridReady?: (event: GridReadyEvent<T>) => void
 }
+
+const SIDE_BAR = buildSideBar(false)
 
 /** Client-side AG Grid with the app theme and locale, sized to its rows; shared by the catalog, cost and provider grids. */
 export function ClientGrid<T>({
@@ -36,6 +60,8 @@ export function ClientGrid<T>({
   rowClassRules,
   minRows = 1,
   maxRows = Number.POSITIVE_INFINITY,
+  columnsPanel,
+  onGridReady,
 }: ClientGridProps<T>) {
   const { i18n } = useTranslation()
   const { factor } = useUiScale()
@@ -44,13 +70,30 @@ export function ClientGrid<T>({
   const height = estimateGridHeight(Math.min(Math.max(rowData.length, minRows), maxRows), factor)
   const interactive = onRowActivate !== undefined
 
+  const userId = useContext(AuthContext)?.user?.id
+  const columnsKey = columnsPanel && userId !== undefined ? clientGridColumnsKey(userId, columnsPanel.storageKey) : null
+  // Read once, at grid creation: the grid owns the layout afterwards.
+  const [initialState] = useState(() => (columnsPanel ? gridStateFromColumns(readClientGridColumns(columnsKey)) : undefined))
+  const saveColumns = useCallback(
+    (event: ColumnVisibleEvent<T> | ColumnMovedEvent<T>) => {
+      if (event.source !== 'api' && !(event.type === 'columnMoved' && !event.finished)) {
+        writeClientGridColumns(columnsKey, storedColumnsFromState(event.api.getColumnState()))
+      }
+    },
+    [columnsKey],
+  )
+
   return (
     <div aria-label={label} className={GRID_FRAME_CLASS} role={label ? 'region' : undefined} style={{ height }}>
       <AgGridReact<T>
         columnDefs={columnDefs}
         getRowId={(params: GetRowIdParams<T>) => getRowId(params.data)}
+        initialState={initialState}
         localeText={localeText}
         maintainColumnOrder
+        onColumnMoved={columnsPanel ? saveColumns : undefined}
+        onColumnVisible={columnsPanel ? saveColumns : undefined}
+        onGridReady={onGridReady}
         onCellKeyDown={
           interactive
             ? (event) => {
@@ -64,6 +107,7 @@ export function ClientGrid<T>({
         rowClass={interactive ? 'cursor-pointer' : undefined}
         rowClassRules={rowClassRules}
         rowData={rowData}
+        sideBar={columnsPanel ? SIDE_BAR : undefined}
         suppressCellFocus={!interactive}
         suppressContextMenu
         theme={theme}
