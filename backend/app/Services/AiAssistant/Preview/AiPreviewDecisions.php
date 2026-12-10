@@ -191,7 +191,7 @@ final class AiPreviewDecisions
         try {
             $credential = $this->link->credential($turn);
             $this->markConfirming($turn, true);
-            $answer = $this->connector->confirm($credential, $this->policyOf($turn), (string) $turn->preview['id']);
+            $answer = $this->connector->confirm($credential, $this->policyOf($turn), (string) $turn->preview['id'], $this->parameters->current());
 
             return [AiPreviewOutcome::fromEnvelope($answer['envelope']), $answer['text'], AiPreviewActions::fromEnvelope($answer['envelope'])];
         } catch (ConnectorOutcomeUnknownException) {

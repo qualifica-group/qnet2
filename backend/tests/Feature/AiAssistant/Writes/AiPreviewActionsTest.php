@@ -2,7 +2,9 @@
 
 use App\Enums\AiPreviewOutcome;
 use App\Jobs\AiAssistant\ExpireAiPreview;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -79,4 +81,20 @@ it('has no actions for a single write or a malformed list', function (string $an
 
 it('reads the outcome of an envelope without actions as before', function () {
     expect(AiPreviewOutcome::fromEnvelope(['connettore' => ['esito' => 'fallita', 'codice' => 'anteprima_scaduta']]))->toBe(AiPreviewOutcome::Expired);
+});
+
+it('confirms with the operating parameters in force, the ones the decision lock is sized on', function () {
+    app(AiOperatingParametersService::class)->save(['connector.timeout_seconds' => 77]);
+    $timeouts = [];
+    Http::fake(['connector.test/assistant/confirm' => function ($request, array $options) use (&$timeouts) {
+        $timeouts[] = $options['timeout'] ?? null;
+
+        return Http::response('{"connettore":{"esito":"riuscita"},"dati":{"testo":"Scritto."}}', 200);
+    }]);
+    [$turn] = aiapi_waiting_turn();
+    Queue::fake();
+
+    aiapi_decide($turn, 'confirm')->assertStatus(202);
+
+    expect($timeouts)->toBe([77]);
 });
