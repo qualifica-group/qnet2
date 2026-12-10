@@ -248,6 +248,16 @@ describe('People tab', () => {
     await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unsaved changes' })))
   })
 
+  it('counts an invalid general limit as an edit: leaving with it written asks first', async () => {
+    const { router, confirm } = renderPeople(vi.fn<ConfirmFn>().mockResolvedValue(false))
+    await screen.findByText('Ann')
+
+    fireEvent.change(defaultField(), { target: { value: '12abc' } })
+    await router.navigate('/elsewhere')
+
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unsaved changes' })))
+  })
+
   // The grid draws only the rows in view in the browser (AG Grid), so the stub of jsdom, which draws all 200, is the heavier case
   it('lists 200 people and keeps them editable', async () => {
     fetchUsersMock.mockResolvedValue({ ...reading, items: Array.from({ length: 200 }, (_, index) => person(100 + index, `Person ${index}`)) })

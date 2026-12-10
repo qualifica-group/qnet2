@@ -32,25 +32,27 @@ export function functionColumns(t: TFunction, actions: FunctionGridActions): Col
   const amount = (colId: 'amountText' | 'memberText', onChange: FunctionGridActions['onAmountChange']): ColDef<FunctionGridRow> => ({
     colId,
     headerName: t(`functions.columns.${colId}`),
-    width: 110,
+    width: 140,
     sortable: false,
+    // The two headers that matter are long: without the menu button they read whole
+    suppressHeaderMenuButton: true,
     cellRenderer: AmountCell,
     cellRendererParams: { field: colId, label: (name: string) => functionAmountLabel(t, name, colId), onChange },
   })
 
   return [
     { colId: 'name', ...text('name'), headerName: t('functions.columns.name'), width: 130, pinned: 'left' },
-    { colId: 'type', ...text('typeLabel'), headerName: t('functions.columns.type'), width: 100 },
-    { colId: 'members', ...text('membersCount'), headerName: t('functions.columns.members'), width: 90, type: 'numericColumn' },
+    { colId: 'type', ...text('typeLabel'), headerName: t('functions.columns.type'), width: 95 },
+    { colId: 'members', ...text('membersCount'), headerName: t('functions.columns.members'), width: 85, type: 'numericColumn' },
     amount('amountText', actions.onAmountChange),
     amount('memberText', actions.onMemberAmountChange),
-    { colId: 'spent', ...text('spent'), headerName: t('functions.columns.spent'), width: 100, type: 'numericColumn' },
-    { colId: 'nextReset', ...text('nextReset'), headerName: t('functions.columns.nextReset'), width: 130 },
-    { colId: 'lastReset', ...text('lastReset'), headerName: t('functions.columns.lastReset'), width: 140 },
+    { colId: 'spent', ...text('spent'), headerName: t('functions.columns.spent'), width: 90, type: 'numericColumn' },
+    { colId: 'nextReset', ...text('nextReset'), headerName: t('functions.columns.nextReset'), width: 120 },
+    { colId: 'lastReset', ...text('lastReset'), headerName: t('functions.columns.lastReset'), width: 125 },
     {
       colId: 'reset',
       headerName: t('functions.columns.reset'),
-      width: 110,
+      width: 100,
       sortable: false,
       cellRenderer: ResetCell,
       cellRendererParams: { onReset: actions.onReset },

@@ -30,8 +30,10 @@ export function useCompanyLimitEditor() {
   const period = draft.period ?? reading?.period ?? 'monthly'
   const isValid = isValidAmountText(amountText)
 
-  // Compared here and not while editing: an edit undone is not an edit
-  const isDirty = reading !== undefined && (period !== reading.period || (isValid && amountToPayload(amountText) !== amountToPayload(reading.amount_usd ?? '')))
+  // Compared here and not while editing: an edit undone is not an edit; an amount that cannot be saved is still one, so leaving with it asks first
+  const isDirty =
+    reading !== undefined &&
+    (period !== reading.period || (draft.amount !== undefined && (!isValid || amountToPayload(amountText) !== amountToPayload(reading.amount_usd ?? ''))))
 
   function submit() {
     if (!reading || !isValid) return

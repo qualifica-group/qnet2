@@ -40,7 +40,9 @@ export function useUserLimitsEditor() {
   const isValid = isValidAmountText(defaultText) && edited.every((row) => isValidAmountText(draft.own[row.id]))
   const isDirty =
     reading !== undefined &&
-    (period !== reading.period || (isValidAmountText(defaultText) && amountToPayload(defaultText) !== amountToPayload(reading.default_amount_usd ?? '')) || edited.length > 0)
+    (period !== reading.period ||
+      (draft.defaultAmount !== undefined && (!isValidAmountText(defaultText) || amountToPayload(defaultText) !== amountToPayload(reading.default_amount_usd ?? ''))) ||
+      edited.length > 0)
 
   // Stable: the columns of the grid depend on them, and new columns at each render would take the focus away from the field
   const setOwn = useCallback((id: number, text: string) => setDraft((current) => ({ ...current, own: { ...current.own, [id]: text } })), [])

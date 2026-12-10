@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, ColumnVisibleEvent, FullWidthCellKeyDownEvent, GetRowIdParams, GridReadyEvent, GridState, RowClassRules } from 'ag-grid-community'
+import type { CellKeyDownEvent, ColDef, SuppressKeyboardEventParams, ColumnMovedEvent, ColumnVisibleEvent, FullWidthCellKeyDownEvent, GetRowIdParams, GridReadyEvent, GridState, RowClassRules } from 'ag-grid-community'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
 import { buildSideBar } from '@/components/data-table/data-table-overlays'
@@ -49,9 +49,35 @@ function PersistedColumnsGrid<T>({ domain, ...props }: ClientGridProps<T> & { do
   return <GridFrame {...props} holdGrid={loading} initialState={initialState} onColumnsChanged={saveColumns} />
 }
 
+const TEXT_FIELD_SELECTOR = 'input:not([type]), input[type="text"], textarea'
+
+const isTextField = (target: EventTarget | null): target is HTMLInputElement | HTMLTextAreaElement =>
+  target instanceof HTMLElement && target.matches(TEXT_FIELD_SELECTOR)
+
+/** Inside a text field of a cell the keys belong to the text; only Tab, Enter and Esc still reach the grid (spec 0458). */
+const TEXT_FIELD_GRID_KEYS = ['Tab', 'Enter', 'Escape']
+const INTERACTIVE_COLUMN_DEFAULTS: ColDef = {
+  suppressKeyboardEvent: ({ event }: SuppressKeyboardEventParams) => isTextField(event.target) && !TEXT_FIELD_GRID_KEYS.includes(event.key),
+}
+
 /** Only when the cell itself holds the focus: a focused control already answers to the browser. */
 function pressCellControl(target: EventTarget | null) {
   if (target instanceof HTMLElement && target.role === 'gridcell') target.querySelector('button')?.click()
+}
+
+/** Enter or F2 on the cell goes into its text field; Enter or Esc in the field comes back to the cell, keeping what is written. */
+function moveBetweenCellAndField(event: KeyboardEvent) {
+  const { target, key } = event
+  if (isTextField(target) && (key === 'Enter' || key === 'Escape')) {
+    target.closest<HTMLElement>('[role="gridcell"]')?.focus()
+    event.preventDefault()
+  } else if (target instanceof HTMLElement && target.role === 'gridcell' && (key === 'Enter' || key === 'F2')) {
+    const field = target.querySelector<HTMLInputElement | HTMLTextAreaElement>(TEXT_FIELD_SELECTOR)
+    if (!field) return
+    field.focus()
+    field.select()
+    event.preventDefault()
+  }
 }
 
 interface GridFrameProps<T> extends ClientGridProps<T> {
@@ -86,7 +112,9 @@ function GridFrame<T>({
   function handleCellKeyDown({ data, event }: CellKeyDownEvent<T> | FullWidthCellKeyDownEvent<T>) {
     if (!(event instanceof KeyboardEvent)) return
     if (onRowActivate && data && event.key === 'Enter') onRowActivate(data)
-    if (interactiveCells && (event.key === ' ' || event.key === 'Enter')) pressCellControl(event.target)
+    if (!interactiveCells) return
+    if (event.key === ' ' || event.key === 'Enter') pressCellControl(event.target)
+    moveBetweenCellAndField(event)
   }
 
   return (
@@ -94,6 +122,7 @@ function GridFrame<T>({
       {holdGrid ? null : (
       <AgGridReact<T>
         columnDefs={columnDefs}
+        defaultColDef={interactiveCells ? INTERACTIVE_COLUMN_DEFAULTS : undefined}
         getRowId={(params: GetRowIdParams<T>) => getRowId(params.data)}
         initialState={initialState}
         localeText={localeText}

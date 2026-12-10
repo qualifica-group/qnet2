@@ -142,6 +142,28 @@ describe('Company tab', () => {
     expect(saveCompanyMock).not.toHaveBeenCalled()
   })
 
+  it('sends a save after the reset that is still running, so the older answer cannot bring back the old amount', async () => {
+    let finishReset: (value: CompanySpendLimit) => void = () => {}
+    resetCompanyMock.mockReturnValue(new Promise((resolve) => (finishReset = resolve)))
+    saveCompanyMock.mockResolvedValue({ ...company, amount_usd: '7.00' })
+    renderPage()
+    await screen.findByDisplayValue('100,00')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset now: the whole company' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reset now' }))
+    await waitFor(() => expect(resetCompanyMock).toHaveBeenCalledTimes(1))
+    fireEvent.change(amountField(), { target: { value: '7' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(saveCompanyMock).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+
+    finishReset(company)
+    await waitFor(() => expect(saveCompanyMock).toHaveBeenCalledWith({ period: 'weekly', amount_usd: '7.00' }))
+    expect(await screen.findByDisplayValue('7,00')).toBeInTheDocument()
+  })
+
   it('says nobody reset the spending by hand when there is no reset', async () => {
     fetchCompanyMock.mockResolvedValue({ ...company, reset_at: null, reset_by: null })
     renderPage()
@@ -172,6 +194,16 @@ describe('Company tab', () => {
 
     await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unsaved changes' })))
     expect(router.state.location.pathname).toBe('/dev/ai-assistant-spend-limits')
+  })
+
+  it('counts an invalid amount as an edit: leaving with it written asks first', async () => {
+    const { router, confirm } = renderPage(vi.fn<ConfirmFn>().mockResolvedValue(false))
+    await screen.findByDisplayValue('100,00')
+
+    fireEvent.change(amountField(), { target: { value: '-3' } })
+    await router.navigate('/elsewhere')
+
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unsaved changes' })))
   })
 
   it('shows the loading error with an alert', async () => {
