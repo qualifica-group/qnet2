@@ -34,7 +34,7 @@ vi.mock('@/components/ui/report-stacked-column-chart', () => ({
 }))
 vi.mock('@/components/ui/report-radar-chart', () => ({
   ReportRadarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
-    <div role="img" aria-label={title}>{points.map((point) => point.label).join(',')}</div>
+    <div role="img" aria-label={title} data-chart="radar">{points.map((point) => point.label).join(',')}</div>
   ),
 }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
@@ -56,7 +56,7 @@ vi.mock('ag-grid-react', () => ({
 }))
 vi.mock('@/components/ui/report-bar-chart', () => ({
   ReportBarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
-    <div role="img" aria-label={title}>{points.map((point) => point.label).join(',')}</div>
+    <div role="img" aria-label={title} data-chart="bar">{points.map((point) => point.label).join(',')}</div>
   ),
 }))
 
@@ -151,7 +151,28 @@ describe('AiAssistantCostsPage', () => {
     expect(within(split).getByText('Completed')).toBeInTheDocument()
     expect(within(split).getByText('Limit reached')).toBeInTheDocument()
     expect(screen.getByText('Average cost per request')).toBeInTheDocument()
-    expect(screen.getByText('$0.291666666666')).toBeInTheDocument()
+    expect(screen.getByText('$0.2917')).toBeInTheDocument()
+    expect(screen.queryByText('$0.291666666666')).not.toBeInTheDocument()
+  })
+
+  it('draws the cost per function as bars when fewer than 3 functions, as a radar from 3 on', async () => {
+    const { unmount } = render(<AiAssistantCostsPage />, { wrapper })
+    expect(await screen.findByRole('img', { name: 'Cost per business function' })).toHaveAttribute('data-chart', 'bar')
+    unmount()
+
+    fetchReportMock.mockResolvedValue({
+      ...report,
+      by_function: [...report.by_function, { business_function_id: 4, name: 'Support', cost_usd: '0.100000000000', requests: 1 }],
+    })
+    render(<AiAssistantCostsPage />, { wrapper })
+    expect(await screen.findByRole('img', { name: 'Cost per business function' })).toHaveAttribute('data-chart', 'radar')
+  })
+
+  it('keeps the tile labels readable: at most 4 tiles per row on wide screens', async () => {
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    const tiles = (await screen.findByRole('region', { name: 'Cost in the period' })).className
+    expect(tiles).not.toContain('xl:grid-cols-7')
   })
 
   it('calls a request a turn and labels the counts of model calls as such', async () => {

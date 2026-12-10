@@ -7,7 +7,7 @@ import { chartToneColor } from '@/components/ui/stat-chart-tokens'
 import { StatCard } from '@/components/ui/stat-card'
 import { TrendLineChart } from '@/components/ui/trend-line-chart'
 import { FunctionCostTable, ModelCostTable, UserCostTable } from '@/features/ai-assistant-costs/cost-tables'
-import { formatCount, formatUsd, formatUsdNumber } from '@/features/ai-assistant-costs/format'
+import { formatCount, formatUsd, formatUsdNumber, formatUsdRounded } from '@/features/ai-assistant-costs/format'
 import type { AiCostCaps, AiCostDaily, AiCostReport } from '@/features/ai-assistant-costs/types'
 
 function CapsCard({ caps }: { caps: AiCostCaps }) {
@@ -28,6 +28,9 @@ const OUTCOMES = [
   { key: 'failed', label: 'outcomes.failed', tone: 2 },
   { key: 'limit_reached', label: 'outcomes.limitReached', tone: 3 },
 ] as const
+
+/** A radar with fewer axes collapses into a line: below this many functions the same figures are drawn as bars. */
+const MIN_RADAR_AXES = 3
 
 /** The period's requests split by outcome as one stacked bar with its legend. */
 function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
@@ -51,15 +54,16 @@ function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
 export function CostReportView({ report }: { report: AiCostReport }) {
   const { t } = useTranslation('aiAssistantCosts')
   const { totals } = report
+  const functionPoints = report.by_function.map((row) => ({ label: row.name ?? t('tables.noFunction'), value: Number(row.cost_usd) }))
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label={t('totals.cost')} className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-7">
+      <section aria-label={t('totals.cost')} className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
         <StatCard className="col-span-2 lg:col-span-1" label={t('totals.cost')} value={formatUsd(totals.cost_usd)} />
         <StatCard label={t('totals.requests')} value={formatCount(totals.requests)} />
         <StatCard
           label={t('totals.averageCost')}
-          value={report.average_cost_per_request_usd === null ? t('totals.noAverage') : formatUsd(report.average_cost_per_request_usd)}
+          value={report.average_cost_per_request_usd === null ? t('totals.noAverage') : formatUsdRounded(report.average_cost_per_request_usd)}
         />
         <StatCard label={t('totals.inputTokens')} value={formatCount(totals.input_tokens)} />
         <StatCard label={t('totals.outputTokens')} value={formatCount(totals.output_tokens)} />
@@ -89,12 +93,11 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           formatValue={formatCount}
           emptyLabel={t('charts.emptyRequests')}
         />
-        <ReportRadarChart
-          title={t('charts.byFunction')}
-          points={report.by_function.map((row) => ({ label: row.name ?? t('tables.noFunction'), value: Number(row.cost_usd) }))}
-          formatValue={formatUsdNumber}
-          emptyLabel={t('charts.empty')}
-        />
+        {functionPoints.length >= MIN_RADAR_AXES ? (
+          <ReportRadarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsdNumber} emptyLabel={t('charts.empty')} />
+        ) : (
+          <ReportBarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsdNumber} emptyLabel={t('charts.empty')} allowDecimals />
+        )}
         <ReportBarChart
           title={t('charts.byModel')}
           points={report.by_model.map((row) => ({ label: row.model_id, value: Number(row.cost_usd) }))}
