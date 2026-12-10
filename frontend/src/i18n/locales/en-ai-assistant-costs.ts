@@ -14,6 +14,8 @@ export const aiAssistantCosts = {
     inputTokens: 'Input tokens',
     outputTokens: 'Output tokens',
     cacheRead: 'Cache read tokens',
+    averageCost: 'Average cost per request',
+    noAverage: 'No data',
     reasoning: 'Reasoning tokens',
   },
   caps: {
@@ -27,7 +29,17 @@ export const aiAssistantCosts = {
   charts: {
     byDay: 'Cost per day',
     byFunction: 'Cost per business function',
+    movingAverage: '7-day moving average',
+    requestsByOutcome: 'Requests per day by outcome',
+    byModel: 'Cost per model',
+    outcomeSplit: 'Requests by outcome',
+    emptyRequests: 'No request in this period.',
     empty: 'No cost in this period.',
+  },
+  outcomes: {
+    completed: 'Completed',
+    failed: 'Failed',
+    limitReached: 'Limit reached',
   },
   tables: {
     noFunction: 'No function',
@@ -42,7 +54,7 @@ export const aiAssistantCosts = {
     cost: 'Cost',
     empty: 'Nothing to show for this period.',
     byFunction: 'By business function',
-    byUser: 'By person',
+    byUser: 'Top {{count}} people by cost',
     byModel: 'By model',
     functionNote: 'A request is split equally between the functions of the person.',
   },
