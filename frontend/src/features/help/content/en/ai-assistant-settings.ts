@@ -60,7 +60,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'Changing the service clears the **Main model**, the **Reserve models** and the **Reasoning level**. If the chain holds at least one model, saved or chosen and not yet saved, the **Change service?** window appears: it says which service you are leaving, that the models will be deleted and that the assistant stays stopped until you choose one. With **Change service** you confirm; with **Cancel** the choice goes back to the previous service and nothing is saved. With no models the change is immediate. After the change, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with.',
+          text: 'Changing the service clears the **Main model**, the **Reserve models** and the **Reasoning level**. If the chain holds at least one model, saved or chosen and not yet saved, the **Change the service?** window appears: it says which service you are leaving, that the models will be deleted and that the assistant stays stopped until you choose one. With **Change service** you confirm; with **Cancel** the choice goes back to the previous service and nothing is saved. With no models the change is immediate. After the change, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with.',
         },
       ],
     },
