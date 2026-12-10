@@ -9,6 +9,8 @@ use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use App\Enums\AiTurnStepState;
 use App\Models\AiTurn;
+use App\Services\AiAssistant\Guides\GuideIndexEntry;
+use App\Services\AiAssistant\Guides\GuideTool;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Model\NeutralRole;
@@ -50,6 +52,7 @@ final class AiTurnRunner
         private readonly AgentTurnMemory $memory,
         private readonly AiAssistantSettingsService $settings,
         private readonly AiTurnSuspension $suspension,
+        private readonly GuideTool $guide,
     ) {}
 
     public function run(int $turnId): void
@@ -119,7 +122,7 @@ final class AiTurnRunner
 
         // Step 4: the credential of the person's link, the tools and the first messages
         $credential = $this->link->credential($run->turn);
-        $tools = $this->connector->tools($credential, $settings->operatingParameters);
+        $tools = [...$this->connector->tools($credential, $settings->operatingParameters), $this->guide->definition()];
         $prompt = $resumed === null ? $this->memory->messages($run, $settings, $tools) : new TurnPrompt($resumed->system, $resumed->messages, $tools);
 
         // Step 5: model rounds until a text answer
@@ -165,9 +168,11 @@ final class AiTurnRunner
             $this->assertCanCallTool($run, $settings);
             $run->toolCalls++;
 
-            $result = $call->name === AssistantTools::PREPARE_WRITE
-                ? $this->prepareWrite($run, $settings, $credential, $call, $prompt, array_map(fn (ToolCallPart $later): string => $later->id, array_slice($calls, $position + 1)))
-                : $this->runTool($run, $settings, $credential, $call);
+            $result = match (true) {
+                $call->name === AssistantTools::PREPARE_WRITE => $this->prepareWrite($run, $settings, $credential, $call, $prompt, array_map(fn (ToolCallPart $later): string => $later->id, array_slice($calls, $position + 1))),
+                AssistantTools::isLocal($call->name) => $this->readGuide($run, $call),
+                default => $this->runTool($run, $settings, $credential, $call),
+            };
 
             if ($result === null) {
                 return null;
@@ -291,6 +296,25 @@ final class AiTurnRunner
         $this->closeStep($run, $index, $result['is_error'] ? AiTurnStepState::Failed : AiTurnStepState::Done);
 
         return new ToolResultPart($call->id, $result['text'], $result['is_error']);
+    }
+
+    /**
+     * `read_guide`: a local, read-only tool. The turn answers it from the guide bundle for a key of the
+     * index the message carried; the connector is never called and no data is read. Like any step it stays on the turn.
+     */
+    private function readGuide(AgentRun $run, ToolCallPart $call): ToolResultPart
+    {
+        $arguments = $this->decodeArguments($call->arguments) ?? new stdClass;
+        $step = $this->openStep($run, $call->name, AssistantTools::operation($arguments));
+
+        $key = $arguments->key ?? null;
+        $index = array_map(GuideIndexEntry::fromArray(...), $run->turn->guide_index ?? []);
+        $text = is_string($key) ? $this->guide->run($key, $index, $run->turn->locale) : GuideTool::REFUSAL;
+        $refused = $text === GuideTool::REFUSAL;
+
+        $this->closeStep($run, $step, $refused ? AiTurnStepState::Failed : AiTurnStepState::Done);
+
+        return new ToolResultPart($call->id, $text, $refused);
     }
 
     /**

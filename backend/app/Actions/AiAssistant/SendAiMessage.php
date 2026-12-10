@@ -17,6 +17,7 @@ use App\Services\AiAssistant\Agent\AiTooManyActiveTurnsException;
 use App\Services\AiAssistant\Agent\AiTurnAlreadyActiveException;
 use App\Services\AiAssistant\Agent\ConnectorClient;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
+use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Mentions\AiMentionNotFoundException;
 use App\Services\AiAssistant\Mentions\AiMentionResolver;
 use App\Services\AiAssistant\Mentions\ResolvedAiMention;
@@ -147,6 +148,7 @@ final class SendAiMessage
                     'status' => AiTurnStatus::Queued,
                     'locale' => $data->locale,
                     'page_guide_text' => $data->pageGuideText,
+                    'guide_index' => $data->guideIndex === [] ? null : array_map(static fn (GuideIndexEntry $entry): array => $entry->toArray(), $data->guideIndex),
                 ]);
             });
         } catch (Throwable $exception) {

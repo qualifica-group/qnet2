@@ -153,8 +153,8 @@ it('publishes only the allowed tools to the model, in a fixed order, even if the
     turn_send();
 
     $names = array_map(fn (array $tool): string => $tool['function']['name'], aiapi_sent('chat/completions')[0]['tools']);
-    // REQUIREMENT CHANGED (ticket 05): `prepare_write` is the fourth allowed tool; `confirm_write` never is.
-    expect($names)->toBe(['search_operations', 'list_records', 'run_read_code', 'prepare_write']);
+    // REQUIREMENT CHANGED (ticket 14): `read_guide`, the local tool of the turn, follows the four tools of the connector; `confirm_write` never is published.
+    expect($names)->toBe(['search_operations', 'list_records', 'run_read_code', 'prepare_write', 'read_guide']);
 });
 
 it('arguments that are not a JSON object go back to the model as an error, with no connector call', function () {

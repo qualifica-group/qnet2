@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Agent;
 
+use App\Services\AiAssistant\Guides\GuideTool;
 use stdClass;
 
 /**
@@ -21,16 +22,24 @@ final class AssistantTools
 
     public const string PREPARE_WRITE = 'prepare_write';
 
+    /** The tool of the guides: read by the turn itself, never published by the connector and never sent to it. */
+    public const string READ_GUIDE = GuideTool::NAME;
+
     /** Fixed order: the tool definitions are part of the cached prompt prefix. */
     public const array ALLOWED = [self::SEARCH_OPERATIONS, self::LIST_RECORDS, self::RUN_READ_CODE, self::PREPARE_WRITE];
 
     /** Argument names that identify what a call is about, in order of preference. */
-    private const array OPERATION_ARGUMENTS = ['operation_id', 'domain', 'module', 'query'];
+    private const array OPERATION_ARGUMENTS = ['operation_id', 'domain', 'module', 'query', 'key'];
 
     private const int OPERATION_MAX_CHARS = 80;
 
     /** `METHOD /path` as the connector lists operations; `D` is end of string, so no trailing line break passes. */
     private const string OPERATION_ID_PATTERN = '#^(GET|POST|PUT|PATCH|DELETE) /[A-Za-z0-9/_.{}-]*$#D';
+
+    public static function isLocal(string $name): bool
+    {
+        return $name === self::READ_GUIDE;
+    }
 
     public static function isAllowed(string $name): bool
     {
@@ -73,6 +82,7 @@ final class AssistantTools
             self::SEARCH_OPERATIONS => 'Looking for the right operation',
             self::LIST_RECORDS => 'Reading the records',
             self::PREPARE_WRITE => 'Preparing the change',
+            self::READ_GUIDE => 'Reading the guide',
             default => 'Reading and processing the data',
         };
 

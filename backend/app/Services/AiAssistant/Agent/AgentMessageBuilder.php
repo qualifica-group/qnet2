@@ -140,7 +140,24 @@ final class AgentMessageBuilder
             $blocks[] = "<page_guide{$key}>\n".$this->xml($turn->page_guide_text, attribute: false)."\n</page_guide>";
         }
 
+        if (filled($turn->guide_index)) {
+            $blocks[] = $this->guideIndexBlock($turn->guide_index);
+        }
+
         return implode("\n\n", $blocks);
+    }
+
+    /**
+     * @param  list<array{key: string, title: string, group: string, path: string}>  $index
+     */
+    private function guideIndexBlock(array $index): string
+    {
+        $lines = array_map(
+            fn (array $entry): string => '<guide key="'.$this->xml($entry['key']).'" group="'.$this->xml($entry['group']).'" path="'.$this->xml($entry['path']).'">'.$this->xml($entry['title'], attribute: false).'</guide>',
+            $index,
+        );
+
+        return "<guide_index>\nUse read_guide only with a key listed here.\n".implode("\n", $lines)."\n</guide_index>";
     }
 
     /**
