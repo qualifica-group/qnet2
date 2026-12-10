@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
-use App\Http\Requests\AiAssistant\AiAssistantModelProvidersRequest;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelFamily;
 use App\Services\AiAssistant\Catalog\OpenRouterUsageStats;
@@ -16,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Models, families and providers offered to the super-admin (spec 0433, 0456), read by the backend
+ * Models and families offered to the super-admin (spec 0433, 0456), read by the backend
  * from OpenRouter; the browser never calls OpenRouter.
  */
 class AiAssistantModelCatalogController extends BaseApiController
@@ -48,20 +47,6 @@ class AiAssistantModelCatalogController extends BaseApiController
                 'as_of' => $usage->asOf,
                 'unavailable_reason' => $usage->unavailableReason,
             ]);
-        } catch (OpenRouterCatalogUnavailableException) {
-            return $this->unavailable();
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__);
-        }
-    }
-
-    /**
-     * GET /api/ai-assistant/models/providers?model_id=author/slug
-     */
-    public function providers(AiAssistantModelProvidersRequest $request): JsonResponse
-    {
-        try {
-            return $this->ok($this->catalog->providers($request->validated('model_id')));
         } catch (OpenRouterCatalogUnavailableException) {
             return $this->unavailable();
         } catch (Throwable $exception) {

@@ -3,7 +3,6 @@ import type { ApiResponse } from '@/api/types'
 import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
 import type {
   AiAssistantSettings,
-  AiModelProvider,
   AiSettingsSectionKey,
 } from '@/features/ai-assistant-settings/types'
 
@@ -26,13 +25,6 @@ export async function updateAiAssistantSettingsSection(
 export async function fetchProviderCatalog(model: string): Promise<CatalogProvidersResponse> {
   const { data } = await apiClient.get<ApiResponse<CatalogProvidersResponse>>('/ai-assistant/catalog/providers', {
     params: { service: 'openrouter', model },
-  })
-  return data.data
-}
-
-export async function fetchAiModelProviders(modelId: string): Promise<AiModelProvider[]> {
-  const { data } = await apiClient.get<ApiResponse<AiModelProvider[]>>('/ai-assistant/models/providers', {
-    params: { model_id: modelId },
   })
   return data.data
 }

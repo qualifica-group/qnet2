@@ -75,7 +75,7 @@ const settings: AiAssistantSettings = {
     fallbacks: {},
     reasoning: {},
     provider: { preferred_provider: null, service: 'openrouter', model_id: 'deepseek/deepseek-v4-flash-0731', zdr: true, data_collection: 'deny' },
-    routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
+    routing: { zdr: true, data_collection: 'deny', require_parameters: true },
     instructions: { instruction_sections: { role: 'Aiuta.', format: 'Tabelle brevi.' }, instructions_max_chars: 8000 },
     empty_screen: {
       it: { text: 'Chiedimi i dati', suggestions: ['Leggi A', 'Scrivi B', 'Guida C'] },

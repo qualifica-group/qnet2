@@ -20,6 +20,10 @@ class RoutingSectionResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return $this->routing();
+        return [
+            'zdr' => $this->routing_zdr,
+            'data_collection' => $this->routing_data_collection,
+            'require_parameters' => $this->routing_require_parameters,
+        ];
     }
 }

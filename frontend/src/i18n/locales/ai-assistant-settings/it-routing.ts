@@ -12,11 +12,5 @@ export const routingSection = {
     },
     requireParameters: 'Richiedi il supporto degli strumenti',
     requireParametersHint: 'Esclude i fornitori che ignorano un parametro della richiesta, come gli strumenti.',
-    sort: 'Ordina i fornitori per',
-    sortOptions: {
-      throughput: 'Velocità',
-      price: 'Prezzo',
-      latency: 'Latenza',
-    },
   },
 }

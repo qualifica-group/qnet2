@@ -42,13 +42,3 @@ export interface AiModelPricing {
   input_cache_read: string | null
   request: string | null
 }
-
-export interface AiModelProvider {
-  name: string
-  tag: string
-  zdr: boolean
-  uptime_pct: number | null
-  throughput_tps: number | null
-  latency_ms: number | null
-  pricing: Pick<AiModelPricing, 'prompt' | 'completion' | 'input_cache_read'>
-}

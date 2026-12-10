@@ -1101,10 +1101,6 @@
                   [
                     "**Richiedi il supporto degli strumenti**",
                     "Esclude i fornitori che ignorano un parametro della richiesta, come gli strumenti."
-                  ],
-                  [
-                    "**Ordina i fornitori per**",
-                    "Velocità, prezzo o latenza: il primo fornitore in quell'ordine è provato per primo."
                   ]
                 ]
               }
@@ -20792,10 +20788,6 @@
                   [
                     "**Require tool support**",
                     "Skips providers that ignore a parameter of the request, such as tools."
-                  ],
-                  [
-                    "**Order providers by**",
-                    "Speed, price or latency: the first provider in that order is tried first."
                   ]
                 ]
               }
