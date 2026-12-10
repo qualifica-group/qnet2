@@ -1,0 +1,25 @@
+/** Traduzioni italiane (namespace `aiAssistantInstructions`, ticket 09): editor delle istruzioni per sezioni. */
+export const aiAssistantInstructions = {
+  title: 'Istruzioni dell\'assistente',
+  description: 'Il testo che dice all\'assistente come comportarsi, diviso in sezioni. Non è un controllo di sicurezza: permessi e conferme restano in QNET2.',
+  counter: '{{count}} / {{max}} caratteri',
+  tooLong: 'La sezione può avere al massimo {{max}} caratteri.',
+  save: 'Salva istruzioni',
+  restoreSection: 'Ripristina predefinito',
+  restoreAll: 'Ripristina tutto',
+  restoreAllTitle: 'Ripristinare tutte le sezioni?',
+  restoreAllDescription: 'Ogni sezione torna al testo di partenza. Le modifiche salvate e quelle non salvate vanno perse.',
+  cancel: 'Annulla',
+  confirm: 'Ripristina',
+  saved: 'Istruzioni salvate.',
+  saveError: 'Non è stato possibile salvare le istruzioni.',
+  sections: {
+    role: 'Ruolo',
+    constraints: 'Vincoli',
+    context: 'Contesto',
+    format: 'Formato',
+    examples: 'Esempi',
+    avoid: 'Risultati da evitare',
+    success_criteria: 'Criteri di riuscita',
+  },
+}
