@@ -82,7 +82,7 @@ export function ChainProviderControl({ modelId, name, value, routing, disabled, 
       {open ? (
         <div className="basis-full">
           {catalog.data ? (
-            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} preferred={value} onChange={onChange} />
+            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} preferred={value} onChange={onChange} disabled={disabled} />
           ) : (
             <p role="status" className="text-xs text-muted-foreground">
               {catalog.isError ? t('providerLoadError') : t('providerLoading')}
