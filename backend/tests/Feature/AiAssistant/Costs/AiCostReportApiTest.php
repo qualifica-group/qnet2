@@ -1,13 +1,17 @@
 <?php
 
+use App\Enums\AiTurnErrorCode;
+use App\Enums\AiTurnStatus;
 use App\Models\AiCostEntry;
 use App\Models\AiMessage;
 use App\Models\AiSpendCounter;
+use App\Models\AiTurn;
 use App\Models\BusinessFunction;
 use App\Models\User;
 use App\Services\AiAssistant\Costs\AiMoney;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
@@ -182,4 +186,57 @@ it('never reads message text and runs a fixed number of queries whatever the row
         ->and($queries->filter(fn (string $sql) => str_contains($sql, 'ai_cost_entries')))->not->toBeEmpty()
         ->and(count($queries))->toBeLessThanOrEqual(12)
         ->and($message->exists)->toBeTrue();
+});
+
+/** A turn finished on the given date with the given outcome. */
+function aicr_turn(string $date, AiTurnStatus $status, ?AiTurnErrorCode $error = null): AiTurn
+{
+    return AiTurn::factory()->create(['status' => $status, 'error_code' => $error, 'created_at' => $date.' 12:00:00']);
+}
+
+it('gives every day of the period with a 7-day moving average computed by the backend', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    $ada = User::factory()->create();
+    aicr_entry($ada, '2026-11-24', '7.000000000000');
+    aicr_entry($ada, '2026-11-26', '1.000000000000');
+
+    $daily = $this->getJson('/api/ai-assistant/costs?from=2026-11-20&to=2026-11-26')->assertOk()->json('data.daily');
+
+    expect(array_column($daily, 'date'))->toBe(['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26'])
+        ->and($daily[0]['moving_average_usd'])->toBe('0.000000000000')
+        ->and($daily[4]['cost_usd'])->toBe('7.000000000000')
+        ->and($daily[4]['moving_average_usd'])->toBe('1.400000000000')
+        ->and($daily[6]['cost_usd'])->toBe('1.000000000000')
+        ->and($daily[6]['moving_average_usd'])->toBe('1.142857142857');
+});
+
+it('counts requests per day by outcome and keeps the limit apart from the other failures', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    aicr_turn('2026-11-25', AiTurnStatus::Completed);
+    aicr_turn('2026-11-25', AiTurnStatus::Completed);
+    aicr_turn('2026-11-25', AiTurnStatus::Failed, AiTurnErrorCode::TurnTimeout);
+    aicr_turn('2026-11-25', AiTurnStatus::Failed, AiTurnErrorCode::LimitPerson);
+    aicr_turn('2026-11-26', AiTurnStatus::Failed, AiTurnErrorCode::LimitTotal);
+    aicr_turn('2026-11-26', AiTurnStatus::Running);
+    aicr_turn('2026-10-31', AiTurnStatus::Completed);
+
+    $daily = collect($this->getJson('/api/ai-assistant/costs?from=2026-11-25&to=2026-11-26')->assertOk()->json('data.daily'))->keyBy('date');
+
+    expect(Arr::only($daily['2026-11-25'], ['completed', 'failed', 'limit_reached']))->toBe(['completed' => 2, 'failed' => 1, 'limit_reached' => 1])
+        ->and(Arr::only($daily['2026-11-26'], ['completed', 'failed', 'limit_reached']))->toBe(['completed' => 0, 'failed' => 0, 'limit_reached' => 1]);
+});
+
+it('gives the average cost per request, null without requests, and keeps the old keys', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    $ada = User::factory()->create();
+    expect($this->getJson('/api/ai-assistant/costs')->assertOk()->json('data.average_cost_per_request_usd'))->toBeNull();
+
+    aicr_entry($ada, '2026-11-25', '3.000000000000');
+    aicr_turn('2026-11-25', AiTurnStatus::Completed);
+    aicr_turn('2026-11-25', AiTurnStatus::Failed, AiTurnErrorCode::Internal);
+
+    $data = $this->getJson('/api/ai-assistant/costs')->assertOk()->json('data');
+
+    expect($data['average_cost_per_request_usd'])->toBe('1.500000000000')
+        ->and(array_keys($data))->toContain('period', 'totals', 'by_day', 'by_function', 'by_user', 'by_model', 'caps');
 });
