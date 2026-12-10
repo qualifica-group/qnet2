@@ -5,6 +5,7 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\ExpireAiPreview;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -110,3 +111,15 @@ it('closes a preview opened by the previous version, whose saved state has no se
         ->and($turn->fresh()->preview['state'])->toBe('expired')
         ->and(aiapi_sent('connector.test/assistant/confirm'))->toBe([]);
 });
+
+it('does not touch the turn of a click that finds the decision lock taken, even after the expiry', function (string $action) {
+    [$turn] = aiapi_waiting_turn();
+    $this->travel(11)->minutes();
+    $lock = Cache::lock("ai-assistant:preview-decision:{$turn->id}", 60);
+    $lock->get();
+
+    aiapi_decide($turn, $action)->assertStatus(409);
+
+    expect($turn->fresh()->status)->toBe(AiTurnStatus::AwaitingConfirmation);
+    $lock->release();
+})->with(['confirm', 'cancel']);
