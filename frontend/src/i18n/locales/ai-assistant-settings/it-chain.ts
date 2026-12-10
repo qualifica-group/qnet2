@@ -16,6 +16,7 @@ export const chainSection = {
       dragHandle: 'Trascina per cambiare l\'ordine',
       level: 'Livello di ragionamento di {{name}}',
       levelDefault: 'predefinito',
+      levelPlaceholder: 'Predefinito',
       provider: 'Fornitore di {{name}}',
       providerFastest: 'Il più veloce al momento',
       providerLoading: 'Caricamento dei fornitori...',

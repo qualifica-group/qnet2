@@ -10,11 +10,18 @@ use App\Enums\AiService;
  * The providers that serve one model on OpenRouter (spec 0456, "Fornitori del modello"), filtered by the data
  * collection criteria already set. OpenRouter publishes no per-endpoint data policy, only the zero-retention
  * list: it is used when the criteria ask for zdr or `data_collection: deny` (the safe subset, never a provider the
- * routing would refuse). Latency and tokens per second are the p50 of the last 30 minutes, given only with a key.
+ * routing would refuse). With `require_parameters` OpenRouter drops every provider that lacks a parameter the request
+ * carries, so the list keeps only the providers that declare all of them (the reasoning only for a position with a
+ * level). Latency and tokens per second are the p50 of the last 30 minutes, given only with a key.
  */
 final class OpenRouterProviderList
 {
     private const string TOOLS_PARAMETER = 'tools';
+
+    /** The parameters of the agent request beyond the tools (`OpenRouterAgentClient::payload`); the reasoning is added by the level. */
+    private const array SENT_PARAMETERS = ['parallel_tool_calls', 'max_tokens'];
+
+    private const string REASONING_PARAMETER = 'reasoning';
 
     private const string DATA_COLLECTION_DENY = 'deny';
 
@@ -23,15 +30,20 @@ final class OpenRouterProviderList
     /**
      * @throws ModelCatalogUnavailableException
      */
-    public function forModel(string $modelId, bool $zdr, string $dataCollection): ProviderListing
+    public function forModel(string $modelId, bool $zdr, string $dataCollection, bool $requireParameters = false, ?string $reasoningEffort = null): ProviderListing
     {
+        $required = [self::TOOLS_PARAMETER];
+        if ($requireParameters) {
+            $required = [...$required, ...self::SENT_PARAMETERS, ...($reasoningEffort === null ? [] : [self::REASONING_PARAMETER])];
+        }
+
         $key = $this->keys->keyFor(AiService::OpenRouter);
         $zdrTags = $zdr || $dataCollection === self::DATA_COLLECTION_DENY ? $this->zdrTags($modelId, $key) : null;
 
         $providers = [];
         foreach ($this->list($this->get('/models/'.$modelId.'/endpoints', $key)['data']['endpoints'] ?? null) as $endpoint) {
             $tag = is_array($endpoint) ? ($endpoint['tag'] ?? null) : null;
-            if (! is_string($tag) || ! is_array($endpoint['supported_parameters'] ?? null) || ! in_array(self::TOOLS_PARAMETER, $endpoint['supported_parameters'], true)
+            if (! is_string($tag) || ! is_array($endpoint['supported_parameters'] ?? null) || array_diff($required, $endpoint['supported_parameters']) !== []
                 || ($zdrTags !== null && ! in_array($tag, $zdrTags, true))) {
                 continue;
             }

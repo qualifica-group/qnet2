@@ -83,7 +83,7 @@ export const ChainSection: SectionComponent<'chain'> = ({ data }) => {
         positions={positions}
         models={models}
         service={service}
-        routing={{ zdr: routing?.zdr ?? true, dataCollection: routing?.data_collection ?? 'deny' }}
+        routing={{ zdr: routing?.zdr ?? true, dataCollection: routing?.data_collection ?? 'deny', requireParameters: routing?.require_parameters ?? true }}
         errors={refusals.byPosition}
         generalError={refusals.general}
         pickNotice={picking ? pickNotice : null}

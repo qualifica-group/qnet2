@@ -16,7 +16,7 @@ const APC_URL = '/api/ai-assistant/catalog/providers?service=openrouter&model=ac
 function apc_endpoint(string $tag): array
 {
     return [
-        'tag' => $tag, 'provider_name' => ucfirst($tag), 'supported_parameters' => ['tools'], 'quantization' => 'fp8',
+        'tag' => $tag, 'provider_name' => ucfirst($tag), 'supported_parameters' => ['tools', 'parallel_tool_calls', 'max_tokens', 'reasoning'], 'quantization' => 'fp8',
         'uptime_last_30m' => 99.5,
         'latency_last_30m' => ['p50' => 312.0], 'throughput_last_30m' => ['p50' => 193.5],
         'pricing' => ['prompt' => '0.00000007', 'completion' => '0.00000014', 'input_cache_read' => '0.000000014'],
@@ -79,4 +79,19 @@ it('answers 403 to a user who is not super-admin', function () {
     Sanctum::actingAs(User::factory()->create());
 
     $this->getJson(APC_URL)->assertForbidden();
+});
+
+it('lists only the providers that carry what the position sends, and the level of the position changes the answer', function () {
+    Http::fake([
+        'openrouter.test/api/v1/models/acme/params-pro/endpoints' => Http::response(['data' => ['endpoints' => [
+            ['tag' => 'full', 'provider_name' => 'Full', 'supported_parameters' => ['tools', 'parallel_tool_calls', 'max_tokens', 'reasoning'], 'pricing' => []],
+            ['tag' => 'no-reasoning', 'provider_name' => 'NoReasoning', 'supported_parameters' => ['tools', 'parallel_tool_calls', 'max_tokens'], 'pricing' => []],
+            ['tag' => 'tools-only', 'provider_name' => 'ToolsOnly', 'supported_parameters' => ['tools'], 'pricing' => []],
+        ]]]),
+    ]);
+    $this->putJson('/api/ai-assistant/settings/routing', ['zdr' => false, 'data_collection' => 'allow'])->assertOk();
+
+    $url = '/api/ai-assistant/catalog/providers?service=openrouter&model=acme/params-pro';
+    expect(collect($this->getJson($url)->assertOk()->json('data.items'))->pluck('tag')->all())->toBe(['full', 'no-reasoning'])
+        ->and(collect($this->getJson($url.'&reasoning_effort=low')->assertOk()->json('data.items'))->pluck('tag')->all())->toBe(['full']);
 });

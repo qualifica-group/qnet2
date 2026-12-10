@@ -80,6 +80,7 @@ export function ChainModelsPanel({
             <ChainProviderControl
               modelId={id}
               name={name}
+              level={position.reasoning_effort}
               value={position.preferred_provider}
               routing={routing}
               disabled={disabled}

@@ -193,17 +193,18 @@ class ChainSettingsSection implements SettingsSection
         return $errors;
     }
 
-    /** The provider is one of those serving the model; a provider already saved for that model is kept without asking OpenRouter. */
+    /** The provider is one of those serving the model with the parameters of the position; the same provider and level already saved are kept without asking OpenRouter. */
     private function providerError(AiAssistantSetting $row, ChainPosition $position, ?ChainPosition $saved): ?string
     {
-        if ($position->preferredProvider === null || $position->preferredProvider === $saved?->preferredProvider) {
+        if ($position->preferredProvider === null
+            || ($position->preferredProvider === $saved?->preferredProvider && $position->reasoningEffort === $saved->reasoningEffort)) {
             return null;
         }
         if ($row->activeService() !== AiService::OpenRouter) {
             return __('ai_fallback.provider_needs_openrouter');
         }
 
-        $listing = $this->providers->forModel($position->modelId, (bool) $row->routing_zdr, (string) $row->routing_data_collection);
+        $listing = $this->providers->forModel($position->modelId, (bool) $row->routing_zdr, (string) $row->routing_data_collection, (bool) $row->routing_require_parameters, $position->reasoningEffort);
         $tags = array_map(fn (ModelProviderDescriptor $provider): string => $provider->tag, $listing->providers);
 
         return in_array($position->preferredProvider, $tags, true) ? null : __('ai_fallback.provider_not_available');

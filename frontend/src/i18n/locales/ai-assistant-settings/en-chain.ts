@@ -16,6 +16,7 @@ export const chainSection = {
       dragHandle: 'Drag to change the order',
       level: 'Reasoning level of {{name}}',
       levelDefault: 'default',
+      levelPlaceholder: 'Default',
       provider: 'Provider of {{name}}',
       providerFastest: 'Fastest at the moment',
       providerLoading: 'Loading the providers...',
