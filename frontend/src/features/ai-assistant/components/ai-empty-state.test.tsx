@@ -40,8 +40,12 @@ describe('AiEmptyState', () => {
   it('falls back when the configured values are empty or null', () => {
     renderWithProviders(<AiEmptyState text={null} suggestions={[]} onPickSuggestion={vi.fn()} />)
 
-    expect(screen.getByText(/Chiedimi come usare questa pagina/)).toBeInTheDocument()
-    expect(screen.getAllByRole('button')).toHaveLength(3)
+    expect(screen.getByText('Chiedimi di leggere o cambiare i tuoi dati, oppure come si fa qualcosa in QNET2')).toBeInTheDocument()
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Mostrami le mie attività aperte di questa settimana',
+      'Sposta al prossimo lunedì la scadenza della mia attività più urgente',
+      'Come si crea una nuova commessa?',
+    ])
   })
 
   it('keeps the notice about data sent to an external service', () => {
