@@ -141,6 +141,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'system-settings': 'navigation.systemSettings',
   'ai-assistant-settings': 'navigation.aiAssistantSettings',
   'ai-assistant-costs': 'navigation.aiAssistantCosts',
+  'ai-assistant-restrictions': 'navigation.aiAssistantRestrictions',
   'api-clients': 'navigation.apiIntegrations',
   'api-docs': 'navigation.apiDocs',
   workspaces: 'navigation.workspaces',

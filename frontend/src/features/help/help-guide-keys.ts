@@ -125,4 +125,5 @@ export const HELP_GUIDE_KEYS: readonly string[] = [
   'ai-assistant',
   'ai-assistant-settings',
   'ai-assistant-costs',
+  'ai-assistant-restrictions',
 ]
