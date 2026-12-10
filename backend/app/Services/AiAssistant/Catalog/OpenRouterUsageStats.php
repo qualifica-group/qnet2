@@ -36,8 +36,8 @@ final class OpenRouterUsageStats
     {
         // Step 1: a day-old complete result is served as is
         $cached = Cache::get(self::CACHE_KEY);
-        if ($cached instanceof OpenRouterUsageSnapshot) {
-            return $cached;
+        if (is_array($cached)) {
+            return OpenRouterUsageSnapshot::fromArray($cached);
         }
 
         // Step 2: trend and usage, each failing on its own
@@ -53,7 +53,7 @@ final class OpenRouterUsageStats
             $key === null ? self::REASON_NO_KEY : ($usage === null ? self::REASON_UNAVAILABLE : null),
         );
         if ($trend !== null && $usage !== null) {
-            Cache::put(self::CACHE_KEY, $snapshot, self::CACHE_SECONDS);
+            Cache::put(self::CACHE_KEY, $snapshot->toArray(), self::CACHE_SECONDS);
         }
 
         return $snapshot;

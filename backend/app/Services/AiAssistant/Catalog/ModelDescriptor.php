@@ -33,6 +33,31 @@ final readonly class ModelDescriptor
         public ?int $trendRank = null,
     ) {}
 
+    /**
+     * Rebuilds a descriptor from toArray(): the cache holds that array, never the object (cache.serializable_classes is false).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            $data['id'],
+            $data['name'],
+            $data['family'],
+            $data['released_at'],
+            $data['context_length'],
+            $data['max_output_tokens'],
+            array_map(ModelInput::from(...), $data['inputs']),
+            $data['reasoning_levels'],
+            $data['reasoning_default'],
+            $data['reasoning_required'],
+            $data['supports_tools'],
+            ModelPrices::fromArray($data['prices']),
+            $data['tool_usage_7d'],
+            $data['trend_rank'],
+        );
+    }
+
     public function accepts(ModelInput $input): bool
     {
         return in_array($input, $this->inputs, true);

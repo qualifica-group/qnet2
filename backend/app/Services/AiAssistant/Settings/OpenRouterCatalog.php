@@ -36,9 +36,13 @@ class OpenRouterCatalog implements ModelCatalog
      */
     public function models(): array
     {
-        return $this->cached('descriptors', fn (): array => (new OpenRouterModelMapper)->map(
-            $this->get('/models', ['supported_parameters' => self::TOOLS_PARAMETER])['data'] ?? [],
+        // The cache holds arrays: cache.serializable_classes is false, an object would come back incomplete
+        $rows = $this->cached('descriptors', fn (): array => array_map(
+            fn (ModelDescriptor $model): array => $model->toArray(),
+            (new OpenRouterModelMapper)->map($this->get('/models', ['supported_parameters' => self::TOOLS_PARAMETER])['data'] ?? []),
         ));
+
+        return array_map(ModelDescriptor::fromArray(...), $rows);
     }
 
     public function service(): AiService

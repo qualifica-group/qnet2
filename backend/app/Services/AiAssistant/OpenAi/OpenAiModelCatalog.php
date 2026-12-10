@@ -60,7 +60,7 @@ final class OpenAiModelCatalog implements ModelCatalog
         $cacheKey = 'ai-assistant:catalog:openai:'.substr(hash('sha256', $key), 0, 16);
         $cached = Cache::get($cacheKey);
         if (is_array($cached)) {
-            return $cached;
+            return array_map(ModelDescriptor::fromArray(...), $cached);
         }
 
         $own = $this->ownModels($key);
@@ -77,7 +77,7 @@ final class OpenAiModelCatalog implements ModelCatalog
         usort($models, fn (ModelDescriptor $a, ModelDescriptor $b): int => [$b->releasedAt ?? '', $a->name] <=> [$a->releasedAt ?? '', $b->name]);
 
         if ($router !== null) {
-            Cache::put($cacheKey, $models, (int) config('ai-assistant.settings.models_cache_seconds'));
+            Cache::put($cacheKey, array_map(fn (ModelDescriptor $model): array => $model->toArray(), $models), (int) config('ai-assistant.settings.models_cache_seconds'));
         }
 
         return $models;
