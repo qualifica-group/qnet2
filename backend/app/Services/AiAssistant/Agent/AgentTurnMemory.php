@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Agent;
 
+use App\Services\AiAssistant\Catalog\ModelCatalogs;
+use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Memory\AiConversationMemory;
 use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
-use App\Services\AiAssistant\Settings\AiOperatingParameters;
-use App\Services\AiAssistant\Settings\OpenRouterCatalog;
-use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 
 /**
  * The messages a turn starts from (spec 0433, D-5): the memory plans them inside the context
@@ -23,7 +22,7 @@ final class AgentTurnMemory
         private readonly AiConversationMemory $memory,
         private readonly AgentMessageBuilder $messages,
         private readonly TurnModelCall $model,
-        private readonly OpenRouterCatalog $catalog,
+        private readonly ModelCatalogs $catalogs,
     ) {}
 
     /**
@@ -35,7 +34,7 @@ final class AgentTurnMemory
     public function messages(AgentRun $run, AiEffectiveSettings $settings, array $tools): TurnPrompt
     {
         $turn = $run->turn;
-        $window = $this->contextWindow($settings->modelId, $settings->operatingParameters);
+        $window = $this->contextWindow($settings);
         $definitions = array_map(static fn (ToolDefinition $tool): array => ['name' => $tool->name, 'description' => $tool->description, 'parameters' => $tool->parameters], $tools);
 
         // Step 1: plan inside the window
@@ -50,15 +49,15 @@ final class AgentTurnMemory
         return $this->messages->request($plan, $tools, $turn);
     }
 
-    /** The window OpenRouter lists for the model, or the prudent configured one when it does not say. */
-    private function contextWindow(string $modelId, AiOperatingParameters $parameters): int
+    /** The window the service lists for the model, or the prudent configured one when it does not say. */
+    private function contextWindow(AiEffectiveSettings $settings): int
     {
         try {
-            $window = $this->catalog->contextWindow($modelId);
-        } catch (OpenRouterCatalogUnavailableException) {
-            $window = null;
+            $length = $this->catalogs->for($settings->service)->find($settings->modelId)?->contextLength;
+        } catch (ModelCatalogUnavailableException) {
+            $length = null;
         }
 
-        return $window ?? (int) $parameters->get('memory.fallback_context_tokens');
+        return $length > 0 ? $length : (int) $settings->operatingParameters->get('memory.fallback_context_tokens');
     }
 }

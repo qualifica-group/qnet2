@@ -13,6 +13,7 @@ use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\ToolDefinition;
+use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -31,7 +32,10 @@ final class OpenAiResponsesClient implements AiModelClient
 
     private const array OUTAGE_STATUSES = [408, 409, 429];
 
-    public function __construct(private readonly ApiKeySource $keys, private readonly string $baseUrl = self::DEFAULT_BASE_URL) {}
+    public function __construct(
+        private readonly ApiKeySource $keys,
+        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl = self::DEFAULT_BASE_URL,
+    ) {}
 
     public function service(): AiService
     {

@@ -10,9 +10,11 @@ use App\Services\AiAssistant\Agent\AgentModelException;
 use App\Services\AiAssistant\Agent\AgentRun;
 use App\Services\AiAssistant\Agent\MeteredModelCall;
 use App\Services\AiAssistant\Agent\TurnPrompt;
+use App\Services\AiAssistant\Catalog\ModelCatalogs;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Costs\AiDirectCostCalculator;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
@@ -32,7 +34,7 @@ beforeEach(function () {
     $catalog = Mockery::mock(OpenRouterCatalog::class);
     $catalog->shouldReceive('priceCeiling')->andReturn(new AiPriceCeiling('0.000001', '0.000002', '0'));
     $catalog->shouldReceive('find')->andReturn(null);
-    $this->metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
+    $this->metered = metered_call_with($catalog);
     $this->run = new AgentRun(AiTurn::factory()->create());
     $this->settings = new AiEffectiveSettings(true, 'vendor/model-y', ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'], null, null);
 });
@@ -91,7 +93,7 @@ it('prices the reservation with the output the model can produce when that is le
         $catalog = Mockery::mock(OpenRouterCatalog::class);
         $catalog->shouldReceive('priceCeiling')->andReturn(new AiPriceCeiling('0.000001', '0.000002', '0'));
         $catalog->shouldReceive('find')->andReturn($modelMax === null ? null : reservation_model($modelMax));
-        $metered = new MeteredModelCall(app(AiModelClients::class), $catalog, app(AiSpendLedger::class), app(AiServiceCredentialService::class));
+        $metered = metered_call_with($catalog);
         $metered->call(new AgentRun(AiTurn::factory()->create()), $this->settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
 
         return AiCostEntry::query()->latest('id')->value('reserved_usd');
@@ -102,6 +104,13 @@ it('prices the reservation with the output the model can produce when that is le
 
     expect((float) $capped)->toBeLessThan((float) $uncapped);
 });
+
+function metered_call_with(OpenRouterCatalog $catalog): MeteredModelCall
+{
+    app()->instance(OpenRouterCatalog::class, $catalog);
+
+    return new MeteredModelCall(app(AiModelClients::class), app(ModelCatalogs::class), app(AiSpendLedger::class), app(AiServiceCredentialService::class), app(AiDirectCostCalculator::class));
+}
 
 function reservation_model(int $maxOutputTokens): ModelDescriptor
 {

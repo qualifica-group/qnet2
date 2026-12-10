@@ -1,7 +1,4 @@
-/**
- * Texts of the model catalog views (spec 0456, namespace `aiAssistantCatalog`). Registered in the i18n
- * resources by the ticket that mounts the views; until then the namespace is added by whoever renders them.
- */
+/** Texts of the model catalog views (spec 0456, namespace `aiAssistantCatalog`). */
 export const aiAssistantCatalog = {
   en: {
     loading: 'Loading the models...',
@@ -18,6 +15,7 @@ export const aiAssistantCatalog = {
     },
     models: {
       back: 'Back to families',
+      title: 'Models',
       titleOfFamily: 'Models of {{family}}',
       family: 'Family',
       name: 'Model',
@@ -38,11 +36,6 @@ export const aiAssistantCatalog = {
       image: 'Images',
       audio: 'Audio',
     },
-    placeholder: {
-      anthropic: 'The Anthropic model list is not available yet.',
-      openai: 'The OpenAI model list is not available yet.',
-      openrouter: 'The OpenRouter model list is not available yet.',
-    },
   },
   it: {
     loading: 'Caricamento dei modelli...',
@@ -59,6 +52,7 @@ export const aiAssistantCatalog = {
     },
     models: {
       back: 'Torna alle famiglie',
+      title: 'Modelli',
       titleOfFamily: 'Modelli di {{family}}',
       family: 'Famiglia',
       name: 'Modello',
@@ -78,11 +72,6 @@ export const aiAssistantCatalog = {
       document: 'Documenti',
       image: 'Immagini',
       audio: 'Audio',
-    },
-    placeholder: {
-      anthropic: 'L\'elenco dei modelli Anthropic non è ancora disponibile.',
-      openai: 'L\'elenco dei modelli OpenAI non è ancora disponibile.',
-      openrouter: 'L\'elenco dei modelli OpenRouter non è ancora disponibile.',
     },
   },
 }

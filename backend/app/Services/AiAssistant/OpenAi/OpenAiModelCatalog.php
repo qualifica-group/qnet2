@@ -12,6 +12,7 @@ use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 use Carbon\CarbonImmutable;
+use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
@@ -38,7 +39,10 @@ final class OpenAiModelCatalog implements ModelCatalog
     /** From the lightest to the heaviest: the order the levels are shown in. */
     private const array LEVEL_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
-    public function __construct(private readonly ApiKeySource $keys, private readonly string $baseUrl = OpenAiResponsesClient::DEFAULT_BASE_URL) {}
+    public function __construct(
+        private readonly ApiKeySource $keys,
+        #[Config('ai-assistant.openai.base_url')] private readonly string $baseUrl = OpenAiResponsesClient::DEFAULT_BASE_URL,
+    ) {}
 
     public function service(): AiService
     {

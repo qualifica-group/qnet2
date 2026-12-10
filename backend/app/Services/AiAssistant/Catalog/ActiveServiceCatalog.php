@@ -6,10 +6,6 @@ namespace App\Services\AiAssistant\Catalog;
 
 use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
-use App\Services\AiAssistant\Anthropic\AnthropicModelCatalog;
-use App\Services\AiAssistant\OpenAi\OpenAiModelCatalog;
-use App\Services\AiAssistant\Settings\OpenRouterCatalog;
-use Illuminate\Contracts\Container\Container;
 
 /**
  * The catalog of the service in force on the settings row and the main model in it: what the sections that
@@ -17,14 +13,7 @@ use Illuminate\Contracts\Container\Container;
  */
 final class ActiveServiceCatalog
 {
-    /** @var array<string, class-string<ModelCatalog>> */
-    private const array CATALOGS = [
-        'openrouter' => OpenRouterCatalog::class,
-        'anthropic' => AnthropicModelCatalog::class,
-        'openai' => OpenAiModelCatalog::class,
-    ];
-
-    public function __construct(private readonly Container $container) {}
+    public function __construct(private readonly ModelCatalogs $catalogs) {}
 
     /**
      * @return list<ModelDescriptor>
@@ -33,7 +22,7 @@ final class ActiveServiceCatalog
      */
     public function models(AiAssistantSetting $row): array
     {
-        return $this->container->make(self::CATALOGS[$row->service ?? AiService::OpenRouter->value])->models();
+        return $this->catalogs->for(AiService::from($row->service ?? AiService::OpenRouter->value))->models();
     }
 
     /**

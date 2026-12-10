@@ -8,8 +8,8 @@ use App\Enums\AiService;
 use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use App\Models\AiTurn;
+use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
-use App\Services\AiAssistant\Costs\AiCallUsage;
 use App\Services\AiAssistant\Costs\AiReservation;
 use App\Services\AiAssistant\Costs\AiReservationTokenCap;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
@@ -20,14 +20,12 @@ use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\NormalizedTokenUsage;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
-use App\Services\AiAssistant\Settings\OpenRouterCatalog;
-use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 use Throwable;
 
 /**
  * One link of the chain inside the cost ledger (spec 0433, D-7): the price ceiling of the model of the
- * request prices the reservation and goes to OpenRouter as `provider.max_price`, the call runs, then the
- * real cost replaces the reservation. A failure before any of the response arrived frees it; one after
+ * request prices the reservation (for OpenRouter it also goes out as `provider.max_price`), the call runs,
+ * then the real cost replaces the reservation. How a service prices a call is its `LinkPricing`. A failure before any of the response arrived frees it; one after
  * part of it arrived, or an unknown one, is settled (declared cost, else the reservation). Each model of the
  * chain is metered on its own, so the cost lands on the model that was called.
  */
@@ -37,8 +35,9 @@ final class MeteredLinkClient implements AiModelClient
         private readonly AiModelClient $inner,
         private readonly AgentRun $run,
         private readonly AiEffectiveSettings $settings,
-        private readonly OpenRouterCatalog $catalog,
+        private readonly ModelCatalog $catalog,
         private readonly AiSpendLedger $ledger,
+        private readonly LinkPricing $pricing,
     ) {}
 
     public function service(): AiService
@@ -52,14 +51,10 @@ final class MeteredLinkClient implements AiModelClient
      */
     public function complete(ModelRequest $request, ?callable $onText = null): ModelResponse
     {
-        // Step 1: the ceiling price of the endpoints the routing allows
-        try {
-            $prices = $this->catalog->priceCeiling($request->modelId, (bool) $this->settings->routing['zdr']);
-        } catch (OpenRouterCatalogUnavailableException) {
-            throw new AgentModelException(AiTurnErrorCode::ModelUnavailable);
-        }
+        // Step 1: the ceiling price of the model; a direct service without a saved price stops here, with no call
+        $prices = $this->pricing->ceiling($request->modelId);
 
-        $request = $this->priced($request, $prices->maxPrice());
+        $request = $this->priced($request, $this->pricing->routing($prices));
 
         // Step 2: reserve the highest cost this call can have; over a cap, no call is made
         $bytes = strlen((string) json_encode([$request->system, NeutralHistory::toArray($request->messages), $request->tools], JSON_UNESCAPED_UNICODE));
@@ -97,7 +92,7 @@ final class MeteredLinkClient implements AiModelClient
         }
 
         // Step 4: the real cost replaces the reservation
-        $usage = AiCallUsage::fromNormalized($response->model ?? $request->modelId, $response->provider, $response->usage);
+        $usage = $this->pricing->usage($response->model ?? $request->modelId, $response->provider, $response->usage);
         $settlement = $this->ledger->settle($reservation, $usage);
         $this->run->addUsage($usage);
 
@@ -123,7 +118,7 @@ final class MeteredLinkClient implements AiModelClient
         return $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens);
     }
 
-    private function priced(ModelRequest $request, array $maxPrice): ModelRequest
+    private function priced(ModelRequest $request, array $routing): ModelRequest
     {
         return new ModelRequest(
             $request->modelId,
@@ -135,7 +130,7 @@ final class MeteredLinkClient implements AiModelClient
             $request->connectTimeoutSeconds,
             $request->reasoningEffort,
             $request->preferredProvider,
-            routing: $request->routing + ['max_price' => $maxPrice],
+            routing: $request->routing + $routing,
             sessionId: $request->sessionId,
         );
     }
@@ -155,7 +150,7 @@ final class MeteredLinkClient implements AiModelClient
             return;
         }
 
-        $usage = AiCallUsage::fromNormalized($modelId, null, $declared);
+        $usage = $this->pricing->usage($modelId, null, $declared);
         $this->ledger->settle($reservation, $usage);
         $this->run->addUsage($usage);
     }

@@ -28,6 +28,7 @@ export const aiServiceKeys = {
     modelId: 'Identificativo del modello',
     addModel: 'Aggiungi modello',
     removeModel: 'Rimuovi il modello',
+    addChosen: 'Imposta i prezzi di {{model}}',
     title: 'Prezzi di {{model}}',
     hint: 'Dollari per milione di token.',
     input: 'Input',

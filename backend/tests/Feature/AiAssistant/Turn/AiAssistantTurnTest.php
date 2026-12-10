@@ -337,7 +337,7 @@ it('the turn reads model, routing and the saved instruction sections from the se
     AiAssistantSetting::query()->delete();
     AiAssistantSetting::query()->create([
         'enabled' => true, 'model_id' => 'vendor/chosen-model',
-        'routing_zdr' => false, 'routing_data_collection' => 'allow', 'routing_require_parameters' => false, 'routing_sort' => 'price',
+        'routing_zdr' => false, 'routing_data_collection' => 'allow', 'routing_require_parameters' => false,
     ]);
     $sections = app(AiInstructionSectionService::class);
     $sections->restoreAll();
