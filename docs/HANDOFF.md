@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Divieti dell'AI e pagina "Permessi AI" (spec 0457) - VERDE MIRATO, COMMITTATO NEL RAMO `permessi-ai/integrazione`
+
+- Il `super-admin` toglie all'AI lettura, inserimento, modifica o cancellazione, per ruolo o per persona; la persona prevale sul ruolo; i permessi di QNET2 non cambiano. Regola in un solo punto: `AiRestrictionService::states()`.
+- Contratti: `GET auth/me/ai-restrictions` (solo autenticazione, letta dal connettore a ogni chiamata e dalla chat); `GET`/`PUT ai-assistant/restrictions/{roles,users}` (solo `super-admin`). Tabella `ai_restrictions`, una riga per soggetto, vuota all'inizio; migrazione provata su SQLite e MySQL 8.4.
+- Pagina `/dev/ai-assistant-restrictions` (feature `ai-assistant-restrictions`), gruppo di menu "Impostazioni AI". Chat: avviso fisso con almeno un divieto; esito `restricted` per una conferma fermata dal connettore (`operativita_limitata`).
+- Ordine di rilascio vincolante: prima QNET2, poi il connettore. Un connettore nuovo senza la rotta dei divieti ferma tutte le azioni dell'AI.
+
 ## Menu "Impostazioni AI" (Configurazione) - VERDE MIRATO, COMMITTATO NEL RAMO `permessi-ai/menu-impostazioni-ai`
 
 - Gruppo nuovo `config-ai-assistant` (`config/navigation/configuration/ai-assistant.php`, etichetta `navigation.aiSettings`), come "Sistema" e "Documenti": contiene `ai-assistant-settings` e `ai-assistant-costs`, tolte da Develop (`DevelopSectionTest` 9 -> 7 voci, REQUIREMENT CHANGED). La pagina della chat resta dov'era.
