@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
 import { AiPreviewActions } from '@/features/ai-assistant/components/ai-preview-actions'
+import { AiPreviewBody } from '@/features/ai-assistant/components/ai-preview-view'
 import { useAiPreviewDecision } from '@/features/ai-assistant/hooks/use-ai-preview-decision'
 import { useNow } from '@/features/ai-assistant/hooks/use-now'
 import type { AiPreview, AiTurn } from '@/features/ai-assistant/types'
@@ -39,8 +40,9 @@ interface Props {
 }
 
 /**
- * The write the assistant prepared, as the connector returned it (0433, D-19): its Markdown
- * (record, before and after, effects) through AiMarkdown (no raw HTML, no links) and the time left.
+ * The write the assistant prepared, as the connector returned it (0433, D-19): the view the server
+ * reads from its Markdown (title and values per action, consequences), or the Markdown itself when it
+ * has no known shape, through AiMarkdown (no raw HTML, no links), and the time left.
  * The model text of the turn never reaches this card. Only the preview id goes back on a click.
  * Once decided, expired or answered, the card stays, closed: its outcome in place of the buttons.
  */
@@ -56,7 +58,7 @@ export function AiPreviewCard({ turn, preview }: Props) {
 
   return (
     <div role="group" aria-label={t('aiAssistant.preview.label')} className={`mt-1 flex flex-col gap-2 rounded-md border border-border p-2.5 text-xs ${CARD_SURFACE_CLASS}`}>
-      <AiMarkdown content={preview.content} />
+      {preview.view ? <AiPreviewBody view={preview.view} preview={preview} /> : <AiMarkdown content={preview.content} />}
       {isOpen ? (
         <p role="timer" className="text-muted-foreground">
           {isExpired ? t('aiAssistant.preview.expired') : t('aiAssistant.preview.expiresIn', { time: formatRemaining(remaining) })}
@@ -66,7 +68,7 @@ export function AiPreviewCard({ turn, preview }: Props) {
           {t(`aiAssistant.preview.outcome.${preview.outcome ?? preview.state}`)}
         </p>
       )}
-      {preview.actions ? <AiPreviewActions actions={preview.actions} /> : null}
+      {preview.actions ? <AiPreviewActions actions={preview.actions} withList={!preview.view} /> : null}
       {isOpen && !preview.confirmable ? (
         <p className="text-muted-foreground">{t('aiAssistant.preview.notConfirmable')}</p>
       ) : null}

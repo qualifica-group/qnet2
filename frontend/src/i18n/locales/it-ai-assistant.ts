@@ -75,6 +75,9 @@ export const aiAssistant = {
   },
   preview: {
     label: 'Modifica da confermare',
+    groupLead: 'Gruppo di {{count}} azioni. Una sola conferma le autorizza tutte; ognuna è ricontrollata da sola prima di partire.',
+    actionHeading: 'Azione {{number}} di {{total}}: {{title}}',
+    consequences: 'Conseguenze: {{text}}',
     notConfirmable: 'Mancano dati obbligatori: questa modifica non si può confermare. Annulla e riprova con i dati mancanti.',
     expiresIn: 'Scade tra {{time}}',
     expired: 'Scaduta: non è stato scritto nulla.',

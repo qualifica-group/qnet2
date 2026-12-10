@@ -3,11 +3,13 @@ export const aiAssistantWrites = {
   group: {
     label: 'Azioni del gruppo',
     state: {
-      sent: 'Partita',
-      not_sent: 'Non partita',
-      uncertain: 'Esito incerto',
+      sent: 'Scritta',
+      not_sent: 'Non scritta',
+      uncertain: 'Esito incerto: verificare',
+      cancelled: 'Annullata',
+      expired: 'Scaduta',
     },
-    summary: '{{sent}} partite su {{total}}.',
+    summary: '{{sent}} scritte su {{total}}.',
     uncertainHint: 'Verifica le azioni con esito incerto prima di riprovare.',
     action: 'Azione {{number}}',
   },

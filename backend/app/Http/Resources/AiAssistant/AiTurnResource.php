@@ -31,7 +31,7 @@ class AiTurnResource extends JsonResource
             'assistant_text' => $this->assistant_text ?? '',
             'assistant_message' => $this->assistantMessagePayload($request),
             'steps' => $this->steps ?? [],
-            'preview' => is_array($this->preview) ? AiPreview::fromArray($this->preview)->toArray() : null,
+            'preview' => is_array($this->preview) ? $this->previewPayload($this->preview) : null,
             'queue_position' => $this->status === AiTurnStatus::Queued ? $this->queuePosition() : null,
             'error_code' => $this->error_code?->value,
             'error_message' => $this->error_code?->message($this->locale),
@@ -52,6 +52,17 @@ class AiTurnResource extends JsonResource
         return $message === null
             ? null
             : (new AiMessageResource($message->setRelation('attachments', collect())))->resolve($request);
+    }
+
+    /**
+     * @param  array<string, mixed>  $stored
+     * @return array<string, mixed>
+     */
+    private function previewPayload(array $stored): array
+    {
+        $preview = AiPreview::fromArray($stored);
+
+        return [...$preview->toArray(), 'view' => $preview->view()];
     }
 
     private function queuePosition(): int

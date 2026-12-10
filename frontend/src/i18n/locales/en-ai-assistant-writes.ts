@@ -3,11 +3,13 @@ export const aiAssistantWrites = {
   group: {
     label: 'Actions of the group',
     state: {
-      sent: 'Sent',
-      not_sent: 'Not sent',
-      uncertain: 'Outcome unknown',
+      sent: 'Written',
+      not_sent: 'Not written',
+      uncertain: 'Outcome unknown: check',
+      cancelled: 'Cancelled',
+      expired: 'Expired',
     },
-    summary: '{{sent}} of {{total}} sent.',
+    summary: '{{sent}} of {{total}} written.',
     uncertainHint: 'Check the actions with an unknown outcome before you try again.',
     action: 'Action {{number}}',
   },

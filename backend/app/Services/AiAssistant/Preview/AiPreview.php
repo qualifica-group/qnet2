@@ -80,6 +80,14 @@ final readonly class AiPreview
         ];
     }
 
+    /**
+     * What the card shows of `content`: the title and the values of each action, without the notes of the connector.
+     */
+    public function view(): ?array
+    {
+        return AiPreviewView::fromContent($this->content);
+    }
+
     public function isOpen(): bool
     {
         return $this->state === AiPreviewState::Open;

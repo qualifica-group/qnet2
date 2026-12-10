@@ -28,12 +28,12 @@ describe('AiPreviewActions', () => {
     const items = within(screen.getByRole('list', { name: 'Azioni del gruppo' })).getAllByRole('listitem')
     expect(items).toHaveLength(6)
     expect(items[0]).toHaveTextContent('Azione 1')
-    expect(items[0]).toHaveTextContent('Partita')
-    expect(items[2]).toHaveTextContent('Non partita')
+    expect(items[0]).toHaveTextContent('Scritta')
+    expect(items[2]).toHaveTextContent('Non scritta')
     expect(items[2]).toHaveTextContent('Limite orario di scritture raggiunto: riprova più tardi.')
     expect(items[3]).toHaveTextContent('Limite giornaliero di scritture raggiunto: riprova domani.')
     expect(items[4]).toHaveTextContent('Esito incerto')
-    expect(screen.getByRole('status')).toHaveTextContent('2 partite su 6.')
+    expect(screen.getByRole('status')).toHaveTextContent('2 scritte su 6.')
   })
 
   it('shows the fixed text of a limit that does not allow the write, not the generic one', () => {
