@@ -12,12 +12,12 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La pagina è in **Configurazione › Impostazioni AI › Limiti di spesa AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Ha tre schede: **Azienda**, **Funzioni** e **Persone**. Ogni riga mostra il limite, quanto è stato speso nel periodo in corso, quando la spesa si azzera e un pulsante **Azzera ora**.',
+          text: 'La pagina è in **Configurazione › Impostazioni AI › Limiti di spesa AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Ha tre schede: **Azienda**, **Funzioni** e **Persone**. Ogni riga mostra il limite, quanto è stato speso nel periodo in corso, il **Prossimo azzeramento**, l\'**Ultimo azzeramento** e un pulsante **Azzera ora**.',
         },
         {
           type: 'list',
           items: [
-            '**Vuoto** significa nessun limite. **Zero** significa che l\'assistente non è disponibile per quel soggetto.',
+            '**Vuoto** (il campo dice **Nessun limite**) significa nessun limite. **Zero** significa che l\'assistente non è disponibile per quel soggetto.',
             'Gli importi sono in dollari, con al massimo due decimali, e non possono essere negativi.',
             'Anche il **super-admin** è soggetto ai limiti. Durante un\'impersonazione conta la persona a cui appartiene la conversazione.',
             'Il limite ferma l\'assistente di QNET2. Il costo di ChatGPT e Claude non passa da QNET2 e qui non è contato.',
@@ -31,13 +31,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Ogni scheda ha il suo **periodo**: **giornaliero**, **settimanale** o **mensile**. Il periodo è unico per tutte le righe della scheda e di partenza è mensile. I periodi seguono il calendario in **ora italiana**: il giorno inizia a mezzanotte, la settimana il lunedì e il mese il giorno 1. Quando cambia l\'ora legale, il periodo dura 23 o 25 ore e l\'azzeramento resta alle 00:00.',
+          text: 'Ogni scheda ha il suo campo **Periodo**: **Giornaliero**, **Settimanale** o **Mensile**. Il periodo è unico per tutte le righe della scheda e di partenza è mensile. I periodi seguono il calendario in **ora italiana**: il giorno inizia a mezzanotte, la settimana il lunedì e il mese il giorno 1. Quando cambia l\'ora legale, il periodo dura 23 o 25 ore e l\'azzeramento resta alle 00:00.',
         },
         {
           type: 'list',
           items: [
-            'Lo **speso** è la somma dei costi dell\'assistente dall\'inizio del periodo. Se cambi periodo, conta subito la spesa già fatta nel periodo nuovo: il cambio non vale come azzeramento.',
-            'Ogni riga dice quando la spesa si **azzera** la prossima volta: è l\'inizio del periodo successivo.',
+            'La colonna **Speso** è la somma dei costi dell\'assistente dall\'inizio del periodo. Se cambi periodo, conta subito la spesa già fatta nel periodo nuovo: il cambio non vale come azzeramento.',
+            '**Prossimo azzeramento** dice quando la spesa riparte da zero: è l\'inizio del periodo successivo, in ora italiana.',
             'La spesa di una richiesta ancora in corso si somma allo speso, così più richieste insieme non superano il limite.',
           ],
         },
@@ -45,7 +45,7 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Premi **Azzera ora** sulla riga da sbloccare.',
-            'Conferma nella finestra che si apre: un clic per sbaglio non ha effetto.',
+            'Nella finestra **Azzerare la spesa di …?** premi **Azzera ora** per confermare, oppure **Annulla**: un clic per sbaglio non ha effetto.',
             'Il messaggio successivo della persona parte, senza ricaricare la pagina.',
           ],
         },
@@ -55,7 +55,7 @@ const guide: HelpGuide = {
             '**Azzera ora** riguarda solo la riga su cui lo premi: non sblocca l\'azienda, le altre funzioni o le altre persone.',
             'Non tocca gli importi che stai scrivendo: le modifiche non salvate restano nei campi.',
             'Non cambia lo storico né la pagina dei costi, e non sposta il prossimo azzeramento automatico.',
-            'La riga mostra **chi ha azzerato e quando**.',
+            '**Ultimo azzeramento** mostra chi ha azzerato e quando; se nessuno l\'ha mai fatto a mano, dice **Mai azzerato a mano**.',
           ],
         },
       ],
@@ -68,16 +68,16 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Apri la scheda **Azienda**.',
-            'Scegli il periodo e scrivi il **Limite di spesa di tutta l\'azienda**.',
+            'Scegli il **Periodo** e scrivi il **Limite di spesa di tutta l\'azienda**. Lascia vuoto per nessun limite; con 0 l\'assistente non è disponibile per nessuno.',
             'Premi **Salva**: periodo e importo si salvano insieme.',
           ],
         },
         {
           type: 'list',
           items: [
-            'Accanto al limite leggi quanto l\'azienda ha speso nel periodo in corso e quando si azzera.',
+            'Sotto il limite leggi **Speso nel periodo in corso** e il **Prossimo azzeramento**.',
             'Quando il limite dell\'azienda è raggiunto, l\'assistente si ferma per tutti, qualunque sia il limite delle funzioni e delle persone.',
-            'Un importo non valido è segnalato accanto al campo e non viene salvato.',
+            'Un importo non valido è segnalato sotto il campo («Inserisci un importo in dollari, per esempio 25 o 25,50.») e non viene salvato.',
           ],
         },
       ],
@@ -88,13 +88,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La scheda **Funzioni** elenca tutte le funzioni aziendali attive, con il tipo accanto (**Business Unit**, servizio o senza tipo), il numero di persone attive e quanto ha speso ogni funzione nel periodo. Scrivi un nome nella ricerca per trovare una funzione.',
+          text: 'La scheda **Funzioni** elenca tutte le funzioni aziendali attive, con le colonne **Funzione**, **Tipo** (**Business Unit**, **Servizio** o **Senza tipo**), **Persone** (il numero di persone attive), **Tutta la funzione**, **Ogni sua persona**, **Speso**, **Prossimo azzeramento**, **Ultimo azzeramento** e **Azzera**. Usa **Cerca funzioni** per trovare una funzione per nome.',
         },
         {
           type: 'list',
           items: [
-            'A ogni funzione puoi dare **due importi**, indipendenti e facoltativi: il **limite della funzione**, che vale per la spesa di tutte le sue persone insieme, e il **limite per ciascuna persona** della funzione.',
-            'Con un importo vuoto, per quella funzione valgono solo i limiti generali.',
+            'A ogni funzione puoi dare **due importi**, indipendenti e facoltativi: **Tutta la funzione**, che vale per la spesa di tutte le sue persone insieme, e **Ogni sua persona**, il limite personale che ricevono le persone della funzione.',
+            'Con un importo vuoto, per quella funzione valgono solo i limiti generali. Se una persona è in più funzioni vale il più alto fra gli importi **Ogni sua persona**; se una delle sue funzioni ha esaurito il limite, l\'assistente si ferma per lei.',
             'Il periodo è unico per tutte le funzioni, così le confronti fra loro.',
             'Una funzione disattivata non applica più i suoi limiti.',
           ],
@@ -111,14 +111,14 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La scheda **Persone** elenca le persone attive, senza gli utenti tecnici, con le loro funzioni. In alto scrivi il **Limite di spesa per ogni persona**: vale per chiunque non abbia altro. A una singola persona puoi dare un **limite proprio**, per intervenire su un caso senza toccare gli altri.',
+          text: 'La scheda **Persone** elenca le persone attive, senza gli utenti tecnici, con le loro funzioni. In alto scegli il **Periodo** e scrivi il **Limite di spesa per ogni persona**: vale per chi non ha un limite proprio e nessuna delle sue funzioni ne dà uno. A una singola persona puoi dare un **Limite proprio**, per intervenire su un caso senza toccare gli altri.',
         },
         {
           type: 'list',
           items: [
-            'Ogni riga mostra il **limite in vigore** e da dove viene: **proprio**, della **funzione** (con il nome della funzione) o **generale**.',
+            'Le colonne sono **Persona**, **Funzioni**, **Limite proprio**, **Limite in vigore**, **Origine**, **Speso**, **Prossimo azzeramento**, **Ultimo azzeramento** e **Azzeramento**. **Origine** dice da dove viene il limite in vigore: **Limite proprio**, **Limite di** seguito dal nome della funzione, **Limite generale** oppure **Nessun limite**. Mentre scrivi, limite in vigore e origine si aggiornano.',
             'Togliendo il limite proprio, la persona torna a seguire quello della funzione o quello generale. Il limite proprio resta alla persona anche quando cambia funzione.',
-            '**Cerca per nome** trova una persona e mostra le sue funzioni; un filtro lascia solo le persone con un limite proprio, così ritrovi le eccezioni.',
+            '**Cerca per nome** trova una persona; **Solo con limite proprio** lascia solo le persone con un limite proprio, così ritrovi le eccezioni. Una persona senza funzioni mostra **Nessuna funzione**.',
             'Una persona senza funzioni segue il limite generale e quello dell\'azienda.',
           ],
         },
@@ -141,8 +141,8 @@ const guide: HelpGuide = {
           headers: ['Per la persona vale', 'Quando'],
           rows: [
             ['**Limite proprio**', 'Se la persona ne ha uno.'],
-            ['**Importo per ciascuna persona della funzione**', 'Se non ha un limite proprio. Con più funzioni vale il più alto fra gli importi: una seconda funzione non riduce il lavoro permesso. Un importo vuoto non partecipa.'],
-            ['**Limite di spesa per ogni persona**', 'Se non c\'è né un limite proprio né un importo di funzione.'],
+            ['**Ogni sua persona** (importo della funzione)', 'Se non ha un limite proprio. Con più funzioni vale il più alto fra gli importi: una seconda funzione non riduce il lavoro permesso. Un importo vuoto non partecipa.'],
+            ['**Limite di spesa per ogni persona**', 'Se non c\'è né un limite proprio né un importo di funzione. È il **Limite generale**.'],
           ],
         },
         {
@@ -159,15 +159,15 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Salva** vale per la scheda in cui sei, solo per le righe cambiate, tutte insieme o nessuna.',
-            'Se esci dalla pagina con modifiche non salvate, QNET2 ti chiede conferma.',
+            'Dopo il salvataggio compare **Limiti di spesa salvati.** Se esci dalla pagina con modifiche non salvate compare **Modifiche non salvate**: scegli **Esci senza salvare** oppure **Resta qui**.',
             'Ogni modifica di importo o di periodo e ogni azzeramento entrano nel registro delle attività, con autore, data e valori prima e dopo. Non compaiono nella cronologia della persona o della funzione.',
             'Eliminando una persona o una funzione la sua riga sparisce; disattivando una persona la riga resta.',
-            'La pagina si usa da tastiera e su uno schermo stretto.',
+            'La pagina si usa da tastiera e su uno schermo stretto. **Azzera ora** non tocca gli importi che stai scrivendo.',
           ],
         },
         {
           type: 'tip',
-          text: 'La pagina **Costi assistente AI** mostra gli stessi limiti e lo stesso speso, con le stesse parole.',
+          text: 'La pagina **Costi assistente AI** mostra gli stessi limiti e lo stesso speso, nel riquadro **Periodo in corso e limiti**, con le stesse parole.',
         },
       ],
     },
@@ -184,7 +184,7 @@ const guide: HelpGuide = {
           headers: ['Limite raggiunto', 'Messaggio'],
           rows: [
             ['**Della persona**', 'Hai raggiunto il tuo limite di spesa dell\'assistente. Si azzera lunedì 14 dicembre alle 00:00.'],
-            ['**Della funzione**', 'La funzione Formazione ha raggiunto il limite di spesa dell\'assistente. Si azzera lunedì 14 dicembre alle 00:00.'],
+            ['**Della funzione**', 'La funzione Formazione ha raggiunto il limite di spesa dell\'assistente. Si azzera lunedì 14 dicembre alle 00:00. Se il nome non è noto: «Una delle tue funzioni ha raggiunto il limite di spesa dell\'assistente.»'],
             ['**Dell\'azienda**', 'L\'azienda ha raggiunto il limite di spesa dell\'assistente. Si azzera lunedì 14 dicembre alle 00:00.'],
             ['**A zero**', 'L\'assistente non è disponibile per te. Chiedi a chi amministra QNET2.'],
           ],

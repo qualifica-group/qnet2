@@ -96,6 +96,14 @@
 
     <page>Voce `ai-assistant-spend-limits` (etichetta «Limiti di spesa AI» / «AI spend limits», ruolo `super-admin`) nel gruppo `config-ai-assistant`, indirizzo `/dev/ai-assistant-spend-limits`.
       Testi per chi raggiunge un limite (mai importi, mai «mensile»): persona «Hai raggiunto il tuo limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; funzione «La funzione Formazione ha raggiunto il limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; azienda «L'azienda ha raggiunto il limite di spesa dell'assistente. Si azzera lunedi' 14 dicembre alle 00:00.»; zero «L'assistente non e' disponibile per te. Chiedi a chi amministra QNET2.»</page>
+
+    <changes_from_contract>Scostamenti dal contratto iniziale, trovati nel ramo di integrazione il 10/12/2026:
+      <item>Lettura dei costi (`GET ai-assistant/costs`): il blocco `caps` porta `period` (`daily`|`weekly`|`monthly`, facoltativo: se manca la pagina mostra il mese come prima), il periodo del limite dell'azienda. Il riquadro della pagina dei costi diventa «Periodo in corso e limiti» e usa le stesse etichette della pagina dei limiti.</item>
+      <item>Turno: con piu' limiti raggiunti si comunica prima un limite a zero (`limit_blocked`), poi quello che si azzera per ultimo. Senza il nome della funzione il testo e' «Una delle tue funzioni ha raggiunto il limite di spesa dell'assistente.»; la data segue il testo come «Si azzera {giorno} alle {ora}.»</item>
+      <item>Fornitori: l'elenco dei fornitori di un modello nomina quelli che le regole sui dati escludono; scambiando il principale con una riserva che ha gli stessi fornitori, il principale li conserva. La riga «Il più veloce al momento» sopra l'elenco numerato riporta alla scelta di partenza.</item>
+      <item>Pagina: la scheda «Funzioni» ha le colonne «Tutta la funzione» e «Ogni sua persona»; la scheda «Persone» mostra «Limite proprio», «Limite in vigore» e «Origine» e ha il filtro «Solo con limite proprio».</item>
+      <item>«Scritture»: la nota sotto «Minuti su cui contare» e «Azioni massime in una sola conferma» sta per diventare una sola; le guide non ne citano il formato.</item>
+    </changes_from_contract>
   </data_contract>
 
   <acceptance_criteria>
