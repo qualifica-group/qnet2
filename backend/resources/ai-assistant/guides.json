@@ -980,7 +980,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Develop › Costi assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Mostra solo cifre e conteggi: **mai il testo di una conversazione**."
+                "text": "La pagina è in **Configurazione › Impostazioni AI › Costi assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Mostra solo cifre e conteggi: **mai il testo di una conversazione**."
               },
               {
                 "type": "note",
@@ -1072,7 +1072,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Develop › Impostazioni assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. L'assistente usa subito i valori salvati, senza riavvii."
+                "text": "La pagina è in **Configurazione › Impostazioni AI › Impostazioni assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. L'assistente usa subito i valori salvati, senza riavvii."
               },
               {
                 "type": "note",
@@ -20968,7 +20968,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is under **Develop › AI assistant costs** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. It shows figures and counts only: **never the text of a conversation**."
+                "text": "The page is under **Configuration › AI settings › AI assistant costs** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. It shows figures and counts only: **never the text of a conversation**."
               },
               {
                 "type": "note",
@@ -21060,7 +21060,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is under **Develop › AI assistant settings** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. The assistant uses the saved values right away, with no restart."
+                "text": "The page is under **Configuration › AI settings › AI assistant settings** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. The assistant uses the saved values right away, with no restart."
               },
               {
                 "type": "note",

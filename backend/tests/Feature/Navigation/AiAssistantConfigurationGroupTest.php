@@ -1,0 +1,32 @@
+<?php
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+
+uses(RefreshDatabase::class);
+
+it('groups the AI assistant settings pages under Configurazione for a super-admin', function () {
+    Role::query()->firstOrCreate(['name' => 'super-admin']);
+    $user = User::factory()->create();
+    $user->assignRole('super-admin');
+    Sanctum::actingAs($user);
+
+    $configuration = collect($this->getJson('/api/navigation')->json('data'))->firstWhere('key', 'configuration');
+    $group = collect($configuration['children'])->firstWhere('key', 'config-ai-assistant');
+
+    expect($group['label'])->toBe('navigation.aiSettings')
+        ->and($group['route'])->toBeNull()
+        ->and(collect($group['children'])->pluck('route', 'key')->all())->toBe([
+            'ai-assistant-settings' => '/dev/ai-assistant-settings',
+            'ai-assistant-costs' => '/dev/ai-assistant-costs',
+        ]);
+});
+
+it('hides the AI settings group from anyone who is not a super-admin', function () {
+    Sanctum::actingAs(User::factory()->create());
+
+    expect(navigationNodeKeys($this->getJson('/api/navigation')->json('data'))->all())
+        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs');
+});

@@ -22,7 +22,8 @@ function navChildKeys(?array $section): array
 // REQUIREMENT CHANGED (spec 0433): the "ai-assistant-settings" entry joins it, for the super-admin only.
 // REQUIREMENT CHANGED (spec 0433, costs page): the "ai-assistant-costs" entry follows the settings one.
 // REQUIREMENT CHANGED (spec 0440): the "system-settings" entry joins it, after migrations (merge with staging: 7 -> 9 children).
-it('gives a super-admin the nine develop children in order, with the new /dev routes', function () {
+// REQUIREMENT CHANGED (AI settings group, 2026-12-10): the two AI assistant entries move to Configurazione (9 -> 7 children).
+it('gives a super-admin the seven develop children in order, with the new /dev routes', function () {
     Role::query()->firstOrCreate(['name' => 'super-admin']);
     Permission::query()->firstOrCreate(['name' => 'api-clients.view', 'guard_name' => 'web']);
     $user = User::factory()->create();
@@ -32,9 +33,9 @@ it('gives a super-admin the nine develop children in order, with the new /dev ro
 
     $develop = navSection('develop');
 
-    expect(navChildKeys($develop))->toBe(['migrations', 'system-settings', 'system-health', 'workspaces', 'ai-assistant-settings', 'ai-assistant-costs', 'request-imports', 'api-integrations', 'api-docs'])
+    expect(navChildKeys($develop))->toBe(['migrations', 'system-settings', 'system-health', 'workspaces', 'request-imports', 'api-integrations', 'api-docs'])
         ->and(collect($develop['children'])->pluck('route')->all())
-        ->toBe(['/dev/migrations', '/dev/system-settings', '/dev/system-health', '/dev/workspaces', '/dev/ai-assistant-settings', '/dev/ai-assistant-costs', '/dev/request-imports', '/dev/api-clients', '/dev/api-docs']);
+        ->toBe(['/dev/migrations', '/dev/system-settings', '/dev/system-health', '/dev/workspaces', '/dev/request-imports', '/dev/api-clients', '/dev/api-docs']);
 });
 
 it('shows develop with only the API items to a user holding api-clients.view', function () {

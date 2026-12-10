@@ -3,6 +3,11 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Menu "Impostazioni AI" (Configurazione) - VERDE MIRATO, COMMITTATO NEL RAMO `permessi-ai/menu-impostazioni-ai`
+
+- Gruppo nuovo `config-ai-assistant` (`config/navigation/configuration/ai-assistant.php`, etichetta `navigation.aiSettings`), come "Sistema" e "Documenti": contiene `ai-assistant-settings` e `ai-assistant-costs`, tolte da Develop (`DevelopSectionTest` 9 -> 7 voci, REQUIREMENT CHANGED). La pagina della chat resta dov'era.
+- Invariati: chiavi delle voci (le App salvate continuano a valere), indirizzi `/dev/...` (come Formalab, fuori da Develop con indirizzo `/dev`), ruolo `super-admin`. La pagina "Permessi AI" andra' nello stesso gruppo.
+
 ## Assistente AI, impostazioni e costi (spec impostazioni-ui): stato corrente - COMMITTATO NEL RAMO `assistente-ai-impostazioni-ui/integrazione`
 
 - Prezzi dei servizi diretti (Anthropic, OpenAI): automatici, presi dal catalogo pubblico di OpenRouter (`Prices/OpenRouterPublicPrices`, `DirectModelPriceService`). La tabella `ai_direct_model_prices` e' tolta (migrazione `2027_01_13_100000_drop_ai_direct_model_prices_table`), con modello, controller, rotta e alias `ai_direct_model_price` del morph map. Le righe di `activity_log` con quell'alias restano e si leggono senza eccezioni (`RemovedPriceAliasActivityTest`). Un modello senza prezzo e' "prezzo non disponibile" e non si seleziona.

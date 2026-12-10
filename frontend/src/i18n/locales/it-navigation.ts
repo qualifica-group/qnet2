@@ -133,6 +133,7 @@ export const navigation = {
   apiIntegrations: 'API e integrazioni',
   apiDocs: 'Documentazione API',
   aiAssistant: 'Assistente AI',
+  aiSettings: 'Impostazioni AI',
   aiAssistantSettings: 'Impostazioni assistente AI',
   aiAssistantCosts: 'Costi assistente AI',
   workspaces: 'App',
