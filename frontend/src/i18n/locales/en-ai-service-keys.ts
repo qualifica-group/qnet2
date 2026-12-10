@@ -1,0 +1,37 @@
+/** English translations (namespace `aiServiceKeys`, spec 0456): model service, keys and prices of the direct services. */
+export const aiServiceKeys = {
+  service: {
+    label: 'Model service',
+    openrouter: 'OpenRouter',
+    anthropic: 'Anthropic',
+    openai: 'OpenAI',
+    changeWarning: 'Changing the service clears the main model, the fallbacks and the reasoning level.',
+  },
+  key: {
+    label: '{{service}} key',
+    present: 'Present',
+    notSet: 'Not set',
+    lastFour: 'last 4 characters: {{lastFour}}',
+    updated: 'updated on {{date}}',
+    updatedBy: 'by {{name}}',
+    placeholder: 'Leave empty to keep the saved key',
+    hint: 'The key cannot be read after saving: it can only be replaced or removed.',
+    remove: 'Remove the key',
+    keepKey: 'Cancel the removal',
+    removePending: 'The key will be removed when you save.',
+    rejected: 'The service rejected the key. Enter a valid one.',
+    missing: 'The key of the active service is missing.',
+  },
+  prices: {
+    title: 'Prices of {{model}}',
+    hint: 'Dollars per million tokens.',
+    input: 'Input',
+    output: 'Output',
+    cacheRead: 'Cache read',
+    cacheWrite: 'Cache write',
+    required: 'Input and output are required before saving.',
+    suggested: 'Prices suggested by the public OpenRouter catalog.',
+    useSuggested: 'Use the suggested prices',
+    notSuggested: 'The OpenRouter catalog does not list this model: enter the prices by hand.',
+  },
+}
