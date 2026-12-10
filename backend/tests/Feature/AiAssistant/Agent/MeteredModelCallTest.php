@@ -20,6 +20,7 @@ use App\Services\AiAssistant\Costs\AiDirectCostCalculator;
 use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Prices\DirectModelPriceService;
@@ -133,7 +134,7 @@ it('moves to the reserve when the main model has no allowed endpoint, and regist
     $catalog->shouldReceive('find')->andReturn(null);
     $metered = metered_call_with($catalog);
     Http::fake(['openrouter.test/*' => Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])]);
-    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, fallbackModelIds: ['vendor/reserve']);
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, reserves: [new ChainPosition('vendor/reserve')]);
     $turn = AiTurn::factory()->create();
 
     $response = $metered->call(new AgentRun($turn), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);
@@ -149,7 +150,7 @@ it('ends the turn with the fixed model code when no model of the chain is availa
     $catalog->shouldReceive('find')->andReturn(null);
     $metered = metered_call_with($catalog);
     Http::fake();
-    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, fallbackModelIds: ['vendor/also-gone']);
+    $settings = new AiEffectiveSettings(true, 'vendor/withdrawn', $this->settings->routing, null, null, reserves: [new ChainPosition('vendor/also-gone')]);
 
     try {
         $metered->call(new AgentRun(AiTurn::factory()->create()), $settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null);

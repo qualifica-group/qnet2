@@ -13,6 +13,7 @@ use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Costs\AiDirectCostCalculator;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Fallback\FallbackAttempt;
 use App\Services\AiAssistant\Fallback\FallbackChain;
 use App\Services\AiAssistant\Fallback\FallbackLink;
@@ -86,8 +87,13 @@ final class MeteredModelCall implements TurnModelCall
         $catalog = $this->catalogs->for($settings->service);
         $pricing = $this->pricing($settings);
         $links = array_map(
-            fn (string $modelId): FallbackLink => new FallbackLink($modelId, new MeteredLinkClient($client, $run, $settings, $catalog, $this->ledger, $pricing)),
-            $settings->modelChain(),
+            fn (ChainPosition $position): FallbackLink => new FallbackLink(
+                $position->modelId,
+                new MeteredLinkClient($client, $run, $settings, $catalog, $this->ledger, $pricing),
+                $position->reasoningEffort,
+                $position->preferredProvider,
+            ),
+            $settings->chain(),
         );
 
         return new FallbackChain($links, $run->startedAt - $run->carriedSeconds + (int) $settings->operatingParameters->get('agent.max_turn_seconds'));
@@ -102,7 +108,7 @@ final class MeteredModelCall implements TurnModelCall
 
     /**
      * The request to the main model in the neutral format, with the operating parameters of the snapshot; the
-     * chain turns it into the request of each reserve, which carry no reasoning level.
+     * chain turns it into the request of each reserve, which carry the level and provider of their own position.
      */
     private function request(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt): ModelRequest
     {
