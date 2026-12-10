@@ -8,19 +8,19 @@ const text = (guide: unknown) => JSON.stringify(guide)
 
 /** Phrases that described screens which no longer exist; the guides must not bring them back. */
 const STALE: Record<'it' | 'en', string[]> = {
-  it: ['Annulla la rimozione', 'Lascia il campo vuoto per mantenere', 'Le riserve usano il loro livello predefinito', 'un radar', 'solo testo'],
-  en: ['Cancel the removal', 'Leave the field empty to keep', 'The fallbacks use their own default level', 'A radar', 'text only'],
+  it: ['Annulla la rimozione', 'Lascia il campo vuoto per mantenere', 'Le riserve usano il loro livello predefinito', 'un radar', 'solo testo', 'Sposta più in alto', 'Aggiungi una riserva', 'Togli dalle riserve', 'Fornitore preferito**'],
+  en: ['Cancel the removal', 'Leave the field empty to keep', 'The fallbacks use their own default level', 'A radar', 'text only', 'Move up', 'Add a fallback', 'Remove from the fallbacks', 'Preferred provider**'],
 }
 
 /** What the merged screens show and the guides must name (glossary terms and labels of the shipped interface). */
 const REQUIRED = {
   it: {
-    settings: ['Applica la chiave', 'Rimuovi la chiave', 'Colonne', 'Rilascio', 'Uscita', 'Tetto di spesa', 'Catena dei modelli', 'Modello di riserva', 'Livello di ragionamento'],
-    costs: ['rosa', 'Periodo precedente'],
+    settings: ['Applica la chiave', 'Rimuovi la chiave', 'Colonne', 'Rilascio', 'Uscita', 'Tetto di spesa', 'Catena dei modelli', 'Modello di riserva', 'Livello di ragionamento', 'Aggiungi un modello', 'Trascina per cambiare l\'ordine', 'Il più veloce al momento', 'tastiera'],
+    costs: ['rosa', 'Periodo precedente', 'Totale', 'movimento ridotto'],
   },
   en: {
-    settings: ['Apply the key', 'Remove the key', 'Columns', 'Released', 'Output', 'Spend cap', 'Model chain', 'Reserve model', 'Reasoning level'],
-    costs: ['rose', 'Previous period'],
+    settings: ['Apply the key', 'Remove the key', 'Columns', 'Released', 'Output', 'Spend cap', 'Model chain', 'Reserve model', 'Reasoning level', 'Add a model', 'Drag to change the order', 'Fastest at the moment', 'keyboard'],
+    costs: ['rose', 'Previous period', 'Total', 'reduced motion'],
   },
 }
 

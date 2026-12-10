@@ -66,19 +66,52 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'chain',
+      title: 'Models: the chain',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The **Models** box is a single ordered list: the **Model chain**. The **Main model** is in first position (label **Main**), then **Fallback 1**, **Fallback 2** and so on. Each **Reserve model** takes over only if the model before it is unavailable (temporary service error). The list holds from 1 to 5 models, all of the same service, and the counter next to the title tells how many you have (for example "3 of 5"). The box has a single **Save** for the whole chain.',
+        },
+        {
+          type: 'steps',
+          items: [
+            'To change the order, grab the **Drag to change the order** handle with the mouse and move it. With the keyboard, put the focus on the handle, press Space to lift the row, move it with the up and down arrows, press Space to drop it.',
+            'Moving a reserve to the first position makes it the Main model.',
+            'To add a model press **Add a model**: below the list **Pick a model to add** appears, with the same view of the service in force (see **Choosing a model**). One click on a model adds it at the end of the chain and closes the view; **Close** closes it without adding anything.',
+            'To remove a model press the X on its row (**Remove the model from the chain**). The last remaining model cannot be removed.',
+            'Press **Save** to save the chain.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Each row shows the position, the model name, the **Reasoning level** and, with OpenRouter, the **Provider**. A model no longer in the catalog shows its id and the words "not in the catalog".',
+            'The **Reasoning level** is a menu that appears only if the model takes one, with only the levels the model allows (**Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal**, **None**). The level the model uses by default is already chosen and carries the "default" label. Reasoning tokens are paid as output tokens: you see them in the costs page.',
+            'The **Provider** exists only with OpenRouter. The button on the row tells the choice (by default **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment). Press it: under the row the table of the providers that serve that model opens, with **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices. Click a row to fix that provider: the others take over if it is unavailable. Latency and tokens per second appear only with an applied OpenRouter key and are values of the last 30 minutes. The table follows the **Routing** criteria: you do not see providers you cannot use. With Anthropic and OpenAI the row has no provider.',
+            'Each position calls its own model with its own level and its own provider: when switching to a reserve, the assistant does not carry over those of the main model.',
+            'If the save is refused, the message appears under the row of the position it is about (for example a reserve that does not accept the same attachment types as the main model); refusals about the whole list (number of models, maximum turn duration) appear under the list. A model already in the chain is not added twice, and with a full chain **Add a model** is off.',
+            'The assistant switches to the reserve after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model. If the service **rejects the key** (401 or 403) the turn ends with a fixed message and the page shows the error; with other 4xx errors it does not switch to the reserve, because a wrong answer is not a failure.',
+            'The switch restarts from the last call to the model: the tools already run, writes included, are not repeated. The chain stops when the maximum time of the turn ends. The cost of every attempt stays in the costs page, with the model that answered.',
+            'Changing the service empties the chain (see **Service and keys**): after saving, choose the models again. When you remove or replace a model, the level saved for that position is kept only if the new model offers it.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'model',
-      title: 'Choosing the model',
+      title: 'Choosing a model',
       blocks: [
         {
           type: 'list',
           items: [
-            'You see the models of the **service in force**. With OpenRouter you first see the grid of model **families**, with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With Anthropic and OpenAI you see **one grid** with every model (with Anthropic the **Family** column tells Opus, Sonnet or Haiku).',
-            'The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.',
-            'The list shows only models that can call tools and produce **text**. A model that also produces images or audio is listed too: the **Output** column tells what it produces (text, images, audio), the **Inputs** column what it accepts (text, documents, images, audio). The other columns give the **Released** date, the **context** (for example 128K or 1M), the maximum output, the **prices in dollars per million tokens** (input, output, cache read) and the reasoning levels. The **Sort by** control above the grid sorts by **Most recent** (default) or by **Cost** (input price plus output price; models with no price go last), and with OpenRouter also by **Trend** and **Tool use**. Clicking a column header sorts by that column.',
+            'The view shows the models of the **service in force**: only models that can call tools and produce text are listed. With OpenRouter you first see the grid of **families**, with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With Anthropic and OpenAI you see **one grid** with every model (with Anthropic the **Family** column tells Opus, Sonnet or Haiku).',
+            'The **search** above the grid looks in every family by name, family or id. Clicking a model adds it to the chain.',
+            'The columns give the **Released** date, the **Context** (for example 128K or 1M), the **prices in dollars per million tokens** (input, output, cache read), the **Inputs** accepted (text, documents, images, audio) and the **Output**: a model that also produces images or audio is listed too and the column tells what it produces. The **Sort by** control above the grid sorts by **Most recent** (default) or by **Cost** (input price plus output price; models with no price go last), and with OpenRouter also by **Trend** and **Tool use**. Clicking a column header sorts by that column.',
             'The families, models and providers tables have the **Columns** panel, on the edge of the table: it shows or hides the columns and changes their order. In the models table the less used columns are hidden by default (maximum output, cache read, reasoning levels and, with OpenRouter, the usage columns); in the families and providers tables all columns are visible. The choice is yours, is remembered on your next visit and applies in the same browser: another browser starts from the default columns.',
             'The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is a minimum: OpenRouter publishes only the top models of each day, so the days when a model is outside that list are not counted, and models never in it show "—". Both columns can be sorted.',
             'Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.',
-            'The list comes from QNET2, which reads it from the service with the saved key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.',
+            'The list comes from QNET2, which reads it from the service with the applied key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved.',
             'Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model. The prices that count for the cost are saved in **Service and keys** (see below).',
           ],
         },
@@ -98,80 +131,6 @@ const guide: HelpGuide = {
             'For the models you already chose, the section offers **Set the prices of** the model: the price is filled in with the one of the public OpenRouter catalog, when it lists the model, and you can correct it. Other models are added by their id.',
             'Cache read and write are optional: when empty, the input price applies.',
             'The monthly spend caps count these costs as well. With OpenRouter active the cost is the one OpenRouter reports and there are no prices to set.',
-          ],
-        },
-      ],
-    },
-    {
-      id: 'fallbacks',
-      title: 'Fallback models',
-      blocks: [
-        {
-          type: 'paragraph',
-          text: 'The **Model chain** is the ordered list of models the assistant tries for a request: the **Main model** first, then up to **four** **Reserve models**. Each **Reserve model** is the model the assistant switches to when the ones before it are unavailable. It must belong to the same service as the main model; with OpenRouter it can be from a different family.',
-        },
-        {
-          type: 'steps',
-          items: [
-            'In the **Fallback models** box press **Add a fallback**.',
-            'Choose the model from the same view as the main model (the same for the three services).',
-            'With the **Move up** and **Move down** arrows put the fallbacks in the order you want: the assistant tries the first one, then the second.',
-            'Press **Save**. To delete a fallback use **Remove from the fallbacks**.',
-          ],
-        },
-        {
-          type: 'list',
-          items: [
-            'With Anthropic and OpenAI every fallback needs its own prices, like the main model (see **Anthropic and OpenAI: prices**).',
-            'A fallback must accept at least the same attachment types as the main model. If it does not, the save is refused.',
-            'The assistant switches to the fallback after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model.',
-            'If the service **rejects the key** (401 or 403), the turn ends with a fixed message and the page shows the error. The assistant does not switch to the fallback.',
-            'If the service refuses the request for other reasons (other 4xx errors), the assistant does not switch to the fallback. A wrong answer is not a failure.',
-            'The switch restarts from the last call to the model. The tools already run, writes included, are not repeated.',
-            'Each position of the chain calls its own model with its own **Reasoning level** and its own **Provider**: when switching to a reserve, the assistant does not carry over the level and the provider of the main model.',
-            'The chain stops when the maximum time of the turn ends. With no fallbacks, the turn stops at the first failure.',
-            'The cost of every attempt stays in the costs page, with the model that answered.',
-          ],
-        },
-      ],
-    },
-    {
-      id: 'reasoning',
-      title: 'Reasoning level',
-      blocks: [
-        {
-          type: 'paragraph',
-          text: 'The **Reasoning level** tells how much the main model reasons before answering. More reasoning costs more and takes longer. The possible levels are: **Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal** and **None**. Each model accepts only some of them.',
-        },
-        {
-          type: 'list',
-          items: [
-            'The level the model uses by default is already selected and carries the **Default** label.',
-            'If the main model has no reasoning levels, the section says so and does not show the selector.',
-            'When you change the main model, the saved level is kept only if the new model offers it.',
-            'The level chosen in this box is the one of the Main model. Each position of the chain has its own level: a reserve that has none uses the default level of its model.',
-            'Reasoning tokens are paid as output tokens: you see them in the costs page.',
-          ],
-        },
-      ],
-    },
-    {
-      id: 'provider',
-      title: 'Model provider',
-      blocks: [
-        {
-          type: 'paragraph',
-          text: 'The **Preferred provider** box exists only with OpenRouter. After you choose the main model, it shows the providers that serve it. The columns are: **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices (**Input**, **Output**, **Cache read**).',
-        },
-        {
-          type: 'list',
-          items: [
-            'The default choice is **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment.',
-            'To fix a provider, click its row and press **Save**. The others take over if the preferred one is unavailable.',
-            'The grid follows the **Routing** criteria (data collection): you do not see providers you cannot use.',
-            'Latency and tokens per second appear only when an OpenRouter key is saved. They are values of the last 30 minutes.',
-            'The provider chosen here is the one of the Main model. Each position of the chain has its own provider: a reserve that has none goes to the fastest provider at the moment.',
-            'With Anthropic or OpenAI the section says that provider choice is not available.',
           ],
         },
       ],
