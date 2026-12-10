@@ -138,6 +138,7 @@ export function CostReportView({ report }: { report: AiCostReport }) {
             formatValue={formatUsd}
             formatShare={formatShare}
             allowDecimals
+            fitLabels
             emptyLabel={t('charts.empty')}
           />
         )}
@@ -150,6 +151,7 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           formatValue={formatUsd}
           formatShare={formatShare}
           allowDecimals
+          fitLabels
           emptyLabel={t('charts.empty')}
         />
       </div>

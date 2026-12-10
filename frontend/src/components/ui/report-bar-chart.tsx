@@ -22,6 +22,8 @@ export interface ReportBarChartProps {
   color?: string
   /** Display formatter of a 0..1 share; when given, every bar is announced with its share of the total. */
   formatShare?: (value: number) => string
+  /** Long category names are shortened on the right with an ellipsis (full name in the tooltip) and the chart grows with the number of bars so every one keeps its label. Off by default. */
+  fitLabels?: boolean
   /** The key figure of the chart, in evidence next to the title. */
   headline?: ChartHeadline
   /** The bar under the pointer or the keyboard focus is read out and the others recede. Off by default. */
@@ -48,6 +50,7 @@ function ReportBarChart({
   allowDecimals = false,
   color,
   formatShare,
+  fitLabels = false,
   headline,
   highlight = false,
   animated = false,
@@ -68,6 +71,7 @@ function ReportBarChart({
               allowDecimals={allowDecimals}
               color={color}
               formatShare={formatShare}
+              fitLabels={fitLabels}
               highlight={highlight}
               animated={animated}
             />

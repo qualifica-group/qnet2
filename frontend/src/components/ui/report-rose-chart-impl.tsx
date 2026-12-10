@@ -94,7 +94,7 @@ export default function ReportRoseChartImpl({
   }
 
   return (
-    <figure className="m-0 flex flex-col gap-2">
+    <figure className="m-0 flex flex-col">
       {/* The chart is decorative for assistive tech: the data is exposed as text below. */}
       <div aria-hidden className="relative mx-auto h-64 w-full max-w-sm">
         <ResponsiveContainer width="100%" height="100%">
