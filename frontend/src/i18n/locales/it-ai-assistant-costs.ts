@@ -14,6 +14,8 @@ export const aiAssistantCosts = {
     inputTokens: 'Token in ingresso',
     outputTokens: 'Token in uscita',
     cacheRead: 'Token letti dalla cache',
+    averageCost: 'Costo medio per richiesta',
+    noAverage: 'Nessun dato',
     reasoning: 'Token di ragionamento',
   },
   caps: {
@@ -27,7 +29,17 @@ export const aiAssistantCosts = {
   charts: {
     byDay: 'Costo per giorno',
     byFunction: 'Costo per funzione aziendale',
+    movingAverage: 'Media mobile a 7 giorni',
+    requestsByOutcome: 'Richieste al giorno per esito',
+    byModel: 'Costo per modello',
+    outcomeSplit: 'Richieste per esito',
+    emptyRequests: 'Nessuna richiesta in questo periodo.',
     empty: 'Nessun costo in questo periodo.',
+  },
+  outcomes: {
+    completed: 'Completata',
+    failed: 'Fallita',
+    limitReached: 'Limite raggiunto',
   },
   tables: {
     noFunction: 'Senza funzione',
@@ -42,7 +54,7 @@ export const aiAssistantCosts = {
     cost: 'Costo',
     empty: 'Niente da mostrare per questo periodo.',
     byFunction: 'Per funzione aziendale',
-    byUser: 'Per persona',
+    byUser: 'Prime {{count}} persone per costo',
     byModel: 'Per modello',
     functionNote: 'Una richiesta si divide in parti uguali fra le funzioni della persona.',
   },

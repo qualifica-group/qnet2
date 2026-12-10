@@ -23,8 +23,30 @@ vi.mock('@/features/auth/use-abilities', () => ({
 }))
 // recharts needs layout: the charts are covered by their own tests.
 vi.mock('@/components/ui/trend-line-chart', () => ({
-  TrendLineChart: ({ title, months }: { title: string; months: string[] }) => (
-    <div role="img" aria-label={title}>{months.join(',')}</div>
+  TrendLineChart: ({ title, months, series }: { title: string; months: string[]; series: { label: string }[] }) => (
+    <div role="img" aria-label={title}>{months.join(',')}|{series.map((item) => item.label).join(',')}</div>
+  ),
+}))
+vi.mock('@/components/ui/report-radar-chart', () => ({
+  ReportRadarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
+    <div role="img" aria-label={title}>{points.map((point) => point.label).join(',')}</div>
+  ),
+}))
+vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
+// AG Grid draws nothing in jsdom (no layout): a stub prints each row through the real column definitions.
+vi.mock('ag-grid-react', () => ({
+  AgGridReact: ({ rowData, columnDefs }: { rowData: Record<string, unknown>[]; columnDefs: { field: string; valueFormatter?: (p: { value: unknown }) => string }[] }) => (
+    <table>
+      <tbody>
+        {rowData.map((row, index) => (
+          <tr key={index}>
+            {columnDefs.map((column) => (
+              <td key={column.field}>{column.valueFormatter ? column.valueFormatter({ value: row[column.field] }) : String(row[column.field])}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   ),
 }))
 vi.mock('@/components/ui/report-bar-chart', () => ({
@@ -47,6 +69,11 @@ const report: AiCostReport = {
     { date: '2026-11-01', cost_usd: '1.500000000000', requests: 10 },
     { date: '2026-11-26', cost_usd: '0.250000000000', requests: 2 },
   ],
+  daily: [
+    { date: '2026-11-01', cost_usd: '1.500000000000', moving_average_usd: '1.500000000000', completed: 3, failed: 1, limit_reached: 0 },
+    { date: '2026-11-02', cost_usd: '0.000000000000', moving_average_usd: '0.750000000000', completed: 0, failed: 0, limit_reached: 2 },
+  ],
+  average_cost_per_request_usd: '0.291666666666',
   by_function: [
     { business_function_id: 3, name: 'Sales', cost_usd: '1.200000000000', requests: 8 },
     { business_function_id: null, name: null, cost_usd: '0.550000000000', requests: 4 },
@@ -99,15 +126,57 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.getAllByText('$1.75').length).toBeGreaterThan(0)
     expect(fetchReportMock).toHaveBeenCalledWith(currentMonthPeriod())
     expect(screen.getAllByText('3,400').length).toBeGreaterThan(0)
-    expect(screen.getByRole('img', { name: 'Cost per day' })).toHaveTextContent('2026-11-01,2026-11-26')
+    expect(screen.getByRole('img', { name: 'Cost per day' })).toHaveTextContent('2026-11-01,2026-11-02|Cost,7-day moving average')
     expect(screen.getByRole('img', { name: 'Cost per business function' })).toHaveTextContent('Sales,No function')
-    const byFunction = screen.getByRole('heading', { name: 'By business function' }).closest('div') as HTMLElement
+    expect(screen.getByRole('img', { name: 'Cost per model' })).toHaveTextContent('acme/text-pro')
+    const byFunction = screen.getByRole('region', { name: 'By business function' })
     expect(within(byFunction).getByText('No function')).toBeInTheDocument()
     expect(within(byFunction).getByText('$0.55')).toBeInTheDocument()
     expect(screen.getByText('Person no longer present')).toBeInTheDocument()
-    expect(screen.getByText('acme/text-pro')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'By model' })).getByText('acme/text-pro')).toBeInTheDocument()
     expect(screen.getByText('$12.34')).toBeInTheDocument()
     expect(screen.getByText('No cap')).toBeInTheDocument()
+  })
+
+  it('shows requests per day by outcome, the period split and the average cost per request', async () => {
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    expect(await screen.findByRole('img', { name: 'Requests per day by outcome' })).toHaveTextContent('Completed,Failed,Limit reached')
+    const split = screen.getByRole('region', { name: 'Requests by outcome' })
+    expect(within(split).getByText('Completed')).toBeInTheDocument()
+    expect(within(split).getByText('Limit reached')).toBeInTheDocument()
+    expect(screen.getByText('Average cost per request')).toBeInTheDocument()
+    expect(screen.getByText('$0.291666666666')).toBeInTheDocument()
+  })
+
+  it('shows only the 10 most expensive people', async () => {
+    fetchReportMock.mockResolvedValue({
+      ...report,
+      by_user: Array.from({ length: 12 }, (_, index) => ({
+        user_id: index + 1, name: `Person ${index + 1}`, cost_usd: '1.000000000000', requests: 1, input_tokens: 1, output_tokens: 1,
+      })),
+    })
+
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    const byUser = await screen.findByRole('region', { name: 'Top 10 people by cost' })
+    expect(within(byUser).getAllByRole('row')).toHaveLength(10)
+    expect(within(byUser).getByText('Person 10')).toBeInTheDocument()
+    expect(within(byUser).queryByText('Person 11')).not.toBeInTheDocument()
+  })
+
+  it('says so with fixed texts when the period has no cost and no request', async () => {
+    fetchReportMock.mockResolvedValue({
+      ...report,
+      totals: { ...report.totals, cost_usd: '0.000000000000', requests: 0 },
+      by_day: [], daily: [], by_function: [], by_user: [], by_model: [], average_cost_per_request_usd: null,
+    })
+
+    render(<AiAssistantCostsPage />, { wrapper })
+
+    expect(await screen.findAllByText('Nothing to show for this period.')).toHaveLength(3)
+    expect(screen.getAllByText('No request in this period.').length).toBeGreaterThan(0)
+    expect(screen.getByText('No data')).toBeInTheDocument()
   })
 
   it('asks again when the period changes and never when it is inverted', async () => {
