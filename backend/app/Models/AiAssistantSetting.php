@@ -6,8 +6,8 @@ namespace App\Models;
 
 use App\Models\Concerns\LogsModelActivity;
 use App\Observers\AiAssistantSettingObserver;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
