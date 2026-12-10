@@ -25,17 +25,22 @@ describe('InstructionSectionsEditor', () => {
     expect(screen.getByRole('button', { name: i18n.t('aiAssistantInstructions:save') })).toBeDisabled()
 
     fireEvent.change(screen.getByLabelText(itText.sections.role), { target: { value: 'Nuovo ruolo' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: itText.save })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: itText.save }))
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ instruction_sections: { role: 'Nuovo ruolo' } }))
   })
 
-  it('blocks the save when a section is over the limit and says so', () => {
+  it('blocks the save when a section is over the limit and says so, as an accessible error', async () => {
     render(<InstructionSectionsEditor sections={sections} maxChars={11} onSave={vi.fn()} />)
 
     fireEvent.change(screen.getByLabelText(itText.sections.format), { target: { value: 'x'.repeat(12) } })
 
-    expect(screen.getByText('La sezione può avere al massimo 11 caratteri.')).toBeInTheDocument()
+    const message = await screen.findByText('La sezione può avere al massimo 11 caratteri.')
+    expect(message).toHaveAttribute('role', 'alert')
+    const field = screen.getByLabelText(itText.sections.format)
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field.getAttribute('aria-describedby')).toContain(message.id)
     expect(screen.getByRole('button', { name: itText.save })).toBeDisabled()
   })
 

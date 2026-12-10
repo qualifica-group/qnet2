@@ -10,6 +10,7 @@ export const InstructionsSection: SectionComponent<'instructions'> = ({ data }) 
   return (
     <Card className="gap-2 p-3">
       <InstructionSectionsEditor
+        key={JSON.stringify(data.instruction_sections)}
         sections={data.instruction_sections}
         maxChars={data.instructions_max_chars}
         onSave={async (patch) => {

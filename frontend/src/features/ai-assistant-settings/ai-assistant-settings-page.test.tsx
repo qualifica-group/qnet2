@@ -159,6 +159,7 @@ describe('AiAssistantSettingsPage', () => {
     await screen.findByText('Acme Text Pro')
     fireEvent.change(screen.getByRole('textbox', { name: enInstructions.sections.role }), { target: { value: 'Breve.' } })
 
+    await waitFor(() => expect(within(screen.getByRole('region', { name: enInstructions.title })).getByRole('button', { name: enInstructions.save })).toBeEnabled())
     fireEvent.click(within(screen.getByRole('region', { name: enInstructions.title })).getByRole('button', { name: enInstructions.save }))
     fireEvent.click(within(screen.getByRole('region', { name: 'General' })).getByRole('button', { name: 'Save' }))
 
