@@ -38,10 +38,9 @@ function opp_endpoint(string $tag, array $parameters): array
 function opp_tags(bool $requireParameters, ?string $effort): array
 {
     Http::fake(['*/models/acme/m/endpoints' => Http::response(['data' => ['endpoints' => [
-        opp_endpoint('full', ['tools', 'parallel_tool_calls', 'max_tokens', 'reasoning']),
-        opp_endpoint('no-reasoning', ['tools', 'parallel_tool_calls', 'max_tokens']),
-        opp_endpoint('no-parallel', ['tools', 'max_tokens', 'reasoning']),
-        opp_endpoint('no-max-tokens', ['tools', 'parallel_tool_calls', 'reasoning']),
+        opp_endpoint('full', ['tools', 'reasoning']),
+        opp_endpoint('no-reasoning', ['tools']),
+        opp_endpoint('no-tools', ['reasoning']),
     ]]])]);
 
     return array_map(fn ($p) => $p->tag, opp_list()->forModel('acme/m', false, 'allow', $requireParameters, $effort)->providers);
@@ -52,30 +51,32 @@ beforeEach(function () {
     config(['ai-assistant.openrouter.base_url' => 'https://openrouter.test/api/v1']);
 });
 
-it('keeps only the providers that support every parameter the request sends, tools included, when parameters are required', function () {
+it('keeps the providers with tools, and asks nothing else without a level, when parameters are required', function () {
     expect(opp_tags(true, null))->toBe(['full', 'no-reasoning']);
 });
 
-it('also requires reasoning when the position has a level', function () {});
-
-it('asks only for tools when the parameters are not required', function () {
-    expect(opp_tags(false, 'low'))->toBe(['full', 'no-reasoning', 'no-parallel', 'no-max-tokens']);
+it('also requires reasoning when the position has a level', function () {
+    expect(opp_tags(true, 'low'))->toBe(['full']);
 });
 
-it('requires every parameter the agent really sends, so the list cannot drift from the request', function () {
+it('asks only for tools when the parameters are not required, whatever the level', function () {
+    expect(opp_tags(false, 'low'))->toBe(['full', 'no-reasoning']);
+});
+
+it('asks of the providers every parameter the agent sends that they must declare, so the list cannot drift from the request', function () {
     aiapi_configure(openLinks: false);
     Http::fake(['openrouter.test/*' => Http::response(aiapi_text_body())]);
     $tool = new ToolDefinition('search_operations', 'Search', ['type' => 'object', 'properties' => []]);
 
     app(OpenRouterAgentClient::class)->complete(new ModelRequest('vendor/model-y', '', [NeutralMessage::user('hi')], [$tool], 4096, 120, 10, reasoningEffort: 'low', sessionId: 's1'));
 
-    $sent = Http::recorded()->map(fn (array $pair): Request => $pair[0])->first()->data();
-    Http::swap(new Factory); // the stub of the first call would answer the endpoints too
-    config(['ai-assistant.openrouter.base_url' => 'https://openrouter.test/api/v1']);
-    $notParameters = ['model', 'stream', 'messages', 'provider', 'session_id'];
-    Http::fake(['*/models/acme/m/endpoints' => Http::response(['data' => ['endpoints' => [
-        opp_endpoint('only-sent', array_keys(array_diff_key($sent, array_flip($notParameters)))),
-    ]]])]);
+    // Not parameters of the model, or accepted by every provider (`max_tokens`, Azure maps it); a new key must be weighed here
+    $notFiltered = ['model', 'stream', 'messages', 'provider', 'session_id', 'max_tokens'];
+    $sent = array_keys(Http::recorded()->map(fn (array $pair): Request => $pair[0])->first()->data());
 
-    expect(array_map(fn ($p) => $p->tag, opp_list()->forModel('acme/m', false, 'allow', true, 'low')->providers))->toBe(['only-sent']);
+    expect(array_values(array_diff($sent, $notFiltered)))->toEqualCanonicalizing(['tools', 'reasoning']);
+
+    Http::swap(new Factory); // the stub of the call above would answer the endpoints too
+    config(['ai-assistant.openrouter.base_url' => 'https://openrouter.test/api/v1']);
+    expect(opp_tags(true, 'low'))->toBe(['full']);
 });

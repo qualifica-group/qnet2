@@ -11,15 +11,12 @@ use App\Enums\AiService;
  * collection criteria already set. OpenRouter publishes no per-endpoint data policy, only the zero-retention
  * list: it is used when the criteria ask for zdr or `data_collection: deny` (the safe subset, never a provider the
  * routing would refuse). With `require_parameters` OpenRouter drops every provider that lacks a parameter the request
- * carries, so the list keeps only the providers that declare all of them (the reasoning only for a position with a
- * level). Latency and tokens per second are the p50 of the last 30 minutes, given only with a key.
+ * carries, so the list keeps only the providers that declare the reasoning when the position has a level (the tools
+ * are always required). Latency and tokens per second are the p50 of the last 30 minutes, given only with a key.
  */
 final class OpenRouterProviderList
 {
     private const string TOOLS_PARAMETER = 'tools';
-
-    /** The parameters of the agent request beyond the tools (`OpenRouterAgentClient::payload`); the reasoning is added by the level. */
-    private const array SENT_PARAMETERS = ['parallel_tool_calls', 'max_tokens'];
 
     private const string REASONING_PARAMETER = 'reasoning';
 
@@ -34,7 +31,7 @@ final class OpenRouterProviderList
     {
         $required = [self::TOOLS_PARAMETER];
         if ($requireParameters) {
-            $required = [...$required, ...self::SENT_PARAMETERS, ...($reasoningEffort === null ? [] : [self::REASONING_PARAMETER])];
+            $required = [...$required, ...($reasoningEffort === null ? [] : [self::REASONING_PARAMETER])];
         }
 
         $key = $this->keys->keyFor(AiService::OpenRouter);
