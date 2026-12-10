@@ -36,6 +36,12 @@ export const aiAssistantCosts = {
     emptyRequests: 'Nessuna richiesta in questo periodo.',
     empty: 'Nessun costo in questo periodo.',
   },
+  rose: {
+    total: 'Totale',
+    others: 'Altre',
+    current: 'Periodo scelto',
+    previous: 'Periodo precedente',
+  },
   outcomes: {
     completed: 'Completata',
     failed: 'Fallita',

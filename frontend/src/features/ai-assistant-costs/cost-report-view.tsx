@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ReportBarChart } from '@/components/ui/report-bar-chart'
-import { ReportRadarChart } from '@/components/ui/report-radar-chart'
 import { ReportStackedColumnChart } from '@/components/ui/report-stacked-column-chart'
 import { StatStackedBar } from '@/components/ui/stat-stacked-bar'
 import { chartToneColor } from '@/components/ui/stat-chart-tokens'
 import { StatCard } from '@/components/ui/stat-card'
 import { TrendLineChart } from '@/components/ui/trend-line-chart'
+import { FunctionRoseChart } from '@/features/ai-assistant-costs/function-rose-chart'
 import { FunctionCostTable, ModelCostTable, UserCostTable } from '@/features/ai-assistant-costs/cost-tables'
 import { CAP_DECIMALS, formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
 import type { AiCostCaps, AiCostDaily, AiCostReport } from '@/features/ai-assistant-costs/types'
@@ -29,8 +30,8 @@ const OUTCOMES = [
   { key: 'limit_reached', label: 'outcomes.limitReached', tone: 3 },
 ] as const
 
-/** A radar with fewer axes collapses into a line: below this many functions the same figures are drawn as bars. */
-const MIN_RADAR_AXES = 3
+/** A rose with fewer petals reads as a pair of bars: below this many functions the same figures are drawn as bars. */
+const MIN_ROSE_PETALS = 3
 
 /** The period's requests split by outcome as one stacked bar with its legend. */
 function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
@@ -50,12 +51,22 @@ function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
   )
 }
 
+const formatShare = (value: number) => value.toLocaleString(i18n.language, { style: 'percent', maximumFractionDigits: 1 })
+
 /** Tiles, charts and tables of one report. Charts load lazily (recharts stays out of the page chunk). */
 export function CostReportView({ report }: { report: AiCostReport }) {
   const { t } = useTranslation('aiAssistantCosts')
   const { totals } = report
   // The backend sends every day of the period, zeros included: a period with nothing to show draws no empty chart
   const daily = totals.requests === 0 && Number(totals.cost_usd) === 0 ? [] : report.daily
+  const roseLabels = {
+    total: t('rose.total'),
+    others: t('rose.others'),
+    noFunction: t('tables.noFunction'),
+    current: t('rose.current'),
+    previous: t('rose.previous'),
+    empty: t('charts.empty'),
+  }
   const functionPoints = report.by_function.map((row) => ({ label: row.name ?? t('tables.noFunction'), value: Number(row.cost_usd) }))
 
   return (
@@ -95,8 +106,8 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           formatValue={formatCount}
           emptyLabel={t('charts.emptyRequests')}
         />
-        {functionPoints.length >= MIN_RADAR_AXES ? (
-          <ReportRadarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsd} emptyLabel={t('charts.empty')} />
+        {functionPoints.length >= MIN_ROSE_PETALS ? (
+          <FunctionRoseChart title={t('charts.byFunction')} rows={report.by_function} labels={roseLabels} formatAmount={formatUsd} formatShare={formatShare} />
         ) : (
           <ReportBarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsd} emptyLabel={t('charts.empty')} allowDecimals />
         )}

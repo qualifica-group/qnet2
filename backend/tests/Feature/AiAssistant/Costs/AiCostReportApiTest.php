@@ -91,7 +91,7 @@ it('splits a call equally over the business functions and keeps the no-function 
     $rows = collect($this->getJson('/api/ai-assistant/costs')->assertOk()->json('data'));
     $byFunction = collect($rows['by_function'])->keyBy(fn ($row) => $row['business_function_id'] ?? 'none');
 
-    expect($byFunction['none'])->toBe(['business_function_id' => null, 'name' => null, 'cost_usd' => '0.050000000000', 'requests' => 1])
+    expect($byFunction['none'])->toBe(['business_function_id' => null, 'name' => null, 'cost_usd' => '0.050000000000', 'requests' => 1, 'previous_cost_usd' => '0.000000000000'])
         ->and($byFunction[$sales->id]['cost_usd'])->toBe('0.250000000000')
         ->and($byFunction[$sales->id]['requests'])->toBe(2)
         ->and($byFunction[$sales->id]['name'])->toBe('Sales')
@@ -100,6 +100,26 @@ it('splits a call equally over the business functions and keeps the no-function 
         ->and($rows['totals']['cost_usd'])->toBe('0.450000000000')
         ->and(array_reduce($rows['by_function'], fn (string $sum, array $row) => AiMoney::add($sum, $row['cost_usd']), '0'))
         ->toBe($rows['totals']['cost_usd']);
+});
+
+it('adds to each function the cost of the previous period of the same length, zero when it had none', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    [$sales, $hr] = [BusinessFunction::factory()->create(['name' => 'Sales']), BusinessFunction::factory()->create(['name' => 'HR'])];
+    $ada = User::factory()->create();
+    // current period 2026-11-11..2026-11-20 (10 days), previous 2026-11-01..2026-11-10
+    aicr_entry($ada, '2026-11-11', '0.400000000000', [$sales->id]);
+    aicr_entry($ada, '2026-11-20', '0.200000000000', [$hr->id]);
+    aicr_entry($ada, '2026-11-01', '0.100000000000', [$sales->id]);
+    aicr_entry($ada, '2026-11-10', '0.050000000000', [$sales->id]);
+    aicr_entry($ada, '2026-10-31', '9.000000000000', [$sales->id]);
+    aicr_entry($ada, '2026-11-21', '9.000000000000', [$sales->id]);
+
+    $byFunction = collect($this->getJson('/api/ai-assistant/costs?from=2026-11-11&to=2026-11-20')->assertOk()->json('data.by_function'))
+        ->keyBy('business_function_id');
+
+    expect($byFunction[$sales->id]['cost_usd'])->toBe('0.400000000000')
+        ->and($byFunction[$sales->id]['previous_cost_usd'])->toBe('0.150000000000')
+        ->and($byFunction[$hr->id]['previous_cost_usd'])->toBe('0.000000000000');
 });
 
 it('groups by person with requests and tokens, naming a deleted person null', function () {
