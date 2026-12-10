@@ -20,7 +20,7 @@ final readonly class AiEffectiveSettings
     /**
      * @param  array{zdr: bool, data_collection: string, require_parameters: bool}  $routing
      * @param  list<ChainPosition>  $reserves
-     * @param  string|null  $preferredProvider  null: the fastest provider at the moment (OpenRouter only)
+     * @param  list<string>  $preferredProviders  empty: the fastest provider at the moment (OpenRouter only)
      */
     public function __construct(
         public bool $enabled,
@@ -31,7 +31,7 @@ final readonly class AiEffectiveSettings
         public AiService $service = AiService::OpenRouter,
         public array $reserves = [],
         public ?string $reasoningEffort = null,
-        public ?string $preferredProvider = null,
+        public array $preferredProviders = [],
         public AiWritePolicy $writePolicy = new AiWritePolicy,
         public AiOperatingParameters $operatingParameters = new AiOperatingParameters,
         public AiInstructionSections $instructionSections = new AiInstructionSections,
@@ -46,6 +46,6 @@ final readonly class AiEffectiveSettings
      */
     public function chain(): array
     {
-        return [new ChainPosition($this->modelId, $this->reasoningEffort, $this->preferredProvider), ...$this->reserves];
+        return [new ChainPosition($this->modelId, $this->reasoningEffort, $this->preferredProviders), ...$this->reserves];
     }
 }

@@ -29,7 +29,7 @@ function snapshot_settings(): AiEffectiveSettings
         enabled: true, modelId: 'vendor/main',
         routing: ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput'],
         spendCapPersonUsd: '5.00', spendCapTotalUsd: null, service: AiService::Anthropic,
-        reserves: [new ChainPosition('vendor/second', 'low', 'beta'), new ChainPosition('vendor/third')], reasoningEffort: 'high', preferredProvider: 'acme',
+        reserves: [new ChainPosition('vendor/second', 'low', ['beta', 'gamma']), new ChainPosition('vendor/third')], reasoningEffort: 'high', preferredProviders: ['acme', 'delta'],
         writePolicy: new AiWritePolicy(['create' => 3, 'modify' => 4, 'delete' => 5], 120_000, 20, ['create' => 1, 'modify' => 2, 'delete' => 3], ['create' => 4, 'modify' => 5, 'delete' => 6]),
         operatingParameters: new AiOperatingParameters(['agent.max_model_calls' => 7, 'memory.bytes_per_token' => 2.5]),
         instructionSections: new AiInstructionSections(['role' => 'A role', 'format' => 'A format']),
@@ -45,7 +45,7 @@ it('gives the same settings back after the JSON of the saved state', function ()
 
     expect($back)->toEqual($settings)
         ->and($back->operatingParameters->get('agent.max_model_calls'))->toBe(7)
-        ->and($back->chain())->toEqual([new ChainPosition('vendor/main', 'high', 'acme'), new ChainPosition('vendor/second', 'low', 'beta'), new ChainPosition('vendor/third')]);
+        ->and($back->chain())->toEqual([new ChainPosition('vendor/main', 'high', ['acme', 'delta']), new ChainPosition('vendor/second', 'low', ['beta', 'gamma']), new ChainPosition('vendor/third')]);
 });
 
 it('gives back the settings without an empty screen', function () {
@@ -71,6 +71,20 @@ it('reads a snapshot saved before the reserves had their own level and provider'
     $back = AiEffectiveSettingsCodec::fromArray(json_decode(json_encode($old), true));
 
     expect($back->reserves)->toEqual([new ChainPosition('vendor/second'), new ChainPosition('vendor/third')]);
+});
+
+it('reads a snapshot saved with a single provider, on the main model and on the reserves (spec 0458)', function () {
+    $old = AiEffectiveSettingsCodec::toArray(snapshot_settings());
+    unset($old['preferred_providers']);
+    $old['preferred_provider'] = 'acme';
+    $old['reserves'] = [
+        ['model_id' => 'vendor/second', 'reasoning_effort' => 'low', 'preferred_provider' => 'beta'],
+        ['model_id' => 'vendor/third', 'reasoning_effort' => null, 'preferred_provider' => null],
+    ];
+
+    $back = AiEffectiveSettingsCodec::fromArray(json_decode(json_encode($old), true));
+
+    expect($back->chain())->toEqual([new ChainPosition('vendor/main', 'high', ['acme']), new ChainPosition('vendor/second', 'low', ['beta']), new ChainPosition('vendor/third')]);
 });
 
 it('keeps the history of a turn through JSON, every kind of part and the state of the service', function () {

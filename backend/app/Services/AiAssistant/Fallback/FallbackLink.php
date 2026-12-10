@@ -12,10 +12,11 @@ use App\Services\AiAssistant\Model\AiModelClient;
  */
 final readonly class FallbackLink
 {
+    /** @param list<string> $preferredProviders */
     public function __construct(
         public string $modelId,
         public AiModelClient $client,
         public ?string $reasoningEffort = null,
-        public ?string $preferredProvider = null,
+        public array $preferredProviders = [],
     ) {}
 }

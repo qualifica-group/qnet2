@@ -7,8 +7,8 @@ namespace App\Services\AiAssistant\Catalog;
 /**
  * The `provider` object of an OpenRouter request (spec 0456, "Fornitori del modello"). The data collection
  * criteria, `require_parameters` and the max price always go through unchanged; the preference decides the rest:
- * none means "the fastest at the moment" (`sort: throughput`), a provider means `order: [it]` with the others
- * allowed to take over. Fallback models always pass no preference.
+ * none means "the fastest at the moment" (`sort: throughput`), providers mean `order: [them, in order]` with the
+ * others allowed to take over. Fallback models always pass no preference.
  */
 final class OpenRouterRouting
 {
@@ -18,15 +18,16 @@ final class OpenRouterRouting
 
     /**
      * @param  array<string, mixed>  $criteria  the routing settings in the OpenRouter shape
+     * @param  list<string>  $preferredProviders
      * @param  array<string, string>|null  $maxPrice
      * @return array<string, mixed>
      */
-    public function provider(array $criteria, ?string $preferredProvider, ?array $maxPrice): array
+    public function provider(array $criteria, array $preferredProviders, ?array $maxPrice): array
     {
         $provider = array_intersect_key($criteria, array_flip(self::CRITERIA));
 
-        if (filled($preferredProvider)) {
-            $provider += ['order' => [$preferredProvider], 'allow_fallbacks' => true];
+        if ($preferredProviders !== []) {
+            $provider += ['order' => $preferredProviders, 'allow_fallbacks' => true];
         } else {
             $provider += ['sort' => self::SORT_FASTEST];
         }

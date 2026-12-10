@@ -9,7 +9,7 @@ use App\Services\AiAssistant\Model\ModelRequest;
 
 /**
  * The `provider` block of the request: the criteria of the settings and the price ceiling the call was
- * reserved with, both already in the request, with the provider preference of the main model.
+ * reserved with, both already in the request, with the provider preferences of the main model.
  */
 final class OpenRouterRoutingOptions
 {
@@ -22,6 +22,6 @@ final class OpenRouterRoutingOptions
     {
         $maxPrice = $request->routing['max_price'] ?? null;
 
-        return $this->routing->provider($request->routing, $request->preferredProvider, is_array($maxPrice) ? $maxPrice : null);
+        return $this->routing->provider($request->routing, $request->preferredProviders, is_array($maxPrice) ? $maxPrice : null);
     }
 }

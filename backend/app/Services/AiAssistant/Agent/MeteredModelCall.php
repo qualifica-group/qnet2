@@ -91,7 +91,7 @@ final class MeteredModelCall implements TurnModelCall
                 $position->modelId,
                 new MeteredLinkClient($client, $run, $settings, $catalog, $this->ledger, $pricing),
                 $position->reasoningEffort,
-                $position->preferredProvider,
+                $position->preferredProviders,
             ),
             $settings->chain(),
         );
@@ -123,7 +123,7 @@ final class MeteredModelCall implements TurnModelCall
             timeoutSeconds: (int) $parameters->get('timeout_seconds'),
             connectTimeoutSeconds: (int) $parameters->get('connect_timeout_seconds'),
             reasoningEffort: $this->reasoningLevel($settings),
-            preferredProvider: $settings->preferredProvider,
+            preferredProviders: $settings->preferredProviders,
             routing: $settings->routing,
             sessionId: (string) $run->turn->ai_conversation_id,
         );

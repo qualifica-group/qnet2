@@ -62,7 +62,7 @@ class AiAssistantSettingsService
             spendCapTotalUsd: $setting->spend_cap_total_usd,
             service: $setting->activeService(),
             reasoningEffort: $setting->reasoning_effort,
-            preferredProvider: $setting->preferred_provider,
+            preferredProviders: $setting->preferred_providers ?? [],
             surfaces: new AiSurfaces(
                 floatingEnabled: $setting->floating_enabled ?? (bool) config('ai-assistant.floating_enabled'),
                 pageEnabled: $setting->page_enabled ?? (bool) config('ai-assistant.page_enabled'),
@@ -83,7 +83,7 @@ class AiAssistantSettingsService
             service: $row->service,
             reserves: app(FallbackChainService::class)->reserves(),
             reasoningEffort: $row->reasoningEffort,
-            preferredProvider: $row->preferredProvider,
+            preferredProviders: $row->preferredProviders,
             writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
             operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
             instructionSections: app(AiInstructionSectionService::class)->effective(),
