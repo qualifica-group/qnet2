@@ -81,6 +81,16 @@ describe('WritesSection', () => {
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('writes', { ...POLICY, gruppo_massimo: 7 }))
   })
 
+  it('keeps a threshold written and not saved when another save brings the policy back with other ceilings', () => {
+    const { rerender } = setup()
+    const group = () => screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })
+
+    fireEvent.change(group(), { target: { value: '7' } })
+    rerender(<WritesSection data={view(null)} />)
+
+    expect(group()).toHaveValue(7)
+  })
+
   it('locks the fields while the save is in progress', async () => {
     updateSectionMock.mockReturnValue(new Promise(() => {}))
     setup()

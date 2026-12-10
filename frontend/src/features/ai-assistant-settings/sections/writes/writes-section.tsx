@@ -20,8 +20,8 @@ export const WritesSection: SectionComponent<'writes'> = ({ data }) => {
 
   return (
     <WritePolicySection
-      // The form starts from the policy it is given: a new policy from the server remounts it
-      key={JSON.stringify(data)}
+      // The form starts from the policy it is given: a new policy from the server remounts it; new ceilings alone only update the checks
+      key={JSON.stringify(data.policy)}
       view={data}
       isSaving={update.isPending}
       saveError={saveError}

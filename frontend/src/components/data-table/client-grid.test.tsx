@@ -61,4 +61,54 @@ describe('ClientGrid', () => {
     press(control, ' ')
     expect(onPress).toHaveBeenCalledTimes(2)
   })
+
+  describe('with a text field in a cell', () => {
+    function setup() {
+      render(<ClientGrid columnDefs={[]} getRowId={(row) => row.id} interactiveCells rowData={rows} />)
+      const cell = document.createElement('div')
+      cell.setAttribute('role', 'gridcell')
+      cell.tabIndex = -1
+      const field = cell.appendChild(document.createElement('input'))
+      document.body.appendChild(cell)
+      const keyEvent = (target: HTMLElement, key: string) => {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true })
+        Object.defineProperty(event, 'target', { value: target })
+        return event
+      }
+      const press = (target: HTMLElement, key: string) => (lastProps.onCellKeyDown as Keydown)({ data: rows[0], event: keyEvent(target, key) })
+      const suppressed = (target: HTMLElement, key: string) =>
+        ((lastProps.defaultColDef as { suppressKeyboardEvent: (params: { event: KeyboardEvent }) => boolean }).suppressKeyboardEvent)({ event: keyEvent(target, key) })
+      return { cell, field, press, suppressed }
+    }
+
+    it('leaves the arrows, Home, End and the deletions to the text, and Tab, Enter and Esc to the grid', () => {
+      const { cell, field, suppressed } = setup()
+
+      for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Backspace', 'Delete', 'a']) expect(suppressed(field, key)).toBe(true)
+      for (const key of ['Tab', 'Enter', 'Escape']) expect(suppressed(field, key)).toBe(false)
+      // The cell itself keeps the navigation of the grid
+      expect(suppressed(cell, 'ArrowDown')).toBe(false)
+    })
+
+    it('goes into the field with Enter or F2 on the cell, and back to the cell with Enter or Esc', () => {
+      const { cell, field, press } = setup()
+
+      press(cell, 'F2')
+      expect(field).toHaveFocus()
+      cell.focus()
+      press(cell, 'Enter')
+      expect(field).toHaveFocus()
+      press(field, 'Escape')
+      expect(cell).toHaveFocus()
+      field.focus()
+      press(field, 'Enter')
+      expect(cell).toHaveFocus()
+    })
+
+    it('does not touch the defaults of a grid without controls in its cells', () => {
+      render(<ClientGrid columnDefs={[]} getRowId={(row) => row.id} rowData={rows} />)
+
+      expect(lastProps.defaultColDef).toBeUndefined()
+    })
+  })
 })

@@ -21,6 +21,9 @@ export const aiSettingsKeys = {
     ['ai-assistant-settings', 'provider-catalog', modelId, zdr, dataCollection, requireParameters, reasoningEffort] as const,
 }
 
+/** Saves answer with the whole settings: in line, so that the oldest answer never arrives after a newer one and replaces it (spec 0458). */
+const SETTINGS_SAVE_SCOPE = { id: 'ai-assistant-settings-save' }
+
 /** Lists are cached by the backend for a few minutes: no point in refetching sooner. */
 const CATALOG_STALE_MS = 60_000
 
@@ -36,6 +39,7 @@ export function useUpdateAiAssistantSettingsSection(section: AiSettingsSectionKe
 
   return useMutation<AiAssistantSettings, AxiosError, object>({
     mutationFn: (payload) => updateAiAssistantSettingsSection(section, payload),
+    scope: SETTINGS_SAVE_SCOPE,
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
       // A new key or service lists other models: the cached catalogs are of the old one.
@@ -50,6 +54,7 @@ function useServiceKeyMutation<TVariables>(mutationFn: (variables: TVariables) =
 
   return useMutation<AiAssistantSettings, AxiosError, TVariables>({
     mutationFn,
+    scope: SETTINGS_SAVE_SCOPE,
     onSuccess: (saved) => {
       queryClient.setQueryData(aiSettingsKeys.settings, saved)
       void queryClient.invalidateQueries({ queryKey: aiSettingsKeys.catalogs })
