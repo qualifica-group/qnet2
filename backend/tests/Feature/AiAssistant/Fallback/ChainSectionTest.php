@@ -171,3 +171,33 @@ it('answers 403 to anyone but the super-admin', function () {
 
     chain_save([['model_id' => CHAIN_MAIN]])->assertForbidden();
 });
+
+it('takes the level none only from a model that declares it, and no level from a model without levels', function () {
+    chain_save([['model_id' => CHAIN_MAIN, 'reasoning_effort' => 'none']])->assertOk();
+
+    $errors = chain_save([
+        ['model_id' => CHAIN_MAIN],
+        ['model_id' => 'acme/thinker', 'reasoning_effort' => 'none'],
+        ['model_id' => 'acme/plain', 'reasoning_effort' => 'low'],
+    ])->assertUnprocessable()->json('errors');
+
+    expect(array_keys($errors))->toBe(['positions.1.reasoning_effort', 'positions.2.reasoning_effort']);
+});
+
+it('refuses a provider tag with spaces or markup', function (mixed $bad) {
+    chain_save([['model_id' => CHAIN_MAIN, 'preferred_provider' => $bad]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['positions.0.preferred_provider']);
+
+    expect(AiAssistantSetting::query()->first()->preferred_provider)->toBeNull();
+})->with(['a b', '<script>', str_repeat('a', 121)]);
+
+it('keeps a saved provider without asking OpenRouter again, and clears it with null', function () {
+    chain_save([['model_id' => CHAIN_MAIN, 'preferred_provider' => 'fast']])->assertOk();
+
+    Http::fake(['*' => Http::response('down', 500)]);
+    chain_save([['model_id' => CHAIN_MAIN]])->assertOk();
+    expect(chain_read()[0]['preferred_provider'])->toBe('fast');
+
+    chain_save([['model_id' => CHAIN_MAIN, 'preferred_provider' => null]])->assertOk();
+    expect(chain_read()[0]['preferred_provider'])->toBeNull();
+});

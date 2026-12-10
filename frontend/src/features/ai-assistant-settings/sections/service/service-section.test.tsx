@@ -225,7 +225,7 @@ describe('ServiceSection', () => {
   })
 
   it('offers the prices of the chosen models that have none, prefilled from the catalog', async () => {
-    settingsMock.mockResolvedValue({ sections: { model: { model_id: 'claude-sonnet-4-5', service: 'anthropic' }, fallbacks: { reserves: ['claude-haiku-4-5', 'claude-opus-5-5'] } } })
+    settingsMock.mockResolvedValue({ sections: { chain: { positions: [{ model_id: 'claude-sonnet-4-5' }, { model_id: 'claude-haiku-4-5' }, { model_id: 'claude-opus-5-5' }] } } })
     suggestedMock.mockImplementation(async (_service: string, modelId: string) => (modelId === 'claude-sonnet-4-5' ? { input: '3', output: '15', cache_read: '0.3', cache_write: null, reasoning: null } : null))
     const saved = { service: 'anthropic' as const, model_id: 'claude-haiku-4-5', prices: { input: '1', output: '5', cache_read: null, cache_write: null, reasoning: null } }
     renderSection({ ...data, service: 'anthropic', direct_prices: [saved] })
@@ -241,7 +241,7 @@ describe('ServiceSection', () => {
   })
 
   it('does not offer the chosen models of another service while the service is being changed', async () => {
-    settingsMock.mockResolvedValue({ sections: { model: { model_id: 'claude-sonnet-4-5', service: 'anthropic' }, fallbacks: { reserves: [] } } })
+    settingsMock.mockResolvedValue({ sections: { chain: { positions: [{ model_id: 'claude-sonnet-4-5' }] } } })
     renderSection({ ...data, service: 'anthropic' })
 
     fireEvent.click(screen.getByRole('radio', { name: 'OpenAI' }))

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\AiAssistant;
 
 use App\Enums\AiService;
-use App\Http\Requests\AiAssistant\Sections\ModelSectionRequest;
+use App\Http\Requests\AiAssistant\Sections\ChainSectionRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,7 +31,7 @@ class AiProviderCatalogRequest extends FormRequest
     {
         return [
             'service' => ['required', Rule::in([AiService::OpenRouter->value])],
-            'model' => ['required', 'string', 'max:120', 'regex:'.ModelSectionRequest::MODEL_ID_PATTERN, 'not_regex:'.self::DOT_SEGMENT_PATTERN],
+            'model' => ['required', 'string', 'max:120', 'regex:'.ChainSectionRequest::MODEL_ID_PATTERN, 'not_regex:'.self::DOT_SEGMENT_PATTERN],
         ];
     }
 }
