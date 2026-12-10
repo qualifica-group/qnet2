@@ -60,6 +60,7 @@ export const aiAssistant = {
     errors: {
       model_unavailable: 'The assistant could not reach the model. Try again later.',
       key_rejected: 'The assistant could not use the model service: the key was rejected. Ask an administrator to check it.',
+      model_bad_request: 'The assistant stopped: the model refused this request.',
       connector_unavailable: 'The assistant could not reach its tools. Try again later.',
       link_lost: 'Your session changed. Send your message again.',
       too_many_steps: 'The assistant stopped: this request needed too many steps.',

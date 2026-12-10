@@ -1,4 +1,4 @@
-/** Texts of the reasoning level selector (namespace `aiAssistantReasoning`); registered in the i18n index in phase B. */
+/** Texts of the reasoning level selector (under `reasoningLevel` of the namespace `aiAssistantSettings`, merged by the reasoning section files). */
 export const reasoningLevelLocales = {
   en: {
     title: 'Reasoning level',

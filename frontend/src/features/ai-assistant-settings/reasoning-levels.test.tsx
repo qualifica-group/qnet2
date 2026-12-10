@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import i18n from '@/i18n'
+import { reasoningLevelLocales } from '@/features/ai-assistant-settings/reasoning-level-locales'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import {
   allowedReasoningLevels,
@@ -9,7 +10,6 @@ import {
   sanitizeReasoningLevel,
 } from '@/features/ai-assistant-settings/reasoning-levels'
 import { ReasoningLevelSelect } from '@/features/ai-assistant-settings/reasoning-level-select'
-import { reasoningLevelLocales } from '@/features/ai-assistant-settings/reasoning-level-locales'
 
 function model(levels: string[], def: string | null, required = false): ModelDescriptor {
   return {
@@ -56,9 +56,6 @@ describe('ReasoningLevelSelect', () => {
 
   beforeEach(async () => {
     onChange.mockReset()
-    for (const [lng, resources] of Object.entries(reasoningLevelLocales)) {
-      i18n.addResourceBundle(lng, 'aiAssistantReasoning', resources, true, true)
-    }
     await i18n.changeLanguage('en')
   })
 

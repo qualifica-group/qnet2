@@ -1,2 +1,4 @@
-/** Data of the fallback models section. Placeholder: the ticket that builds the section defines its fields here. */
-export type FallbacksSectionData = Record<string, never>
+/** Data of the fallback models section: the model ids of the reserves, first reserve first. */
+export interface FallbacksSectionData {
+  reserves: string[]
+}

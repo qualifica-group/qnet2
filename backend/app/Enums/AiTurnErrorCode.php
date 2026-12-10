@@ -12,6 +12,7 @@ enum AiTurnErrorCode: string
 {
     case ModelUnavailable = 'model_unavailable';
     case KeyRejected = 'key_rejected';
+    case ModelBadRequest = 'model_bad_request';
     case ConnectorUnavailable = 'connector_unavailable';
     case LinkLost = 'link_lost';
     case TooManySteps = 'too_many_steps';
@@ -27,6 +28,7 @@ enum AiTurnErrorCode: string
         $text = match ($this) {
             self::ModelUnavailable => 'The assistant could not reach the model. Try again later.',
             self::KeyRejected => 'The assistant could not use the model service: the key was rejected. Ask an administrator to check it.',
+            self::ModelBadRequest => 'The assistant stopped: the model refused this request.',
             self::ConnectorUnavailable => 'The assistant could not reach its tools. Try again later.',
             self::LinkLost => 'Your session changed. Send your message again.',
             self::TooManySteps => 'The assistant stopped: this request needed too many steps.',

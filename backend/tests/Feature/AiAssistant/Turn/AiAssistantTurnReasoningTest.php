@@ -1,57 +1,86 @@
 <?php
 
+use App\Models\AiFallbackModel;
+use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
+// REQUIREMENT CHANGED (spec 0456, ticket 18, decision 8): the request carries `reasoning.effort`, the level of the
+// main model (saved, else the default of the model), instead of a token limit; the reserves are sent without it.
+
 beforeEach(function () {
     aiapi_configure();
 });
 
-// Spec 0433, D-7: the reasoning is limited explicitly under `max_tokens`, only for a model that declares it.
-function reasoning_fake(array $supportedParameters, int $status = 200): void
+/** The model list the descriptors come from: the main model takes three levels, the reserve takes none. */
+function reasoning_fake(?array $reasoning = ['supported_efforts' => ['low', 'medium', 'high'], 'default_effort' => 'medium', 'mandatory' => false], int $status = 200): void
 {
-    // The first stub that matches wins: this one goes in before the helper's.
-    Http::fake(['openrouter.test/api/v1/models?*' => Http::response(['data' => [
-        ['id' => 'deepseek/deepseek-v4-flash-0731', 'supported_parameters' => $supportedParameters],
-        ['id' => 'vendor/other', 'supported_parameters' => ['tools', 'reasoning']],
+    $model = fn (string $id, ?array $reasoning) => array_filter([
+        'id' => $id, 'name' => $id, 'context_length' => 200000,
+        'architecture' => ['input_modalities' => ['text'], 'output_modalities' => ['text']],
+        'pricing' => ['prompt' => '0.000001', 'completion' => '0.000002'],
+        'supported_parameters' => ['tools'],
+        'reasoning' => $reasoning,
+    ]);
+
+    // Goes in before the helper's stubs, with a pattern that differs from the helper's, so the first answer is ours.
+    Http::fake(['*/api/v1/models?*' => Http::response(['data' => [
+        $model('deepseek/deepseek-v4-flash-0731', $reasoning),
+        $model('vendor/chosen-model', ['supported_efforts' => ['low', 'high'], 'default_effort' => 'low', 'mandatory' => false]),
     ]], $status)]);
-    aiapi_fake_agent([aiapi_text_body()]);
 }
 
-function reasoning_run(): array
+function reasoning_run(array $bodies): array
 {
+    aiapi_fake_agent($bodies);
     $user = aiapi_user();
     aiapi_send($user, aiapi_conversation($user))->assertStatus(202);
 
-    return aiapi_sent('chat/completions')[0];
+    return aiapi_sent('chat/completions');
 }
 
-it('limits the reasoning under max_tokens for a model that declares reasoning', function () {
-    reasoning_fake(['tools', 'reasoning']);
+it('sends the default level of the model when none is saved, and no token limit', function () {
+    reasoning_fake();
 
-    $payload = reasoning_run();
+    $payload = reasoning_run([aiapi_text_body()])[0];
 
-    expect($payload['reasoning'])->toBe(['max_tokens' => 2048])
-        ->and($payload['max_tokens'])->toBe(4096);
+    expect($payload['reasoning'])->toBe(['effort' => 'medium']);
 });
 
-it('keeps the reasoning limit strictly under max_tokens whatever the configuration says', function () {
-    config()->set('ai-assistant.agent.reasoning_max_tokens', 99999);
-    reasoning_fake(['tools', 'reasoning']);
+it('sends the level the administrator saved', function () {
+    reasoning_fake();
+    app(AiAssistantSettingsService::class)->current()->update(['reasoning_effort' => 'high']);
 
-    expect(reasoning_run()['reasoning'])->toBe(['max_tokens' => 4095]);
+    expect(reasoning_run([aiapi_text_body()])[0]['reasoning'])->toBe(['effort' => 'high']);
 });
 
-it('sends no reasoning for a model that does not declare it, so require_parameters excludes no provider', function () {
-    reasoning_fake(['tools']);
+it('sends no reasoning for a model that takes no level', function () {
+    reasoning_fake(null);
 
-    expect(reasoning_run())->not->toHaveKey('reasoning');
+    expect(reasoning_run([aiapi_text_body()])[0])->not->toHaveKey('reasoning');
 });
 
-it('sends no reasoning when OpenRouter cannot say, and the call still goes out', function () {
-    reasoning_fake(['tools', 'reasoning'], status: 500);
+it('sends no reasoning when the catalog cannot say, and the call still goes out', function () {
+    reasoning_fake(status: 500);
 
-    expect(reasoning_run())->not->toHaveKey('reasoning');
+    expect(reasoning_run([aiapi_text_body()])[0])->not->toHaveKey('reasoning');
+});
+
+it('sends the reserves no level: they use their own default', function () {
+    reasoning_fake();
+    app(AiAssistantSettingsService::class)->current()->update(['reasoning_effort' => 'high']);
+    AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'vendor/chosen-model']);
+    Http::fake(['*/chat/completions' => function ($request) {
+        return $request->data()['model'] === 'vendor/chosen-model'
+            ? Http::response(aiapi_text_body(), 200, ['Content-Type' => 'text/event-stream'])
+            : Http::response('', 503);
+    }]);
+
+    $sent = reasoning_run(array_fill(0, 5, ''));
+
+    expect($sent[0]['reasoning'])->toBe(['effort' => 'high'])
+        ->and($sent[1]['model'])->toBe('vendor/chosen-model')
+        ->and($sent[1])->not->toHaveKey('reasoning');
 });
