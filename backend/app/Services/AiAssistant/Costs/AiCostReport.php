@@ -99,7 +99,7 @@ class AiCostReport
 
     /**
      * Each function with its cost in the period and in the previous period of the same length (dotted outline of the rose).
-     * One query over both periods: a function that only had cost before is left out.
+     * One query over both periods: a function that only had cost before stays, with current cost zero.
      *
      * @return list<array<string, mixed>>
      */
@@ -124,7 +124,7 @@ class AiCostReport
                 [$currentBounds[0], $currentBounds[0], $currentBounds[0]],
             )
             ->get()
-            ->filter(fn (object $row): bool => (int) $row->requests > 0)
+            ->filter(fn (object $row): bool => (int) $row->requests > 0 || AiMoney::compare(AiMoney::from($row->previous_cost_usd), AiMoney::from(0)) > 0)
             ->map(fn (object $row): array => [
                 'business_function_id' => $row->business_function_id === null ? null : (int) $row->business_function_id,
                 'name' => $row->name,

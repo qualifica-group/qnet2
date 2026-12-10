@@ -122,6 +122,19 @@ it('adds to each function the cost of the previous period of the same length, ze
         ->and($byFunction[$hr->id]['previous_cost_usd'])->toBe('0.000000000000');
 });
 
+it('keeps a function that cost before and has no request now, with current cost zero', function () {
+    Sanctum::actingAs(aiapi_super_admin());
+    $gone = BusinessFunction::factory()->create(['name' => 'Gone']);
+    $ada = User::factory()->create();
+    // current period 2026-11-11..2026-11-20, previous 2026-11-01..2026-11-10
+    aicr_entry($ada, '2026-11-05', '10.000000000000', [$gone->id]);
+
+    $byFunction = collect($this->getJson('/api/ai-assistant/costs?from=2026-11-11&to=2026-11-20')->assertOk()->json('data.by_function'))
+        ->keyBy('business_function_id');
+
+    expect($byFunction[$gone->id])->toBe(['business_function_id' => $gone->id, 'name' => 'Gone', 'cost_usd' => '0.000000000000', 'requests' => 0, 'previous_cost_usd' => '10.000000000000']);
+});
+
 it('groups by person with requests and tokens, naming a deleted person null', function () {
     Sanctum::actingAs(aiapi_super_admin());
     $ada = User::factory()->create(['name' => 'Ada']);
