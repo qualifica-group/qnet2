@@ -63,7 +63,7 @@ class AiSpendLedger
             // Step 2: book at the reserved amount the reservations of workers that never came back
             $this->expireStale($parameters);
             // Step 3: spent + reserved + new against each limit, with the limits as they are now
-            $hit = $this->rule->exceeded(AiAssistantSetting::query()->findOrFail($settingId), $userId, $amount, AiCostReservation::query()->get(), now());
+            $hit = $this->rule->exceeded(AiAssistantSetting::query()->findOrFail($settingId), $userId, $functionIds, $amount, AiCostReservation::query()->get(), now());
             if ($hit !== null) {
                 throw new AiSpendLimitReached($hit);
             }
@@ -102,7 +102,7 @@ class AiSpendLedger
         }
 
         // Reservations are not counted here: the question is whether what was spent has passed a limit
-        $limit = $this->rule->exceeded($this->settings->current(), $reservation->userId, '0', new Collection, now());
+        $limit = $this->rule->exceeded($this->settings->current(), $reservation->userId, $reservation->functionIds, '0', new Collection, now());
 
         return new AiSettlement($entry, $limit);
     }

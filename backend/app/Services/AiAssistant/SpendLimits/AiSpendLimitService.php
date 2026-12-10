@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The pages of the spend limits (spec 0458): reads, saves and resets for each subject, one group of methods
- * each (company, people). The measure is the one of `AiSpendMeter`; changes reach the activity log through the
+ * each (company, people here, functions in `AiFunctionSpendLimitService`). The measure is the one of `AiSpendMeter`; changes reach the activity log through the
  * models, with the values before and after.
  */
 class AiSpendLimitService
@@ -171,11 +171,11 @@ class AiSpendLimitService
     }
 
     /**
-     * What the three readings share: the period of the subject, when it began and when it ends.
+     * What the three readings share (also for the services of the other subjects): the period of the subject, when it began and when it ends.
      *
      * @return array{period: string, period_started_at: string, next_reset_at: string}
      */
-    private function reading(AiSpendPeriod $period): array
+    public function reading(AiSpendPeriod $period): array
     {
         $now = now();
 
@@ -191,7 +191,7 @@ class AiSpendLimitService
      *
      * @param  callable(AiAssistantSetting): void  $change
      */
-    private function lockedSetting(callable $change): void
+    public function lockedSetting(callable $change): void
     {
         DB::transaction(function () use ($change): void {
             $change(AiAssistantSetting::query()->lockForUpdate()->findOrFail($this->settings->current()->getKey()));
@@ -201,7 +201,7 @@ class AiSpendLimitService
     /**
      * @return array{id: int, name: string}|null
      */
-    private function person(?User $user): ?array
+    public function person(?User $user): ?array
     {
         return $user === null ? null : ['id' => $user->id, 'name' => $user->name];
     }

@@ -6,8 +6,11 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AiAssistant\SaveCompanySpendLimitRequest;
+use App\Http\Requests\AiAssistant\SaveFunctionSpendLimitsRequest;
 use App\Http\Requests\AiAssistant\SaveUserSpendLimitsRequest;
+use App\Models\BusinessFunction;
 use App\Models\User;
+use App\Services\AiAssistant\SpendLimits\AiFunctionSpendLimitService;
 use App\Services\AiAssistant\SpendLimits\AiSpendLimitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +22,7 @@ use Throwable;
  */
 class AiSpendLimitController extends BaseApiController
 {
-    public function __construct(private readonly AiSpendLimitService $limits) {}
+    public function __construct(private readonly AiSpendLimitService $limits, private readonly AiFunctionSpendLimitService $functionLimits) {}
 
     /**
      * GET /api/ai-assistant/spend-limits/company
@@ -58,6 +61,18 @@ class AiSpendLimitController extends BaseApiController
     }
 
     /**
+     * GET /api/ai-assistant/spend-limits/functions
+     */
+    public function functions(): JsonResponse
+    {
+        try {
+            return $this->ok($this->functionLimits->functions());
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
      * GET /api/ai-assistant/spend-limits/users
      */
     public function users(): JsonResponse
@@ -70,12 +85,36 @@ class AiSpendLimitController extends BaseApiController
     }
 
     /**
+     * PUT /api/ai-assistant/spend-limits/functions
+     */
+    public function updateFunctions(SaveFunctionSpendLimitsRequest $request): JsonResponse
+    {
+        try {
+            return $this->ok($this->functionLimits->save($request->validated(), $request->user()));
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
      * PUT /api/ai-assistant/spend-limits/users
      */
     public function updateUsers(SaveUserSpendLimitsRequest $request): JsonResponse
     {
         try {
             return $this->ok($this->limits->saveUsers($request->validated(), $request->user()));
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * POST /api/ai-assistant/spend-limits/functions/{businessFunction}/reset
+     */
+    public function resetFunction(Request $request, BusinessFunction $businessFunction): JsonResponse
+    {
+        try {
+            return $this->ok($this->functionLimits->reset($businessFunction, $request->user()));
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }

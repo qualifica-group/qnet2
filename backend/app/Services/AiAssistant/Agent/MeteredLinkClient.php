@@ -142,6 +142,7 @@ final class MeteredLinkClient implements AiModelClient
         $code = match (true) {
             $hit->zero => AiTurnErrorCode::LimitBlocked,
             $hit->scope === AiSpendLimitReached::SCOPE_PERSON => AiTurnErrorCode::LimitPerson,
+            $hit->scope === AiSpendLimitReached::SCOPE_FUNCTION => AiTurnErrorCode::LimitFunction,
             default => AiTurnErrorCode::LimitTotal,
         };
 

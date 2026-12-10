@@ -14,6 +14,8 @@ final class AiSpendLimitReached extends RuntimeException
 {
     public const string SCOPE_PERSON = 'person';
 
+    public const string SCOPE_FUNCTION = 'function';
+
     public const string SCOPE_TOTAL = 'total';
 
     public function __construct(public readonly AiSpendLimitHit $hit)

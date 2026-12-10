@@ -6,6 +6,7 @@ namespace App\Services\AiAssistant\Costs;
 
 use App\Models\AiAssistantSetting;
 use App\Models\AiCostReservation;
+use App\Models\AiSpendLimit;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -23,19 +24,22 @@ class AiSpendRule
      * none, the one a reset does not lift (zero) comes first, then the one that resets last: until then the
      * person stays stopped.
      *
+     * @param  list<int>  $functionIds  the functions photographed on the message of the turn
      * @param  Collection<int, AiCostReservation>  $open  the open reservations that weigh on the limits
      */
-    public function exceeded(AiAssistantSetting $setting, int $userId, string $extra, Collection $open, CarbonInterface $now): ?AiSpendLimitHit
+    public function exceeded(AiAssistantSetting $setting, int $userId, array $functionIds, string $extra, Collection $open, CarbonInterface $now): ?AiSpendLimitHit
     {
         $hits = [];
-        foreach ($this->limits($setting, $userId) as $scope => [$subject, $limit]) {
+        foreach ($this->limits($setting, $userId, $functionIds) as [$scope, $subject, $limit, $functionName]) {
             if ($limit === null) {
                 continue;
             }
-            $needed = AiMoney::add(AiMoney::add($this->meter->spent($subject, $setting, $now), $this->meter->reserved($subject, $open)), $extra);
+            // A function carries its equal share of the new cost, like its open reservations
+            $share = $functionName === null ? $extra : AiMoney::divide($extra, count($functionIds));
+            $needed = AiMoney::add(AiMoney::add($this->meter->spent($subject, $setting, $now), $this->meter->reserved($subject, $open)), $share);
             if (AiMoney::compare($needed, AiMoney::from($limit)) > 0) {
                 $hits[] = new AiSpendLimitHit(
-                    $scope, $this->meter->nextResetAt($subject, $setting, $now), null, AiMoney::compare(AiMoney::from($limit), '0') === 0,
+                    $scope, $this->meter->nextResetAt($subject, $setting, $now), $functionName, AiMoney::compare(AiMoney::from($limit), '0') === 0,
                 );
             }
         }
@@ -58,16 +62,26 @@ class AiSpendRule
     }
 
     /**
-     * Every limit that applies, with the subject it is measured on: the place where a limit of the person
-     * or of a function is added.
+     * Every limit that applies, with the subject it is measured on and the name of the function it belongs to:
+     * the person, the company and each active function of the message that has an amount.
      *
-     * @return array<string, array{0: AiSpendSubject, 1: string|null}>
+     * @param  list<int>  $functionIds
+     * @return list<array{0: string, 1: AiSpendSubject, 2: string|null, 3: string|null}>
      */
-    private function limits(AiAssistantSetting $setting, int $userId): array
+    private function limits(AiAssistantSetting $setting, int $userId, array $functionIds): array
     {
-        return [
-            AiSpendLimitReached::SCOPE_PERSON => [AiSpendSubject::person($userId), $this->personal->for($userId, $setting)['amount_usd']],
-            AiSpendLimitReached::SCOPE_TOTAL => [AiSpendSubject::company(), $setting->spend_cap_total_usd],
+        $limits = [
+            [AiSpendLimitReached::SCOPE_PERSON, AiSpendSubject::person($userId), $this->personal->for($userId, $setting)['amount_usd'], null],
+            [AiSpendLimitReached::SCOPE_TOTAL, AiSpendSubject::company(), $setting->spend_cap_total_usd, null],
         ];
+        $rows = AiSpendLimit::query()
+            ->join('business_functions', 'business_functions.id', '=', 'ai_spend_limits.business_function_id')
+            ->whereIn('ai_spend_limits.business_function_id', $functionIds)->where('business_functions.is_active', true)
+            ->get(['ai_spend_limits.business_function_id', 'ai_spend_limits.amount_usd', 'business_functions.name']);
+        foreach ($rows as $row) {
+            $limits[] = [AiSpendLimitReached::SCOPE_FUNCTION, AiSpendSubject::businessFunction((int) $row->business_function_id), $row->amount_usd, (string) $row->name];
+        }
+
+        return $limits;
     }
 }

@@ -50,6 +50,28 @@ class AiSpendMeter
     }
 
     /**
+     * Costs registered in the window of every business function, by function id: the same measure as
+     * `spent()` for each of them, in one query for the list of the limits.
+     *
+     * @return array<int, string>
+     */
+    public function spentByFunction(AiAssistantSetting $setting, CarbonInterface $now): array
+    {
+        $since = $this->period(AiSpendSubject::businessFunction(0), $setting)->startAt($now)->setTimezone((string) config('app.timezone'));
+
+        return DB::table('ai_cost_shares as s')
+            ->join('ai_cost_entries as e', 'e.id', '=', 's.ai_cost_entry_id')
+            ->leftJoin('ai_spend_limits as l', 'l.business_function_id', '=', 's.business_function_id')
+            ->where('e.created_at', '>=', $since)
+            ->where(fn ($q) => $q->whereNull('l.reset_at')->orWhereColumn('e.created_at', '>=', 'l.reset_at'))
+            ->whereNotNull('s.business_function_id')
+            ->groupBy('s.business_function_id')
+            ->selectRaw('s.business_function_id as function_id, sum(s.cost_usd) as total')
+            ->pluck('total', 'function_id')
+            ->map(fn ($total): string => AiMoney::from($total))->all();
+    }
+
+    /**
      * The spent amount of each person, from their own reset: one query whatever the number of people. Same
      * window as `spent()`: the latest of the start of the period and the last reset of the person.
      *

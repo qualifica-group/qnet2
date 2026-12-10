@@ -47,6 +47,9 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::get('spend-limits/company', [AiSpendLimitController::class, 'company']);
     Route::put('spend-limits/company', [AiSpendLimitController::class, 'updateCompany']);
     Route::post('spend-limits/company/reset', [AiSpendLimitController::class, 'resetCompany']);
+    Route::get('spend-limits/functions', [AiSpendLimitController::class, 'functions']);
+    Route::put('spend-limits/functions', [AiSpendLimitController::class, 'updateFunctions']);
+    Route::post('spend-limits/functions/{businessFunction}/reset', [AiSpendLimitController::class, 'resetFunction']);
     Route::get('spend-limits/users', [AiSpendLimitController::class, 'users']);
     Route::put('spend-limits/users', [AiSpendLimitController::class, 'updateUsers']);
     Route::post('spend-limits/users/{user}/reset', [AiSpendLimitController::class, 'resetUser']);
