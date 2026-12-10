@@ -14,6 +14,7 @@ export const aiAssistantWrites = {
   reasons: {
     limite_orario: 'Limite orario di scritture raggiunto: riprova più tardi.',
     limite_giornaliero: 'Limite giornaliero di scritture raggiunto: riprova domani.',
+    limite_non_ammette: 'Il limite di scritture impostato non permette questa scrittura: va cambiato dalle impostazioni dell\'assistente.',
     record_cambiato: 'Il record è cambiato dopo l\'anteprima.',
     anteprima_scaduta: 'L\'anteprima è scaduta.',
     anteprima_sostituita: 'L\'anteprima è stata sostituita da un\'altra.',
