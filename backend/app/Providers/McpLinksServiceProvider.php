@@ -31,6 +31,10 @@ class McpLinksServiceProvider extends ServiceProvider
 
             if ($linkId !== null) {
                 $activity->properties = $activity->properties->put(McpLink::ACTIVITY_PROPERTY, $linkId);
+
+                if (request()->attributes->get(McpLink::ASSISTANT_ATTRIBUTE) === true) {
+                    $activity->properties = $activity->properties->put(McpLink::ASSISTANT_ACTIVITY_PROPERTY, true);
+                }
             }
         });
     }

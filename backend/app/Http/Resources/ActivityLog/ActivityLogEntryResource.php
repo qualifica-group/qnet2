@@ -34,6 +34,9 @@ class ActivityLogEntryResource extends JsonResource
     /** `via` of a change made with an MCP link token (spec 0434), shown as "made with MCP AI". */
     private const string VIA_MCP = 'mcp';
 
+    /** `via` of a change made through the AI assistant of QNET (a link opened for it), shown as "made with QNET AI". */
+    private const string VIA_ASSISTANT = 'assistant';
+
     /**
      * @param  Activity  $resource
      * @param  array<string, array<string, array<int, string>>>  $labels  [subject_type alias][field][id] => label, resolved for the whole page (see ForeignKeyLabelResolver)
@@ -65,9 +68,20 @@ class ActivityLogEntryResource extends JsonResource
                 'id' => $activity->causer?->id,
                 'name' => $activity->causer?->name,
             ],
-            'via' => ($activity->properties ?? new Collection)->has(McpLink::ACTIVITY_PROPERTY) ? self::VIA_MCP : null,
+            'via' => $this->via($activity),
             'changes' => $this->changes($activity),
         ];
+    }
+
+    private function via(Activity $activity): ?string
+    {
+        $properties = $activity->properties ?? new Collection;
+
+        return match (true) {
+            $properties->has(McpLink::ASSISTANT_ACTIVITY_PROPERTY) => self::VIA_ASSISTANT,
+            $properties->has(McpLink::ACTIVITY_PROPERTY) => self::VIA_MCP,
+            default => null,
+        };
     }
 
     /**

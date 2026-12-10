@@ -52,7 +52,12 @@ class AssistantLink extends Model
      */
     public static function sessionAliveFor(McpLink $link): bool
     {
-        return self::query()->where('mcp_link_id', $link->id)->first()?->sessionIsAlive() ?? true;
+        return self::forLink($link)?->sessionIsAlive() ?? true;
+    }
+
+    public static function forLink(McpLink $link): ?self
+    {
+        return self::query()->where('mcp_link_id', $link->id)->first();
     }
 
     public function link(): BelongsTo

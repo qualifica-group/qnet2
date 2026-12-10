@@ -44,8 +44,9 @@ class EnforceMcpLinkLife
         }
 
         $link = McpLink::query()->find($linkId);
+        $assistantLink = $link === null ? null : AssistantLink::forLink($link);
 
-        if ($link === null || ! $this->belongsTo($link, $token) || ! $link->isAliveFor($user) || ! AssistantLink::sessionAliveFor($link)) {
+        if ($link === null || ! $this->belongsTo($link, $token) || ! $link->isAliveFor($user) || ! ($assistantLink?->sessionIsAlive() ?? true)) {
             $this->deleteBestEffort($token);
 
             return response()->json([
@@ -62,6 +63,7 @@ class EnforceMcpLinkLife
         }
 
         $request->attributes->set(McpLink::REQUEST_ATTRIBUTE, $link->id);
+        $request->attributes->set(McpLink::ASSISTANT_ATTRIBUTE, $assistantLink !== null);
 
         return $next($request);
     }

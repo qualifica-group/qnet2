@@ -31,6 +31,14 @@ class McpLink extends Model
 
     public const string ACTIVITY_PROPERTY = 'mcp_link_id';
 
+    /**
+     * Request attribute and activity property set when the link is the one of the AI assistant
+     * (an AssistantLink row binds it): the history keeps it even after that row is gone.
+     */
+    public const string ASSISTANT_ATTRIBUTE = 'mcp_link_assistant';
+
+    public const string ASSISTANT_ACTIVITY_PROPERTY = 'mcp_link_assistant';
+
     protected $fillable = [
         'user_id',
         'api_client_id',

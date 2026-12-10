@@ -309,6 +309,23 @@ describe('ActivityLogSection', () => {
     expect(screen.getByText('Jane Doe').closest('p')).toHaveTextContent('Made with MCP AI')
   })
 
+  it('ticket 12: marks a change made through the AI assistant as done with QNET AI', async () => {
+    fetchActivityLogMock.mockResolvedValue(
+      page({
+        items: [
+          entry({ id: 1, causer: { id: 9, name: 'Jane Doe' }, via: 'assistant' }),
+          entry({ id: 2, causer: { id: 10, name: 'John Roe' }, via: 'mcp' }),
+        ],
+      }),
+    )
+
+    renderSection()
+
+    await waitFor(() => expect(screen.getByText('John Roe')).toBeInTheDocument())
+    expect(screen.getByText('Jane Doe').closest('p')).toHaveTextContent('Done with QNET AI')
+    expect(screen.getByText('John Roe').closest('p')).toHaveTextContent('Made with MCP AI')
+  })
+
   it('falls back to the system-causer label when causer is null', async () => {
     fetchActivityLogMock.mockResolvedValue(
       page({ items: [entry({ causer: { id: null, name: null } })] }),

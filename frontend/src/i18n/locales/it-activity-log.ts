@@ -11,6 +11,7 @@ export const activityLog = {
   systemCauser: 'Sistema',
   via: {
     mcp: 'Fatta con MCP AI',
+    assistant: 'Fatta con AI di QNET',
   },
   filter: {
     label: 'Filtra per tipo di operazione',

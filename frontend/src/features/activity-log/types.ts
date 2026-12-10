@@ -35,7 +35,7 @@ export interface ActivityLogCauser {
 }
 
 /** What a change went through, when not the app itself: `mcp` = an MCP link token (spec 0434). */
-export type ActivityLogVia = 'mcp'
+export type ActivityLogVia = 'mcp' | 'assistant'
 
 /** A single dirty field captured on the logged event. */
 export interface ActivityLogChange {
