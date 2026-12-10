@@ -984,7 +984,7 @@
               },
               {
                 "type": "note",
-                "text": "I costi sono in **dollari**, nel formato italiano e con il simbolo **$** in coda (per esempio 1.234,5600 $): da due a quattro decimali, e un importo piccolissimo ma non nullo compare come «< 0,0001 $». Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con i prezzi per modello salvati nelle impostazioni. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina."
+                "text": "I costi sono in **dollari**, nel formato italiano e con il simbolo **$** in coda (per esempio 1.234,5600 $): da due a quattro decimali, e un importo piccolissimo ma non nullo compare come «< 0,0001 $». Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con il prezzo pubblico del modello dal catalogo di OpenRouter. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina."
               }
             ]
           },
@@ -1114,7 +1114,6 @@
                   "Dopo l'applicazione la chiave non si legge più. Sotto il campo la pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l'autore dell'ultima modifica.",
                   "Per sostituire la chiave applica una chiave nuova. Per toglierla premi **Rimuovi la chiave**: compare una conferma con **Rimuovi** e **Annulla**, e la rimozione vale subito, senza **Salva**. Finché non applichi una nuova chiave l'assistente non usa quel servizio.",
                   "Se l'applicazione o la rimozione non riesce, sotto il campo compare un messaggio e la chiave resta com'era.",
-                  "Con Anthropic o OpenAI questa sezione contiene anche i **prezzi dei modelli**: vedi **Anthropic e OpenAI: i prezzi**.",
                   "La chiave non compare mai nella cronologia delle impostazioni, nei log e nelle risposte del server.",
                   "Se la chiave del servizio attivo manca o il servizio la rifiuta, la pagina lo dice e la chat risponde con un messaggio fisso. Inserisci una chiave valida."
                 ]
@@ -1172,25 +1171,26 @@
                   "Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** esistono solo con OpenRouter e dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L'uso è un minimo: OpenRouter pubblica solo i modelli più usati di ogni giorno, quindi i giorni in cui un modello è fuori da quell'elenco non sono contati, e i modelli che non vi compaiono mai mostrano «—». Si possono ordinare entrambe.",
                   "Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.",
                   "L'elenco arriva da QNET2, che lo legge dal servizio con la chiave applicata e lo tiene per il tempo fissato in **Avanzate**. Se il servizio non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare.",
-                  "Anthropic e OpenAI non hanno le colonne di uso. L'elenco Anthropic non mostra prezzi (il servizio non li pubblica); quello OpenAI prende contesto, ingressi e livelli dal catalogo pubblico di OpenRouter e ne mostra i prezzi quando elenca il modello. I prezzi che contano per il costo si salvano in **Servizio e chiavi** (vedi sotto)."
+                  "Anthropic e OpenAI non hanno le colonne di uso. Prezzi, contesto, ingressi e livelli di ragionamento dei loro modelli vengono dal catalogo pubblico di OpenRouter (vedi **Prezzi dei modelli**)."
                 ]
               }
             ]
           },
           {
-            "id": "direct-prices",
-            "title": "Anthropic e OpenAI: i prezzi",
+            "id": "model-prices",
+            "title": "Prezzi dei modelli",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con Anthropic o OpenAI attivo, il costo di ogni risposta si calcola dai **prezzi per milione di token** che salvi nella sezione **Servizio e chiavi**: ingresso, uscita e, se il servizio li ha, lettura e scrittura della cache. **Ingresso e uscita sono obbligatori per ogni modello che l'assistente usa**, quello principale e le riserve: senza, la sezione non si salva e, se un prezzo manca, l'assistente si ferma con un messaggio fisso e non chiama nulla."
+                "text": "Con Anthropic e OpenAI i prezzi non si inseriscono: il prezzo di ogni modello arriva da solo dal **catalogo pubblico di OpenRouter**, in dollari per milione di token, e con quello l'assistente calcola il costo di ogni risposta. Con OpenRouter attivo il costo è quello che OpenRouter comunica."
               },
               {
                 "type": "list",
                 "items": [
-                  "Per i modelli che hai già scelto la sezione propone **Imposta i prezzi di** quel modello: il prezzo è precompilato con quello del catalogo pubblico di OpenRouter, quando elenca il modello, e puoi correggerlo. Gli altri modelli si aggiungono con il loro identificativo.",
-                  "Lettura e scrittura della cache sono facoltative: se vuote vale il prezzo d'ingresso.",
-                  "I tetti di spesa mensili contano anche questi costi. Con OpenRouter attivo il costo è quello che OpenRouter comunica e non ci sono prezzi da impostare."
+                  "Il prezzo compare nelle colonne di prezzo della tabella dei modelli.",
+                  "Un modello che il catalogo pubblico non elenca non ha un prezzo: la tabella lo mostra comunque, ma non si può scegliere. Sotto la tabella una riga dice **Prezzo non disponibile, modelli non selezionabili**, seguita dai nomi.",
+                  "Un modello senza prezzo non entra nella catena: se lo hai già nella catena, il salvataggio è rifiutato con il messaggio «Il prezzo di … non è disponibile: scegli un altro modello» sotto la sua riga, e devi sostituirlo.",
+                  "I tetti di spesa mensili contano anche questi costi."
                 ]
               }
             ]
@@ -1300,6 +1300,7 @@
                   "Svuota un campo per tornare al valore predefinito.",
                   "La pagina rifiuta i valori incompatibili fra loro. Per esempio, la durata massima del turno deve restare sotto il tempo massimo della coda, e la catena dei modelli (principale più riserve) deve stare nella durata massima del turno.",
                   "Nel gruppo **Allegati** trovi il numero e la dimensione massimi dei file, i giorni di conservazione e il numero massimo di righe lette di un foglio di calcolo.",
+                  "Nel gruppo **Messaggi** trovi, fra gli altri, tre parametri della ricerca nelle guide: **Caratteri della guida della pagina**, **Risultati della ricerca nelle guide** (da 1 a 20) e **Caratteri dei risultati della ricerca nelle guide** (da 500 a 100.000). Dicono quanta guida l'assistente legge per rispondere a una domanda su come si usa QNET2.",
                   "Nel gruppo **Catalogo dei modelli** stabilisci per quanto tempo QNET2 tiene l'elenco dei modelli prima di rileggerlo.",
                   "Le modifiche valgono per le richieste che iniziano dopo il salvataggio."
                 ]
@@ -20971,7 +20972,7 @@
               },
               {
                 "type": "note",
-                "text": "Costs are in **dollars**, in the Italian format with the **$** symbol at the end (for example 1.234,5600 $): from two to four decimals, and a tiny non-zero amount shows as \"< 0,0001 $\". With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the per-model prices saved in the settings. The cost of a turn goes to the model that really answered, even if it is a reserve model. Deleting a conversation does not remove its cost from this page."
+                "text": "Costs are in **dollars**, in the Italian format with the **$** symbol at the end (for example 1.234,5600 $): from two to four decimals, and a tiny non-zero amount shows as \"< 0,0001 $\". With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the public price of the model from the OpenRouter catalog. The cost of a turn goes to the model that really answered, even if it is a reserve model. Deleting a conversation does not remove its cost from this page."
               }
             ]
           },
@@ -21101,7 +21102,6 @@
                   "After it is applied, the key can no longer be read. Under the field the page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.",
                   "To replace the key, apply a new one. To delete it, press **Remove the key**: a confirmation appears with **Remove** and **Cancel**, and the removal applies at once, without **Save**. Until you apply a new key the assistant does not use that service.",
                   "If applying or removing fails, a message appears under the field and the key stays as it was.",
-                  "With Anthropic or OpenAI this section also holds the **prices of the models**: see **Anthropic and OpenAI: prices**.",
                   "The key never appears in the settings history, in the logs or in the server answers.",
                   "If the key of the active service is missing or the service rejects it, the page says so and the chat answers with a fixed message. Enter a valid key."
                 ]
@@ -21159,25 +21159,26 @@
                   "The **Trend** and **Tool use (7 days)** columns exist only with OpenRouter and tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is a minimum: OpenRouter publishes only the top models of each day, so the days when a model is outside that list are not counted, and models never in it show \"—\". Both columns can be sorted.",
                   "Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.",
                   "The list comes from QNET2, which reads it from the service with the applied key and keeps it for the time set in **Advanced**. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved.",
-                  "Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model. The prices that count for the cost are saved in **Service and keys** (see below)."
+                  "Anthropic and OpenAI have no usage columns. Prices, context, inputs and reasoning levels of their models come from the public OpenRouter catalog (see **Model prices**)."
                 ]
               }
             ]
           },
           {
-            "id": "direct-prices",
-            "title": "Anthropic and OpenAI: prices",
+            "id": "model-prices",
+            "title": "Model prices",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "With Anthropic or OpenAI active, the cost of every reply is computed from the **prices per million tokens** you save in the **Service and keys** section: input, output and, if the service has them, cache read and write. **Input and output are required for every model the assistant uses**, the main one and the reserves: without them the section cannot be saved and, if a price is missing, the assistant stops with a fixed message and calls nothing."
+                "text": "With Anthropic and OpenAI you do not enter prices: the price of each model comes on its own from the **public OpenRouter catalog**, in dollars per million tokens, and the assistant uses it to compute the cost of every reply. With OpenRouter active the cost is the one OpenRouter reports."
               },
               {
                 "type": "list",
                 "items": [
-                  "For the models you already chose, the section offers **Set the prices of** the model: the price is filled in with the one of the public OpenRouter catalog, when it lists the model, and you can correct it. Other models are added by their id.",
-                  "Cache read and write are optional: when empty, the input price applies.",
-                  "The monthly spend caps count these costs as well. With OpenRouter active the cost is the one OpenRouter reports and there are no prices to set."
+                  "The price appears in the price columns of the models table.",
+                  "A model the public catalog does not list has no price: the table shows it anyway, but it cannot be chosen. Under the table a line says **Price not available, so not selectable**, followed by the names.",
+                  "A model with no price does not enter the chain: if it is already in the chain, the save is refused with the message \"The price of ... is not available: choose another model\" under its row, and you must replace it.",
+                  "The monthly spend caps count these costs as well."
                 ]
               }
             ]
@@ -21287,6 +21288,7 @@
                   "Empty a field to go back to the default value.",
                   "The page refuses values that do not fit together. For example, the maximum duration of the turn must stay below the maximum time of the queue, and the chain of models (main plus fallbacks) must fit in the maximum duration of the turn.",
                   "In the **Attachments** group you find the maximum number and size of files, the days of retention and the maximum number of rows read from a spreadsheet.",
+                  "In the **Messages** group you find, among others, three parameters of the search in the guides: **Characters of the page guide**, **Results of the search in the guides** (1 to 20) and **Characters of the search results in the guides** (500 to 100,000). They say how much of the guide the assistant reads to answer a question about how to use QNET2.",
                   "In the **Model catalog** group you set how long QNET2 keeps the list of models before reading it again.",
                   "Changes apply to requests that start after the save."
                 ]

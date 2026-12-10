@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'I costi sono in **dollari**, nel formato italiano e con il simbolo **$** in coda (per esempio 1.234,5600 $): da due a quattro decimali, e un importo piccolissimo ma non nullo compare come «< 0,0001 $». Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con i prezzi per modello salvati nelle impostazioni. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina.',
+          text: 'I costi sono in **dollari**, nel formato italiano e con il simbolo **$** in coda (per esempio 1.234,5600 $): da due a quattro decimali, e un importo piccolissimo ma non nullo compare come «< 0,0001 $». Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con il prezzo pubblico del modello dal catalogo di OpenRouter. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina.',
         },
       ],
     },

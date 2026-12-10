@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Costs are in **dollars**, in the Italian format with the **$** symbol at the end (for example 1.234,5600 $): from two to four decimals, and a tiny non-zero amount shows as "< 0,0001 $". With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the per-model prices saved in the settings. The cost of a turn goes to the model that really answered, even if it is a reserve model. Deleting a conversation does not remove its cost from this page.',
+          text: 'Costs are in **dollars**, in the Italian format with the **$** symbol at the end (for example 1.234,5600 $): from two to four decimals, and a tiny non-zero amount shows as "< 0,0001 $". With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the public price of the model from the OpenRouter catalog. The cost of a turn goes to the model that really answered, even if it is a reserve model. Deleting a conversation does not remove its cost from this page.',
         },
       ],
     },
