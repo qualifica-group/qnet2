@@ -18,7 +18,7 @@ uses(RefreshDatabase::class);
 it('gives the snapshot of today when no new table has a row', function () {
     config(['ai-assistant.floating_enabled' => true, 'ai-assistant.page_enabled' => false]);
 
-    $settings = app(AiAssistantSettingsService::class)->effective();
+    $settings = app(AiAssistantSettingsService::class)->forTurn();
 
     expect($settings->service)->toBe(AiService::OpenRouter)
         ->and($settings->modelChain())->toBe([$settings->modelId])
@@ -51,7 +51,7 @@ it('reads the saved values of the new tables', function () {
         'window_ms' => 120000, 'max_group' => 20,
     ]);
 
-    $settings = app(AiAssistantSettingsService::class)->effective();
+    $settings = app(AiAssistantSettingsService::class)->forTurn();
 
     expect($settings->service)->toBe(AiService::Anthropic)
         ->and($settings->fallbackModelIds)->toBe(['a', 'b'])

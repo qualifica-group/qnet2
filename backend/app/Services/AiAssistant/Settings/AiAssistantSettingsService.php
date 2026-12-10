@@ -24,46 +24,69 @@ class AiAssistantSettingsService
     public function __construct(private readonly OpenRouterCatalog $catalog) {}
 
     /**
-     * The settings in force; the row is created with the initial values on first use.
+     * The settings in force, from the settings row alone (no further query): what the cost caps and the
+     * pages read. The fields kept in the other tables carry their defaults; `forTurn()` fills them.
      */
     public function effective(): AiEffectiveSettings
     {
-        $setting = $this->current();
+        return $this->snapshot($this->current(), false);
+    }
 
-        return new AiEffectiveSettings(
+    /**
+     * The full snapshot a turn runs with (spec 0456): the row plus the fallback models, write policy,
+     * operating parameters, instruction sections and empty screen of their tables. Empty tables give the
+     * defaults, which are the behaviour of today.
+     */
+    public function forTurn(): AiEffectiveSettings
+    {
+        return $this->snapshot($this->current(), true);
+    }
+
+    private function snapshot(AiAssistantSetting $setting, bool $withTables): AiEffectiveSettings
+    {
+        $row = new AiEffectiveSettings(
             enabled: $setting->enabled,
             modelId: $setting->model_id,
             instructions: $setting->instructions,
             routing: $setting->routing(),
             spendCapPersonUsd: $setting->spend_cap_person_usd,
             spendCapTotalUsd: $setting->spend_cap_total_usd,
-            service: AiService::from($setting->service),
-            fallbackModelIds: AiFallbackModel::query()->orderBy('position')->pluck('model_id')->all(),
+            // A row just created has no `service` loaded: the column default (OpenRouter) applies
+            service: AiService::tryFrom((string) $setting->service) ?? AiService::OpenRouter,
             reasoningEffort: $setting->reasoning_effort,
             preferredProvider: $setting->preferred_provider,
-            writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
-            operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
-            instructionSections: $this->instructionSections($setting),
-            emptyScreen: $this->emptyScreen(),
+            instructionSections: AiInstructionSections::fromText($setting->instructions),
             surfaces: new AiSurfaces(
                 floatingEnabled: $setting->floating_enabled ?? (bool) config('ai-assistant.floating_enabled'),
                 pageEnabled: $setting->page_enabled ?? (bool) config('ai-assistant.page_enabled'),
             ),
         );
+
+        return $withTables ? $this->withTables($row) : $row;
     }
 
-    private function instructionSections(AiAssistantSetting $setting): AiInstructionSections
+    private function withTables(AiEffectiveSettings $row): AiEffectiveSettings
     {
         $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
+        $screen = AiEmptyScreenSetting::query()->first();
 
-        return $saved !== [] ? new AiInstructionSections($saved) : AiInstructionSections::fromText($setting->instructions);
-    }
-
-    private function emptyScreen(): ?AiEmptyScreen
-    {
-        $row = AiEmptyScreenSetting::query()->first();
-
-        return $row === null ? null : new AiEmptyScreen($row->text, $row->suggestions);
+        return new AiEffectiveSettings(
+            enabled: $row->enabled,
+            modelId: $row->modelId,
+            instructions: $row->instructions,
+            routing: $row->routing,
+            spendCapPersonUsd: $row->spendCapPersonUsd,
+            spendCapTotalUsd: $row->spendCapTotalUsd,
+            service: $row->service,
+            fallbackModelIds: AiFallbackModel::query()->orderBy('position')->pluck('model_id')->all(),
+            reasoningEffort: $row->reasoningEffort,
+            preferredProvider: $row->preferredProvider,
+            writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
+            operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
+            instructionSections: $saved !== [] ? new AiInstructionSections($saved) : $row->instructionSections,
+            emptyScreen: $screen === null ? null : new AiEmptyScreen($screen->text, $screen->suggestions),
+            surfaces: $row->surfaces,
+        );
     }
 
     public function current(): AiAssistantSetting
@@ -134,7 +157,6 @@ class AiAssistantSettingsService
 
         return [
             'enabled' => true,
-            'service' => AiService::OpenRouter->value,
             'model_id' => config('ai-assistant.settings.default_model'),
             'instructions' => AiDefaultInstructions::TEXT,
             'routing_zdr' => $routing['zdr'],

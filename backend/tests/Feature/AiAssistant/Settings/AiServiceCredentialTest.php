@@ -2,6 +2,7 @@
 
 use App\Enums\AiService;
 use App\Models\AiServiceCredential;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
@@ -25,4 +26,4 @@ it('stores the key encrypted and never serialises it or writes it to the activit
 it('keeps one key per service', function () {
     AiServiceCredential::query()->create(['service' => AiService::OpenAi, 'api_key' => 'one']);
     AiServiceCredential::query()->create(['service' => AiService::OpenAi, 'api_key' => 'two']);
-})->throws(Illuminate\Database\QueryException::class);
+})->throws(QueryException::class);
