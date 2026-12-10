@@ -150,7 +150,8 @@ class StoreAiMessageRequest extends FormRequest
     private function typeRule(AllowedAttachmentTypes $types): Closure
     {
         return function (string $attribute, mixed $file, Closure $fail) use ($types): void {
-            if (! $file instanceof UploadedFile) {
+            // files over the limit are refused by the `files` rule: none of them is read
+            if (! $file instanceof UploadedFile || count((array) $this->file('files')) > $types->maxFiles) {
                 return;
             }
 

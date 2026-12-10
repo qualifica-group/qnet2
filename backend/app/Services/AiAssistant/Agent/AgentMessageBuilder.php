@@ -128,9 +128,9 @@ final class AgentMessageBuilder
                 default => ModelInput::Document,
             };
             $bytes = Storage::disk($attachment->disk)->get($attachment->path);
-            if ($bytes !== null) {
-                $parts[] = new AttachmentPart($kind, (string) $attachment->mime_type, $attachment->original_name, base64_encode($bytes));
-            }
+            $parts[] = $bytes === null
+                ? new TextPart('<attachment name="'.$this->xml($attachment->original_name).'">The file could not be read and is not included.</attachment>')
+                : new AttachmentPart($kind, (string) $attachment->mime_type, $attachment->original_name, base64_encode($bytes));
         }
 
         return $parts;
