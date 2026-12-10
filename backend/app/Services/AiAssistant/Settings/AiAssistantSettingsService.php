@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
-use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
@@ -61,8 +60,7 @@ class AiAssistantSettingsService
             routing: $setting->routing(),
             spendCapPersonUsd: $setting->spend_cap_person_usd,
             spendCapTotalUsd: $setting->spend_cap_total_usd,
-            // A row just created has no `service` loaded: the column default (OpenRouter) applies
-            service: AiService::tryFrom((string) $setting->service) ?? AiService::OpenRouter,
+            service: $setting->activeService(),
             reasoningEffort: $setting->reasoning_effort,
             preferredProvider: $setting->preferred_provider,
             surfaces: new AiSurfaces(
