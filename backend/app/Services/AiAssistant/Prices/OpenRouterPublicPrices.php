@@ -8,22 +8,32 @@ use App\Enums\AiService;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Catalog\OpenRouterHttp;
 use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
+use App\Services\AiAssistant\OpenAi\OpenAiModelMatcher;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Prices of the models of Anthropic and OpenAI read from the public OpenRouter catalog (no key), to
- * prefill the price editor (spec 0456): a model matches when its id is `<service>/<id>` there, with dots
- * and dashes taken as the same character (Anthropic writes `4-5`, OpenRouter `4.5`).
+ * Prices of the models of Anthropic and OpenAI read from the public OpenRouter catalog (no key): a model
+ * matches when its id is `<service>/<id>` there, with dots and dashes taken as the same character (Anthropic
+ * writes `4-5`, OpenRouter `4.5`); a dated snapshot (`-YYYYMMDD`, `-YYYY-MM-DD`) that is not listed takes the
+ * price of the undated model, as `OpenAiModelMatcher` does. Null means «prezzo non disponibile».
  */
 final class OpenRouterPublicPrices
 {
+    public const string CACHE_KEY = 'ai-assistant:public-prices';
+
     private const array PREFIX = [AiService::Anthropic->value => 'anthropic', AiService::OpenAi->value => 'openai'];
 
     public function forModel(AiService $service, string $modelId): ?ModelPrices
     {
         $prefix = self::PREFIX[$service->value] ?? null;
 
-        return $prefix === null ? null : ($this->index()[$prefix.'/'.$this->normalise($modelId)] ?? null);
+        if ($prefix === null) {
+            return null;
+        }
+        $index = $this->index();
+        $id = $prefix.'/'.$this->normalise($modelId);
+
+        return $index[$id] ?? $index[preg_replace(OpenAiModelMatcher::DATE_SUFFIX, '', $id)] ?? null;
     }
 
     /**
@@ -31,7 +41,7 @@ final class OpenRouterPublicPrices
      */
     private function index(): array
     {
-        $rows = Cache::remember('ai-assistant:public-prices', (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
+        $rows = Cache::remember(self::CACHE_KEY, (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
 
         return array_map(fn (array $row): ModelPrices => new ModelPrices(...$row), $rows ?? []);
     }

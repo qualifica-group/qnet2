@@ -1,30 +1,35 @@
 import i18n from '@/i18n'
 
+const AMOUNT_LOCALE = 'it-IT'
 const MIN_DECIMALS = 2
-/** Under one dollar the cost of a turn lives in the third or fourth decimal: keep this many significant digits. */
-const SIGNIFICANT_DIGITS_UNDER_ONE_DOLLAR = 4
-const MAX_FRACTION_DIGITS = 20
+/** Costs and prices carry at most this many decimals; the ledger keeps the full precision, only the display rounds. */
+const MAX_DECIMALS = 4
+/** Spend caps are whole-cent amounts. */
+export const CAP_DECIMALS = 2
+const CURRENCY_SYMBOL = '$'
+const NBSP = '\u00a0'
 
-/** A dollar amount from the ledger's decimal string: trailing zeros dropped, at least two decimals, no rounding; separators of the interface language. */
-export function formatUsd(value: string): string {
-  const [whole, fraction = ''] = value.split('.')
-  const trimmed = fraction.replace(/0+$/, '').padEnd(MIN_DECIMALS, '0')
-  const decimalSeparator = (1.1).toLocaleString(i18n.language).charAt(1)
-  return `$${Number(whole).toLocaleString(i18n.language)}${decimalSeparator}${trimmed}`
+function formatAmount(amount: number, maximumFractionDigits: number): string {
+  const digits = amount.toLocaleString(AMOUNT_LOCALE, {
+    minimumFractionDigits: MIN_DECIMALS,
+    maximumFractionDigits,
+    useGrouping: 'always',
+  })
+
+  return `${digits}${NBSP}${CURRENCY_SYMBOL}`
 }
 
-/** A computed amount (an average): 4 significant digits under one dollar, 2 decimals from one dollar up. */
-export function formatUsdRounded(value: string): string {
+/**
+ * Every dollar amount of the assistant: Italian format, symbol at the end, from 2 up to `maximumFractionDigits` decimals (4 for costs and prices, 2 for
+ * the caps). A non-zero amount that would show as zero reads "< 0,0001 $". Display only: totals are summed on the full-precision values before this runs.
+ */
+export function formatUsd(value: string | number, maximumFractionDigits: number = MAX_DECIMALS): string {
   const amount = Number(value)
-  const underOneDollar = amount !== 0 && Math.abs(amount) < 1
-  const rounded = underOneDollar ? Number(amount.toPrecision(SIGNIFICANT_DIGITS_UNDER_ONE_DOLLAR)) : amount
-  const maximumFractionDigits = underOneDollar ? MAX_FRACTION_DIGITS : MIN_DECIMALS
-  return `$${rounded.toLocaleString(i18n.language, { minimumFractionDigits: MIN_DECIMALS, maximumFractionDigits })}`
-}
+  const smallest = 10 ** -maximumFractionDigits
 
-/** Chart axes and tooltips: the same amount from a number (display only, never summed). */
-export function formatUsdNumber(value: number): string {
-  return `$${value.toLocaleString(i18n.language, { minimumFractionDigits: MIN_DECIMALS, maximumFractionDigits: 6 })}`
+  return amount !== 0 && Math.abs(amount) < smallest / 2
+    ? `< ${formatAmount(smallest, maximumFractionDigits)}`
+    : formatAmount(amount, maximumFractionDigits)
 }
 
 export function formatCount(value: number): string {

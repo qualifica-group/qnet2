@@ -7,12 +7,12 @@ import { chartToneColor } from '@/components/ui/stat-chart-tokens'
 import { StatCard } from '@/components/ui/stat-card'
 import { TrendLineChart } from '@/components/ui/trend-line-chart'
 import { FunctionCostTable, ModelCostTable, UserCostTable } from '@/features/ai-assistant-costs/cost-tables'
-import { formatCount, formatUsd, formatUsdNumber, formatUsdRounded } from '@/features/ai-assistant-costs/format'
+import { CAP_DECIMALS, formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
 import type { AiCostCaps, AiCostDaily, AiCostReport } from '@/features/ai-assistant-costs/types'
 
 function CapsCard({ caps }: { caps: AiCostCaps }) {
   const { t } = useTranslation('aiAssistantCosts')
-  const cap = (value: string | null) => (value === null ? t('caps.noCap') : formatUsd(value))
+  const cap = (value: string | null) => (value === null ? t('caps.noCap') : formatUsd(value, CAP_DECIMALS))
 
   return (
     <section aria-label={t('caps.title')} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -65,7 +65,7 @@ export function CostReportView({ report }: { report: AiCostReport }) {
         <StatCard label={t('totals.requests')} value={formatCount(totals.requests)} />
         <StatCard
           label={t('totals.averageCost')}
-          value={report.average_cost_per_request_usd === null ? t('totals.noAverage') : formatUsdRounded(report.average_cost_per_request_usd)}
+          value={report.average_cost_per_request_usd === null ? t('totals.noAverage') : formatUsd(report.average_cost_per_request_usd)}
         />
         <StatCard label={t('totals.inputTokens')} value={formatCount(totals.input_tokens)} />
         <StatCard label={t('totals.outputTokens')} value={formatCount(totals.output_tokens)} />
@@ -80,7 +80,7 @@ export function CostReportView({ report }: { report: AiCostReport }) {
             { key: 'cost', label: t('tables.cost'), values: daily.map((day) => Number(day.cost_usd)) },
             { key: 'average', label: t('charts.movingAverage'), values: daily.map((day) => Number(day.moving_average_usd)) },
           ]}
-          formatValue={formatUsdNumber}
+          formatValue={formatUsd}
           emptyLabel={t('charts.empty')}
         />
         <ReportStackedColumnChart
@@ -96,14 +96,14 @@ export function CostReportView({ report }: { report: AiCostReport }) {
           emptyLabel={t('charts.emptyRequests')}
         />
         {functionPoints.length >= MIN_RADAR_AXES ? (
-          <ReportRadarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsdNumber} emptyLabel={t('charts.empty')} />
+          <ReportRadarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsd} emptyLabel={t('charts.empty')} />
         ) : (
-          <ReportBarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsdNumber} emptyLabel={t('charts.empty')} allowDecimals />
+          <ReportBarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsd} emptyLabel={t('charts.empty')} allowDecimals />
         )}
         <ReportBarChart
           title={t('charts.byModel')}
           points={report.by_model.map((row) => ({ label: row.model_id, value: Number(row.cost_usd) }))}
-          formatValue={formatUsdNumber}
+          formatValue={formatUsd}
           emptyLabel={t('charts.empty')}
           allowDecimals
         />

@@ -11,7 +11,7 @@ export const generalSection = {
       total: 'Total',
     },
     validation: {
-      cap: 'Enter an amount in dollars, for example 25 or 25.50.',
+      cap: 'Enter an amount in dollars, for example 25 or 25,50.',
     },
   },
 }

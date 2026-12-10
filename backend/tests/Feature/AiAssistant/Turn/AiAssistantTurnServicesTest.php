@@ -6,7 +6,6 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\ExpireAiPreview;
 use App\Models\AiCostEntry;
 use App\Models\AiCostReservation;
-use App\Models\AiDirectModelPrice;
 use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
@@ -43,7 +42,7 @@ function services_use(AiService $service, string $modelId, ?array $prices = ['in
     app(AiAssistantSettingsService::class)->current()->update(['service' => $service->value, 'model_id' => $modelId]);
     AiServiceCredential::query()->updateOrCreate(['service' => $service->value], ['api_key' => 'sk-fake-'.$service->value.'-key-0000']);
     if ($prices !== null) {
-        AiDirectModelPrice::query()->create(['service' => $service, 'model_id' => $modelId] + $prices);
+        aiapi_price_direct_model($service, $modelId, $prices['input_usd_per_million'], $prices['output_usd_per_million']);
     }
 }
 
