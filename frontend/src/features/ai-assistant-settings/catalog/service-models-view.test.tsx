@@ -155,6 +155,7 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(screen.getByRole('columnheader', { name: 'Trend' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Tool use (7 days)' })).toBeInTheDocument()
     expect(screen.getByText('Source: OpenRouter (openrouter.ai/rankings), updated 10/12/2026')).toBeInTheDocument()
+    expect(screen.getByText(/Tool use is a minimum/)).toBeInTheDocument()
   })
 
   it('sorts by trend (position 1 first) and by tool usage (more tokens first), unknown values last', async () => {

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
  * `/models?sort=top-weekly`. Tool-calling usage: `/datasets/rankings-daily` (CC BY 4.0, 30 req/min and
  * 500 req/day per key, hence one fetch per day), tokens summed over the last 7 completed UTC days.
  * A failure never throws: the usage comes back empty with a fixed reason and is not cached.
+ * The daily lists carry only the top models of the day and an `other` row: a model outside the top on some day
+ * loses those days, so its 7-day total is a minimum observed, not the full figure.
  */
 final class OpenRouterUsageStats
 {
@@ -26,24 +28,22 @@ final class OpenRouterUsageStats
 
     private const WINDOW_DAYS = 7;
 
-    private const TOP_MODELS = 50;
-
     private const OTHER_ROW = 'other';
 
     public function __construct(private readonly ApiKeySource $keys) {}
 
     public function get(): OpenRouterUsageSnapshot
     {
-        // Step 1: a day-old complete result is served as is
-        $cached = Cache::get(self::CACHE_KEY);
+        // Step 1: a day-old complete result is served as is, but only while a key is saved
+        $key = $this->keys->keyFor(AiService::OpenRouter);
+        $cached = $key === null ? null : Cache::get(self::CACHE_KEY);
         if (is_array($cached)) {
             return OpenRouterUsageSnapshot::fromArray($cached);
         }
 
-        // Step 2: trend and usage, each failing on its own
-        $key = $this->keys->keyFor(AiService::OpenRouter);
+        // Step 2: trend and usage; the usage needs the trend to name its models
         $trend = $this->fetchTrend($key);
-        $usage = $key === null ? null : $this->fetchUsage($key);
+        $usage = $key === null || $trend === null ? null : $this->fetchUsage($key);
 
         // Step 3: only a complete result is cached
         $snapshot = new OpenRouterUsageSnapshot(
@@ -52,7 +52,7 @@ final class OpenRouterUsageStats
             $usage['as_of'] ?? null,
             $key === null ? self::REASON_NO_KEY : ($usage === null ? self::REASON_UNAVAILABLE : null),
         );
-        if ($trend !== null && $usage !== null) {
+        if ($usage !== null) {
             Cache::put(self::CACHE_KEY, $snapshot->toArray(), self::CACHE_SECONDS);
         }
 
@@ -108,7 +108,7 @@ final class OpenRouterUsageStats
 
         $asOf = $body['meta']['as_of'] ?? null;
 
-        return ['tokens' => array_slice($sums, 0, self::TOP_MODELS, true), 'as_of' => is_string($asOf) ? $asOf : null];
+        return ['tokens' => $sums, 'as_of' => is_string($asOf) ? $asOf : null];
     }
 
     /**

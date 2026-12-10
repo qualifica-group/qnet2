@@ -69,7 +69,7 @@ it('sums the 7 days of tool-calling tokens per model, ignoring the other row', f
         && $r->hasHeader('Authorization', 'Bearer '.FAKE_USAGE_KEY));
 });
 
-it('keeps only the first 50 models of the week', function () {
+it('keeps every model of the daily lists: the week total is a minimum, never cut to a top', function () {
     $rows = [];
     foreach (range(1, 52) as $i) {
         $rows[] = ['date' => '2026-12-09', 'model_permaslug' => "v/m{$i}", 'total_tokens' => (string) (1000 - $i)];
@@ -78,7 +78,27 @@ it('keeps only the first 50 models of the week', function () {
 
     $usage = (new OpenRouterUsageStats(usageKeySource(FAKE_USAGE_KEY)))->get()->toolUsage7d;
 
-    expect($usage)->toHaveCount(50)->toHaveKey('v/m1')->not->toHaveKey('v/m51');
+    expect($usage)->toHaveCount(52)->toHaveKey('v/m52');
+});
+
+it('does not serve the cached figures once the key is gone', function () {
+    fakeModelsAndRankings(rankingRows());
+    (new OpenRouterUsageStats(usageKeySource(FAKE_USAGE_KEY)))->get();
+
+    $stats = (new OpenRouterUsageStats(usageKeySource(null)))->get();
+
+    expect($stats->toolUsage7d)->toBe([])->and($stats->unavailableReason)->toBe('no_key');
+});
+
+it('says the usage is unavailable when the trend list does not answer', function () {
+    Http::fake([
+        '*/models*' => Http::response(['error' => 'x'], 503),
+        '*/datasets/rankings-daily*' => Http::response(rankingRows()),
+    ]);
+
+    $stats = (new OpenRouterUsageStats(usageKeySource(FAKE_USAGE_KEY)))->get();
+
+    expect($stats->unavailableReason)->toBe('unavailable')->and($stats->toolUsage7d)->toBe([]);
 });
 
 it('returns an empty usage with a fixed reason and no request when there is no key', function () {
