@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import i18n from '@/i18n'
 import { ChainModelsPanel } from '@/features/ai-assistant-settings/chain/chain-models-panel'
-import { chainModelsNamespace, chainModelsTexts } from '@/features/ai-assistant-settings/chain/chain-models-texts'
 import type { ChainPosition } from '@/features/ai-assistant-settings/chain/chain-types'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+import { chainSection } from '@/i18n/locales/ai-assistant-settings/it-chain'
 
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchProviderCatalog: () => Promise.resolve({ items: [{ name: 'Fast', tag: 'fast' }], speed: 'available' }),
@@ -22,7 +22,7 @@ vi.mock('@/features/ai-assistant-settings/provider-grid', () => ({
 /** Ticket 06, phase A: the «Modelli» panel is pure UI; saving and picking are wired by the page. */
 
 const ROW_HEIGHT = 60
-const texts = chainModelsTexts.it
+const texts = chainSection.chain.panel
 
 function model(id: string, name: string, levels: string[] = []): ModelDescriptor {
   return {
@@ -64,8 +64,6 @@ function renderPanel(props: Partial<Parameters<typeof ChainModelsPanel>[0]> = {}
 }
 
 beforeAll(async () => {
-  i18n.addResourceBundle('it', chainModelsNamespace, texts, true, true)
-  i18n.addResourceBundle('en', chainModelsNamespace, chainModelsTexts.en, true, true)
   await i18n.changeLanguage('it')
 })
 

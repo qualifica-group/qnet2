@@ -15,6 +15,10 @@ interface UseSectionFormOptions<K extends AiSettingsSectionKey, TValues extends 
   toValues: (data: AiSettingsSections[K]) => TValues
   /** `dirty` says which fields the person changed: a payload may leave out the rest. */
   toPayload: (values: TValues, dirty: UseFormReturn<TValues>['formState']['dirtyFields']) => object
+  /** A section that shows its own refusals (e.g. one per list position) takes the error first: true means handled. */
+  onRefused?: (error: unknown) => boolean
+  /** Runs after a saved section has refilled the form. */
+  onSaved?: () => void
 }
 
 /**
@@ -38,6 +42,8 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
   defaultValues,
   toValues,
   toPayload,
+  onRefused,
+  onSaved,
 }: UseSectionFormOptions<K, TValues>) {
   const { t } = useTranslation('aiAssistantSettings')
   const update = useUpdateAiAssistantSettingsSection(section)
@@ -50,9 +56,11 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
     update.mutate(toPayload(values, dirtyFields), {
       onSuccess: (saved) => {
         form.reset(toValues(saved.sections[section]))
+        onSaved?.()
         toast.success(t('saved'))
       },
       onError: (error) => {
+        if (onRefused?.(error)) return
         if (!applyServerValidationErrors(error, form.setError, Object.keys(defaultValues) as Path<TValues>[])) {
           toast.error(t('saveError'))
         }

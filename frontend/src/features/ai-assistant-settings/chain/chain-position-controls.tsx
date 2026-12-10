@@ -3,7 +3,6 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { chainModelsNamespace } from '@/features/ai-assistant-settings/chain/chain-models-texts'
 import type { ChainRouting } from '@/features/ai-assistant-settings/chain/chain-types'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import { useProviderCatalog } from '@/features/ai-assistant-settings/hooks'
@@ -25,7 +24,7 @@ interface LevelProps {
 
 /** Reasoning level of one position: shown only when the model takes one, with the levels it allows. */
 export function ChainLevelSelect({ model, name, value, disabled, onChange }: LevelProps) {
-  const { t } = useTranslation(chainModelsNamespace)
+  const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const { t: tLevel } = useTranslation('aiAssistantSettings', { keyPrefix: 'reasoningLevel.levels' })
   const levels = allowedReasoningLevels(model)
   if (levels.length === 0) return null
@@ -60,7 +59,7 @@ interface ProviderProps {
 
 /** Provider of one position (OpenRouter only): the button names the choice, the grid under the row changes it. */
 export function ChainProviderControl({ modelId, name, value, routing, disabled, onChange }: ProviderProps) {
-  const { t } = useTranslation(chainModelsNamespace)
+  const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const [open, setOpen] = useState(false)
   const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, open || value !== null)
   const label = value === null ? t('providerFastest') : (catalog.data?.items.find((provider) => provider.tag === value)?.name ?? value)
