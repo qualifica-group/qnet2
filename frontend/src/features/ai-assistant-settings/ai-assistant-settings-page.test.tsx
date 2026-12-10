@@ -40,7 +40,10 @@ const settings: AiAssistantSettings = {
     provider: {},
     routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
     instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
-    empty_screen: {},
+    empty_screen: {
+      it: { text: 'Chiedimi i dati', suggestions: ['Leggi A', 'Scrivi B', 'Guida C'] },
+      en: { text: 'Ask me for data', suggestions: ['Read A', 'Write B', 'Guide C'] },
+    },
     writes: {},
     advanced: {},
   },
@@ -184,7 +187,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getAllByRole('region')).toHaveLength(5)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 
