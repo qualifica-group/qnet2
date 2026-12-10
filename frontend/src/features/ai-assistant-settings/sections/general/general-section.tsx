@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import {
   buildGeneralSchema,
+  formatCapText,
   toGeneralPayload,
   toGeneralValues,
   type GeneralFormValues,
@@ -13,6 +14,7 @@ import { SectionForm } from '@/features/ai-assistant-settings/sections/section-f
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
 import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
+const CURRENCY_SYMBOL = '$'
 const CAP_FIELDS = ['spend_cap_person_usd', 'spend_cap_total_usd'] as const
 
 /** General switch and monthly spend caps. */
@@ -55,9 +57,23 @@ export const GeneralSection: SectionComponent<'general'> = ({ data }) => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{t(name === 'spend_cap_person_usd' ? 'general.caps.person' : 'general.caps.total')}</FormLabel>
-                  <FormControl>
-                    <Input {...field} inputMode="decimal" autoComplete="off" />
-                  </FormControl>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        {...field}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        className="pr-8"
+                        onBlur={() => {
+                          field.onChange(formatCapText(field.value))
+                          field.onBlur()
+                        }}
+                      />
+                    </FormControl>
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+                      {CURRENCY_SYMBOL}
+                    </span>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
