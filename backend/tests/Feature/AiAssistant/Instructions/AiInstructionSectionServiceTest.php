@@ -80,6 +80,16 @@ it('rejects a section over the limit from the operating parameters, and keeps th
     expect(mb_strlen($service->effective()->get('role')))->toBe(1000);
 });
 
+it('refuses to restore a starting text longer than the limit, so a later save is not blocked', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+    $service->save('context', 'Corto');
+    AiOperatingParameterSetting::query()->create(['values' => ['settings.instructions_max_chars' => 1000]]);
+
+    expect(fn () => $service->restore('context'))->toThrow(ValidationException::class)
+        ->and($service->effective()->get('context'))->toBe('Corto');
+});
+
 it('rejects a section key it does not know', function () {
     app(AiInstructionSectionService::class)->save('nope', 'x');
 })->throws(ValidationException::class);
