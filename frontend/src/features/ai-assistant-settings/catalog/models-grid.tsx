@@ -32,14 +32,15 @@ const COLUMNS_STORAGE_KEY = 'ai-models'
 const PRICE_COLUMNS: [PriceKey, string][] = [['input', 'models.priceInput'], ['output', 'models.priceOutput'], ['cache_read', 'models.priceCacheRead']]
 
 /**
- * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. Each price
- * column appears when at least one model has that price; on a direct service the input and output columns always show, and a model without a price says so and is not selectable.
+ * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. Every price
+ * column is always defined, so the panel can add it back; it starts hidden when no model has that price. On a direct service the input and output columns always show,
+ * and a model without a price says so and is not selectable. The name column cannot be hidden: it carries the disabled state of the row.
  */
 export function ModelsGrid({ models, showFamily, showUsage, requirePrice, selectedModelId, onSelectModel, label }: ModelsGridProps) {
   const { t } = useTranslation('aiAssistantCatalog')
   const { t: tUsage, i18n } = useTranslation('aiAssistantUsage')
   const none = t('models.none')
-  const pricedKeys = useMemo(() => PRICE_COLUMNS.filter(([key]) => (requirePrice && key !== 'cache_read') || models.some((model) => model.prices[key] != null)), [models, requirePrice])
+  const pricedKeys = useMemo(() => new Set(PRICE_COLUMNS.filter(([key]) => (requirePrice && key !== 'cache_read') || models.some((model) => model.prices[key] != null)).map(([key]) => key)), [models, requirePrice])
   const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
     // Sorting reads the number; the cell shows the exact decimal string the backend sent.
     const price = (key: PriceKey, headerKey: string): ColDef<ModelDescriptor> => ({
@@ -47,6 +48,7 @@ export function ModelsGrid({ models, showFamily, showUsage, requirePrice, select
       headerName: t(headerKey),
       type: 'numericColumn',
       minWidth: 110,
+      hide: !pricedKeys.has(key),
       valueGetter: ({ data }) => (data?.prices[key] == null ? null : Number(data.prices[key])),
       valueFormatter: ({ data }) => formatPrice(data?.prices[key] ?? null, requirePrice && key === 'input' && data && isUnpriced(data) ? t('models.priceUnavailable') : none),
     })
@@ -67,6 +69,7 @@ export function ModelsGrid({ models, showFamily, showUsage, requirePrice, select
         field: 'name',
         flex: 2,
         minWidth: 180,
+        suppressColumnsToolPanel: true,
         cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelNameCell name={data.name} disabled={requirePrice && isUnpriced(data)} /> : null),
       },
       {
@@ -78,7 +81,7 @@ export function ModelsGrid({ models, showFamily, showUsage, requirePrice, select
       },
       tokens('context_length', 'models.context'),
       tokens('max_output_tokens', 'models.maxOutput'),
-      ...pricedKeys.map(([key, headerKey]) => price(key, headerKey)),
+      ...PRICE_COLUMNS.map(([key, headerKey]) => price(key, headerKey)),
       {
         colId: 'inputs',
         headerName: t('models.inputs'),
