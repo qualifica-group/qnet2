@@ -37,6 +37,15 @@ describe('AiEmptyState', () => {
     expect(screen.getAllByRole('button')).toHaveLength(3)
   })
 
+  it('renders equal suggestions without duplicate React keys', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    renderWithProviders(<AiEmptyState suggestions={['Uguale', 'Uguale']} onPickSuggestion={vi.fn()} />)
+
+    expect(screen.getAllByRole('button', { name: 'Uguale' })).toHaveLength(2)
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
+  })
+
   it('falls back when the configured values are empty or null', () => {
     renderWithProviders(<AiEmptyState text={null} suggestions={[]} onPickSuggestion={vi.fn()} />)
 

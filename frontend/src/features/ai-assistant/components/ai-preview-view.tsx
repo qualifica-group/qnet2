@@ -44,7 +44,7 @@ export function AiPreviewBody({ view, preview }: Props) {
                       <th scope="row" className="w-2/5 py-0.5 pr-2 align-top font-medium text-muted-foreground">
                         {row.label}
                       </th>
-                      <td className="py-0.5 break-words [overflow-wrap:anywhere]">{row.value}</td>
+                      <td className="py-0.5 whitespace-pre-line break-words [overflow-wrap:anywhere]">{row.value}</td>
                     </tr>
                   ))}
                 </tbody>

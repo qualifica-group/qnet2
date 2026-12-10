@@ -182,6 +182,21 @@ describe('AiComposer send (AC-021, AC-024)', () => {
     expect(screen.getByRole('button', { name: 'Rimuovi nota.pdf' })).toBeInTheDocument()
   })
 
+  it('does not overwrite what was typed while the refused POST was in flight', async () => {
+    const { textbox } = await renderComposer()
+    let refuse: (error: unknown) => void = () => {}
+    vi.mocked(sendAiMessage).mockReturnValue(new Promise((_resolve, reject) => { refuse = reject }))
+    typeInto(textbox, 'Prima')
+    fireEvent.click(screen.getByRole('button', { name: 'Invia' }))
+    await waitFor(() => expect(sendAiMessage).toHaveBeenCalledTimes(1))
+    typeInto(textbox, 'Dopo')
+
+    refuse(httpError(503))
+
+    await screen.findByRole('alert')
+    expect(textbox.value).toBe('Dopo')
+  })
+
   it('tells the person to wait when a turn is already active (409), keeping the draft', async () => {
     const { textbox } = await renderComposer()
     vi.mocked(sendAiMessage).mockRejectedValue(httpError(409))
