@@ -19,12 +19,12 @@ export const aiAssistantCosts = {
     reasoning: 'Reasoning tokens',
   },
   caps: {
-    title: 'Current month and caps',
+    title: 'Current period and limits',
     month: 'Month',
-    spent: 'Spent by everyone',
-    capTotal: 'Total cap',
-    capPerson: 'Cap per person',
-    noCap: 'No cap',
+    spent: 'Spent in the current period',
+    capTotal: 'Company-wide spend limit',
+    capPerson: 'Spend limit per person',
+    noCap: 'No limit',
   },
   charts: {
     total: 'Total',

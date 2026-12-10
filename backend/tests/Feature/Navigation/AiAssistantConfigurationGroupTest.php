@@ -19,11 +19,12 @@ it('groups the AI assistant settings pages under Configurazione for a super-admi
     expect($group['label'])->toBe('navigation.aiSettings')
         ->and($group['route'])->toBeNull()
         // A list, not a map by key: a repeated page would hide in the map
-        ->and(array_column($group['children'], 'key'))->toBe(['ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions'])
+        ->and(array_column($group['children'], 'key'))->toBe(['ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions', 'ai-assistant-spend-limits'])
         ->and(collect($group['children'])->pluck('route', 'key')->all())->toBe([
             'ai-assistant-settings' => '/dev/ai-assistant-settings',
             'ai-assistant-costs' => '/dev/ai-assistant-costs',
             'ai-assistant-restrictions' => '/dev/ai-assistant-restrictions',
+            'ai-assistant-spend-limits' => '/dev/ai-assistant-spend-limits',
         ]);
 });
 
@@ -31,5 +32,5 @@ it('hides the AI settings group from anyone who is not a super-admin', function 
     Sanctum::actingAs(User::factory()->create());
 
     expect(navigationNodeKeys($this->getJson('/api/navigation')->json('data'))->all())
-        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions');
+        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions', 'ai-assistant-spend-limits');
 });

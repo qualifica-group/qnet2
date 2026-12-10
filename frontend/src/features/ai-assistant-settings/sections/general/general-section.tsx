@@ -15,9 +15,8 @@ import type { SectionComponent } from '@/features/ai-assistant-settings/sections
 import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
 const CURRENCY_SYMBOL = '$'
-const CAP_FIELDS = ['spend_cap_person_usd', 'spend_cap_total_usd'] as const
 
-/** General switch and monthly spend caps. */
+/** General switch and spend cap per person. */
 export const GeneralSection: SectionComponent<'general'> = ({ data }) => {
   const { t } = useTranslation('aiAssistantSettings')
   const { form, onSubmit, isPending } = useSectionForm<'general', GeneralFormValues>({
@@ -48,38 +47,33 @@ export const GeneralSection: SectionComponent<'general'> = ({ data }) => {
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold">{t('general.caps.title')}</h3>
         <p className="text-xs text-muted-foreground">{t('general.caps.description')}</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {CAP_FIELDS.map((name) => (
-            <FormField
-              key={name}
-              control={form.control}
-              name={name}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t(name === 'spend_cap_person_usd' ? 'general.caps.person' : 'general.caps.total')}</FormLabel>
-                  <div className="relative">
-                    <FormControl>
-                      <Input
-                        {...field}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        className="pr-8"
-                        onBlur={() => {
-                          field.onChange(formatCapText(field.value))
-                          field.onBlur()
-                        }}
-                      />
-                    </FormControl>
-                    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
-                      {CURRENCY_SYMBOL}
-                    </span>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ))}
-        </div>
+        <FormField
+          control={form.control}
+          name="spend_cap_person_usd"
+          render={({ field }) => (
+            <FormItem className="sm:max-w-xs">
+              <FormLabel>{t('general.caps.person')}</FormLabel>
+              <div className="relative">
+                <FormControl>
+                  <Input
+                    {...field}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    className="pr-8"
+                    onBlur={() => {
+                      field.onChange(formatCapText(field.value))
+                      field.onBlur()
+                    }}
+                  />
+                </FormControl>
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+                  {CURRENCY_SYMBOL}
+                </span>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
       </div>
     </SectionForm>
   )
