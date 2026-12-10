@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
+import type { CatalogProvidersResponse } from '@/features/ai-assistant-settings/contracts'
 import type {
   AiAssistantSettings,
   AiModelProvider,
@@ -28,6 +29,14 @@ export async function fetchAiModels(search: string, limit: number): Promise<AiMo
     params: { search: search || undefined, offset: 0, limit },
   })
   return data
+}
+
+/** The providers of a model on OpenRouter, filtered by the criteria saved on the server. */
+export async function fetchProviderCatalog(model: string): Promise<CatalogProvidersResponse> {
+  const { data } = await apiClient.get<ApiResponse<CatalogProvidersResponse>>('/ai-assistant/catalog/providers', {
+    params: { service: 'openrouter', model },
+  })
+  return data.data
 }
 
 export async function fetchAiModelProviders(modelId: string): Promise<AiModelProvider[]> {

@@ -21,7 +21,10 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
   fetchAiModels: (search: string, limit: number) => fetchModelsMock(search, limit),
   fetchAiModelProviders: (modelId: string) => fetchProvidersMock(modelId),
+  fetchProviderCatalog: () => Promise.resolve({ items: [], speed: 'available' }),
 }))
+// The grid has its own test (it needs AG Grid and the UI scale).
+vi.mock('@/features/ai-assistant-settings/provider-grid', () => ({ ProviderGrid: () => null }))
 vi.mock('@/routes/breadcrumbs', () => ({ AppBreadcrumbs: () => null }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: () => false, hasRole: (role: string) => hasRoleMock(role), roles: [], isLoading: false }),
@@ -46,7 +49,7 @@ const settings: AiAssistantSettings = {
     model: { model_id: 'deepseek/deepseek-v4-flash-0731' },
     fallbacks: {},
     reasoning: {},
-    provider: {},
+    provider: { preferred_provider: null, service: 'openrouter', model_id: 'deepseek/deepseek-v4-flash-0731', zdr: true, data_collection: 'deny' },
     routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
     instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
     empty_screen: {
@@ -196,7 +199,8 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(6)
+    // REQUIREMENT CHANGED (ticket 07): the provider section is built too
+    expect(screen.getAllByRole('region')).toHaveLength(7)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })

@@ -6,14 +6,11 @@ import type { ColDef } from 'ag-grid-community'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
 import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
 import { useUiScale } from '@/features/appearance/ui-scale-context'
-import type { ModelProvider } from '@/features/ai-assistant-settings/contracts'
-import { formatPrice } from '@/features/ai-assistant-settings/format'
+import type { ModelProvider, ProviderSpeed } from '@/features/ai-assistant-settings/contracts'
 import { providerGridNamespace } from '@/features/ai-assistant-settings/provider-grid-texts'
+import { formatPrice } from '@/features/ai-assistant-settings/format'
 
 setupAgGrid()
-
-/** Whether the speed figures of the list arrived (`ProviderSpeedStatus` of the backend). */
-export type ProviderSpeed = 'available' | 'no_key' | 'unavailable'
 
 const FASTEST_NAME = 'provider-preference'
 const SELECTED_ROW_CLASS = 'ag-row-selected'
