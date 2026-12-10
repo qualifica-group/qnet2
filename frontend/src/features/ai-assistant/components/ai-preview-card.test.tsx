@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AxiosError } from 'axios'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import '@/i18n'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from '@/i18n'
+import { aiAssistantWrites as writesIt } from '@/i18n/locales/it-ai-assistant-writes'
+import { aiAssistantWrites as writesEn } from '@/i18n/locales/en-ai-assistant-writes'
 
 vi.mock('@/features/ai-assistant/api', () => ({ confirmAiPreview: vi.fn(), cancelAiPreview: vi.fn() }))
 
 import { cancelAiPreview, confirmAiPreview } from '@/features/ai-assistant/api'
 import { AiPreviewCard } from '@/features/ai-assistant/components/ai-preview-card'
 import { aiAssistantKeys } from '@/features/ai-assistant/query-keys'
+import type { AiGroupPreview } from '@/features/ai-assistant/preview-group-contracts'
 import type { AiPreview, AiTurn } from '@/features/ai-assistant/types'
 
 const NOW = new Date('2026-11-26T10:00:00Z').getTime()
@@ -43,6 +46,74 @@ function setup(current: AiTurn = turn()) {
   )
   return { queryClient, ...view }
 }
+
+// Phase A: the namespace is registered by the page in phase B; the test registers it itself.
+beforeAll(() => {
+  i18n.addResourceBundle('it', 'aiAssistantWrites', writesIt, true, true)
+  i18n.addResourceBundle('en', 'aiAssistantWrites', writesEn, true, true)
+})
+
+const GROUP_CONTENT = '**Gruppo di 3 azioni**\n\n**Azione 1 di 3**: Crea attivita A\n\n**Azione 2 di 3**: Crea attivita B\n\n**Azione 3 di 3**: Crea attivita C'
+
+describe('AiPreviewCard group', () => {
+  beforeEach(() => {
+    vi.mocked(confirmAiPreview).mockReset()
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('lists every action of an open group with a single Confirm that sends only the preview id', async () => {
+    vi.mocked(confirmAiPreview).mockResolvedValue(turn({ status: 'queued' }))
+    setup(turn({ preview: preview({ content: GROUP_CONTENT }) }))
+
+    const card = screen.getByRole('group', { name: 'Modifica da confermare' })
+    expect(card).toHaveTextContent('Crea attivita A')
+    expect(card).toHaveTextContent('Crea attivita C')
+    expect(screen.getAllByRole('button', { name: 'Conferma' })).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }))
+
+    await waitFor(() => expect(confirmAiPreview).toHaveBeenCalledWith(1, 5, 'a1b2c3d4e5f6a1b2c3d4e5f6'))
+    expect(confirmAiPreview).toHaveBeenCalledTimes(1)
+  })
+
+  it('confirms nothing without a click on the button', () => {
+    setup(turn({ preview: preview({ content: GROUP_CONTENT }) }))
+
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+
+    expect(confirmAiPreview).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('shows for each action of a confirmed group sent, not sent or the fixed limit message', () => {
+    const closed: AiGroupPreview = {
+      ...preview({ content: GROUP_CONTENT, state: 'rejected', outcome: 'rejected' }),
+      actions: [
+        { number: 1, state: 'sent', code: null },
+        { number: 2, state: 'not_sent', code: 'limite_orario' },
+        { number: 3, state: 'not_sent', code: 'limite_orario' },
+      ],
+    }
+    setup(turn({ status: 'completed', preview: closed }))
+
+    const card = screen.getByRole('group', { name: 'Modifica da confermare' })
+    const items = within(within(card).getByRole('list', { name: 'Azioni del gruppo' })).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    expect(items[0]).toHaveTextContent('Partita')
+    expect(items[1]).toHaveTextContent('Non partita')
+    expect(items[1]).toHaveTextContent('Limite orario di scritture raggiunto')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows no per-action list for a single write', () => {
+    setup(turn({ status: 'completed', preview: preview({ state: 'confirmed', outcome: 'succeeded' }) }))
+    expect(screen.queryByRole('list', { name: 'Azioni del gruppo' })).not.toBeInTheDocument()
+  })
+})
 
 describe('AiPreviewCard', () => {
   beforeEach(() => {

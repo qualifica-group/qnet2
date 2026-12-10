@@ -1,0 +1,85 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import i18n from '@/i18n'
+import { aiAssistantWrites as writesIt } from '@/i18n/locales/it-ai-assistant-writes'
+import { aiAssistantWrites as writesEn } from '@/i18n/locales/en-ai-assistant-writes'
+import { WritePolicySection } from '@/features/ai-assistant-writes/write-policy-section'
+import type { WritePolicy, WritePolicyView } from '@/features/ai-assistant-writes/write-policy-form'
+
+// Phase A: the namespace is registered by the page in phase B; the test registers it itself.
+beforeAll(() => {
+  i18n.addResourceBundle('it', 'aiAssistantWrites', writesIt, true, true)
+  i18n.addResourceBundle('en', 'aiAssistantWrites', writesEn, true, true)
+})
+
+const POLICY: WritePolicy = {
+  soglia: { creazione: 10, modifica: 10, eliminazione: 10 },
+  finestra_ms: 300000,
+  gruppo_massimo: 50,
+  limite_ora: { creazione: 100, modifica: 100, eliminazione: 10 },
+  limite_giorno: { creazione: 300, modifica: 300, eliminazione: 30 },
+}
+const VIEW: WritePolicyView = { policy: POLICY, ceilings: POLICY, ceilings_reason: null }
+
+function setup(view: WritePolicyView = VIEW, saveError: 'invalid' | 'above_ceiling' | 'generic' | null = null) {
+  const onSave = vi.fn()
+  render(<WritePolicySection view={view} isSaving={false} saveError={saveError} onSave={onSave} />)
+  return onSave
+}
+
+describe('WritePolicySection', () => {
+  it('shows every value with the ceiling of the connector next to it', () => {
+    setup()
+
+    expect(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ })).toHaveValue(5)
+    expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toHaveValue(50)
+    expect(screen.getByRole('spinbutton', { name: /^Limite orario, per tipo: Eliminazioni/ })).toHaveValue(10)
+    expect(screen.getAllByText('massimo 10')).toHaveLength(4)
+    expect(screen.getByText('massimo 50')).toBeInTheDocument()
+    expect(screen.getAllByText('massimo 300')).toHaveLength(2)
+  })
+
+  it('refuses a value above the ceiling with a fixed text and sends nothing', () => {
+    const onSave = setup()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '51' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Un valore supera il massimo del connettore: abbassalo.')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('sends the contract object, with the window in milliseconds, when the values are valid', () => {
+    const onSave = setup()
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ }), { target: { value: '2' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Senza conferma, per tipo, nella finestra: Creazioni/ }), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    expect(onSave).toHaveBeenCalledWith({
+      ...POLICY,
+      finestra_ms: 120000,
+      soglia: { ...POLICY.soglia, creazione: 0 },
+    })
+  })
+
+  it('says the ceilings are unknown, with the fixed reason, and still lets the person save', () => {
+    const onSave = setup({ policy: POLICY, ceilings: null, ceilings_reason: 'unreachable' })
+
+    expect(screen.getByText(/Il connettore non risponde: i massimi non sono noti\./)).toBeInTheDocument()
+    expect(screen.queryByText(/^massimo /)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+    expect(onSave).toHaveBeenCalledWith(POLICY)
+  })
+
+  it('never shows an unexpected reason text, only the fixed generic one', () => {
+    setup({ policy: POLICY, ceilings: null, ceilings_reason: '<b>boom</b> secret' })
+    expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Il connettore non risponde: i massimi non sono noti\./)).toBeInTheDocument()
+  })
+
+  it('shows the fixed text of a refusal of the server', () => {
+    setup(VIEW, 'above_ceiling')
+    expect(screen.getByRole('alert')).toHaveTextContent('Un valore supera il massimo del connettore: abbassalo.')
+  })
+})
