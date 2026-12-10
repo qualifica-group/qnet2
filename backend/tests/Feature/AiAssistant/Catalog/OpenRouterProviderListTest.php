@@ -120,3 +120,27 @@ it('never lets the key leak into the exception', function () {
         expect($e->getMessage())->not->toContain(FAKE_PROVIDER_LIST_KEY);
     }
 });
+
+it('names the providers the data rules take out, and not those that lack a required parameter', function () {
+    Http::fake([
+        'openrouter.test/api/v1/endpoints/zdr' => Http::response(['data' => [
+            ['model_id' => 'acme/model-x', 'tag' => 'fast', 'safety_retention' => false],
+        ]]),
+        'openrouter.test/api/v1/models/acme/model-x/endpoints' => Http::response(['data' => ['endpoints' => [
+            fakeEndpoint('fast', 'Fast Inc'),
+            fakeEndpoint('safe', 'Safe Co'),
+            fakeEndpoint('notools', 'No Tools', ['supported_parameters' => ['temperature']]),
+        ]]]),
+    ]);
+
+    $listing = providerListWithKey(FAKE_PROVIDER_LIST_KEY)->forModel('acme/model-x', zdr: true, dataCollection: 'allow');
+
+    expect($listing->toArray()['excluded'])->toBe([['tag' => 'safe', 'name' => 'Safe Co']])
+        ->and(array_column($listing->toArray()['items'], 'tag'))->toBe(['fast']);
+});
+
+it('has no excluded provider when no data rule filters the list', function () {
+    Http::fake(['*' => Http::response(['data' => ['endpoints' => [fakeEndpoint('fast', 'Fast Inc')]]])]);
+
+    expect(providerListWithKey(FAKE_PROVIDER_LIST_KEY)->forModel('acme/model-x', false, 'allow')->toArray()['excluded'])->toBe([]);
+});
