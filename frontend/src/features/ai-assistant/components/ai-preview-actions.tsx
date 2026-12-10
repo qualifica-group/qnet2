@@ -1,15 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { AI_PREVIEW_REASON_CODES } from '@/features/ai-assistant/preview-group-contracts'
-import type { AiPreview, AiPreviewAction, AiPreviewActionState } from '@/features/ai-assistant/types'
+import type { AiActionOutcomeData, AiActionOutcomeKind } from '@/features/ai-assistant/action-outcome'
+import type { AiPreviewAction } from '@/features/ai-assistant/types'
 
 const KNOWN_REASONS: readonly string[] = AI_PREVIEW_REASON_CODES
-/** What can be said of one action once the preview is no longer open. */
-export type AiActionOutcomeKind = AiPreviewActionState | 'cancelled' | 'expired'
-export interface AiActionOutcomeData {
-  kind: AiActionOutcomeKind
-  /** Connector code of the reason when the action was not written; never shown as it is. */
-  code: string | null
-}
 const KIND_CLASS: Record<AiActionOutcomeKind, string> = {
   sent: 'text-foreground',
   not_sent: 'text-destructive',
@@ -23,33 +17,6 @@ function reasonKey(outcome: AiActionOutcomeData): string | null {
     return null
   }
   return outcome.code !== null && KNOWN_REASONS.includes(outcome.code) ? outcome.code : 'other'
-}
-
-/**
- * The outcome of action `number` of a closed preview: the one the connector reported for it (group) or,
- * without a list, the one of the whole preview. `null` while the preview is open or waits for its outcome.
- */
-export function actionOutcome(preview: AiPreview, number: number): AiActionOutcomeData | null {
-  const listed = preview.actions?.find((action) => action.number === number)
-  if (listed) {
-    return { kind: listed.state, code: listed.code }
-  }
-  switch (preview.outcome) {
-    case 'succeeded':
-      return { kind: 'sent', code: null }
-    case 'rejected':
-      return { kind: 'not_sent', code: null }
-    case 'stale':
-      return { kind: 'not_sent', code: 'record_cambiato' }
-    case 'uncertain':
-      return { kind: 'uncertain', code: null }
-    case 'cancelled':
-      return { kind: 'cancelled', code: null }
-    case 'expired':
-      return { kind: 'expired', code: null }
-    default:
-      return null
-  }
 }
 
 /** The label of an outcome and, for an action not written, the fixed text of its reason. */

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { ActionOutcome, actionOutcome } from '@/features/ai-assistant/components/ai-preview-actions'
+import { actionOutcome } from '@/features/ai-assistant/action-outcome'
+import { ActionOutcome } from '@/features/ai-assistant/components/ai-preview-actions'
 import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown'
 import type { AiPreview, AiPreviewView } from '@/features/ai-assistant/types'
 
