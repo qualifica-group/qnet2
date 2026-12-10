@@ -53,7 +53,21 @@ function orc_fake(): void
     Cache::flush();
     config()->set('ai-assistant.openrouter.base_url', 'https://openrouter.test/api/v1');
     config()->set('ai-assistant.openrouter.api_key', ORC_KEY);
-    Http::fake(['openrouter.test/api/v1/models*' => Http::response(orc_body())]);
+    Http::fake([
+        'openrouter.test/api/v1/models*' => Http::response(orc_body()),
+        'openrouter.test/api/v1/datasets/rankings-daily*' => Http::response(orc_rankings()),
+    ]);
+}
+
+/** Tool-calling tokens per day as the ranking dataset gives them; the "other" row is the long tail. */
+function orc_rankings(): array
+{
+    return ['data' => [
+        ['date' => '2026-12-08', 'model_permaslug' => 'anthropic/claude-fable-5.2', 'total_tokens' => '1000'],
+        ['date' => '2026-12-09', 'model_permaslug' => 'anthropic/claude-fable-5.2', 'total_tokens' => '500'],
+        ['date' => '2026-12-09', 'model_permaslug' => 'amazon/nova', 'total_tokens' => '70'],
+        ['date' => '2026-12-09', 'model_permaslug' => 'other', 'total_tokens' => '99999'],
+    ], 'meta' => ['as_of' => '2026-12-10T02:00:00.000Z']];
 }
 
 /** OpenRouter at another host answers 500 and echoes the key: an earlier fake of the same host would win. */
@@ -146,7 +160,50 @@ describe('endpoint', function () {
                 ['name' => 'Acme', 'model_count' => 1, 'latest_release_at' => null],
             ])
             ->and($response->json())->not->toHaveKey('pagination');
-        Http::assertSentCount(1);
+        // The list, then the trend order and the ranking for the usage columns.
+        Http::assertSentCount(3);
+    });
+
+    it('carries trend and tool usage per model, with the source date, and a null for models outside the ranking', function () {
+        $data = $this->getJson('/api/ai-assistant/models')->assertOk()->json('data');
+        $byId = array_column($data['models'], null, 'id');
+
+        expect($byId['anthropic/claude-fable-5.2']['trend_rank'])->toBe(1)
+            ->and($byId['anthropic/claude-fable-5.2']['tool_usage_7d'])->toBe(1500)
+            ->and($byId['amazon/nova']['trend_rank'])->toBe(3)
+            ->and($byId['amazon/nova']['tool_usage_7d'])->toBe(70)
+            ->and($byId['amazon/ergo']['tool_usage_7d'])->toBeNull()
+            ->and($data['as_of'])->toBe('2026-12-10T02:00:00.000Z')
+            ->and($data['unavailable_reason'])->toBeNull();
+    });
+
+    it('leaves the usage empty with a fixed reason without a key, and the list still works', function () {
+        config()->set('ai-assistant.openrouter.api_key', null);
+
+        $data = $this->getJson('/api/ai-assistant/models')->assertOk()->json('data');
+
+        expect($data['models'])->toHaveCount(5)
+            ->and(array_filter(array_column($data['models'], 'tool_usage_7d')))->toBe([])
+            ->and($data['unavailable_reason'])->toBe('no_key')
+            ->and($data['as_of'])->toBeNull();
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'rankings-daily'));
+    });
+
+    it('leaves the usage empty when the ranking does not answer, and the list still works', function () {
+        // Another host: an earlier fake of the same host would win.
+        config()->set('ai-assistant.openrouter.base_url', 'https://ranking-down.test/api/v1');
+        Http::fake([
+            'ranking-down.test/api/v1/models*' => Http::response(orc_body()),
+            'ranking-down.test/api/v1/datasets/rankings-daily*' => Http::response('down '.ORC_KEY, 500),
+        ]);
+
+        $response = $this->getJson('/api/ai-assistant/models')->assertOk();
+
+        expect($response->json('data.models'))->toHaveCount(5)
+            ->and($response->json('data.unavailable_reason'))->toBe('unavailable')
+            ->and($response->json('data.models.0.tool_usage_7d'))->toBeNull()
+            ->and($response->json('data.models.0.trend_rank'))->toBe(1)
+            ->and($response->getContent())->not->toContain(ORC_KEY);
     });
 
     it('exposes inputs and reasoning of each model for the tickets that read capabilities', function () {
@@ -162,7 +219,7 @@ describe('endpoint', function () {
         $this->getJson('/api/ai-assistant/models')->assertOk();
         $this->getJson('/api/ai-assistant/models')->assertOk();
 
-        Http::assertSentCount(1);
+        Http::assertSentCount(3);
     });
 
     it('answers 503 with the fixed text and no key when OpenRouter fails', function () {

@@ -47,19 +47,19 @@ export function usageUnavailableKey(reason: UsageStats['unavailable_reason']): s
 }
 
 /** The two columns and their sort, ready to append to the model grid (phase B). `t` is bound to `aiAssistantUsage`. */
-export function buildUsageColumns(t: TFunction, language: string): ColDef<UsageRow>[] {
+export function buildUsageColumns<TRow extends UsageRow>(t: TFunction, language: string): ColDef<TRow>[] {
   return [
     {
       colId: 'trend_rank',
       headerName: t('columns.trend'),
-      field: 'trend_rank',
+      valueGetter: ({ data }) => data?.trend_rank ?? null,
       valueFormatter: ({ value }) => (value === null || value === undefined ? NO_VALUE : `#${value}`),
       comparator: (a, b, _na, _nb, isDescending) => compareTrend(a ?? null, b ?? null, isDescending),
     },
     {
       colId: 'tool_usage_7d',
       headerName: t('columns.toolUsage'),
-      field: 'tool_usage_7d',
+      valueGetter: ({ data }) => data?.tool_usage_7d ?? null,
       valueFormatter: ({ value }) => formatToolUsage(value ?? null, language),
       comparator: (a, b, _na, _nb, isDescending) => compareToolUsage(a ?? null, b ?? null, isDescending),
     },

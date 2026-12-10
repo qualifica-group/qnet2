@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import i18n from '@/i18n'
+import { usageStatsEn, usageStatsIt } from '@/features/ai-assistant-settings/usage-stats-i18n'
 import { aiAssistantCatalog } from '@/features/ai-assistant-settings/catalog/catalog-translations'
 import { CATALOG_VIEWS } from '@/features/ai-assistant-settings/catalog/catalog-views'
 import { ServiceCatalogView } from '@/features/ai-assistant-settings/catalog/service-catalog-view'
@@ -62,12 +63,13 @@ function model(overrides: Partial<ModelDescriptor> & Pick<ModelDescriptor, 'id' 
 const models: ModelDescriptor[] = [
   model({
     id: 'anthropic/claude-fable-5.2', name: 'Claude Fable 5.2', family: 'Anthropic', context_length: 1000000,
-    inputs: ['text', 'image'], reasoning_levels: ['high', 'low'],
+    inputs: ['text', 'image'], reasoning_levels: ['high', 'low'], trend_rank: 1, tool_usage_7d: 1500,
     prices: { ...prices, input: '8', output: '40', cache_read: '0.2' },
   }),
   model({ id: 'anthropic/claude-old', name: 'Claude Old', family: 'Anthropic', released_at: null, max_output_tokens: null }),
   model({ id: 'openai/gpt-7', name: 'GPT 7', family: 'OpenAI', inputs: ['text', 'document', 'audio'] }),
 ]
+const usageSource = { as_of: '2026-12-10T02:00:00.000Z', unavailable_reason: null }
 const families: ModelFamily[] = [
   { name: 'Anthropic', model_count: 2, latest_release_at: '2026-11-09T19:49:41+00:00' },
   { name: 'OpenAI', model_count: 1, latest_release_at: '2026-11-09T19:49:41+00:00' },
@@ -85,13 +87,15 @@ function renderView(onSelectModel = vi.fn(), selectedModelId: string | null = nu
 
 beforeAll(async () => {
   i18n.addResourceBundle('en', 'aiAssistantCatalog', aiAssistantCatalog.en, true, true)
+  i18n.addResourceBundle('en', 'aiAssistantUsage', usageStatsEn, true, true)
+  i18n.addResourceBundle('it', 'aiAssistantUsage', usageStatsIt, true, true)
   i18n.addResourceBundle('it', 'aiAssistantCatalog', aiAssistantCatalog.it, true, true)
   await i18n.changeLanguage('en')
 })
 
 beforeEach(() => {
   vi.clearAllMocks()
-  getMock.mockResolvedValue({ data: { success: true, data: { models, families } } })
+  getMock.mockResolvedValue({ data: { success: true, data: { models, families, ...usageSource } } })
 })
 
 describe('OpenRouterCatalogView', () => {
@@ -137,6 +141,41 @@ describe('OpenRouterCatalogView', () => {
     expect(input({ data: models[0] })).toBe(8)
     expect(input({ data: models[1] })).toBeNull()
     expect(byId('inputs').sortable).toBe(false)
+  })
+
+  it('shows trend and tool usage of each model, a dash outside the ranking, and the source under the grid', async () => {
+    renderView()
+    fireEvent.click(await screen.findByText('Anthropic'))
+
+    const row = screen.getByText('Claude Fable 5.2').closest('tr') as HTMLElement
+    expect(within(row).getByText('#1')).toBeInTheDocument()
+    expect(within(row).getByText('1.5K')).toBeInTheDocument()
+    const old = screen.getByText('Claude Old').closest('tr') as HTMLElement
+    expect(within(old).getAllByText('—')).toHaveLength(2)
+    expect(screen.getByRole('columnheader', { name: 'Trend' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Tool use (7 days)' })).toBeInTheDocument()
+    expect(screen.getByText('Source: OpenRouter (openrouter.ai/rankings), updated 10/12/2026')).toBeInTheDocument()
+  })
+
+  it('sorts by trend (position 1 first) and by tool usage (more tokens first), unknown values last', async () => {
+    renderView()
+    fireEvent.click(await screen.findByText('Anthropic'))
+
+    const byId = (colId: string) => lastColumnDefs.find((def) => def.colId === colId) as ColDef
+    const compare = (colId: string) =>
+      byId(colId).comparator as (a: number | null, b: number | null, na: unknown, nb: unknown, desc: boolean) => number
+    expect(compare('trend_rank')(1, 2, null, null, false)).toBeLessThan(0)
+    expect(compare('tool_usage_7d')(1500, 70, null, null, false)).toBeLessThan(0)
+    expect(compare('tool_usage_7d')(null, 70, null, null, false)).toBeGreaterThan(0)
+  })
+
+  it('says why the usage is empty with the fixed text, and the models still work', async () => {
+    getMock.mockResolvedValue({ data: { success: true, data: { models, families, as_of: null, unavailable_reason: 'no_key' } } })
+    renderView()
+    fireEvent.click(await screen.findByText('Anthropic'))
+
+    expect(screen.getByText('Usage figures are not available: no OpenRouter key is saved.')).toBeInTheDocument()
+    expect(screen.getByText('Claude Fable 5.2')).toBeInTheDocument()
   })
 
   it('searches all families, showing the family column, and ignores the open family', async () => {

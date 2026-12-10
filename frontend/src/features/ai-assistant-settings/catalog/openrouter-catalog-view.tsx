@@ -9,6 +9,7 @@ import { filterModels, modelsOfFamily } from '@/features/ai-assistant-settings/c
 import type { CatalogViewProps } from '@/features/ai-assistant-settings/catalog/catalog-view-props'
 import { FamiliesGrid } from '@/features/ai-assistant-settings/catalog/families-grid'
 import { ModelsGrid } from '@/features/ai-assistant-settings/catalog/models-grid'
+import { UsageSourceNote } from '@/features/ai-assistant-settings/usage-source-note'
 
 /**
  * The OpenRouter view (spec 0456): the families grid, one click to the models of a family, a search over
@@ -54,13 +55,16 @@ export function OpenRouterCatalogView({ selectedModelId, onSelectModel }: Catalo
       </div>
 
       {searching || family !== null ? (
-        <ModelsGrid
-          label={searching ? t('searchResults') : t('models.titleOfFamily', { family })}
-          models={shown}
-          onSelectModel={onSelectModel}
-          selectedModelId={selectedModelId}
-          showFamily={searching}
-        />
+        <>
+          <ModelsGrid
+            label={searching ? t('searchResults') : t('models.titleOfFamily', { family })}
+            models={shown}
+            onSelectModel={onSelectModel}
+            selectedModelId={selectedModelId}
+            showFamily={searching}
+          />
+          <UsageSourceNote stats={data} />
+        </>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{t('families.openHint')}</p>
