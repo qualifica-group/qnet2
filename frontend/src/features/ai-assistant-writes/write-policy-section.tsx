@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, type Control } from 'react-hook-form'
+import { Fragment, type ReactNode } from 'react'
+import { useForm, useWatch, type Control } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -24,6 +25,12 @@ const DEFAULT_UNKNOWN_REASON = 'unreachable'
 
 export type WritePolicySaveError = 'invalid' | 'above_ceiling' | 'generic' | null
 
+interface ClassRow {
+  title: string
+  prefix: 'threshold' | 'hour_limit' | 'day_limit'
+  key: 'soglia' | 'limite_ora' | 'limite_giorno'
+}
+
 interface Props {
   view: WritePolicyView
   isSaving: boolean
@@ -40,10 +47,12 @@ interface FieldProps {
   min?: number
   /** Largest value of the contract, when it is a small number worth telling. */
   max?: number
+  /** Label kept for assistive technology only: the row and the column headers already say it. */
+  hideLabel?: boolean
   control: Control<WritePolicyFormValues>
 }
 
-function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, control }: FieldProps) {
+function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, hideLabel = false, control }: FieldProps) {
   const { t } = useTranslation('aiAssistantWrites')
   return (
     <FormField
@@ -51,7 +60,7 @@ function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, control }:
       name={field}
       render={({ field: input }) => (
         <FormItem className="gap-1 text-xs">
-          <FormLabel className="text-xs">{label}</FormLabel>
+          <FormLabel className={hideLabel ? 'sr-only' : 'text-xs'}>{label}</FormLabel>
           <FormControl>
             <Input type="number" min={min} step={unit === 1 ? 1 : 'any'} {...input} />
           </FormControl>
@@ -84,21 +93,46 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
       onSave(result.policy)
     }
   })
-  const perClassFields = (title: string, prefix: 'threshold' | 'hour_limit' | 'day_limit', key: 'soglia' | 'limite_ora' | 'limite_giorno') => (
-    <fieldset className="grid gap-3 sm:grid-cols-3">
-      <legend className="mb-1 text-xs font-medium">{title}</legend>
-      {WRITE_CLASSES.map((writeClass) => {
-        const field = `${prefix}_${CLASS_SUFFIX[writeClass]}` as WritePolicyField
-        return (
-          <PolicyField
-            key={field}
-            field={field}
-            label={`${title}: ${t(`section.classes.${writeClass}`)}`}
-            ceiling={ceilings?.[key][writeClass] ?? null}
-            control={form.control}
-          />
-        )
-      })}
+  const perClassGrid = (rows: ClassRow[]) => (
+    <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+      {WRITE_CLASSES.map((writeClass) => (
+        <span key={writeClass} className="text-xs font-medium">
+          {t(`section.classes.${writeClass}`)}
+        </span>
+      ))}
+      {rows.map(({ title, prefix, key }) => (
+        <Fragment key={prefix}>
+          <span className="col-span-3 -mb-2 text-xs text-muted-foreground">{title}</span>
+          {WRITE_CLASSES.map((writeClass) => {
+            const field = `${prefix}_${CLASS_SUFFIX[writeClass]}` as WritePolicyField
+            return (
+              <PolicyField
+                key={field}
+                field={field}
+                label={`${title}: ${t(`section.classes.${writeClass}`)}`}
+                hideLabel
+                ceiling={ceilings?.[key][writeClass] ?? null}
+                control={form.control}
+              />
+            )
+          })}
+        </Fragment>
+      ))}
+    </div>
+  )
+  const windowText = useWatch({ control: form.control, name: 'window_minutes' })
+  const minutes = Number(windowText)
+  const minutesKnown = windowText.trim() !== '' && Number.isFinite(minutes) && minutes > 0
+  const confirmRows: ClassRow[] = [{ title: t('section.confirm.threshold'), prefix: 'threshold', key: 'soglia' }]
+  const blockRows: ClassRow[] = [
+    { title: t('section.block.hourLimit'), prefix: 'hour_limit', key: 'limite_ora' },
+    { title: t('section.block.dayLimit'), prefix: 'day_limit', key: 'limite_giorno' },
+  ]
+  const box = (title: string, description: string, children: ReactNode) => (
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3">
+      <legend className="px-1 text-sm font-semibold">{title}</legend>
+      <p className="text-xs text-muted-foreground">{description}</p>
+      {children}
     </fieldset>
   )
 
@@ -117,13 +151,18 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
         <form noValidate onSubmit={save} className="flex flex-col gap-3">
           {/* Locked while saving: the answer replaces the values, an edit made meanwhile would be lost */}
           <fieldset disabled={isSaving} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-          {perClassFields(t('section.threshold'), 'threshold', 'soglia')}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <PolicyField field="window_minutes" label={t('section.window')} ceiling={ceilings?.finestra_ms ?? null} unit={MS_PER_MINUTE} min={WINDOW_MIN_MS / MS_PER_MINUTE} max={WINDOW_MAX_MS / MS_PER_MINUTE} control={form.control} />
-            <PolicyField field="max_group" label={t('section.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} min={1} control={form.control} />
-          </div>
-          {perClassFields(t('section.hourLimit'), 'hour_limit', 'limite_ora')}
-          {perClassFields(t('section.dayLimit'), 'day_limit', 'limite_giorno')}
+          {box(
+            t('section.confirm.title'),
+            minutesKnown ? t('section.confirm.description', { minutes }) : t('section.confirm.descriptionNoMinutes'),
+            <>
+              {perClassGrid(confirmRows)}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <PolicyField field="window_minutes" label={t('section.confirm.window')} ceiling={ceilings?.finestra_ms ?? null} unit={MS_PER_MINUTE} min={WINDOW_MIN_MS / MS_PER_MINUTE} max={WINDOW_MAX_MS / MS_PER_MINUTE} control={form.control} />
+                <PolicyField field="max_group" label={t('section.confirm.maxGroup')} ceiling={ceilings?.gruppo_massimo ?? null} min={1} control={form.control} />
+              </div>
+            </>,
+          )}
+          {box(t('section.block.title'), t('section.block.description'), perClassGrid(blockRows))}
           </fieldset>
           {saveError ? (
             <p role="alert" className="text-xs text-destructive">

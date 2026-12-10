@@ -51,7 +51,7 @@ describe('WritesSection', () => {
     updateSectionMock.mockResolvedValue({ sections: { writes: { policy: POLICY, ceilings: POLICY, ceilings_reason: null } } })
     setup()
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '20' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ }), { target: { value: '20' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('writes', { ...POLICY, gruppo_massimo: 20 }))
@@ -87,14 +87,14 @@ describe('WritesSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
-    await waitFor(() => expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })).toBeDisabled())
   })
 
   it('tells the real minimum of the fields that cannot be zero', () => {
     setup()
 
-    expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toHaveAttribute('min', '1')
-    expect(screen.getByRole('spinbutton', { name: /^Finestra/ })).toHaveAttribute('min', '1')
+    expect(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })).toHaveAttribute('min', '1')
+    expect(screen.getByRole('spinbutton', { name: /^Minuti su cui contare/ })).toHaveAttribute('min', '1')
     expect(screen.getByRole('spinbutton', { name: /^Senza conferma.*Creazioni/ })).toHaveAttribute('min', '0')
   })
 })
