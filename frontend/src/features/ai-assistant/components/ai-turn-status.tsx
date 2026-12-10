@@ -77,7 +77,7 @@ export function AiTurnStatus({ turn }: { turn: AiTurn }) {
           {t('aiAssistant.turn.awaitingConfirmation')}
         </p>
       ) : null}
-      {preview ? <AiPreviewCard turn={turn} preview={preview} /> : null}
+      {preview ? <AiPreviewCard key={preview.id} turn={turn} preview={preview} /> : null}
       {stoppedWithoutReply ? (
         <p role="alert" className="text-xs text-destructive">
           {code ? t(`aiAssistant.turn.errors.${code}`) : t(`aiAssistant.turn.stopped.${status}`)}
