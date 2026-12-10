@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
-import { formatCount, formatUsd, formatUsdRounded } from '@/features/ai-assistant-costs/format'
+import { formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
 import { currentMonthPeriod, isValidPeriod } from '@/features/ai-assistant-costs/period'
 
 beforeEach(async () => {
@@ -8,32 +8,39 @@ beforeEach(async () => {
 })
 
 describe('formatUsd', () => {
-  it('keeps the precision of the ledger, trimming zeros down to two decimals and never rounding', () => {
-    expect(formatUsd('1.750000000000')).toBe('$1.75')
-    expect(formatUsd('0.000123456789')).toBe('$0.000123456789')
-    expect(formatUsd('0.000000000000')).toBe('$0.00')
-    expect(formatUsd('12345.500000000000')).toBe('$12,345.50')
+  const NBSP = '\u00a0'
+
+  it('writes dollars in Italian format with the symbol at the end, 2 to 4 decimals', () => {
+    expect(formatUsd('0.062749')).toBe(`0,0627${NBSP}$`)
+    expect(formatUsd('1.5')).toBe(`1,50${NBSP}$`)
+    expect(formatUsd('0.00012')).toBe(`0,0001${NBSP}$`)
+    expect(formatUsd('0.1234567')).toBe(`0,1235${NBSP}$`)
+    expect(formatUsd(3)).toBe(`3,00${NBSP}$`)
+  })
+
+  it('writes zero with two decimals and a non-zero amount under 0,0001 as "less than"', () => {
+    expect(formatUsd('0.000000000000')).toBe(`0,00${NBSP}$`)
+    expect(formatUsd('0.00004')).toBe(`< 0,0001${NBSP}$`)
+  })
+
+  it('groups thousands, also the four-digit ones, whatever the interface language', async () => {
+    expect(formatUsd('12345.5')).toBe(`12.345,50${NBSP}$`)
+    expect(formatUsd('1234.5')).toBe(`1.234,50${NBSP}$`)
+    await i18n.changeLanguage('it')
+    expect(formatUsd('1234.5')).toBe(`1.234,50${NBSP}$`)
+  })
+
+  it('rounds to the requested maximum, two for the caps', () => {
+    expect(formatUsd('4', 2)).toBe(`4,00${NBSP}$`)
+    expect(formatUsd('4.256', 2)).toBe(`4,26${NBSP}$`)
   })
 })
 
-describe('separators of the interface language', () => {
-  it('writes amounts and counts with the separators of Italian when the interface is Italian', async () => {
+describe('formatCount', () => {
+  it('writes counts with the separators of the interface language', async () => {
     await i18n.changeLanguage('it')
 
-    expect(formatUsd('12345.500000000000')).toBe('$12.345,50')
-    expect(formatUsdRounded('0.291666666666')).toBe('$0,2917')
     expect(formatCount(34000)).toBe('34.000')
-  })
-})
-
-describe('formatUsdRounded', () => {
-  it('keeps 4 significant digits under one dollar and 2 decimals from one dollar up, never fewer than 2 decimals', () => {
-    expect(formatUsdRounded('0.291666666666')).toBe('$0.2917')
-    expect(formatUsdRounded('0.002818181818')).toBe('$0.002818')
-    expect(formatUsdRounded('0.500000000000')).toBe('$0.50')
-    expect(formatUsdRounded('1.756000000000')).toBe('$1.76')
-    expect(formatUsdRounded('0.000000000000')).toBe('$0.00')
-    expect(formatUsdRounded('12345.500000000000')).toBe('$12,345.50')
   })
 })
 
