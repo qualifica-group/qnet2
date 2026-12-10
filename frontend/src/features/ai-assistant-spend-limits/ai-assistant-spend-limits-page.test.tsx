@@ -166,14 +166,6 @@ describe('Company tab', () => {
     expect(router.state.location.pathname).toBe('/dev/ai-assistant-spend-limits')
   })
 
-  it('keeps the People tab waiting for its own build', async () => {
-    renderPage()
-    await screen.findByDisplayValue('100,00')
-
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'People' }))
-    expect(await screen.findByText(/coming soon/)).toBeInTheDocument()
-  })
-
   it('shows the loading error with an alert', async () => {
     fetchCompanyMock.mockRejectedValue(new Error('boom'))
     renderPage()

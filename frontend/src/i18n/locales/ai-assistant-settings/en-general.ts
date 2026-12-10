@@ -4,13 +4,5 @@ export const generalSection = {
     title: 'General',
     enabled: 'Assistant on',
     enabledHint: 'When off, the assistant answers every person with a fixed text and calls no model.',
-    caps: {
-      title: 'Monthly spend caps',
-      description: 'In dollars. Leave empty for no cap.',
-      person: 'Per person',
-    },
-    validation: {
-      cap: 'Enter an amount in dollars, for example 25 or 25,50.',
-    },
   },
 }

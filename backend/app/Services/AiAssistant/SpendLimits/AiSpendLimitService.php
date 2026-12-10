@@ -4,25 +4,30 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\SpendLimits;
 
+use App\Enums\AiSpendPeriod;
 use App\Models\AiAssistantSetting;
 use App\Models\AiSpendLimit;
-use App\Models\BusinessFunction;
 use App\Models\User;
-use App\Services\AiAssistant\Costs\AiMoney;
+use App\Services\AiAssistant\Costs\AiPersonalLimit;
 use App\Services\AiAssistant\Costs\AiSpendMeter;
 use App\Services\AiAssistant\Costs\AiSpendSubject;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The pages of the spend limits (spec 0458): reads, saves and resets for each subject, one group of methods
- * each (company here). The measure is the one of `AiSpendMeter`; changes reach the activity log through the
+ * each (company, people here, functions in `AiFunctionSpendLimitService`). The measure is the one of `AiSpendMeter`; changes reach the activity log through the
  * models, with the values before and after.
  */
 class AiSpendLimitService
 {
-    public function __construct(private readonly AiAssistantSettingsService $settings, private readonly AiSpendMeter $meter) {}
+    public function __construct(
+        private readonly AiAssistantSettingsService $settings,
+        private readonly AiSpendMeter $meter,
+        private readonly AiPersonalLimit $personal,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -32,7 +37,7 @@ class AiSpendLimitService
         $setting = $this->settings->current()->load('spendTotalResetBy');
         $subject = AiSpendSubject::company();
 
-        return $this->reading($subject, $setting) + [
+        return $this->reading($this->meter->period($subject, $setting)) + [
             'amount_usd' => $setting->spend_cap_total_usd,
             'spent_usd' => $this->meter->spent($subject, $setting, now()),
             'reset_at' => $setting->spend_total_reset_at?->toIso8601String(),
@@ -69,107 +74,115 @@ class AiSpendLimitService
     }
 
     /**
-     * Every active function with its two amounts, its people and what it spent: a fixed number of queries.
-     *
      * @return array<string, mixed>
      */
-    public function functions(): array
+    public function users(): array
     {
         $setting = $this->settings->current();
-        $limits = AiSpendLimit::query()->whereNotNull('business_function_id')->with(['resetBy', 'updatedBy'])->get()->keyBy('business_function_id');
-        $spent = $this->meter->spentByFunction($setting, now());
-        $members = DB::table('business_function_user as m')->join('users as u', 'u.id', '=', 'm.user_id')
-            ->where('u.is_active', true)->where('u.is_service_account', false)
-            ->groupBy('m.business_function_id')->selectRaw('m.business_function_id as function_id, count(*) as total')->pluck('total', 'function_id');
+        $people = User::query()->excludingServiceAccounts()->where('is_active', true)->orderBy('name')->get();
 
-        $items = BusinessFunction::query()->where('is_active', true)->orderBy('name')->orderBy('id')->get()
-            ->map(fn (BusinessFunction $function): array => $this->functionRow($function, $limits->get($function->id), $spent[$function->id] ?? AiMoney::from('0'), (int) ($members[$function->id] ?? 0)))
-            ->all();
-
-        // The period of the functions does not depend on which function, so any subject of the kind tells it
-        return $this->reading(AiSpendSubject::businessFunction(0), $setting) + ['items' => $items];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function functionRow(BusinessFunction $function, ?AiSpendLimit $limit, string $spent, int $members): array
-    {
-        return [
-            'id' => $function->id,
-            'name' => $function->name,
-            'type' => match (true) {
-                $function->is_business_unit => 'business_unit',
-                $function->is_business_service => 'business_service',
-                default => null,
-            },
-            'members_count' => $members,
-            'amount_usd' => $limit?->amount_usd,
-            'member_amount_usd' => $limit?->member_amount_usd,
-            'spent_usd' => $spent,
-            'reset_at' => $limit?->reset_at?->toIso8601String(),
-            'reset_by' => $this->person($limit?->resetBy),
-            'updated_at' => $limit?->updated_at?->toIso8601String(),
-            'updated_by' => $this->person($limit?->updatedBy),
+        return $this->reading($this->meter->period(AiSpendSubject::person(0), $setting)) + [
+            'default_amount_usd' => $setting->spend_cap_person_usd,
+            'items' => $this->userRows($people, $setting),
         ];
     }
 
     /**
-     * Saves the period and the rows sent: all or nothing. A row with no amount and no stored limit stays absent.
-     *
-     * @param  array{period: string, items: list<array{id: int, amount_usd: string|null, member_amount_usd: string|null}>}  $values
+     * @param  array{period: string, default_amount_usd: string|null, items: list<array{id: int, amount_usd: string|null}>}  $values
      * @return array<string, mixed>
      */
-    public function saveFunctions(array $values, User $actor): array
+    public function saveUsers(array $values, User $actor): array
     {
         $this->lockedSetting(function (AiAssistantSetting $row) use ($values, $actor): void {
-            $row->fill(['spend_period_function' => $values['period']]);
-            if ($row->isDirty()) {
-                $row->updated_by_id = $actor->id;
-                $row->save();
-            }
+            $row->fill(['spend_period_person' => $values['period'], 'spend_cap_person_usd' => $values['default_amount_usd']]);
+            $row->updated_by_id = $actor->id;
+            $row->save();
+
             foreach ($values['items'] as $item) {
-                $limit = AiSpendLimit::query()->firstOrNew(['business_function_id' => $item['id']]);
-                $limit->fill(['amount_usd' => $item['amount_usd'], 'member_amount_usd' => $item['member_amount_usd']]);
-                if ($limit->exists ? $limit->isDirty() : ($item['amount_usd'] !== null || $item['member_amount_usd'] !== null)) {
-                    $limit->updated_by_id = $actor->id;
-                    $limit->save();
-                }
+                $this->saveOwnLimit($item['id'], $item['amount_usd'], $actor);
             }
         });
 
-        return $this->functions();
+        return $this->users();
     }
 
     /**
-     * @return array<string, mixed> the row of the function after the reset
+     * Starts the spent amount of one person from zero; the others and the company do not change.
+     *
+     * @return array<string, mixed>
      */
-    public function resetFunction(BusinessFunction $function, User $actor): array
+    public function resetUser(User $user, User $actor): array
     {
-        if (! $function->is_active) {
-            throw ValidationException::withMessages(['id' => __('validation.exists', ['attribute' => 'id'])]);
+        if (! $user->is_active || $user->is_service_account) {
+            throw ValidationException::withMessages(['user' => __('validation.exists', ['attribute' => 'user'])]);
         }
-        DB::transaction(fn () => AiSpendLimit::query()->updateOrCreate(
-            ['business_function_id' => $function->id],
-            ['reset_at' => now(), 'reset_by_id' => $actor->id],
-        ));
 
-        return collect($this->functions()['items'])->firstWhere('id', $function->id);
+        DB::transaction(function () use ($user, $actor): void {
+            AiSpendLimit::query()->lockForUpdate()->firstOrNew(['user_id' => $user->id])
+                ->fill(['reset_at' => now(), 'reset_by_id' => $actor->id])->save();
+        });
+
+        return $this->userRows($user->newCollection([$user]), $this->settings->current())[0];
     }
 
     /**
-     * What the three readings share: the period of the subject, when it began and when it ends.
+     * A person without a row and without a limit gets none; a row stays when emptied, so the reset it keeps stays true.
+     */
+    private function saveOwnLimit(int $userId, ?string $amount, User $actor): void
+    {
+        $row = AiSpendLimit::query()->lockForUpdate()->firstOrNew(['user_id' => $userId]);
+        if (! $row->exists && $amount === null) {
+            return;
+        }
+
+        $row->amount_usd = $amount;
+        if (! $row->exists || $row->isDirty()) {
+            $row->updated_by_id = $actor->id;
+            $row->save();
+        }
+    }
+
+    /**
+     * One row for each person, in the order of $people: a constant number of queries.
+     *
+     * @param  EloquentCollection<int, User>  $people
+     * @return list<array<string, mixed>>
+     */
+    private function userRows(EloquentCollection $people, AiAssistantSetting $setting): array
+    {
+        $ids = $people->modelKeys();
+        $people->load(['businessFunctions' => fn ($query) => $query->where('business_functions.is_active', true)->orderBy('business_functions.name')]);
+        $limits = AiSpendLimit::query()->whereIn('user_id', $ids)->with('resetBy:id,name', 'updatedBy:id,name')->get()->keyBy('user_id');
+        $effective = $this->personal->forUsers($ids, $setting);
+        $spent = $this->meter->spentByPerson($ids, $setting, now());
+
+        return $people->map(fn (User $user): array => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'functions' => $user->businessFunctions->map(fn ($function): array => ['id' => $function->id, 'name' => $function->name])->all(),
+            'amount_usd' => $limits->get($user->id)?->amount_usd,
+            'effective' => $effective[$user->id],
+            'spent_usd' => $spent[$user->id],
+            'reset_at' => $limits->get($user->id)?->reset_at?->toIso8601String(),
+            'reset_by' => $this->person($limits->get($user->id)?->resetBy),
+            'updated_at' => $limits->get($user->id)?->updated_at?->toIso8601String(),
+            'updated_by' => $this->person($limits->get($user->id)?->updatedBy),
+        ])->all();
+    }
+
+    /**
+     * What the three readings share (also for the services of the other subjects): the period of the subject, when it began and when it ends.
      *
      * @return array{period: string, period_started_at: string, next_reset_at: string}
      */
-    private function reading(AiSpendSubject $subject, AiAssistantSetting $setting): array
+    public function reading(AiSpendPeriod $period): array
     {
         $now = now();
 
         return [
-            'period' => $this->meter->period($subject, $setting)->value,
-            'period_started_at' => $this->meter->period($subject, $setting)->startAt($now)->toIso8601String(),
-            'next_reset_at' => $this->meter->nextResetAt($subject, $setting, $now)->toIso8601String(),
+            'period' => $period->value,
+            'period_started_at' => $period->startAt($now)->toIso8601String(),
+            'next_reset_at' => $period->nextStartAt($now)->toIso8601String(),
         ];
     }
 
@@ -178,7 +191,7 @@ class AiSpendLimitService
      *
      * @param  callable(AiAssistantSetting): void  $change
      */
-    private function lockedSetting(callable $change): void
+    public function lockedSetting(callable $change): void
     {
         DB::transaction(function () use ($change): void {
             $change(AiAssistantSetting::query()->lockForUpdate()->findOrFail($this->settings->current()->getKey()));
@@ -188,7 +201,7 @@ class AiSpendLimitService
     /**
      * @return array{id: int, name: string}|null
      */
-    private function person(?User $user): ?array
+    public function person(?User $user): ?array
     {
         return $user === null ? null : ['id' => $user->id, 'name' => $user->name];
     }

@@ -23,7 +23,7 @@ export const aiAssistantCosts = {
     month: 'Month',
     spent: 'Spent in the current period',
     capTotal: 'Company-wide spend limit',
-    capPerson: 'Spend limit per person',
+    capPerson: 'Spend limit for each person',
     noCap: 'No limit',
   },
   charts: {

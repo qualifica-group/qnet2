@@ -72,6 +72,25 @@ class AiSpendMeter
     }
 
     /**
+     * The spent amount of each person, from their own reset: one query whatever the number of people. Same
+     * window as `spent()`: the latest of the start of the period and the last reset of the person.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, string>
+     */
+    public function spentByPerson(array $userIds, AiAssistantSetting $setting, CarbonInterface $now): array
+    {
+        $since = $this->period(AiSpendSubject::person(0), $setting)->startAt($now)->setTimezone((string) config('app.timezone'));
+        $rows = DB::table('ai_cost_entries as e')
+            ->leftJoin('ai_spend_limits as l', 'l.user_id', '=', 'e.user_id')
+            ->whereIn('e.user_id', $userIds)->where('e.created_at', '>=', $since)
+            ->where(fn ($q) => $q->whereNull('l.reset_at')->orWhereColumn('e.created_at', '>=', 'l.reset_at'))
+            ->groupBy('e.user_id')->selectRaw('e.user_id, SUM(e.cost_usd) as spent')->pluck('spent', 'user_id');
+
+        return array_combine($userIds, array_map(fn (int $id): string => AiMoney::from($rows->get($id, 0)), $userIds)) ?: [];
+    }
+
+    /**
      * What the open reservations weigh on the subject: all of them on the company, those of the person on
      * the person, and on a function the same equal share of each reservation that photographed it.
      *

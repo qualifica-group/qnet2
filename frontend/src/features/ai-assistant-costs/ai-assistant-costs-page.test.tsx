@@ -148,7 +148,7 @@ describe('AiAssistantCostsPage', () => {
     expect(caps.getByText('Weekly')).toBeInTheDocument()
     expect(caps.getByText('Company-wide spend limit')).toBeInTheDocument()
     expect(caps.getByText('100,00 $')).toBeInTheDocument()
-    expect(caps.getByText('Spend limit per person')).toBeInTheDocument()
+    expect(caps.getByText('Spend limit for each person')).toBeInTheDocument()
     expect(caps.getByText('No limit')).toBeInTheDocument()
   })
 

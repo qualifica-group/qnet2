@@ -94,3 +94,17 @@ it('reports the function whose spent amount passed the limit after the call', fu
 
     expect([$limit->scope, $limit->functionName])->toBe(['function', 'Acquisti']);
 });
+
+it('keeps judging a turn by the functions photographed on its message when the person changes function meanwhile', function () {
+    [$user, $functions] = afl_member(['Vecchia' => '2']);
+    $new = BusinessFunction::factory()->create(['name' => 'Nuova']);
+    AiSpendLimit::query()->create(['business_function_id' => $new->id, 'amount_usd' => '1']);
+    $message = aic_turn_message($user);
+
+    $user->businessFunctions()->sync([$new->id]);
+    $ledger = app(AiSpendLedger::class);
+    $refusal = fn () => rescue(fn () => $ledger->reserve($message->fresh(), 1000, 500, aic_prices()) && null, fn (AiSpendLimitReached $e) => $e->hit->functionName);
+
+    // The 3 $ of the call weigh on the old function the message photographed, not on the new one that would refuse it too
+    expect($refusal())->toBe('Vecchia');
+});
