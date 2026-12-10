@@ -9,6 +9,11 @@ export const providerGridTexts = {
     choose: 'Choose {{name}}',
     dragHandle: 'Move provider',
     remove: 'Remove {{name}} from the list',
+    notice: {
+      notAllowed: 'Not allowed by the data rules',
+      unverifiable: 'Data policy cannot be verified: it may be excluded',
+      gone: 'No longer available for this model',
+    },
     empty: 'No provider serves this model with the data collection criteria set.',
     speed: {
       no_key: 'Latency and tokens per second appear only when an OpenRouter key is saved.',
@@ -36,6 +41,11 @@ export const providerGridTexts = {
     choose: 'Scegli {{name}}',
     dragHandle: 'Sposta il fornitore',
     remove: 'Togli {{name}} dall\'elenco',
+    notice: {
+      notAllowed: 'Non ammesso dalle regole sui dati',
+      unverifiable: 'Politica sui dati non verificabile: potrebbe essere escluso',
+      gone: 'Non più disponibile per questo modello',
+    },
     empty: 'Nessun fornitore serve questo modello con i criteri sulla raccolta dei dati impostati.',
     speed: {
       no_key: 'Latenza e token al secondo compaiono solo con una chiave OpenRouter salvata.',
