@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
-import { formatContext } from '@/features/ai-assistant-settings/catalog/catalog-format'
+import { formatContext, isUnpriced } from '@/features/ai-assistant-settings/catalog/catalog-format'
 import { ClientGrid } from '@/components/data-table/client-grid'
+import { ModelNameCell } from '@/features/ai-assistant-settings/catalog/model-name-cell'
 import { ModelModalityIcons } from '@/features/ai-assistant-settings/catalog/model-modality-icons'
 import type { ModelDescriptor, ModelPrices } from '@/features/ai-assistant-settings/contracts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
@@ -13,6 +14,8 @@ interface ModelsGridProps {
   models: ModelDescriptor[]
   /** Show the family column: needed when the models of several families share the grid (search). */
   showFamily: boolean
+  /** Direct service: the input and output price columns always show and a model without a price cannot be chosen. */
+  requirePrice: boolean
   /** Trend and tool usage: only OpenRouter has them. */
   showUsage: boolean
   selectedModelId: string | null
@@ -30,13 +33,13 @@ const PRICE_COLUMNS: [PriceKey, string][] = [['input', 'models.priceInput'], ['o
 
 /**
  * Second level of a service view: in the order the caller chose (the models arrive already sorted); prices and dates sort as numbers and dates. Each price
- * column appears when at least one model has that price (Anthropic lists none: they are set on the service section).
+ * column appears when at least one model has that price; on a direct service the input and output columns always show, and a model without a price says so and is not selectable.
  */
-export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onSelectModel, label }: ModelsGridProps) {
+export function ModelsGrid({ models, showFamily, showUsage, requirePrice, selectedModelId, onSelectModel, label }: ModelsGridProps) {
   const { t } = useTranslation('aiAssistantCatalog')
   const { t: tUsage, i18n } = useTranslation('aiAssistantUsage')
   const none = t('models.none')
-  const pricedKeys = useMemo(() => PRICE_COLUMNS.filter(([key]) => models.some((model) => model.prices[key] != null)), [models])
+  const pricedKeys = useMemo(() => PRICE_COLUMNS.filter(([key]) => (requirePrice && key !== 'cache_read') || models.some((model) => model.prices[key] != null)), [models, requirePrice])
   const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
     // Sorting reads the number; the cell shows the exact decimal string the backend sent.
     const price = (key: PriceKey, headerKey: string): ColDef<ModelDescriptor> => ({
@@ -45,7 +48,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       type: 'numericColumn',
       minWidth: 110,
       valueGetter: ({ data }) => (data?.prices[key] == null ? null : Number(data.prices[key])),
-      valueFormatter: ({ data }) => formatPrice(data?.prices[key] ?? null, none),
+      valueFormatter: ({ data }) => formatPrice(data?.prices[key] ?? null, requirePrice && key === 'input' && data && isUnpriced(data) ? t('models.priceUnavailable') : none),
     })
     const tokens = (colId: 'context_length' | 'max_output_tokens', headerKey: string): ColDef<ModelDescriptor> => ({
       colId,
@@ -58,7 +61,14 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
 
     const columns: ColDef<ModelDescriptor>[] = [
       ...(showFamily ? [{ colId: 'family', headerName: t('models.family'), field: 'family', minWidth: 120 } satisfies ColDef<ModelDescriptor>] : []),
-      { colId: 'name', headerName: t('models.name'), field: 'name', flex: 2, minWidth: 180 },
+      {
+        colId: 'name',
+        headerName: t('models.name'),
+        field: 'name',
+        flex: 2,
+        minWidth: 180,
+        cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelNameCell name={data.name} disabled={requirePrice && isUnpriced(data)} /> : null),
+      },
       {
         colId: 'released_at',
         headerName: t('models.releasedAt'),
@@ -94,7 +104,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       ...(showUsage ? buildUsageColumns<ModelDescriptor>(tUsage, i18n.language) : []),
     ]
     return columns.map((column) => (HIDDEN_BY_DEFAULT.has(column.colId ?? '') ? { ...column, hide: true } : column))
-  }, [i18n.language, none, pricedKeys, showFamily, showUsage, t, tUsage])
+  }, [i18n.language, none, pricedKeys, requirePrice, showFamily, showUsage, t, tUsage])
 
   return (
     <ClientGrid<ModelDescriptor>
@@ -105,7 +115,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       maxRows={12}
       minRows={3}
       onRowActivate={onSelectModel}
-      rowClassRules={{ 'bg-accent': ({ data }) => data?.id === selectedModelId }}
+      rowClassRules={{ 'bg-accent': ({ data }) => data?.id === selectedModelId, 'opacity-60 !cursor-not-allowed': ({ data }) => requirePrice && data !== undefined && isUnpriced(data) }}
       rowData={models}
     />
   )

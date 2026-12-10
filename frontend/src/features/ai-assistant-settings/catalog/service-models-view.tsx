@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useServiceCatalog } from '@/features/ai-assistant-settings/catalog/catalog-api'
+import { isUnpriced } from '@/features/ai-assistant-settings/catalog/catalog-format'
 import { MODEL_ORDERS, USAGE_ORDERS, sortModels, type ModelOrder } from '@/features/ai-assistant-settings/catalog/catalog-order'
 import { filterModels, modelsOfFamily } from '@/features/ai-assistant-settings/catalog/catalog-search'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
@@ -14,8 +15,6 @@ import type { CatalogViewProps } from '@/features/ai-assistant-settings/catalog/
 import { FamiliesGrid } from '@/features/ai-assistant-settings/catalog/families-grid'
 import { ModelsGrid } from '@/features/ai-assistant-settings/catalog/models-grid'
 import { UsageSourceNote } from '@/features/ai-assistant-settings/usage-source-note'
-
-const isUnpriced = (model: ModelDescriptor) => model.prices.input === null || model.prices.output === null
 
 /**
  * The view of one service (spec 0456): for OpenRouter the families grid, one click to the models of a family, a
@@ -98,6 +97,7 @@ export function ServiceModelsView({ service, selectedModelId, onSelectModel }: C
             models={shown}
             onSelectModel={selectModel}
             selectedModelId={selectedModelId}
+            requirePrice={service !== 'openrouter'}
             showFamily={(searching || flat) && familyColumn}
             showUsage={service === 'openrouter'}
           />

@@ -1,3 +1,5 @@
+import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+
 const BINARY_K = 1024
 const DECIMAL_K = 1000
 const MILLION = 1_000_000
@@ -18,3 +20,6 @@ export function formatContext(tokens: number): string {
 
   return `${Math.round(Number.isInteger(blocks) && (blocks & (blocks - 1)) === 0 ? blocks : tokens / DECIMAL_K)}K`
 }
+
+/** A model with no input or output price: on a direct service it cannot be chosen (its cost would be unknown). */
+export const isUnpriced = (model: ModelDescriptor) => model.prices.input === null || model.prices.output === null

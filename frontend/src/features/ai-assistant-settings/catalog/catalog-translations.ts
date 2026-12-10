@@ -33,6 +33,7 @@ export const aiAssistantCatalog = {
       selected: 'Selected model: {{name}}',
       selectHint: 'Choose a model to use it as the main model.',
       none: '-',
+      priceUnavailable: 'Price not available',
       unpriced: 'Price not available, so not selectable: {{names}}',
     },
     inputs: {
@@ -80,6 +81,7 @@ export const aiAssistantCatalog = {
       selected: 'Modello selezionato: {{name}}',
       selectHint: 'Scegli un modello per usarlo come principale.',
       none: '-',
+      priceUnavailable: 'Prezzo non disponibile',
       unpriced: 'Prezzo non disponibile, modelli non selezionabili: {{names}}',
     },
     inputs: {
