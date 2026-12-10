@@ -25,7 +25,7 @@ function ais_super_admin(): User
     return $user;
 }
 
-/** An OpenRouter /models body: tools+text only are kept; one has images, one lacks tools, one outputs images. */
+/** An OpenRouter /models body: tools+text only are kept; one has images, one lacks tools, one outputs text and images, one outputs only images. */
 function ais_models_body(): array
 {
     $model = fn (string $id, array $in, array $out, array $params) => [
@@ -43,6 +43,7 @@ function ais_models_body(): array
         $model('acme/vision', ['text', 'image'], ['text'], ['tools']),
         $model('acme/no-tools', ['text'], ['text'], ['max_tokens']),
         $model('acme/image-out', ['text'], ['text', 'image'], ['tools']),
+        $model('acme/image-only', ['text'], ['image'], ['tools']),
     ]];
 }
 

@@ -12,6 +12,7 @@ use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Catalog\OpenRouterHttp;
+use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Client\ConnectionException;
@@ -160,6 +161,7 @@ final class OpenAiModelCatalog implements ModelCatalog
             reasoningRequired: $levels !== [] && ($reasoning['mandatory'] ?? false) === true,
             supportsTools: true,
             prices: $this->prices($router['pricing'] ?? []),
+            outputs: OpenRouterModelMapper::outputs($router['architecture']['output_modalities'] ?? []),
         );
     }
 

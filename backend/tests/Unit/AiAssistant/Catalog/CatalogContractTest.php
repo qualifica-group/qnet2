@@ -3,6 +3,7 @@
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelFamily;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\ModelOutput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 
 function descriptorFixture(string $id, string $family, ?string $releasedAt): ModelDescriptor
@@ -35,4 +36,12 @@ it('says which inputs a model accepts and exposes raw values to the API', functi
         ->and($model->toArray()['inputs'])->toBe(['text', 'image'])
         ->and($model->toArray()['context_length'])->toBe(128000)
         ->and($model->toArray()['tool_usage_7d'])->toBeNull();
+});
+
+it('reads a cached descriptor written before the outputs existed as text only, and round-trips the outputs', function () {
+    $old = descriptorFixture('a/1', 'Anthropic', null)->toArray();
+    unset($old['outputs']);
+
+    expect(ModelDescriptor::fromArray($old)->outputs)->toBe([ModelOutput::Text])
+        ->and(ModelDescriptor::fromArray([...$old, 'outputs' => ['text', 'audio']])->toArray()['outputs'])->toBe(['text', 'audio']);
 });

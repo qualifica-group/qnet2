@@ -20,6 +20,7 @@ function model(levels: string[], def: string | null, required = false): ModelDes
     context_length: 128000,
     max_output_tokens: null,
     inputs: ['text'],
+    outputs: ['text'],
     reasoning_levels: levels,
     reasoning_default: def,
     reasoning_required: required,

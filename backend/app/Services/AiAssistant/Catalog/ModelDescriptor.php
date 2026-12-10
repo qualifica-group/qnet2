@@ -14,6 +14,7 @@ final readonly class ModelDescriptor
 {
     /**
      * @param  list<ModelInput>  $inputs
+     * @param  list<ModelOutput>  $outputs  text is always among them: a model without it is not offered
      * @param  list<string>  $reasoningLevels  empty: the model takes no level
      */
     public function __construct(
@@ -31,6 +32,7 @@ final readonly class ModelDescriptor
         public ModelPrices $prices,
         public ?int $toolUsage7d = null,
         public ?int $trendRank = null,
+        public array $outputs = [ModelOutput::Text],
     ) {}
 
     /**
@@ -55,6 +57,8 @@ final readonly class ModelDescriptor
             ModelPrices::fromArray($data['prices']),
             $data['tool_usage_7d'],
             $data['trend_rank'],
+            // a cache written before the outputs existed has no key: text only, as those models were
+            array_map(ModelOutput::from(...), $data['outputs'] ?? [ModelOutput::Text->value]),
         );
     }
 
@@ -83,6 +87,7 @@ final readonly class ModelDescriptor
             'prices' => $this->prices->toArray(),
             'tool_usage_7d' => $this->toolUsage7d,
             'trend_rank' => $this->trendRank,
+            'outputs' => array_map(fn (ModelOutput $output): string => $output->value, $this->outputs),
         ];
     }
 }

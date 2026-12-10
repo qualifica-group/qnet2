@@ -17,6 +17,7 @@ function model(id: string, name: string): ModelDescriptor {
     context_length: 100000,
     max_output_tokens: null,
     inputs: ['text'],
+    outputs: ['text'],
     reasoning_levels: [],
     reasoning_default: null,
     reasoning_required: false,
