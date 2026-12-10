@@ -185,6 +185,9 @@ final class SendAiMessage
 
             if (isset($data->sheets[$index])) {
                 $attachment->forceFill(['metadata' => $data->sheets[$index]->metadata()])->save();
+            } elseif ($file->getMimeType() !== null) {
+                // the type the validation accepted (found in the content), not the one the client declared: it decides how the model gets the file
+                $attachment->forceFill(['mime_type' => $file->getMimeType()])->save();
             }
         }
 

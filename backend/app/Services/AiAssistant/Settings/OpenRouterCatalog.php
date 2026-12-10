@@ -39,7 +39,7 @@ class OpenRouterCatalog implements ModelCatalog
         // The cache holds arrays: cache.serializable_classes is false, an object would come back incomplete
         $rows = $this->cached('descriptors', fn (): array => array_map(
             fn (ModelDescriptor $model): array => $model->toArray(),
-            (new OpenRouterModelMapper)->map($this->get('/models', ['supported_parameters' => self::TOOLS_PARAMETER])['data'] ?? []),
+            (new OpenRouterModelMapper)->map($this->data('/models', ['supported_parameters' => self::TOOLS_PARAMETER])),
         ));
 
         return array_map(ModelDescriptor::fromArray(...), $rows);
@@ -70,8 +70,8 @@ class OpenRouterCatalog implements ModelCatalog
         try {
             $ids = $this->cached('reasoning-models', function (): array {
                 $ids = [];
-                foreach ($this->get('/models', ['supported_parameters' => self::REASONING_PARAMETER])['data'] ?? [] as $model) {
-                    if (is_array($model) && is_string($model['id'] ?? null) && in_array(self::REASONING_PARAMETER, $model['supported_parameters'] ?? [], true)) {
+                foreach ($this->data('/models', ['supported_parameters' => self::REASONING_PARAMETER]) as $model) {
+                    if (is_array($model) && is_string($model['id'] ?? null) && is_array($model['supported_parameters'] ?? null) && in_array(self::REASONING_PARAMETER, $model['supported_parameters'], true)) {
                         $ids[] = $model['id'];
                     }
                 }
@@ -174,6 +174,21 @@ class OpenRouterCatalog implements ModelCatalog
         }
 
         return $tags;
+    }
+
+    /**
+     * The `data` list of an answer; an answer without a list is no answer.
+     *
+     * @param  array<string, string>  $query
+     * @return list<mixed>
+     *
+     * @throws OpenRouterCatalogUnavailableException
+     */
+    private function data(string $path, array $query): array
+    {
+        $data = $this->get($path, $query)['data'] ?? null;
+
+        return is_array($data) ? array_values($data) : throw new OpenRouterCatalogUnavailableException;
     }
 
     /**

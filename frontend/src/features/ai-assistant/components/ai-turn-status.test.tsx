@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import '@/i18n'
+
+vi.mock('@/features/ai-assistant/api', () => ({ confirmAiPreview: vi.fn(), cancelAiPreview: vi.fn() }))
+
+import { confirmAiPreview } from '@/features/ai-assistant/api'
 import { AiTurnStatus } from '@/features/ai-assistant/components/ai-turn-status'
 import type { AiPreview, AiTurn, AiTurnStatus as Status } from '@/features/ai-assistant/types'
 
@@ -101,6 +105,26 @@ describe('AiTurnStatus', () => {
     expect(screen.getByRole('button', { name: 'Conferma' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Annulla' })).toBeInTheDocument()
     expect(screen.queryByText('Testo del modello')).not.toBeInTheDocument()
+  })
+
+  it('unlocks the buttons when a new preview replaces the one just confirmed', async () => {
+    const open = (id: string): AiPreview => ({
+      id, confirmable: true, content: 'Record 1', expires_at: new Date(Date.now() + 600_000).toISOString(), state: 'open', outcome: null,
+    })
+    vi.mocked(confirmAiPreview).mockResolvedValue(turn('queued'))
+    const queryClient = new QueryClient()
+    const view = (id: string) => (
+      <QueryClientProvider client={queryClient}>
+        <AiTurnStatus turn={turn('awaiting_confirmation', { preview: open(id) })} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view('p1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Conferma' })).toBeDisabled())
+
+    rerender(view('p2'))
+
+    expect(screen.getByRole('button', { name: 'Conferma' })).toBeEnabled()
   })
 
   it('shows no card, and no buttons, when the awaiting turn carries no preview', () => {

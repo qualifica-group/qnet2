@@ -7,6 +7,7 @@ namespace App\Services\AiAssistant\Prices;
 use App\Enums\AiService;
 use App\Services\AiAssistant\Catalog\ModelPrices;
 use App\Services\AiAssistant\Catalog\OpenRouterHttp;
+use App\Services\AiAssistant\Catalog\OpenRouterModelMapper;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -16,8 +17,6 @@ use Illuminate\Support\Facades\Cache;
  */
 final class OpenRouterPublicPrices
 {
-    private const int TOKENS_PER_MILLION = 1_000_000;
-
     private const array PREFIX = [AiService::Anthropic->value => 'anthropic', AiService::OpenAi->value => 'openai'];
 
     public function forModel(AiService $service, string $modelId): ?ModelPrices
@@ -50,19 +49,23 @@ final class OpenRouterPublicPrices
         $index = [];
         foreach ($models as $model) {
             $pricing = is_array($model) && is_string($model['id'] ?? null) && is_array($model['pricing'] ?? null) ? $model['pricing'] : null;
-            $input = $this->perMillion($pricing['prompt'] ?? null);
-            $output = $this->perMillion($pricing['completion'] ?? null);
+            $input = OpenRouterModelMapper::perMillion($pricing['prompt'] ?? null);
+            $output = OpenRouterModelMapper::perMillion($pricing['completion'] ?? null);
             // A negative price marks a variable-price router: it cannot prefill anything.
             if ($input === null || $output === null) {
                 continue;
             }
-            $index[$this->normalise($model['id'])] = [
+            $row = [
                 'input' => $input,
                 'output' => $output,
-                'cacheRead' => $this->perMillion($pricing['input_cache_read'] ?? null),
-                'cacheWrite' => $this->perMillion($pricing['input_cache_write'] ?? null),
-                'reasoning' => $this->perMillion($pricing['internal_reasoning'] ?? null),
+                'cacheRead' => OpenRouterModelMapper::perMillion($pricing['input_cache_read'] ?? null),
+                'cacheWrite' => OpenRouterModelMapper::perMillion($pricing['input_cache_write'] ?? null),
+                'reasoning' => OpenRouterModelMapper::perMillion($pricing['internal_reasoning'] ?? null),
             ];
+            // The dated snapshot (`openai/gpt-4o-2024-05-13`) is the canonical slug, the alias is the id
+            foreach (array_filter([$model['id'], $model['canonical_slug'] ?? null], is_string(...)) as $id) {
+                $index[$this->normalise($id)] ??= $row;
+            }
         }
 
         return $index;
@@ -71,16 +74,5 @@ final class OpenRouterPublicPrices
     private function normalise(string $id): string
     {
         return str_replace('.', '-', mb_strtolower($id));
-    }
-
-    private function perMillion(mixed $perToken): ?string
-    {
-        if (! is_numeric($perToken) || (float) $perToken < 0) {
-            return null;
-        }
-
-        $value = rtrim(rtrim(sprintf('%.6F', (float) $perToken * self::TOKENS_PER_MILLION), '0'), '.');
-
-        return $value === '' ? '0' : $value;
     }
 }

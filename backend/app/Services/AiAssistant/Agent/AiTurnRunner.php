@@ -174,10 +174,24 @@ final class AiTurnRunner
 
         if (microtime(true) - $run->lastFlushAt >= self::TEXT_FLUSH_SECONDS) {
             $run->lastFlushAt = microtime(true);
-            $this->progress->save($run, ['assistant_text' => $run->text]);
+            $this->saveProgress($run);
         }
     }
 
+    /**
+     * The text shown while streaming is a courtesy: a failed save must not reach the adapter, which would
+     * read it as a failure of the model and move to the next one.
+     */
+    private function saveProgress(AgentRun $run): void
+    {
+        try {
+            $this->progress->save($run, ['assistant_text' => $run->text]);
+        } catch (Throwable $exception) {
+            Log::warning('AI turn could not save the streamed text', ['exception' => $exception::class]);
+        }
+    }
+
+    /** `max_model_calls` counts the rounds of the turn, not the attempts down the chain: the money of a round is held by the reservation of each attempt. */
     private function assertCanCallModel(AgentRun $run, AiEffectiveSettings $settings): void
     {
         $this->assertWithinTime($run, $settings);

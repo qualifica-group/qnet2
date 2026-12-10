@@ -47,3 +47,10 @@ it('checks only the sum against retry_after when the queue declares no process t
 it('skips the queue checks when the queue connection has no retry_after (sync)', function () {
     expect(AiOperatingParameterRules::violations(new AiOperatingParameters, 1, null, null))->toBe([]);
 });
+
+it('refuses a preview margin that leaves the preview no life', function () {
+    $parameters = new AiOperatingParameters(['agent.preview_ttl_seconds' => 60, 'agent.preview_margin_seconds' => 60]);
+
+    expect(AiOperatingParameterRules::violations($parameters, 1, RULES_PROCESS_TIMEOUT, RULES_RETRY_AFTER))
+        ->toBe(['agent.preview_margin_seconds' => 'The preview margin must be shorter than the preview lifetime.']);
+});

@@ -110,4 +110,40 @@ describe('ReasoningSection', () => {
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('reasoning', { reasoning_effort: 'high' }))
   })
+
+  it('follows the level the server answers after another section changed it, when the form is untouched', async () => {
+    catalogModels = [main(['low', 'high'])]
+    updateSectionMock.mockResolvedValue(settings(null))
+    const { rerender } = renderSection('high')
+    await screen.findByRole('radio', { name: 'High' })
+
+    rerender(<ReasoningSection data={{ reasoning_effort: null }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('reasoning', { reasoning_effort: null }))
+  })
+
+  it('does not take a level away from the form that has unsaved changes', async () => {
+    catalogModels = [main(['low', 'high'])]
+    updateSectionMock.mockResolvedValue(settings('low'))
+    const { rerender } = renderSection(null)
+    fireEvent.click(await screen.findByRole('radio', { name: 'None' }))
+
+    rerender(<ReasoningSection data={{ reasoning_effort: 'high' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('reasoning', { reasoning_effort: 'none' }))
+  })
+
+  it('locks the form while the save is in progress', async () => {
+    catalogModels = [main(['low', 'high'])]
+    updateSectionMock.mockReturnValue(new Promise(() => {}))
+    renderSection(null)
+    const high = await screen.findByRole('radio', { name: 'High' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(high).toBeDisabled())
+  })
 })
+

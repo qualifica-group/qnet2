@@ -63,7 +63,7 @@ class AiOperatingParametersService
         }
 
         // Step 2: the resulting document fits the queue
-        $document = array_filter([...$this->current()->overrides(), ...$changes], static fn (mixed $value): bool => $value !== null);
+        $document = array_filter([...$this->current()->overrides(), ...$changes], static fn (mixed $value, string|int $name): bool => $value !== null && $value != AiOperatingParameterCatalog::find((string) $name)?->default(), ARRAY_FILTER_USE_BOTH);
         $parameters = new AiOperatingParameters($document);
         $violations = AiOperatingParameterRules::violations(
             $parameters,

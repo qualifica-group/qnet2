@@ -46,6 +46,12 @@ describe('AiPreviewBody, open', () => {
     expect(container).not.toHaveTextContent('Scritta')
   })
 
+  it('keeps the line breaks of a multi-line value', () => {
+    render(<AiPreviewBody view={{ ...view, actions: [{ title: 'Nota', rows: [{ label: 'Testo', value: 'riga 1\nriga 2' }] }] }} preview={preview()} />)
+
+    expect(screen.getByRole('cell', { name: /riga 1/ }).className).toContain('whitespace-pre-line')
+  })
+
   it('shows a single action without the position', () => {
     render(<AiPreviewBody view={{ ...view, actions: [view.actions[0]] }} preview={preview()} />)
 

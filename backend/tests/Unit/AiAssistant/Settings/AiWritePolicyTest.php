@@ -58,3 +58,8 @@ it('accepts the lowest values of every range', function () {
 
     expect($policy->windowMs)->toBe(60000)->and($policy->maxGroup)->toBe(1);
 });
+
+it('refuses a value that does not fit the unsigned integer column of the table (judge round 2, B3-6)', function () {
+    expect(fn () => new AiWritePolicy(maxGroup: 4_294_967_296))->toThrow(InvalidArgumentException::class)
+        ->and((new AiWritePolicy(maxGroup: 4_294_967_295))->maxGroup)->toBe(4_294_967_295);
+});

@@ -104,8 +104,8 @@ final class AgentMessageBuilder
     }
 
     /**
-     * What the person attached to the message that starts the turn: a sheet as the text table saved at upload,
-     * any other file as bytes for the model. Earlier messages keep their sheets as text (see `entries()`), never their files.
+     * What the person attached to the message that starts the turn, other than sheets: the bytes of the file for the model.
+     * Earlier messages keep their sheets as text (see `entries()`), never their files.
      *
      * @return list<TextPart|AttachmentPart>
      */
@@ -115,10 +115,8 @@ final class AgentMessageBuilder
 
         /** @var Attachment $attachment */
         foreach ($turn->userMessage->attachments()->orderBy('id')->get() as $attachment) {
-            $sheet = $this->sheetBlock($attachment);
-            if ($sheet !== null) {
-                $parts[] = new TextPart($sheet);
-
+            // a sheet already rides in the text of the message (see `currentText()`)
+            if ($this->sheetBlock($attachment) !== null) {
                 continue;
             }
 
@@ -128,9 +126,9 @@ final class AgentMessageBuilder
                 default => ModelInput::Document,
             };
             $bytes = Storage::disk($attachment->disk)->get($attachment->path);
-            if ($bytes !== null) {
-                $parts[] = new AttachmentPart($kind, (string) $attachment->mime_type, $attachment->original_name, base64_encode($bytes));
-            }
+            $parts[] = $bytes === null
+                ? new TextPart('<attachment name="'.$this->xml($attachment->original_name).'">The file could not be read and is not included.</attachment>')
+                : new AttachmentPart($kind, (string) $attachment->mime_type, $attachment->original_name, base64_encode($bytes));
         }
 
         return $parts;
@@ -204,6 +202,14 @@ final class AgentMessageBuilder
 
         if (filled($turn->guide_index)) {
             $blocks[] = $this->guideIndexBlock($turn->guide_index);
+        }
+
+        // the sheets of this message are part of its text, so the memory counts them in the window
+        foreach ($message->attachments()->orderBy('id')->get() as $attachment) {
+            $sheet = $this->sheetBlock($attachment);
+            if ($sheet !== null) {
+                $blocks[] = $sheet;
+            }
         }
 
         return implode("\n\n", $blocks);

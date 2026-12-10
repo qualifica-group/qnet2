@@ -37,7 +37,7 @@ final class OpenRouterModelMapper
         $authorLabels = $this->authorLabels($usable);
 
         $descriptors = array_map(fn (array $model): ModelDescriptor => $this->descriptor($model, $authorLabels), $usable);
-        usort($descriptors, fn (ModelDescriptor $a, ModelDescriptor $b): int => [$b->releasedAt ?? '', $a->name] <=> [$a->releasedAt ?? '', $b->name]);
+        usort($descriptors, fn (ModelDescriptor $a, ModelDescriptor $b): int => [(int) strtotime((string) $b->releasedAt), $a->name] <=> [(int) strtotime((string) $a->releasedAt), $b->name]);
 
         return $descriptors;
     }
@@ -57,7 +57,7 @@ final class OpenRouterModelMapper
     private function isTextWithTools(mixed $model): bool
     {
         return is_array($model) && is_string($model['id'] ?? null)
-            && in_array(self::TOOLS_PARAMETER, $model['supported_parameters'] ?? [], true)
+            && is_array($model['supported_parameters'] ?? null) && in_array(self::TOOLS_PARAMETER, $model['supported_parameters'], true)
             && ($model['architecture']['output_modalities'] ?? null) === ['text'];
     }
 
@@ -99,7 +99,7 @@ final class OpenRouterModelMapper
             contextLength: (int) ($model['context_length'] ?? 0),
             maxOutputTokens: ($max = (int) ($model['top_provider']['max_completion_tokens'] ?? 0)) > 0 ? $max : null,
             inputs: $this->inputs($model['architecture']['input_modalities'] ?? ['text']),
-            reasoningLevels: array_values(array_filter($reasoning['supported_efforts'] ?? [], is_string(...))),
+            reasoningLevels: array_values(array_filter(is_array($reasoning['supported_efforts'] ?? null) ? $reasoning['supported_efforts'] : [], is_string(...))),
             reasoningDefault: is_string($reasoning['default_effort'] ?? null) ? $reasoning['default_effort'] : null,
             reasoningRequired: ($reasoning['mandatory'] ?? false) === true,
             supportsTools: true,
@@ -111,6 +111,9 @@ final class OpenRouterModelMapper
     {
         $head = $hasPrefix ? $family.self::FAMILY_SEPARATOR : $family.' ';
         $rest = str_starts_with($name, $head) ? substr($name, strlen($head)) : '';
+        // "DeepSeek: DeepSeek V3.1" repeats the family inside the name
+        $repeat = $family.' ';
+        $rest = str_starts_with($rest, $repeat) && strlen($rest) > strlen($repeat) ? substr($rest, strlen($repeat)) : $rest;
 
         return $rest === '' ? $name : $rest;
     }

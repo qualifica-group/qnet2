@@ -69,4 +69,23 @@ describe('write policy form', () => {
     const result = validateWritePolicyForm({ ...policyToForm(POLICY), threshold_create: '0' }, POLICY)
     expect(result.ok && result.policy.soglia.creazione).toBe(0)
   })
+
+  it('accepts a window that is not a whole number of minutes, as long as it is whole milliseconds', () => {
+    const policy = { ...POLICY, finestra_ms: 90000 }
+    const form = policyToForm(policy)
+
+    expect(form.window_minutes).toBe('1.5')
+    const result = validateWritePolicyForm(form, null)
+    expect(result.ok && result.policy.finestra_ms).toBe(90000)
+    expect(validateWritePolicyForm({ ...form, window_minutes: '1.0000001' }, null).ok).toBe(false)
+  })
+
+  it('accepts the large limits the backend accepts, up to a safe integer', () => {
+    const form = { ...policyToForm(POLICY), day_limit_create: '1000000000' }
+
+    const result = validateWritePolicyForm(form, null)
+
+    expect(result.ok && result.policy.limite_giorno.creazione).toBe(1_000_000_000)
+    expect(validateWritePolicyForm({ ...form, day_limit_create: '9999999999999999' }, null).ok).toBe(false)
+  })
 })

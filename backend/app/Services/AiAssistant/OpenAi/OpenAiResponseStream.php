@@ -18,6 +18,12 @@ final class OpenAiResponseStream
 {
     private const array KEY_ERRORS = ['invalid_api_key', 'invalid_organization', 'insufficient_permissions'];
 
+    /** Codes of a response the service refuses for what it was sent (the prompt or an attachment): no other model will accept it. */
+    private const array BAD_REQUEST_ERRORS = ['invalid_prompt', 'invalid_request_error', 'invalid_image_format', 'invalid_image_url', 'invalid_image_size', 'invalid_image_mode', 'image_parse_error'];
+
+    /** A call that arrives without `arguments` is malformed: `null` is not an object, so the turn refuses it instead of running `{}`. */
+    private const string NO_ARGUMENTS = 'null';
+
     private const array INCOMPLETE_FINISH = ['max_output_tokens' => 'length', 'content_filter' => 'content_filter'];
 
     private string $text = '';
@@ -52,7 +58,7 @@ final class OpenAiResponseStream
         }
 
         match ($event['type'] ?? null) {
-            'response.output_text.delta' => $this->text($event, $onText),
+            'response.output_text.delta', 'response.refusal.delta' => $this->text($event, $onText),
             'response.output_item.done' => $this->item($event['item'] ?? null),
             'response.completed', 'response.incomplete' => $this->finish($event),
             'response.failed' => throw self::failure($event['response']['error'] ?? []),
@@ -105,7 +111,7 @@ final class OpenAiResponseStream
         $code = is_string($error['code'] ?? null) ? $error['code'] : 'unknown';
         $kind = match (true) {
             in_array($code, self::KEY_ERRORS, true) => ModelFailureKind::KeyRejected,
-            $code === 'invalid_prompt' || $code === 'invalid_request_error' => ModelFailureKind::BadRequest,
+            in_array($code, self::BAD_REQUEST_ERRORS, true) => ModelFailureKind::BadRequest,
             default => ModelFailureKind::Outage,
         };
 
@@ -136,7 +142,7 @@ final class OpenAiResponseStream
         $this->items[] = $item;
 
         if (($item['type'] ?? null) === 'function_call') {
-            $this->toolCalls[] = new ToolCallPart((string) ($item['call_id'] ?? ''), (string) ($item['name'] ?? ''), (string) ($item['arguments'] ?? ''));
+            $this->toolCalls[] = new ToolCallPart((string) ($item['call_id'] ?? ''), (string) ($item['name'] ?? ''), (string) ($item['arguments'] ?? self::NO_ARGUMENTS));
         }
     }
 

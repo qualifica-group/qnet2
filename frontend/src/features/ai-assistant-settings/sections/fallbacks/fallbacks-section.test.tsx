@@ -30,9 +30,17 @@ vi.mock('@/features/ai-assistant-settings/catalog/catalog-api', () => ({
 }))
 vi.mock('@/features/ai-assistant-settings/catalog/service-catalog-view', () => ({
   ServiceCatalogView: ({ service, selectedModelId, onSelectModel }: { service: string; selectedModelId: string | null; onSelectModel: (m: ModelDescriptor) => void }) => (
-    <button type="button" onClick={() => onSelectModel({ ...unknownReserve('acme/three'), name: 'Three', family: 'Acme' })}>
-      {`view ${service} main ${selectedModelId}`}
-    </button>
+    <>
+      <button type="button" onClick={() => onSelectModel({ ...unknownReserve('acme/three'), name: 'Three', family: 'Acme' })}>
+        {`view ${service} main ${selectedModelId}`}
+      </button>
+      <button type="button" onClick={() => onSelectModel({ ...unknownReserve('acme/main'), name: 'Main', family: 'Acme' })}>
+        pick the main model
+      </button>
+      <button type="button" onClick={() => onSelectModel({ ...unknownReserve('acme/two'), name: 'Two', family: 'Acme' })}>
+        pick the first reserve
+      </button>
+    </>
   ),
 }))
 
@@ -114,5 +122,41 @@ describe('FallbacksSection', () => {
     const rows = await screen.findAllByRole('listitem')
     await waitFor(() => expect(rows[1].textContent).toContain('già nell\'elenco'))
     expect(rows[0].textContent).not.toContain('già nell\'elenco')
+  })
+
+  it('shows the reserves the server answers after the service changed, when the list is untouched', async () => {
+    const { rerender } = renderSection(['acme/two', 'acme/three', 'acme/four', 'acme/five'])
+    expect(screen.getByText('4 di 4')).toBeTruthy()
+
+    rerender(<FallbacksSection data={{ reserves: [] }} />)
+
+    expect(screen.getByText('0 di 4')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Aggiungi una riserva' })).toBeEnabled()
+  })
+
+  it('locks the catalog picker while the save is in progress', async () => {
+    updateSectionMock.mockReturnValue(new Promise(() => {}))
+    renderSection(['acme/two'])
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi una riserva' }))
+    const pick = await screen.findByRole('button', { name: 'pick the main model' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
+
+    await waitFor(() => expect(pick).toBeDisabled())
+  })
+
+  it('refuses the main model and a reserve already in the list, saying why, and keeps the picker open', async () => {
+    renderSection(['acme/two'])
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi una riserva' }))
+
+    await screen.findByRole('button', { name: 'view openrouter main acme/main' })
+    fireEvent.click(screen.getByRole('button', { name: 'pick the main model' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('modello principale')
+    expect(screen.getByText('1 di 4')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'pick the first reserve' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('già')
+    expect(screen.getByText('1 di 4')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'pick the main model' })).toBeTruthy()
   })
 })

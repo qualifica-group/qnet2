@@ -23,6 +23,7 @@ use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
 use App\Services\AiAssistant\Settings\AiReasoningLevel;
+use Illuminate\Container\Attributes\Singleton;
 use WeakMap;
 
 /**
@@ -31,8 +32,11 @@ use WeakMap;
  * time. Each model of the chain is metered on its own by `MeteredLinkClient`; the chain of a turn lives as
  * long as its run, so a round starts from the model that answered the last one and the tools already run are
  * never repeated. A failure of the chain becomes the fixed error code of the turn, and every attempt is
- * written to the attempts register.
+ * written to the attempts register. One instance per process (the turn and the summary of its memory share the
+ * chain of a run); the chains are kept per run, so turns never see each other's. A turn that waits for a
+ * confirmation and resumes is a new run: its chain starts again from the main model, at most one attempt more.
  */
+#[Singleton]
 final class MeteredModelCall implements TurnModelCall
 {
     /** @var WeakMap<AgentRun, FallbackChain> */

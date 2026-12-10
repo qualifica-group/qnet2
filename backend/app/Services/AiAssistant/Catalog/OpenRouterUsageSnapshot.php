@@ -12,7 +12,7 @@ final readonly class OpenRouterUsageSnapshot
 {
     /**
      * @param  array<string, int>  $trendRank  1 = most used this week
-     * @param  array<string, int>  $toolUsage7d  tokens in 7 days, only the first 50 models
+     * @param  array<string, int>  $toolUsage7d  tokens in 7 days, a minimum: days outside the daily top of OpenRouter are not counted
      */
     public function __construct(
         public array $trendRank,

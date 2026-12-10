@@ -7,7 +7,7 @@ namespace App\Services\AiAssistant\Preview;
 /**
  * What became of each action of a confirmed group, as the card shows it (ADR 0030). It comes only from
  * `dati.azioni` of the answer of the connector (`group-outcome.ts`): `partita` is `sent`, `non_partita`
- * `not_sent`, `incerta` `uncertain`, each with the number of the action and the connector code of the reason.
+ * `not_sent`, `incerta` (or `incerto`, which the verification data of an uncertain action writes over the envelope) `uncertain`, each with the number of the action and the connector code of the reason.
  */
 final class AiPreviewActions
 {
@@ -17,7 +17,7 @@ final class AiPreviewActions
 
     public const string UNCERTAIN = 'uncertain';
 
-    private const array STATES = ['partita' => self::SENT, 'non_partita' => self::NOT_SENT, 'incerta' => self::UNCERTAIN];
+    private const array STATES = ['partita' => self::SENT, 'non_partita' => self::NOT_SENT, 'incerta' => self::UNCERTAIN, 'incerto' => self::UNCERTAIN];
 
     /**
      * @param  array<string, mixed>  $envelope  the decoded answer of the connector
@@ -32,13 +32,15 @@ final class AiPreviewActions
         }
 
         $actions = [];
+        $seen = [];
         foreach ($list as $entry) {
             $state = is_array($entry) && is_string($entry['esito'] ?? null) ? (self::STATES[$entry['esito']] ?? null) : null;
 
-            if ($state === null || ! is_int($entry['numero'] ?? null)) {
+            if ($state === null || ! is_int($entry['numero'] ?? null) || $entry['numero'] < 1 || isset($seen[$entry['numero']])) {
                 return null;
             }
 
+            $seen[$entry['numero']] = true;
             $actions[] = ['number' => $entry['numero'], 'state' => $state, 'code' => is_string($entry['codice'] ?? null) ? $entry['codice'] : null];
         }
 

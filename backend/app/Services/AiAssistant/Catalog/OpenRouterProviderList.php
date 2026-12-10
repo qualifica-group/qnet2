@@ -18,8 +18,6 @@ final class OpenRouterProviderList
 
     private const string DATA_COLLECTION_DENY = 'deny';
 
-    private const int TOKENS_PER_MILLION = 1_000_000;
-
     public function __construct(private readonly ApiKeySource $keys) {}
 
     /**
@@ -31,12 +29,13 @@ final class OpenRouterProviderList
         $zdrTags = $zdr || $dataCollection === self::DATA_COLLECTION_DENY ? $this->zdrTags($modelId, $key) : null;
 
         $providers = [];
-        foreach ($this->get('/models/'.$modelId.'/endpoints', $key)['data']['endpoints'] ?? [] as $endpoint) {
+        foreach ($this->list($this->get('/models/'.$modelId.'/endpoints', $key)['data']['endpoints'] ?? null) as $endpoint) {
             $tag = is_array($endpoint) ? ($endpoint['tag'] ?? null) : null;
-            if (! is_string($tag) || ! in_array(self::TOOLS_PARAMETER, $endpoint['supported_parameters'] ?? [], true)
+            if (! is_string($tag) || ! is_array($endpoint['supported_parameters'] ?? null) || ! in_array(self::TOOLS_PARAMETER, $endpoint['supported_parameters'], true)
                 || ($zdrTags !== null && ! in_array($tag, $zdrTags, true))) {
                 continue;
             }
+            // `zdr` is true only when the list was filtered by the zero-retention endpoints
             $providers[] = $this->descriptor($endpoint, $tag, $zdrTags !== null);
         }
 
@@ -60,10 +59,10 @@ final class OpenRouterProviderList
             quantization: is_string($endpoint['quantization'] ?? null) ? $endpoint['quantization'] : null,
             zdr: $zdr,
             prices: new ModelPrices(
-                input: $this->perMillion($pricing['prompt'] ?? null),
-                output: $this->perMillion($pricing['completion'] ?? null),
-                cacheRead: $this->perMillion($pricing['input_cache_read'] ?? null),
-                cacheWrite: $this->perMillion($pricing['input_cache_write'] ?? null),
+                input: OpenRouterModelMapper::perMillion($pricing['prompt'] ?? null),
+                output: OpenRouterModelMapper::perMillion($pricing['completion'] ?? null),
+                cacheRead: OpenRouterModelMapper::perMillion($pricing['input_cache_read'] ?? null),
+                cacheWrite: OpenRouterModelMapper::perMillion($pricing['input_cache_write'] ?? null),
             ),
         );
     }
@@ -92,9 +91,9 @@ final class OpenRouterProviderList
     private function zdrTags(string $modelId, ?string $key): array
     {
         $tags = [];
-        foreach ($this->get('/endpoints/zdr', $key)['data'] ?? [] as $endpoint) {
+        foreach ($this->list($this->get('/endpoints/zdr', $key)['data'] ?? null) as $endpoint) {
             if (is_array($endpoint) && ($endpoint['model_id'] ?? null) === $modelId
-                && ($endpoint['safety_retention'] ?? false) === false && is_string($endpoint['tag'] ?? null)) {
+                && ($endpoint['safety_retention'] ?? null) === false && is_string($endpoint['tag'] ?? null)) {
                 $tags[] = $endpoint['tag'];
             }
         }
@@ -102,23 +101,18 @@ final class OpenRouterProviderList
         return $tags;
     }
 
-    /** OpenRouter gives percentiles ({p50, ...}) only to callers with a key; null otherwise. */
-    private function median(mixed $value): ?float
+    /** @return list<mixed>|array<array-key, mixed> */
+    private function list(mixed $value): array
     {
-        $p50 = is_array($value) ? ($value['p50'] ?? null) : null;
-
-        return is_numeric($p50) ? (float) $p50 : null;
+        return is_array($value) ? $value : [];
     }
 
-    private function perMillion(mixed $perToken): ?string
+    /** OpenRouter gives percentiles ({p50, ...}) only to callers with a key; a bare number counts as the median. */
+    private function median(mixed $value): ?float
     {
-        if (! is_numeric($perToken)) {
-            return null;
-        }
+        $p50 = is_array($value) ? ($value['p50'] ?? null) : $value;
 
-        $value = rtrim(rtrim(sprintf('%.6F', (float) $perToken * self::TOKENS_PER_MILLION), '0'), '.');
-
-        return $value === '' ? '0' : $value;
+        return is_numeric($p50) ? (float) $p50 : null;
     }
 
     /**

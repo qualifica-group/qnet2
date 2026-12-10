@@ -37,21 +37,21 @@ class AiInstructionSectionService
     {
         $content = trim($content);
         $this->assertSection($section);
-        if (mb_strlen($content) > $this->maxChars()) {
-            throw ValidationException::withMessages([$section => __('The text is longer than the allowed limit.')]);
-        }
+        $this->assertWithinLimit($section, $content);
 
         AiInstructionSection::query()->updateOrCreate(['section' => $section], ['content' => $content]);
     }
 
     /**
-     * @throws ValidationException when the section is unknown
+     * @throws ValidationException when the section is unknown or the starting text is over the limit
      */
     public function restore(string $section): void
     {
         $this->assertSection($section);
+        $content = (string) AiStartingInstructions::sections()->get($section);
+        $this->assertWithinLimit($section, $content);
 
-        AiInstructionSection::query()->updateOrCreate(['section' => $section], ['content' => (string) AiStartingInstructions::sections()->get($section)]);
+        AiInstructionSection::query()->updateOrCreate(['section' => $section], ['content' => $content]);
     }
 
     /**
@@ -83,6 +83,13 @@ class AiInstructionSectionService
         $values = AiOperatingParameterSetting::query()->first()->values ?? [];
 
         return (int) (new AiOperatingParameters($values))->get(self::PARAMETER_MAX_CHARS);
+    }
+
+    private function assertWithinLimit(string $section, string $content): void
+    {
+        if (mb_strlen($content) > $this->maxChars()) {
+            throw ValidationException::withMessages([$section => __('The text is longer than the allowed limit.')]);
+        }
     }
 
     private function assertSection(string $section): void

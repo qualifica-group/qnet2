@@ -8,6 +8,7 @@ use App\Http\Requests\AiAssistant\Sections\WritesSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\WritesSectionResource;
 use App\Models\AiAssistantSetting;
 use App\Models\User;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use App\Services\AiAssistant\Settings\AiWriteCeilings;
 use App\Services\AiAssistant\Settings\AiWritePolicyException;
 use App\Services\AiAssistant\Settings\AiWritePolicyService;
@@ -32,6 +33,7 @@ class WritesSettingsSection implements SettingsSection
         private readonly AiWriteCeilings $ceilings,
         private readonly AssistantLinkService $links,
         private readonly Request $request,
+        private readonly AiOperatingParametersService $parameters,
     ) {}
 
     public function key(): string
@@ -79,7 +81,7 @@ class WritesSettingsSection implements SettingsSection
 
         try {
             return $session instanceof PersonalAccessToken
-                ? $this->ceilings->read($this->links->credentialFor($person, $session))
+                ? $this->ceilings->read($this->links->credentialFor($person, $session), $this->parameters->current())
                 : new AiWriteCeilings(reason: AiWriteCeilings::REASON_REJECTED);
         } catch (AssistantClientNotConfiguredException) {
             return new AiWriteCeilings(reason: AiWriteCeilings::REASON_NOT_CONFIGURED);

@@ -1,10 +1,13 @@
 <?php
 
 use App\Models\AiMessage;
+use App\Models\AiTurn;
 use App\Models\Attachment;
+use App\Services\AiAssistant\Agent\AgentMessageBuilder;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -193,4 +196,53 @@ it('keeps the text of the sheets of earlier messages in the history of the turn'
 
     $second = collect(aiapi_sent('chat/completions')[1]['messages'])->where('role', 'user')->map(fn (array $m): string => json_encode($m['content']))->implode("\n");
     expect($second)->toContain('Customer2', 'And the second customer?');
+});
+
+it('does not read any sheet when there are more files than the limit', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    Http::fake();
+    config()->set('ai-assistant.max_files', 1);
+    $user = aiapi_user();
+
+    $response = aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_real_upload('a.xlsx', 'not a workbook'), aiapi_real_upload('b.xlsx', 'not a workbook')]])->assertStatus(422);
+
+    expect(array_keys($response->json('errors')))->toBe(['files']);
+});
+
+it('stores the type found in the content of a file, not the one declared by the client', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+    $path = tempnam(sys_get_temp_dir(), 'aiapi');
+    file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+    $png = new UploadedFile($path, 'pic.png', 'application/octet-stream', null, true);
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [$png]])->assertStatus(202);
+
+    expect(Attachment::query()->first()->mime_type)->toBe('image/png')
+        ->and(json_encode(attachments_sent_content(), JSON_UNESCAPED_SLASHES))->toContain('image_url');
+});
+
+it('tells the model that an attached file could not be read instead of leaving it out', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+    Event::listen('eloquent.created: '.Attachment::class, fn (Attachment $attachment) => Storage::disk($attachment->disk)->delete($attachment->path));
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [aiapi_png('pic.png')]])->assertStatus(202);
+
+    expect(json_encode(attachments_sent_content()))->toContain('pic.png')->toContain('could not be read');
+});
+
+it('puts the text of the sheets of the current message in the entry the memory plans', function () {
+    aiapi_main_model_inputs([ModelInput::Text]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    aiapi_send($user, aiapi_conversation($user), ['files' => [attachments_csv(2)]])->assertStatus(202);
+
+    $turn = AiTurn::query()->sole()->load(['conversation', 'userMessage']);
+    $text = collect(app(AgentMessageBuilder::class)->input($turn, '', [], 100000)->entries)->last()->text;
+    expect($text)->toContain('Customer2')
+        ->and(substr_count(json_encode(aiapi_sent('chat/completions')[0]['messages']), 'Customer2'))->toBe(1);
 });

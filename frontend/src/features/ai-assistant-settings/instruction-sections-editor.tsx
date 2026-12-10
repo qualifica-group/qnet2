@@ -18,7 +18,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
-import type { InstructionSectionKey, UpdateAiAssistantSettingsV2Payload } from '@/features/ai-assistant-settings/contracts'
+import type { InstructionSectionKey } from '@/features/ai-assistant-settings/contracts'
 
 const INSTRUCTION_SECTION_KEYS: InstructionSectionKey[] = [
   'role',
@@ -31,7 +31,11 @@ const INSTRUCTION_SECTION_KEYS: InstructionSectionKey[] = [
 ]
 
 type SectionTexts = Partial<Record<InstructionSectionKey, string>>
-type InstructionPatch = Pick<UpdateAiAssistantSettingsV2Payload, 'instruction_sections' | 'reset_instruction_sections'>
+interface InstructionPatch {
+  instruction_sections?: SectionTexts
+  /** Restores the default text of the listed sections. */
+  reset_instruction_sections?: InstructionSectionKey[]
+}
 
 interface InstructionSectionsEditorProps {
   /** Saved text of each section, as the API returns it. */

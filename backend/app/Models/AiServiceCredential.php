@@ -23,6 +23,9 @@ class AiServiceCredential extends Model
 {
     use LogsModelActivity;
 
+    /** A shorter key would come back whole in `last_four`. */
+    public const int MIN_KEY_LENGTH = 8;
+
     /**
      * @return array<string, mixed>
      */

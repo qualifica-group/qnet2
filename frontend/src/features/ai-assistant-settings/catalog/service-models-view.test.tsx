@@ -7,6 +7,7 @@ import i18n from '@/i18n'
 import { usageStatsEn, usageStatsIt } from '@/features/ai-assistant-settings/usage-stats-i18n'
 import { aiAssistantCatalog } from '@/features/ai-assistant-settings/catalog/catalog-translations'
 import { CATALOG_VIEWS } from '@/features/ai-assistant-settings/catalog/catalog-views'
+import { ServiceCatalogView } from '@/features/ai-assistant-settings/catalog/service-catalog-view'
 import { ServiceModelsView } from '@/features/ai-assistant-settings/catalog/service-models-view'
 import type { AiService, ModelDescriptor, ModelFamily } from '@/features/ai-assistant-settings/contracts'
 
@@ -104,7 +105,7 @@ describe('ServiceModelsView on OpenRouter', () => {
     const row = (await screen.findByText('Anthropic')).closest('tr') as HTMLElement
     expect(within(row).getByText('2')).toBeInTheDocument()
     expect(within(row).getByText('09/11/2026')).toBeInTheDocument()
-    expect(lastColumnDefs.find((def) => def.colId === 'latest_release_at')?.sort).toBe('desc')
+    expect(lastColumnDefs.find((def) => def.colId === 'latest_release_at')?.initialSort).toBe('desc')
     expect(getMock).toHaveBeenCalledWith('/ai-assistant/models', { params: { service: 'openrouter' } })
   })
 
@@ -155,6 +156,7 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(screen.getByRole('columnheader', { name: 'Trend' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Tool use (7 days)' })).toBeInTheDocument()
     expect(screen.getByText('Source: OpenRouter (openrouter.ai/rankings), updated 10/12/2026')).toBeInTheDocument()
+    expect(screen.getByText(/Tool use is a minimum/)).toBeInTheDocument()
   })
 
   it('sorts by trend (position 1 first) and by tool usage (more tokens first), unknown values last', async () => {
@@ -204,6 +206,48 @@ describe('ServiceModelsView on OpenRouter', () => {
     expect(onSelect).toHaveBeenCalledWith(models[2])
   })
 
+  it('shows which model is selected above the families, by name, when the settings are reopened', async () => {
+    renderView(vi.fn(), 'openai/gpt-7')
+
+    expect(await screen.findByText('Selected model: GPT 7')).toBeInTheDocument()
+  })
+
+  it('falls back to the id when the selected model is not in the catalog', async () => {
+    renderView(vi.fn(), 'gone/model-1')
+
+    expect(await screen.findByText('Selected model: gone/model-1')).toBeInTheDocument()
+  })
+
+  it('gives each open view its own sort control id', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <ServiceModelsView onSelectModel={vi.fn()} selectedModelId={null} service="openrouter" />
+        <ServiceModelsView onSelectModel={vi.fn()} selectedModelId={null} service="openrouter" />
+      </QueryClientProvider>,
+    )
+    await screen.findAllByText('OpenAI')
+
+    const [first, second] = screen.getAllByRole('combobox', { name: 'Sort by' })
+    expect(first.id).not.toBe('')
+    expect(first.id).not.toBe(second.id)
+  })
+
+  it('starts the view of another service from scratch (search and order do not carry over)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (service: AiService) => (
+      <QueryClientProvider client={client}>
+        <ServiceCatalogView onSelectModel={vi.fn()} selectedModelId={null} service={service} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(view('openrouter'))
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Search all models' }), { target: { value: 'gpt' } })
+
+    rerender(view('anthropic'))
+
+    expect(await screen.findByRole('searchbox', { name: 'Search all models' })).toHaveValue('')
+  })
+
   it('says so when the list is not available', async () => {
     getMock.mockRejectedValue(new Error('boom'))
     renderView()
@@ -234,6 +278,14 @@ describe('ServiceModelsView on a direct service', () => {
     expect(screen.getByRole('columnheader', { name: 'Family' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Back to families' })).not.toBeInTheDocument()
     expect(getMock).toHaveBeenCalledWith('/ai-assistant/models', { params: { service: 'anthropic' } })
+  })
+
+  it('keeps the family column for a direct service even with a single family (the line is the family)', async () => {
+    getMock.mockResolvedValue({ data: { success: true, data: { models: [direct[0]], families: [directFamilies[0]], as_of: null, unavailable_reason: null } } })
+    renderView(vi.fn(), null, 'anthropic')
+
+    expect(await screen.findByText('Opus 5.5')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Family' })).toBeInTheDocument()
   })
 
   it('has no usage columns, no source note and no price columns when the service lists no price', async () => {

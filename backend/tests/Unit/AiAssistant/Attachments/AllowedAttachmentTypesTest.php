@@ -32,6 +32,7 @@ it('refuses a sheet extension on a content that is not a sheet', function (strin
     'pdf named xls' => ['application/pdf', 'xls'],
     'csv content named xlsx' => ['text/plain', 'xlsx'],
     'zip named csv' => ['application/zip', 'csv'],
+    'binary xls named csv' => ['application/vnd.ms-excel', 'csv'],
 ]);
 
 it('adds images, PDF and audio only when the main model takes them', function (ModelInput $input, string $mime, string $extension) {
