@@ -22,6 +22,10 @@ interface ModelsGridProps {
 
 type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 
+/** Secondary columns: the panel adds them back. */
+const HIDDEN_BY_DEFAULT = new Set(['max_output_tokens', 'price_cache_read', 'reasoning_levels', 'trend_rank', 'tool_usage_7d'])
+const COLUMNS_STORAGE_KEY = 'ai-models'
+
 const PRICE_COLUMNS: [PriceKey, string][] = [['input', 'models.priceInput'], ['output', 'models.priceOutput'], ['cache_read', 'models.priceCacheRead']]
 
 /**
@@ -52,7 +56,7 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       valueFormatter: ({ value }) => (value ? formatContext(value) : none),
     })
 
-    return [
+    const columns: ColDef<ModelDescriptor>[] = [
       ...(showFamily ? [{ colId: 'family', headerName: t('models.family'), field: 'family', minWidth: 120 } satisfies ColDef<ModelDescriptor>] : []),
       { colId: 'name', headerName: t('models.name'), field: 'name', flex: 2, minWidth: 180 },
       {
@@ -89,11 +93,13 @@ export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onS
       },
       ...(showUsage ? buildUsageColumns<ModelDescriptor>(tUsage, i18n.language) : []),
     ]
+    return columns.map((column) => (HIDDEN_BY_DEFAULT.has(column.colId ?? '') ? { ...column, hide: true } : column))
   }, [i18n.language, none, pricedKeys, showFamily, showUsage, t, tUsage])
 
   return (
     <ClientGrid<ModelDescriptor>
       columnDefs={columnDefs}
+      columnsPanel={{ storageKey: COLUMNS_STORAGE_KEY }}
       getRowId={(model) => model.id}
       label={label}
       maxRows={12}

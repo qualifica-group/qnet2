@@ -7,6 +7,7 @@ import { providerGridNamespace } from '@/features/ai-assistant-settings/provider
 import { formatPrice } from '@/features/ai-assistant-settings/format'
 
 const FASTEST_NAME = 'provider-preference'
+const COLUMNS_STORAGE_KEY = 'ai-providers'
 const SELECTED_ROW_CLASS = 'ag-row-selected'
 
 interface ProviderGridProps {
@@ -74,6 +75,7 @@ export function ProviderGrid({ providers, speed, preferred, onChange }: Provider
           <p className="text-xs text-muted-foreground">{t('pickHint')}</p>
           <ClientGrid<ModelProvider>
             columnDefs={columnDefs}
+            columnsPanel={{ storageKey: COLUMNS_STORAGE_KEY }}
             getRowId={(provider) => provider.tag}
             onRowActivate={(provider) => onChange(provider.tag)}
             rowClassRules={{ [SELECTED_ROW_CLASS]: ({ data }) => data?.tag === preferred }}
