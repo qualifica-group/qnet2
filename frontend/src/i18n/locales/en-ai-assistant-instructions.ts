@@ -1,0 +1,25 @@
+/** English translations (namespace `aiAssistantInstructions`, ticket 09): instructions editor by section. */
+export const aiAssistantInstructions = {
+  title: 'Assistant instructions',
+  description: 'The text that tells the assistant how to behave, split in sections. It is not a security control: permissions and confirmations stay in QNET2.',
+  counter: '{{count}} / {{max}} characters',
+  tooLong: 'The section can have at most {{max}} characters.',
+  save: 'Save instructions',
+  restoreSection: 'Restore default',
+  restoreAll: 'Restore all',
+  restoreAllTitle: 'Restore all sections?',
+  restoreAllDescription: 'Every section goes back to the starting text. Saved and unsaved changes are lost.',
+  cancel: 'Cancel',
+  confirm: 'Restore',
+  saved: 'Instructions saved.',
+  saveError: 'The instructions could not be saved.',
+  sections: {
+    role: 'Role',
+    constraints: 'Constraints',
+    context: 'Context',
+    format: 'Format',
+    examples: 'Examples',
+    avoid: 'Results to avoid',
+    success_criteria: 'Success criteria',
+  },
+}

@@ -1,0 +1,122 @@
+<?php
+
+use App\Models\AiAssistantSetting;
+use App\Models\AiInstructionSection;
+use App\Models\AiOperatingParameterSetting;
+use App\Services\AiAssistant\Instructions\AiInstructionSectionService;
+use App\Services\AiAssistant\Instructions\AiStartingInstructions;
+use App\Services\AiAssistant\Settings\AiDefaultInstructions;
+use App\Services\AiAssistant\Settings\AiInstructionSections;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+
+uses(RefreshDatabase::class);
+
+function instructionMigration(): Migration
+{
+    return require database_path('migrations/2027_01_07_100000_seed_ai_instruction_sections_from_settings_row.php');
+}
+
+it('has a starting text with the seven sections, each inside the configured limit', function () {
+    $sections = AiStartingInstructions::sections();
+
+    expect(array_keys($sections->all()))->toBe(AiInstructionSections::KEYS)
+        ->and(AiInstructionSections::fromText($sections->compose())->all())->toBe($sections->all());
+    foreach ($sections->all() as $text) {
+        expect(mb_strlen($text))->toBeLessThanOrEqual((int) config('ai-assistant.settings.instructions_max_chars'));
+    }
+});
+
+it('keeps in the starting text the rules of the old core and the new ones', function (string $needle) {
+    expect(AiStartingInstructions::text())->toContain($needle);
+})->with([
+    '<page_guide>', 'Non inventare mai', 'prepare_write', 'list_records', 'search_operations', 'run_read_code',
+    'Domanda di guida', 'Azione sui dati', 'Messaggio misto', 'ELI5', 'ASD-STE100', 'al massimo 20 parole',
+    'forma attiva', 'imperativo', 'Un termine per concetto', 'soglia', 'pulsante «Conferma»', 'read_guide',
+    'Criteri di riuscita', 'troncato', 'mascherato', 'tabella Markdown',
+]);
+
+it('composes the saved sections after the starting text is seeded, the same text on every call', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+
+    $first = $service->effective()->compose();
+    expect($first)->toBe(AiStartingInstructions::text())
+        ->and($service->effective()->compose())->toBe($first);
+});
+
+it('saves one section and leaves the others untouched', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+
+    $service->save('role', "  Sei l'assistente di prova.  ");
+
+    $sections = $service->effective();
+    expect($sections->get('role'))->toBe("Sei l'assistente di prova.")
+        ->and($sections->get('constraints'))->toBe(AiStartingInstructions::sections()->get('constraints'))
+        ->and(AiInstructionSection::query()->count())->toBe(7);
+});
+
+it('rejects a section over the limit from the operating parameters, and keeps the saved text', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+    AiOperatingParameterSetting::query()->create(['values' => ['settings.instructions_max_chars' => 1000]]);
+
+    expect(fn () => $service->save('role', str_repeat('a', 1001)))->toThrow(ValidationException::class);
+    $service->save('role', str_repeat('a', 1000));
+
+    expect(mb_strlen($service->effective()->get('role')))->toBe(1000);
+});
+
+it('rejects a section key it does not know', function () {
+    app(AiInstructionSectionService::class)->save('nope', 'x');
+})->throws(ValidationException::class);
+
+it('restores one section to the starting text and then all of them', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+    $service->save('role', 'Uno');
+    $service->save('format', 'Due');
+
+    $service->restore('role');
+    expect($service->effective()->get('role'))->toBe(AiStartingInstructions::sections()->get('role'))
+        ->and($service->effective()->get('format'))->toBe('Due');
+
+    $service->restoreAll();
+    expect($service->effective()->compose())->toBe(AiStartingInstructions::text());
+});
+
+it('reads the starting text while no section is saved', function () {
+    expect(app(AiInstructionSectionService::class)->effective()->compose())->toBe(AiStartingInstructions::text());
+});
+
+it('migrates the row: sections from the starting text, a customised old text goes at the end of the context', function () {
+    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'instructions' => "## Ruolo\nSei un altro.\n\nRegola nostra.", 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+
+    instructionMigration()->up();
+
+    $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
+    $starting = AiStartingInstructions::sections();
+    expect(array_keys($saved))->toEqualCanonicalizing(AiInstructionSections::KEYS)
+        ->and($saved['role'])->toBe($starting->get('role'))
+        ->and($saved['context'])->toStartWith($starting->get('context'))
+        ->and($saved['context'])->toEndWith("### Ruolo\nSei un altro.\n\nRegola nostra.");
+});
+
+it('migrates the row without adding the old text when it was the old default, and is idempotent', function () {
+    AiAssistantSetting::query()->create(['enabled' => true, 'model_id' => 'x/y', 'instructions' => AiDefaultInstructions::TEXT, 'routing_zdr' => true, 'routing_data_collection' => 'deny', 'routing_require_parameters' => true, 'routing_sort' => 'throughput']);
+
+    instructionMigration()->up();
+    AiInstructionSection::query()->where('section', 'role')->update(['content' => 'Modificato']);
+    instructionMigration()->up();
+
+    expect(AiInstructionSection::query()->where('section', 'context')->value('content'))->toBe(AiStartingInstructions::sections()->get('context'))
+        ->and(AiInstructionSection::query()->where('section', 'role')->value('content'))->toBe('Modificato');
+});
+
+it('migrates nothing when there is no settings row', function () {
+    instructionMigration()->up();
+
+    expect(AiInstructionSection::query()->count())->toBe(0);
+});
