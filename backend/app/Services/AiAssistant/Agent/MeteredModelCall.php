@@ -10,8 +10,10 @@ use App\Services\AiAssistant\Costs\AiPriceCeiling;
 use App\Services\AiAssistant\Costs\AiReservation;
 use App\Services\AiAssistant\Costs\AiSpendLedger;
 use App\Services\AiAssistant\Costs\AiSpendLimitReached;
+use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Model\AiModelClients;
 use App\Services\AiAssistant\Model\ModelCallException;
+use App\Services\AiAssistant\Model\ModelFailureKind;
 use App\Services\AiAssistant\Model\ModelRequest;
 use App\Services\AiAssistant\Model\ModelResponse;
 use App\Services\AiAssistant\Model\NormalizedTokenUsage;
@@ -34,6 +36,7 @@ final class MeteredModelCall implements TurnModelCall
         private readonly AiModelClients $clients,
         private readonly OpenRouterCatalog $catalog,
         private readonly AiSpendLedger $ledger,
+        private readonly AiServiceCredentialService $credentials,
     ) {}
 
     /**
@@ -71,6 +74,13 @@ final class MeteredModelCall implements TurnModelCall
             $response = $this->clients->for($settings->service)->complete($request, $onText);
         } catch (ModelCallException $exception) {
             $this->settleFailure($run, $request->modelId, $reservation, $exception->responseStarted, $exception->usage);
+
+            if ($exception->kind === ModelFailureKind::KeyRejected) {
+                // 401 or 403: the settings page shows the error until the admin changes the key
+                $this->credentials->markRejected($settings->service);
+
+                throw new AgentModelException(AiTurnErrorCode::KeyRejected);
+            }
 
             throw new AgentModelException($exception->brokenStream ? AiTurnErrorCode::StreamError : AiTurnErrorCode::ModelUnavailable);
         } catch (Throwable $exception) {

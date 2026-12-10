@@ -6,6 +6,7 @@ export const aiServiceKeys = {
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     changeWarning: 'Changing the service clears the main model, the fallbacks and the reasoning level.',
+    changePending: 'The service changes on save: the main model, the fallbacks and the reasoning level are cleared and must be chosen again.',
   },
   key: {
     label: '{{service}} key',
@@ -23,6 +24,10 @@ export const aiServiceKeys = {
     missing: 'The key of the active service is missing.',
   },
   prices: {
+    section: 'Model prices',
+    modelId: 'Model id',
+    addModel: 'Add model',
+    removeModel: 'Remove the model',
     title: 'Prices of {{model}}',
     hint: 'Dollars per million tokens.',
     input: 'Input',

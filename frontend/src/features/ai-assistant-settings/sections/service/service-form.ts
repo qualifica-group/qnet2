@@ -1,0 +1,54 @@
+import { z } from 'zod'
+import type { AiService, DirectModelPrice } from '@/features/ai-assistant-settings/contracts'
+import { initialPriceDraft, isPriceDraftComplete, toPricesPayload, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
+import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
+
+export const AI_SERVICES = ['openrouter', 'anthropic', 'openai'] as const satisfies readonly AiService[]
+
+const draftSchema = z.object({ input: z.string(), output: z.string(), cache_read: z.string(), cache_write: z.string() })
+const flags = z.object({ openrouter: z.boolean(), anthropic: z.boolean(), openai: z.boolean() })
+
+export const serviceSchema = z.object({
+  service: z.enum(AI_SERVICES),
+  api_keys: z.object({ openrouter: z.string(), anthropic: z.string(), openai: z.string() }),
+  remove: flags,
+  prices: z.array(
+    z.object({
+      service: z.enum(['anthropic', 'openai']),
+      model_id: z.string().min(1),
+      reasoning: z.string().nullable(),
+      draft: draftSchema.refine(isPriceDraftComplete),
+    }),
+  ),
+})
+
+export type ServiceFormValues = z.infer<typeof serviceSchema>
+export type PriceRow = ServiceFormValues['prices'][number]
+
+export function newPriceRow(service: PriceRow['service'], modelId: string, draft: PriceDraft): PriceRow {
+  return { service, model_id: modelId, reasoning: null, draft }
+}
+
+/** Keys always start empty: the saved key never reaches the browser. */
+export function toServiceValues(data: ServiceSectionData): ServiceFormValues {
+  return {
+    service: data.service,
+    api_keys: { openrouter: '', anthropic: '', openai: '' },
+    remove: { openrouter: false, anthropic: false, openai: false },
+    prices: data.direct_prices.map((row) =>
+      newPriceRow(row.service, row.model_id, initialPriceDraft(row.prices, null)),
+    ),
+  }
+}
+
+/** Only the keys typed travel; an empty field keeps the saved key (the server's rule too). */
+export function toServicePayload(values: ServiceFormValues) {
+  return {
+    service: values.service,
+    api_keys: Object.fromEntries(Object.entries(values.api_keys).filter(([, key]) => key.trim() !== '')),
+    remove_api_keys: AI_SERVICES.filter((service) => values.remove[service]),
+    direct_prices: values.prices.map(
+      (row): DirectModelPrice => ({ service: row.service, model_id: row.model_id, prices: toPricesPayload(row.draft, row.reasoning) }),
+    ),
+  }
+}

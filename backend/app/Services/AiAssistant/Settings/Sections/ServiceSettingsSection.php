@@ -4,14 +4,27 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings\Sections;
 
+use App\Enums\AiService;
 use App\Http\Requests\AiAssistant\Sections\ServiceSectionRequest;
 use App\Http\Resources\AiAssistant\Sections\ServiceSectionResource;
 use App\Models\AiAssistantSetting;
+use App\Models\AiFallbackModel;
+use App\Models\User;
+use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
+use App\Services\AiAssistant\Prices\DirectModelPriceService;
 
-/** Service and keys. Placeholder: today it only tells whether the server holds the OpenRouter key
- * (never its value); the ticket that builds it replaces this with the active service and the keys. */
+/**
+ * Service and keys (spec 0456, ADR 0029): the active service, the write-only key of each service and the
+ * prices of the direct services. Changing the service clears the main model, the reserves and the reasoning
+ * level, so a model the new service does not have is never saved.
+ */
 class ServiceSettingsSection extends PlaceholderSettingsSection
 {
+    public function __construct(
+        private readonly AiServiceCredentialService $credentials,
+        private readonly DirectModelPriceService $prices,
+    ) {}
+
     public function key(): string
     {
         return 'service';
@@ -29,6 +42,70 @@ class ServiceSettingsSection extends PlaceholderSettingsSection
 
     public function read(AiAssistantSetting $row): mixed
     {
-        return ['openrouter_key_present' => filled(config('ai-assistant.openrouter.api_key'))];
+        $service = $this->activeService($row);
+        $statuses = $this->credentials->statuses();
+
+        return [
+            'service' => $service->value,
+            'credentials' => $statuses,
+            'key_error' => $this->credentials->isRejected($service) ? 'rejected' : ($statuses[$service->value]['present'] ? null : 'missing'),
+            'direct_prices' => $this->directPrices(),
+        ];
+    }
+
+    public function save(AiAssistantSetting $row, array $validated, User $actor): void
+    {
+        // Step 1: the keys (an empty field keeps the saved one) and the prices
+        $this->credentials->apply($validated['api_keys'] ?? [], $validated['remove_api_keys'] ?? [], $actor);
+        if (array_key_exists('direct_prices', $validated)) {
+            $this->savePrices($validated['direct_prices']);
+        }
+
+        // Step 2: a different service starts from a clean choice of model
+        $service = isset($validated['service']) ? AiService::from($validated['service']) : null;
+        if ($service !== null && $service !== $this->activeService($row)) {
+            $row->fill([
+                'service' => $service->value,
+                'model_id' => $service === AiService::OpenRouter ? config('ai-assistant.settings.default_model') : '',
+                'reasoning_effort' => null,
+                'preferred_provider' => null,
+            ]);
+            AiFallbackModel::query()->delete();
+        }
+    }
+
+    private function activeService(AiAssistantSetting $row): AiService
+    {
+        // A row just created has no `service` loaded: the column default (OpenRouter) applies
+        return AiService::tryFrom((string) $row->service) ?? AiService::OpenRouter;
+    }
+
+    /**
+     * @return list<array{service: string, model_id: string, prices: array<string, string|null>}>
+     */
+    private function directPrices(): array
+    {
+        return array_merge(...array_map(fn (AiService $service): array => $this->prices->forService($service), self::directServices()));
+    }
+
+    /**
+     * The list is the whole set: a direct service with no row in it loses its prices.
+     *
+     * @param  list<array{service: string, model_id: string, prices: array<string, string|null>}>  $rows
+     */
+    private function savePrices(array $rows): void
+    {
+        foreach (self::directServices() as $service) {
+            $own = array_values(array_filter($rows, fn (array $row): bool => $row['service'] === $service->value));
+            $this->prices->save($service, array_map(fn (array $row): array => ['model_id' => $row['model_id'], 'prices' => $row['prices']], $own));
+        }
+    }
+
+    /**
+     * @return list<AiService>
+     */
+    public static function directServices(): array
+    {
+        return [AiService::Anthropic, AiService::OpenAi];
     }
 }
