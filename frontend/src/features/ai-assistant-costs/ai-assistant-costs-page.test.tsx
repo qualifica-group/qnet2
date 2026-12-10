@@ -32,11 +32,6 @@ vi.mock('@/components/ui/report-stacked-column-chart', () => ({
     <div role="img" aria-label={title}>{categories.join(',')}|{series.map((item) => `${item.label}:${item.values.join('/')}`).join(',')}</div>
   ),
 }))
-vi.mock('@/components/ui/report-radar-chart', () => ({
-  ReportRadarChart: ({ title, points }: { title: string; points: { label: string }[] }) => (
-    <div role="img" aria-label={title} data-chart="radar">{points.map((point) => point.label).join(',')}</div>
-  ),
-}))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
 // AG Grid draws nothing in jsdom (no layout): a stub prints each row through the real column definitions.
 vi.mock('ag-grid-react', () => ({
@@ -80,8 +75,8 @@ const report: AiCostReport = {
   ],
   average_cost_per_request_usd: '0.291666666666',
   by_function: [
-    { business_function_id: 3, name: 'Sales', cost_usd: '1.200000000000', requests: 8 },
-    { business_function_id: null, name: null, cost_usd: '0.550000000000', requests: 4 },
+    { business_function_id: 3, name: 'Sales', cost_usd: '1.200000000000', requests: 8, previous_cost_usd: '0.900000000000' },
+    { business_function_id: null, name: null, cost_usd: '0.550000000000', requests: 4, previous_cost_usd: '0.000000000000' },
   ],
   by_user: [
     { user_id: 1, name: 'Ada Admin', cost_usd: '1.500000000000', requests: 10, input_tokens: 3000, output_tokens: 500 },
@@ -160,8 +155,8 @@ describe('AiAssistantCostsPage', () => {
       ...report,
       totals: { ...report.totals, cost_usd: '0.062488000000' },
       by_function: [
-        { business_function_id: 3, name: 'Sales', cost_usd: '0.031244000000', requests: 4 },
-        { business_function_id: 4, name: 'Support', cost_usd: '0.031244000000', requests: 4 },
+        { business_function_id: 3, name: 'Sales', cost_usd: '0.031244000000', requests: 4, previous_cost_usd: '0.000000000000' },
+        { business_function_id: 4, name: 'Support', cost_usd: '0.031244000000', requests: 4, previous_cost_usd: '0.000000000000' },
       ],
     })
     render(<AiAssistantCostsPage />, { wrapper })
@@ -172,17 +167,21 @@ describe('AiAssistantCostsPage', () => {
     expect(screen.queryByText('0,0624 $')).not.toBeInTheDocument()
   })
 
-  it('draws the cost per function as bars when fewer than 3 functions, as a radar from 3 on', async () => {
+  it('draws the cost per function as bars when fewer than 3 functions, as a rose from 3 on', async () => {
     const { unmount } = render(<AiAssistantCostsPage />, { wrapper })
     expect(await screen.findByRole('img', { name: 'Cost per business function' })).toHaveAttribute('data-chart', 'bar')
     unmount()
 
     fetchReportMock.mockResolvedValue({
       ...report,
-      by_function: [...report.by_function, { business_function_id: 4, name: 'Support', cost_usd: '0.100000000000', requests: 1 }],
+      by_function: [...report.by_function, { business_function_id: 4, name: 'Support', cost_usd: '0.100000000000', requests: 1, previous_cost_usd: '0.200000000000' }],
     })
     render(<AiAssistantCostsPage />, { wrapper })
-    expect(await screen.findByRole('img', { name: 'Cost per business function' })).toHaveAttribute('data-chart', 'radar')
+    const rose = await screen.findByRole('group', { name: 'Cost per business function' })
+    expect(within(rose).getByRole('img', { name: 'Sales: 1,20\u00a0$, 64.9%, Previous period: 0,90\u00a0$' })).toBeInTheDocument()
+    expect(within(rose).getByRole('img', { name: /^No function: 0,55\u00a0\$/ })).toBeInTheDocument()
+    expect(within(rose).getByText('1,85 $')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Cost per business function' })).not.toBeInTheDocument()
   })
 
   it('keeps the tile labels readable: at most 4 tiles per row on wide screens', async () => {

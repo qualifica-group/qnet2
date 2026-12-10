@@ -98,22 +98,39 @@ class AiCostReport
     }
 
     /**
+     * Each function with its cost in the period and in the previous period of the same length (dotted outline of the rose).
+     * One query over both periods: a function that only had cost before is left out.
+     *
      * @return list<array<string, mixed>>
      */
     private function byFunction(CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $previousTo = $from->subDay();
+        $previousFrom = $previousTo->subDays((int) $from->diffInDays($to));
+        $isCurrent = 'e.incurred_on >= ?';
+        // Half-open on the day after `to`, like inPeriod()
+        $currentBounds = [$from->toDateString(), $to->addDay()->toDateString()];
+
         $rows = DB::table('ai_cost_shares as s')
             ->join('ai_cost_entries as e', 'e.id', '=', 's.ai_cost_entry_id')
             ->leftJoin('business_functions as f', 'f.id', '=', 's.business_function_id')
-            ->tap(fn (Builder $query) => $this->inPeriod($query, $from, $to))
+            ->where('e.incurred_on', '>=', $previousFrom->toDateString())
+            ->where('e.incurred_on', '<', $currentBounds[1])
             ->groupBy('s.business_function_id', 'f.name')
-            ->selectRaw('s.business_function_id, f.name, SUM(s.cost_usd) as cost_usd, COUNT(*) as requests')
+            ->selectRaw(
+                "SUM(CASE WHEN $isCurrent THEN s.cost_usd ELSE 0 END) as cost_usd, "
+                ."SUM(CASE WHEN $isCurrent THEN 0 ELSE s.cost_usd END) as previous_cost_usd, "
+                ."SUM(CASE WHEN $isCurrent THEN 1 ELSE 0 END) as requests, s.business_function_id, f.name",
+                [$currentBounds[0], $currentBounds[0], $currentBounds[0]],
+            )
             ->get()
+            ->filter(fn (object $row): bool => (int) $row->requests > 0)
             ->map(fn (object $row): array => [
                 'business_function_id' => $row->business_function_id === null ? null : (int) $row->business_function_id,
                 'name' => $row->name,
                 'cost_usd' => AiMoney::from($row->cost_usd),
                 'requests' => (int) $row->requests,
+                'previous_cost_usd' => AiMoney::from($row->previous_cost_usd),
             ]);
 
         return $this->mostExpensiveFirst($rows);
