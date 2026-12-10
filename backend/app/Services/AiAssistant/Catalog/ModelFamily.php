@@ -31,9 +31,11 @@ final readonly class ModelFamily
 
         $families = [];
         foreach ($groups as $name => $dates) {
-            $families[] = new self((string) $name, count($dates), ($dated = array_filter($dates)) === [] ? null : max($dated));
+            $dated = array_filter($dates);
+            $families[] = new self((string) $name, count($dates), $dated === [] ? null : array_reduce($dated, fn (?string $newest, string $date): string => $newest === null || strtotime($date) > strtotime($newest) ? $date : $newest));
         }
-        usort($families, fn (self $a, self $b): int => [$b->latestReleaseAt ?? '', $a->name] <=> [$a->latestReleaseAt ?? '', $b->name]);
+        // Instants, not strings: ISO dates with different offsets do not sort as text
+        usort($families, fn (self $a, self $b): int => [(int) strtotime((string) $b->latestReleaseAt), $a->name] <=> [(int) strtotime((string) $a->latestReleaseAt), $b->name]);
 
         return $families;
     }

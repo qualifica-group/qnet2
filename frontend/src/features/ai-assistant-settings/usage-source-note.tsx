@@ -10,5 +10,10 @@ export function UsageSourceNote({ stats }: { stats: Pick<UsageStats, 'as_of' | '
   if (unavailableKey !== null) return <p className="text-xs text-muted-foreground">{t(unavailableKey)}</p>
   if (stats.as_of === null) return null
 
-  return <p className="text-xs text-muted-foreground">{t('source', { date: formatDate(stats.as_of) })}</p>
+  return (
+    <div className="space-y-0.5 text-xs text-muted-foreground">
+      <p>{t('source', { date: formatDate(stats.as_of) })}</p>
+      <p>{t('minimum')}</p>
+    </div>
+  )
 }
