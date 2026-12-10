@@ -63,7 +63,7 @@ export function AiPreviewCard({ turn, preview }: Props) {
         <p role="timer" className="text-muted-foreground">
           {isExpired ? t('aiAssistant.preview.expired') : t('aiAssistant.preview.expiresIn', { time: formatRemaining(remaining) })}
         </p>
-      ) : (
+      ) : preview.actions?.length ? null : (
         <p role="status" className="font-medium text-foreground">
           {t(`aiAssistant.preview.outcome.${preview.outcome ?? preview.state}`)}
         </p>
