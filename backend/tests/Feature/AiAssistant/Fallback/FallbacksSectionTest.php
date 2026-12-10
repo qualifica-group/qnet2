@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AiFallbackModel;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 
@@ -53,7 +54,7 @@ it('refuses a reserve that does not accept the inputs of the main model', functi
 });
 
 it('answers 403 to anyone but the super-admin', function () {
-    Sanctum::actingAs(App\Models\User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
 
     fallbacks_save(['acme/text-pro'])->assertForbidden();
 });
