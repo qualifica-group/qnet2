@@ -37,10 +37,4 @@ describe('ClientGrid', () => {
     expect(lastProps.suppressCellFocus).toBe(true)
     expect(lastProps.onRowClicked).toBeUndefined()
   })
-
-  it('keeps the grid rendered while it is off screen, so flex columns are not hidden until it is scrolled into view', () => {
-    const { container } = render(<ClientGrid columnDefs={[]} getRowId={(row) => row.id} rowData={rows} />)
-
-    expect(container.firstElementChild?.className).toContain('content-visibility:visible')
-  })
 })

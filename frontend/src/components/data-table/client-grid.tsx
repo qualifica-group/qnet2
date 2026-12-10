@@ -25,14 +25,8 @@ import {
 
 setupAgGrid()
 
-/**
- * Same framed surface as the shared `TableView` block, so every small grid reads like the other tables of the app.
- * AG Grid sets `content-visibility: auto` on its wrapper: off screen the browser skips the subtree, no resize is
- * observed and flex columns stay hidden (`ag-delay-render`) until the grid is scrolled into view. These grids are
- * small, so they stay rendered and appear laid out when the page opens.
- */
-const GRID_FRAME_CLASS =
-  'overflow-hidden rounded-xl border border-border bg-card shadow-sm [&_.ag-root-wrapper]:[content-visibility:visible]!'
+/** Same framed surface as the shared `TableView` block, so every small grid reads like the other tables of the app. */
+const GRID_FRAME_CLASS = 'overflow-hidden rounded-xl border border-border bg-card shadow-sm'
 
 interface ClientGridProps<T> {
   columnDefs: ColDef<T>[]

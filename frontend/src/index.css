@@ -248,6 +248,13 @@
   }
 }
 
+/* AG Grid sets `content-visibility: auto` on the grid wrapper: while a grid is off screen the browser skips its
+   subtree, no resize is observed and flex columns stay hidden (`ag-delay-render`) until it is scrolled into view.
+   Grids here are small, so they stay rendered. `!important`: AG Grid injects its stylesheet after this one. */
+.ag-root-wrapper.ag-layout-normal {
+  content-visibility: visible !important;
+}
+
 /* AG Grid header: uppercase, tracked-out muted labels to match the app layout.
    The Theming API exposes color/size but not text-transform, so it lives here. */
 .ag-header-cell-text {

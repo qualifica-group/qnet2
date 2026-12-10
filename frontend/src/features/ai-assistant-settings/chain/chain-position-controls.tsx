@@ -33,7 +33,7 @@ export function ChainLevelSelect({ model, name, value, disabled, onChange }: Lev
   const modelDefault = defaultReasoningLevel(model)
   return (
     <Select value={resolveReasoningLevel(model, value) ?? undefined} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger size="sm" className="w-36" aria-label={t('level', { name })}>
+      <SelectTrigger size="sm" className="w-auto min-w-36" aria-label={t('level', { name })}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
