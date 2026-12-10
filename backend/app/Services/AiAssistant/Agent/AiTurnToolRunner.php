@@ -33,11 +33,18 @@ final class AiTurnToolRunner
     ) {}
 
     /**
-     * @return list<ToolDefinition> the tools of the connector and the local one
+     * @return list<ToolDefinition> the tools of the connector (none when it is unreachable) and the local one
      */
     public function definitions(string $credential, AiEffectiveSettings $settings): array
     {
-        return [...$this->connector->tools($credential, $settings->writePolicy, $settings->operatingParameters), $this->guide->definition()];
+        // A question that only needs the guide must not fail because the connector is down: the guide is local.
+        try {
+            $connectorTools = $this->connector->tools($credential, $settings->writePolicy, $settings->operatingParameters);
+        } catch (ConnectorUnavailableException) {
+            $connectorTools = [];
+        }
+
+        return [...$connectorTools, $this->guide->definition()];
     }
 
     /**

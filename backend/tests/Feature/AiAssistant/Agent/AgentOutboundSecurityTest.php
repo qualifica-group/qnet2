@@ -59,7 +59,7 @@ it('refuses to send the secret and the credential over plain http to a host that
     Http::assertNothingSent();
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []): bool => ($context['reason'] ?? null) === 'insecure_url'
         && ! str_contains(json_encode($context), 'example.com'));
-})->with(['http://connector.example.com:3000', 'http://10.0.0.5:3000', 'http://127.0.0.1.evil.test']);
+})->with(['http://connector.example.com:3000', 'http://10.0.0.5:3000', 'http://127.0.0.1.evil.test', 'HTTP://connector.example.com:3000']);
 
 it('applies the same rules to the confirmation route: no redirect, no plain http outside loopback', function () {
     $options = [];

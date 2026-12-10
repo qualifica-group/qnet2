@@ -46,6 +46,7 @@ it('keeps in the starting text the rules of the old core and the new ones', func
     'Domanda di guida', 'Azione sui dati', 'Messaggio misto', 'ELI5', 'ASD-STE100', 'al massimo 20 parole',
     'forma attiva', 'imperativo', 'Un termine per concetto', 'soglia', 'pulsante «Conferma»', 'read_guide',
     'Criteri di riuscita', 'troncato', 'mascherato', 'tabella Markdown',
+    'non chiamare `prepare_write` finché la persona non ha risposto', 'Per una domanda di guida non leggerlo', 'quando c\'è un\'anteprima',
 ]);
 
 it('composes the saved sections after the starting text is seeded, the same text on every call', function () {
@@ -78,6 +79,16 @@ it('rejects a section over the limit from the operating parameters, and keeps th
     $service->save('role', str_repeat('a', 1000));
 
     expect(mb_strlen($service->effective()->get('role')))->toBe(1000);
+});
+
+it('refuses to restore a starting text longer than the limit, so a later save is not blocked', function () {
+    $service = app(AiInstructionSectionService::class);
+    $service->restoreAll();
+    $service->save('context', 'Corto');
+    AiOperatingParameterSetting::query()->create(['values' => ['settings.instructions_max_chars' => 1000]]);
+
+    expect(fn () => $service->restore('context'))->toThrow(ValidationException::class)
+        ->and($service->effective()->get('context'))->toBe('Corto');
 });
 
 it('rejects a section key it does not know', function () {
@@ -115,13 +126,13 @@ it('seeds the seven sections from the starting text when the settings row is cre
         ->and(AiInstructionSection::query()->where('section', 'role')->value('content'))->toBe('Modificato');
 });
 
-it('migrates the row: sections from the starting text, a customised old text goes at the end of the context', function () {
+it('migrates the row: sections from the frozen copy of the starting text, a customised old text goes at the end of the context', function () {
     rowWithOldInstructions("## Ruolo\nSei un altro.\n\nRegola nostra.");
 
     instructionMigration()->up();
 
     $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
-    $starting = AiStartingInstructions::sections();
+    $starting = frozenMigrationSections();
     expect(array_keys($saved))->toEqualCanonicalizing(AiInstructionSections::KEYS)
         ->and($saved['role'])->toBe($starting->get('role'))
         ->and($saved['context'])->toStartWith($starting->get('context'))
@@ -135,7 +146,7 @@ it('migrates the row without adding the old text when it was the old default, an
     AiInstructionSection::query()->where('section', 'role')->update(['content' => 'Modificato']);
     instructionMigration()->up();
 
-    expect(AiInstructionSection::query()->where('section', 'context')->value('content'))->toBe(AiStartingInstructions::sections()->get('context'))
+    expect(AiInstructionSection::query()->where('section', 'context')->value('content'))->toBe(frozenMigrationSections()->get('context'))
         ->and(AiInstructionSection::query()->where('section', 'role')->value('content'))->toBe('Modificato');
 });
 
@@ -188,3 +199,9 @@ it('restores every section or none', function () {
 
     expect($service->effective()->get('role'))->toBe('Testo cambiato.');
 });
+
+/** The migration seeds from its own copy, which stays as it was when the migration was written while the starting text evolves. */
+function frozenMigrationSections(): AiInstructionSections
+{
+    return AiInstructionSections::fromText(file_get_contents(database_path('migrations/data/2027_01_07_ai_instruction_sections.it.txt')));
+}

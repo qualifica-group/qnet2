@@ -48,17 +48,18 @@ final class AiPreviewDecisions
      */
     public function confirm(AiTurn $turn, string $previewId): AiTurn
     {
-        // Step 1: the preview must be the open one of this turn, before any call
-        $preview = $this->assertOpen($turn, $previewId);
-
-        if (! $preview->confirmable) {
-            throw new AiPreviewDecisionException(AiPreviewDecisionException::NOT_CONFIRMABLE);
-        }
-
-        // Step 2: one decision at a time, then the connector confirms and the turn goes on with its answer
+        // Step 1: one decision at a time: a second click never acts on the turn while the first is in flight
         return $this->exclusively($turn, function () use ($turn, $previewId): AiTurn {
             $current = $turn->fresh();
+
+            // Step 2: the preview must be the open one of this turn, before any call
             $preview = $this->assertOpen($current, $previewId);
+
+            if (! $preview->confirmable) {
+                throw new AiPreviewDecisionException(AiPreviewDecisionException::NOT_CONFIRMABLE);
+            }
+
+            // Step 3: the connector confirms and the turn goes on with its answer
 
             [$outcome, $result, $actions] = $this->confirmWithConnector($current);
             $this->release($current, $preview, $outcome, $result, $actions);
@@ -72,8 +73,6 @@ final class AiPreviewDecisions
      */
     public function cancel(AiTurn $turn, string $previewId): AiTurn
     {
-        $this->assertOpen($turn, $previewId);
-
         return $this->exclusively($turn, function () use ($turn, $previewId): AiTurn {
             $current = $turn->fresh();
             $preview = $this->assertOpen($current, $previewId);
@@ -116,7 +115,8 @@ final class AiPreviewDecisions
 
     /**
      * A turn waiting while its session token is gone (renewed, logged out, expired): the link has
-     * fallen, the preview arrives as expired and the turn closes cancelled (AC-009, D-20).
+     * fallen, the preview arrives as expired and the turn closes cancelled (AC-009, D-20). The same
+     * close ends a preview whose saved state predates the settings snapshot.
      */
     public function closeIfLinkLost(AiTurn $turn): bool
     {
@@ -124,7 +124,8 @@ final class AiPreviewDecisions
             return false;
         }
 
-        if (AssistantLink::tokenIsUsable($this->link->session($turn))) {
+        // A preview saved by the previous version has no settings snapshot: the turn can neither be confirmed nor resumed.
+        if (is_array($turn->resume_state['settings'] ?? null) && AssistantLink::tokenIsUsable($this->link->session($turn))) {
             return false;
         }
 
@@ -191,7 +192,7 @@ final class AiPreviewDecisions
         try {
             $credential = $this->link->credential($turn);
             $this->markConfirming($turn, true);
-            $answer = $this->connector->confirm($credential, $this->policyOf($turn), (string) $turn->preview['id']);
+            $answer = $this->connector->confirm($credential, $this->policyOf($turn), (string) $turn->preview['id'], $this->parameters->current());
 
             return [AiPreviewOutcome::fromEnvelope($answer['envelope']), $answer['text'], AiPreviewActions::fromEnvelope($answer['envelope'])];
         } catch (ConnectorOutcomeUnknownException) {
