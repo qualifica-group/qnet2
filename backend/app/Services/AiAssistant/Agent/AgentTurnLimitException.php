@@ -9,7 +9,7 @@ use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
- * A cap of the turn (model calls, tool calls, duration) was reached. `callMade` tells that a monthly cap
+ * A cap of the turn (model calls, tool calls, duration) was reached. `callMade` tells that a spending limit
  * stopped the turn after the cost of a model call that was made, not before it.
  */
 final class AgentTurnLimitException extends RuntimeException
