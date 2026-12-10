@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { aiAssistantWrites as writesIt } from '@/i18n/locales/it-ai-assistant-writes'
@@ -31,21 +31,49 @@ describe('WritePolicySection', () => {
   it('shows every value with the ceiling of the connector next to it', () => {
     setup()
 
-    expect(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ })).toHaveValue(5)
-    expect(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })).toHaveValue(50)
-    expect(screen.getByRole('spinbutton', { name: /^Limite orario, per tipo: Eliminazioni/ })).toHaveValue(10)
+    expect(screen.getByRole('spinbutton', { name: /^Minuti su cui contare/ })).toHaveValue(5)
+    expect(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })).toHaveValue(50)
+    expect(screen.getByRole('spinbutton', { name: /^Nell'ultima ora: Eliminazioni/ })).toHaveValue(10)
     expect(screen.getAllByText('massimo 10')).toHaveLength(4)
     expect(screen.getByText('massimo 50')).toBeInTheDocument()
     expect(screen.getAllByText('massimo 300')).toHaveLength(2)
   })
 
+  it('splits the section in two boxes, each kind of action written once per box', () => {
+    setup()
+
+    const confirm = screen.getByRole('group', { name: 'Quando chiedere conferma' })
+    const block = screen.getByRole('group', { name: 'Blocco di sicurezza' })
+    for (const box of [confirm, block]) {
+      for (const kind of ['Creazioni', 'Modifiche', 'Eliminazioni']) {
+        expect(within(box).getAllByText(kind, { selector: ':not(label)' })).toHaveLength(1)
+      }
+    }
+    expect(within(confirm).getByText(/contati su 5 minuti per ogni persona/)).toBeInTheDocument()
+    expect(within(block).getByText(/nemmeno con «Conferma»/)).toBeInTheDocument()
+    expect(within(block).getAllByRole('spinbutton')).toHaveLength(6)
+    expect(within(confirm).getAllByRole('spinbutton')).toHaveLength(5)
+  })
+
+  it('follows the minutes written in the field, and stays readable when it is empty or not valid', () => {
+    setup()
+    const minutes = screen.getByRole('spinbutton', { name: /^Minuti su cui contare/ })
+
+    fireEvent.change(minutes, { target: { value: '12' } })
+    expect(screen.getByText(/contati su 12 minuti per ogni persona/)).toBeInTheDocument()
+    fireEvent.change(minutes, { target: { value: '' } })
+    expect(screen.getByText(/contati sui minuti indicati sotto per ogni persona/)).toBeInTheDocument()
+    fireEvent.change(minutes, { target: { value: 'abc' } })
+    expect(screen.getByText(/contati sui minuti indicati sotto per ogni persona/)).toBeInTheDocument()
+  })
+
   it('refuses a value above the ceiling with a fixed text on the field, wired as an accessible error, and sends nothing', async () => {
     const onSave = setup()
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '51' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ }), { target: { value: '51' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
-    const group = screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ })
+    const group = screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Un valore supera il massimo del connettore: abbassalo.')
     expect(group).toHaveAttribute('aria-invalid', 'true')
@@ -56,8 +84,8 @@ describe('WritePolicySection', () => {
   it('shows the error of every wrong field, not only the first', async () => {
     setup()
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni al massimo in un gruppo/ }), { target: { value: '51' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ }), { target: { value: 'abc' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ }), { target: { value: '51' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Minuti su cui contare/ }), { target: { value: 'abc' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
     expect(await screen.findAllByRole('alert')).toHaveLength(2)
@@ -66,8 +94,8 @@ describe('WritePolicySection', () => {
   it('sends the contract object, with the window in milliseconds, when the values are valid', async () => {
     const onSave = setup()
 
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Finestra \(minuti\)/ }), { target: { value: '2' } })
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Senza conferma, per tipo, nella finestra: Creazioni/ }), { target: { value: '0' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Minuti su cui contare/ }), { target: { value: '2' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Senza conferma: Creazioni/ }), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }))
 
     await waitFor(() =>
