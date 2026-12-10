@@ -1,0 +1,56 @@
+<?php
+
+use App\Models\AiFallbackModel;
+use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Fallback\FallbackChainService;
+use App\Services\AiAssistant\Fallback\InvalidFallbackChainException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function serviceModel(string $id): ModelDescriptor
+{
+    return new ModelDescriptor($id, $id, 'acme', null, 100000, null, [], [], null, false, true, new ModelPrices);
+}
+
+it('saves the reserves at positions 1 to 4 in the given order', function () {
+    $main = serviceModel('a/main');
+    $catalog = [$main, serviceModel('a/one'), serviceModel('a/two')];
+    $service = app(FallbackChainService::class);
+
+    $service->save($main, ['a/two', 'a/one'], $catalog);
+
+    expect(AiFallbackModel::query()->orderBy('position')->pluck('model_id', 'position')->all())
+        ->toBe([1 => 'a/two', 2 => 'a/one'])
+        ->and($service->reserveIds())->toBe(['a/two', 'a/one']);
+});
+
+it('replaces the previous list, and an empty list clears it', function () {
+    $main = serviceModel('a/main');
+    $catalog = [$main, serviceModel('a/one'), serviceModel('a/two')];
+    $service = app(FallbackChainService::class);
+
+    $service->save($main, ['a/one', 'a/two'], $catalog);
+    $service->save($main, ['a/two'], $catalog);
+    expect($service->reserveIds())->toBe(['a/two']);
+
+    $service->save($main, [], $catalog);
+    expect($service->reserveIds())->toBe([])->and(AiFallbackModel::query()->count())->toBe(0);
+});
+
+it('refuses an invalid list with the rejections and leaves the saved list unchanged', function () {
+    $main = serviceModel('a/main');
+    $catalog = [$main, serviceModel('a/one')];
+    $service = app(FallbackChainService::class);
+    $service->save($main, ['a/one'], $catalog);
+
+    try {
+        $service->save($main, ['a/main'], $catalog);
+        $this->fail('expected an exception');
+    } catch (InvalidFallbackChainException $e) {
+        expect(array_map(fn ($r) => $r->code, $e->rejections))->toBe(['same_as_main']);
+    }
+
+    expect($service->reserveIds())->toBe(['a/one']);
+});
