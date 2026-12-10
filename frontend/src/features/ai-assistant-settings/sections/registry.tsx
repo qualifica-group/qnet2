@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react'
 import { AdvancedSection } from '@/features/ai-assistant-settings/sections/advanced/advanced-section'
+import { ChainSection } from '@/features/ai-assistant-settings/sections/chain/chain-section'
 import { EmptyScreenSection } from '@/features/ai-assistant-settings/sections/empty-screen/empty-screen-section'
-import { FallbacksSection } from '@/features/ai-assistant-settings/sections/fallbacks/fallbacks-section'
 import { GeneralSection } from '@/features/ai-assistant-settings/sections/general/general-section'
 import { InstructionsSection } from '@/features/ai-assistant-settings/sections/instructions/instructions-section'
-import { ModelSection } from '@/features/ai-assistant-settings/sections/model/model-section'
-import { ProviderSection } from '@/features/ai-assistant-settings/sections/provider/provider-section'
-import { ReasoningSection } from '@/features/ai-assistant-settings/sections/reasoning/reasoning-section'
 import { RoutingSection } from '@/features/ai-assistant-settings/sections/routing/routing-section'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
 import { ServiceSection } from '@/features/ai-assistant-settings/sections/service/service-section'
@@ -26,10 +23,7 @@ function entry<K extends AiSettingsSectionKey>(key: K, Component: SectionCompone
 export const SETTINGS_SECTIONS: SectionEntry[] = [
   entry('service', ServiceSection),
   entry('general', GeneralSection),
-  entry('model', ModelSection),
-  entry('fallbacks', FallbacksSection),
-  entry('reasoning', ReasoningSection),
-  entry('provider', ProviderSection),
+  entry('chain', ChainSection),
   entry('routing', RoutingSection),
   entry('instructions', InstructionsSection),
   entry('empty_screen', EmptyScreenSection),

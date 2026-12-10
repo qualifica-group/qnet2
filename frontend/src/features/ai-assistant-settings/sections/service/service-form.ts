@@ -35,11 +35,11 @@ export const serviceSchema = z
 export type ServiceFormValues = z.infer<typeof serviceSchema>
 export type PriceRow = ServiceFormValues['prices'][number]
 
-type ChosenSections = Partial<Pick<AiSettingsSections, 'model' | 'fallbacks'>>
+type ChosenSections = Partial<Pick<AiSettingsSections, 'chain'>>
 
-/** Ids of the main model and the reserves already saved, each one a model that may need a price. */
+/** Ids of the models of the saved chain, the main one first, each one a model that may need a price. */
 export function chosenModelIdsOf(sections: ChosenSections | undefined): string[] {
-  return [sections?.model?.model_id, ...(sections?.fallbacks?.reserves ?? [])].filter((id): id is string => Boolean(id))
+  return (sections?.chain?.positions ?? []).map((position) => position.model_id).filter(Boolean)
 }
 
 /** `reasoning` is not edited on the page: a saved row carries its reasoning price back untouched. */

@@ -12,7 +12,7 @@ vi.mock('@/features/ai-assistant-settings/api', () => ({
   updateAiAssistantSettingsSection: (section: string, payload: object) => updateMock(section, payload),
 }))
 
-function run(section: 'service' | 'model') {
+function run(section: 'service' | 'chain') {
   const client = new QueryClient()
   client.setQueryData(serviceCatalogKey('anthropic'), { models: [], families: [] })
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -31,7 +31,7 @@ describe('useUpdateAiAssistantSettingsSection', () => {
   })
 
   it('leaves the catalogs alone when another section is saved', async () => {
-    const { client, result } = run('model')
+    const { client, result } = run('chain')
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(client.getQueryState(serviceCatalogKey('anthropic'))?.isInvalidated).toBe(false)

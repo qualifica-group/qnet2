@@ -1,17 +1,18 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { chainModelsNamespace } from '@/features/ai-assistant-settings/chain/chain-models-texts'
 import type { ChainRouting } from '@/features/ai-assistant-settings/chain/chain-types'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
 import { useProviderCatalog } from '@/features/ai-assistant-settings/hooks'
+import { ProviderGrid } from '@/features/ai-assistant-settings/provider-grid'
 import {
   allowedReasoningLevels,
   defaultReasoningLevel,
   resolveReasoningLevel,
 } from '@/features/ai-assistant-settings/reasoning-levels'
-
-/** Radix gives no empty value to an item: this one stands for "the fastest provider". */
-const FASTEST = '__fastest__'
 
 interface LevelProps {
   model: ModelDescriptor
@@ -57,26 +58,38 @@ interface ProviderProps {
   onChange: (tag: string | null) => void
 }
 
-/** Provider of one position (OpenRouter only): the fastest, or one of those that serve the model. */
-export function ChainProviderSelect({ modelId, name, value, routing, disabled, onChange }: ProviderProps) {
+/** Provider of one position (OpenRouter only): the button names the choice, the grid under the row changes it. */
+export function ChainProviderControl({ modelId, name, value, routing, disabled, onChange }: ProviderProps) {
   const { t } = useTranslation(chainModelsNamespace)
-  const providers = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, true).data?.items ?? []
-  // A saved provider stays selectable while the list is loading or no longer includes it
-  const options = value !== null && !providers.some((provider) => provider.tag === value) ? [{ tag: value, name: value }, ...providers] : providers
+  const [open, setOpen] = useState(false)
+  const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, open || value !== null)
+  const label = value === null ? t('providerFastest') : (catalog.data?.items.find((provider) => provider.tag === value)?.name ?? value)
 
   return (
-    <Select value={value ?? FASTEST} onValueChange={(next) => onChange(next === FASTEST ? null : next)} disabled={disabled}>
-      <SelectTrigger size="sm" className="w-44" aria-label={t('provider', { name })}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={FASTEST}>{t('providerFastest')}</SelectItem>
-        {options.map((provider) => (
-          <SelectItem key={provider.tag} value={provider.tag}>
-            {provider.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={disabled}
+        aria-expanded={open}
+        aria-label={t('provider', { name })}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {label}
+        {open ? <ChevronUp /> : <ChevronDown />}
+      </Button>
+      {open ? (
+        <div className="basis-full">
+          {catalog.data ? (
+            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} preferred={value} onChange={onChange} />
+          ) : (
+            <p role="status" className="text-xs text-muted-foreground">
+              {catalog.isError ? t('providerLoadError') : t('providerLoading')}
+            </p>
+          )}
+        </div>
+      ) : null}
+    </>
   )
 }
