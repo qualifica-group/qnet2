@@ -1,17 +1,22 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
+import { toast } from 'sonner'
 import { aiServiceKeys as enTexts } from '@/i18n/locales/en-ai-service-keys'
+import { aiSettingsKeys } from '@/features/ai-assistant-settings/hooks'
 import { ServiceSection } from '@/features/ai-assistant-settings/sections/service/service-section'
 import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
 import type { AiAssistantSettings } from '@/features/ai-assistant-settings/types'
 
 const updateSectionMock = vi.fn()
 const applyKeyMock = vi.fn()
+const fetchSettingsMock = vi.fn()
 
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/features/ai-assistant-settings/api', () => ({
+  fetchAiAssistantSettings: () => fetchSettingsMock(),
   updateAiAssistantSettingsSection: (section: string, payload: unknown) => updateSectionMock(section, payload),
   applyServiceKey: (service: string, key: string) => applyKeyMock(service, key),
 }))
@@ -25,12 +30,17 @@ const data: ServiceSectionData = {
   key_error: null,
 }
 
-function saved(section: ServiceSectionData): AiAssistantSettings {
-  return { sections: { service: section } as AiAssistantSettings['sections'], updated_at: null, updated_by: null }
+const MODEL = { model_id: 'acme/text-pro', reasoning_effort: null, preferred_provider: null }
+
+function saved(section: ServiceSectionData, positions: unknown[] = []): AiAssistantSettings {
+  return { sections: { service: section, chain: { positions } } as AiAssistantSettings['sections'], updated_at: null, updated_by: null }
 }
 
-function renderSection(section: ServiceSectionData = data) {
+/** `positions`: the models of the chain as the server holds them. */
+function renderSection(section: ServiceSectionData = data, positions: unknown[] = []) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(aiSettingsKeys.settings, saved(section, positions))
+  fetchSettingsMock.mockResolvedValue(saved(section, positions))
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   return render(<ServiceSection data={section} />, { wrapper })
 }
@@ -42,6 +52,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   updateSectionMock.mockReset()
+  vi.mocked(toast.error).mockClear()
   applyKeyMock.mockReset().mockResolvedValue(saved(data))
   updateSectionMock.mockImplementation(async () => saved(data))
 })
@@ -84,16 +95,25 @@ describe('ServiceSection', () => {
     expect(updateSectionMock).not.toHaveBeenCalled()
   })
 
-  it('saves only the service chosen, never a key', async () => {
+  it('saves the service as soon as it is chosen, never a key, and has no Save button', async () => {
     renderSection()
 
     fireEvent.change(screen.getByLabelText('Anthropic key'), { target: { value: FAKE_KEY } })
     fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
-    expect(updateSectionMock.mock.calls[0][1]).toEqual({ service: 'anthropic' })
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { service: 'anthropic' }))
     expect(JSON.stringify(updateSectionMock.mock.calls)).not.toContain('FAKE-SECRET')
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the apply and discard buttons inside the key field, so a long key cannot run under them', () => {
+    renderSection()
+
+    const input = screen.getByLabelText('Anthropic key')
+    const field = input.parentElement as HTMLElement
+    expect(within(field).getByRole('button', { name: 'Apply the key' })).toBeInTheDocument()
+    expect(within(field).getByRole('button', { name: 'Discard the typed key' })).toBeInTheDocument()
+    expect(input.className).toMatch(/pr-/)
   })
 
   it('has no price section: the prices of the direct services come from OpenRouter', () => {
@@ -104,15 +124,40 @@ describe('ServiceSection', () => {
     expect(screen.queryByRole('button', { name: 'Add model' })).not.toBeInTheDocument()
   })
 
-  it('warns that changing the service clears the model choice, and saves only the service', async () => {
-    renderSection()
+  it('asks before leaving a service that has models, naming the service and what is lost', async () => {
+    renderSection(data, [MODEL])
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
-    expect(screen.getByRole('status')).toHaveTextContent(/cleared and must be chosen again/)
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent(/OpenRouter/)
+    expect(dialog).toHaveTextContent(/models .* deleted/)
+    expect(dialog).toHaveTextContent(/stays stopped/)
+    expect(updateSectionMock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Change service' }))
 
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledWith('service', { service: 'anthropic' }))
+  })
+
+  it('keeps the previous service and saves nothing when the confirmation is cancelled', async () => {
+    renderSection(data, [MODEL])
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('radio', { name: 'OpenRouter' })).toBeChecked()
+    expect(updateSectionMock).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the saved service and shows a message when the save fails', async () => {
+    updateSectionMock.mockRejectedValue(new Error('refused'))
+    renderSection()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(screen.getByRole('radio', { name: 'OpenRouter' })).toBeChecked()
   })
 
   it.each([
@@ -129,9 +174,8 @@ describe('ServiceSection', () => {
     renderSection()
 
     fireEvent.click(screen.getByRole('radio', { name: 'Anthropic' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled())
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalled())
     for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled()
   })
 })

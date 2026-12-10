@@ -9,7 +9,7 @@ export const chainSchema = z.object({
       z.object({
         model_id: z.string().min(1),
         reasoning_effort: z.string().nullable(),
-        preferred_provider: z.string().nullable(),
+        preferred_providers: z.array(z.string()),
       }),
     )
     .min(1)

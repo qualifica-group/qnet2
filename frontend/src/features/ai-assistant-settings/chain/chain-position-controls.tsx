@@ -52,19 +52,20 @@ interface ProviderProps {
   name: string
   /** Saved level of the position: the providers listed must carry the reasoning when there is one. */
   level: string | null
-  /** Tag of the preferred provider; null is the fastest at the moment. */
-  value: string | null
+  /** Tags of the preferred providers in order; empty is the fastest at the moment. */
+  value: string[]
   routing: ChainRouting
   disabled: boolean
-  onChange: (tag: string | null) => void
+  onChange: (tags: string[]) => void
 }
 
-/** Provider of one position (OpenRouter only): the button names the choice, the grid under the row changes it. */
+/** Providers of one position (OpenRouter only): the button names the first and how many more, the grid under the row changes them. */
 export function ChainProviderControl({ modelId, name, level, value, routing, disabled, onChange }: ProviderProps) {
   const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const [open, setOpen] = useState(false)
-  const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, routing.requireParameters, level, open || value !== null)
-  const label = value === null ? t('providerFastest') : (catalog.data?.items.find((provider) => provider.tag === value)?.name ?? value)
+  const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, routing.requireParameters, level, open || value.length > 0)
+  const nameOf = (tag: string) => catalog.data?.items.find((provider) => provider.tag === tag)?.name ?? tag
+  const label = value.length === 0 ? t('providerFastest') : value.length === 1 ? nameOf(value[0]) : t('providerMore', { name: nameOf(value[0]), count: value.length - 1 })
 
   return (
     <>
@@ -83,7 +84,7 @@ export function ChainProviderControl({ modelId, name, level, value, routing, dis
       {open ? (
         <div className="basis-full">
           {catalog.data ? (
-            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} preferred={value} onChange={onChange} disabled={disabled} />
+            <ProviderGrid providers={catalog.data.items} speed={catalog.data.speed} selected={value} onChange={onChange} disabled={disabled} />
           ) : (
             <p role="status" className="text-xs text-muted-foreground">
               {catalog.isError ? t('providerLoadError') : t('providerLoading')}

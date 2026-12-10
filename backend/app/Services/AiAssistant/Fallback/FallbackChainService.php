@@ -38,7 +38,7 @@ final class FallbackChainService
     public function reserves(): array
     {
         return AiFallbackModel::query()->orderBy('position')->get()
-            ->map(fn (AiFallbackModel $row): ChainPosition => new ChainPosition($row->model_id, $row->reasoning_effort, $row->preferred_provider))
+            ->map(fn (AiFallbackModel $row): ChainPosition => new ChainPosition($row->model_id, $row->reasoning_effort, $row->preferred_providers ?? []))
             ->all();
     }
 

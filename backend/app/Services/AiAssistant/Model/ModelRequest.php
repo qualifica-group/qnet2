@@ -7,7 +7,7 @@ namespace App\Services\AiAssistant\Model;
 /**
  * One call to the model (spec 0456). `system` is the stable prefix (core, instructions, guide index);
  * the same text goes out on every call of a turn. `reasoningEffort` is set only for the main model.
- * `preferredProvider` and `routing` matter only to OpenRouter and are ignored by the other adapters.
+ * `preferredProviders` and `routing` matter only to OpenRouter and are ignored by the other adapters.
  * The timeouts come from the operating parameters in force; `sessionId` groups the calls of one conversation
  * where a service wants it.
  */
@@ -27,7 +27,7 @@ final readonly class ModelRequest
         public int $timeoutSeconds,
         public int $connectTimeoutSeconds,
         public ?string $reasoningEffort = null,
-        public ?string $preferredProvider = null,
+        public array $preferredProviders = [],
         public array $routing = [],
         public ?string $sessionId = null,
     ) {}

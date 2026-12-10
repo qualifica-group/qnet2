@@ -47,14 +47,14 @@ function scriptedClient(ModelFailureKind|string $result, ?Closure $onCall = null
 
 function chainRequest(): ModelRequest
 {
-    return new ModelRequest('main/model', 'system', [], [], 1000, 120, 10, reasoningEffort: 'high', preferredProvider: 'acme');
+    return new ModelRequest('main/model', 'system', [], [], 1000, 120, 10, reasoningEffort: 'high', preferredProviders: ['acme']);
 }
 
 /** @param  list<array{0: string, 1: AiModelClient, 2?: ?string, 3?: ?string}>  $links  model, client, level, provider */
 function chainOf(array $links, float $deadlineAt = 1000.0, ?Closure $clock = null): FallbackChain
 {
     return new FallbackChain(
-        array_map(fn (array $link) => new FallbackLink($link[0], $link[1], $link[2] ?? null, $link[3] ?? null), $links),
+        array_map(fn (array $link) => new FallbackLink($link[0], $link[1], $link[2] ?? null, $link[3] ?? []), $links),
         $deadlineAt,
         $clock ?? fn () => 0.0,
     );
@@ -97,10 +97,10 @@ it('sends a reserve with no choices no level and the fastest provider', function
 
     expect($main->requests[0]->modelId)->toBe('main/model')
         ->and($main->requests[0]->reasoningEffort)->toBe('high')
-        ->and($main->requests[0]->preferredProvider)->toBe('acme')
+        ->and($main->requests[0]->preferredProviders)->toBe(['acme'])
         ->and($reserve->requests[0]->modelId)->toBe('res/one')
         ->and($reserve->requests[0]->reasoningEffort)->toBeNull()
-        ->and($reserve->requests[0]->preferredProvider)->toBeNull()
+        ->and($reserve->requests[0]->preferredProviders)->toBe([])
         ->and($reserve->requests[0]->timeoutSeconds)->toBe(120)
         ->and($reserve->requests[0]->connectTimeoutSeconds)->toBe(10);
 });
@@ -110,18 +110,18 @@ it('sends every position its own level and provider', function () {
     $one = scriptedClient(ModelFailureKind::Outage);
     $two = scriptedClient('ok');
 
-    chainOf([['main/model', $main], ['res/one', $one, 'low', 'beta'], ['res/two', $two, 'medium', null]])->complete(chainRequest());
+    chainOf([['main/model', $main], ['res/one', $one, 'low', ['beta']], ['res/two', $two, 'medium', []]])->complete(chainRequest());
 
-    expect([$main->requests[0]->reasoningEffort, $main->requests[0]->preferredProvider])->toBe(['high', 'acme'])
-        ->and([$one->requests[0]->reasoningEffort, $one->requests[0]->preferredProvider])->toBe(['low', 'beta'])
-        ->and([$two->requests[0]->reasoningEffort, $two->requests[0]->preferredProvider])->toBe(['medium', null]);
+    expect([$main->requests[0]->reasoningEffort, $main->requests[0]->preferredProviders])->toBe(['high', ['acme']])
+        ->and([$one->requests[0]->reasoningEffort, $one->requests[0]->preferredProviders])->toBe(['low', ['beta']])
+        ->and([$two->requests[0]->reasoningEffort, $two->requests[0]->preferredProviders])->toBe(['medium', []]);
 });
 
 it('keeps the common routing rules and the limits on every position', function () {
     $reserve = scriptedClient('ok');
     $request = new ModelRequest('main/model', 'system', [], [], 1000, 120, 10, routing: ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true], sessionId: 'conv-1');
 
-    chainOf([['main/model', scriptedClient(ModelFailureKind::Outage)], ['res/one', $reserve, 'low', 'beta']])->complete($request);
+    chainOf([['main/model', scriptedClient(ModelFailureKind::Outage)], ['res/one', $reserve, 'low', ['beta']]])->complete($request);
 
     expect($reserve->requests[0]->routing)->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true])
         ->and($reserve->requests[0]->sessionId)->toBe('conv-1')
@@ -131,7 +131,7 @@ it('keeps the common routing rules and the limits on every position', function (
 it('does not move on for a rejected key or a bad request, whatever the level of the next position', function () {
     $reserve = scriptedClient('never');
 
-    expect(fn () => chainOf([['main/model', scriptedClient(ModelFailureKind::BadRequest)], ['res/one', $reserve, 'low', 'beta']])->complete(chainRequest()))
+    expect(fn () => chainOf([['main/model', scriptedClient(ModelFailureKind::BadRequest)], ['res/one', $reserve, 'low', ['beta']]])->complete(chainRequest()))
         ->toThrow(ModelCallException::class)
         ->and($reserve->requests)->toBe([]);
 });

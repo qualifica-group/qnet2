@@ -6,7 +6,10 @@ export const aiServiceKeys = {
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     changeWarning: 'Cambiando servizio si azzerano il modello principale, le riserve e il livello di ragionamento.',
-    changePending: 'Il servizio cambia al salvataggio: modello principale, riserve e livello di ragionamento verranno azzerati e andranno scelti di nuovo.',
+    changeTitle: 'Cambiare servizio?',
+    changeDescription: "L'assistente lascia {{service}}. I modelli scelti per quel servizio verranno cancellati e l'assistente resta fermo per tutti finché non si sceglie un modello con il nuovo servizio.",
+    changeConfirm: 'Cambia servizio',
+    changeCancel: 'Annulla',
   },
   key: {
     label: 'Chiave {{service}}',
