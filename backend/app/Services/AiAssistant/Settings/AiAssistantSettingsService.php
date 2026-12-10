@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
+use App\Enums\AiService;
 use App\Models\AiAssistantSetting;
+use App\Models\AiEmptyScreenSetting;
+use App\Models\AiFallbackModel;
+use App\Models\AiInstructionSection;
+use App\Models\AiOperatingParameterSetting;
+use App\Models\AiWritePolicySetting;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -31,7 +37,33 @@ class AiAssistantSettingsService
             routing: $setting->routing(),
             spendCapPersonUsd: $setting->spend_cap_person_usd,
             spendCapTotalUsd: $setting->spend_cap_total_usd,
+            service: AiService::from($setting->service),
+            fallbackModelIds: AiFallbackModel::query()->orderBy('position')->pluck('model_id')->all(),
+            reasoningEffort: $setting->reasoning_effort,
+            preferredProvider: $setting->preferred_provider,
+            writePolicy: AiWritePolicySetting::query()->first()?->toPolicy() ?? new AiWritePolicy,
+            operatingParameters: new AiOperatingParameters(AiOperatingParameterSetting::query()->first()->values ?? []),
+            instructionSections: $this->instructionSections($setting),
+            emptyScreen: $this->emptyScreen(),
+            surfaces: new AiSurfaces(
+                floatingEnabled: $setting->floating_enabled ?? (bool) config('ai-assistant.floating_enabled'),
+                pageEnabled: $setting->page_enabled ?? (bool) config('ai-assistant.page_enabled'),
+            ),
         );
+    }
+
+    private function instructionSections(AiAssistantSetting $setting): AiInstructionSections
+    {
+        $saved = AiInstructionSection::query()->pluck('content', 'section')->all();
+
+        return $saved !== [] ? new AiInstructionSections($saved) : AiInstructionSections::fromText($setting->instructions);
+    }
+
+    private function emptyScreen(): ?AiEmptyScreen
+    {
+        $row = AiEmptyScreenSetting::query()->first();
+
+        return $row === null ? null : new AiEmptyScreen($row->text, $row->suggestions);
     }
 
     public function current(): AiAssistantSetting
@@ -102,6 +134,7 @@ class AiAssistantSettingsService
 
         return [
             'enabled' => true,
+            'service' => AiService::OpenRouter->value,
             'model_id' => config('ai-assistant.settings.default_model'),
             'instructions' => AiDefaultInstructions::TEXT,
             'routing_zdr' => $routing['zdr'],

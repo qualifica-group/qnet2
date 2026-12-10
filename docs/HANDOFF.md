@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Assistente AI, migliorie: contratti congelati (spec 0456, ticket 02) - VERDE MIRATO, COMMITTATO NEL RAMO `assistente-ai-migliorie/t02-spec-xml-e-contratti`
+
+- Spec `docs/specs/0456-ai-assistant-services-and-contracts.xml`: contratti su cui lavorano in parallelo i ticket 03-21. Nessun cambio di comportamento: ogni predefinito e' quello di oggi.
+- BE (`backend/app/Services/AiAssistant/`): `Model/` (interfaccia `AiModelClient`, formato neutro `NeutralMessage` + parti, `ModelRequest`, `ModelResponse`, `NormalizedTokenUsage`, `ModelCallException` + `ModelFailureKind`), `Catalog/` (`ModelCatalog`, `ModelDescriptor`, `ModelFamily::aggregate`, `ModelProviderDescriptor`, `ModelPrices`, `ModelInput`, `ApiKeySource`), `Guides/` (`GuideIndexEntry`, `GuideBundle`), `Settings/` (`AiWritePolicy`, `AiOperatingParameterCatalog` + `Definition` + `AiOperatingParameters`, `AiInstructionSections`, `AiEmptyScreen`, `AiSurfaces`); enum `App\Enums\AiService`.
+- Snapshot `AiEffectiveSettings` con i campi nuovi e predefiniti di oggi; `AiAssistantSettingsService::effective()` li legge dalle tabelle nuove (vuote = comportamento invariato). `modelChain()` = principale + riserve.
+- Schema: migrazione `2027_01_05_100000_create_ai_assistant_service_tables` (colonne nuove su `ai_assistant_settings`; tabelle `ai_service_credentials`, `ai_fallback_models`, `ai_direct_model_prices`, `ai_operating_parameter_settings`, `ai_instruction_sections`, `ai_empty_screen_settings`, `ai_write_policy_settings`); modelli omonimi, tutti nel morph map di `AppServiceProvider`. `null` negli interruttori delle superfici = vale la configurazione.
+- FE: tipi in `features/ai-assistant-settings/contracts.ts` e `features/ai-assistant/guide-contracts.ts` (i tipi di 0433 in `types.ts` restano finche' i ticket delle pagine non li sostituiscono).
+- Politica delle scritture: contratto del 10/12/2026 (intestazione `x-assistant-write-policy`), `AiWritePolicy::toHeader()`; i tetti sono del connettore.
+- Naming da rispettare: modello principale in `ai_assistant_settings.model_id`; riserve in `ai_fallback_models` (posizione 1-4); nome di un parametro di esercizio = percorso sotto `config('ai-assistant')`.
+- Verificato: Pest `tests/Feature/AiAssistant` e test dei contratti, Pint, `tsc -b --force`. Manuale: nessun impatto (nessuna schermata cambia).
+
 ## Reverb (chat realtime) attivo sullo staging api-new (2026-12-09) — SOLO SERVER, nessun codice
 
 - Server Ploi contabo (77.237.239.198:56969): backend `~/api-new.qualifica.cloud/backend`, frontend `~/new.qualifica.cloud/frontend` (dist servito da nginx). Utente `ploi` senza sudo; root via `qlfadm` (alias SSH `qualifica-contabo`).

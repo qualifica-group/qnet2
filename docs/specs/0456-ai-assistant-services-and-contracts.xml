@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0456-ai-assistant-services-and-contracts" status="approved" owner="committente" date="2026-12-10">
+
+  <goal>
+    Migliorie dell'assistente AI (spec 0433): servizio del modello a scelta (OpenRouter, Anthropic, OpenAI) con la
+    chiave inserita dalla pagina delle impostazioni, catalogo per servizio con famiglie e modelli, catena di modelli di
+    riserva, livello di ragionamento, preferenza del fornitore, parametri di esercizio, istruzioni per sezioni,
+    schermata vuota e interruttori delle superfici modificabili dalla pagina, scritture in gruppo con soglia, allegati
+    (fogli, immagini, PDF, audio), guida in-app per le domande «come si fa», etichetta «Fatta con AI di QNET» nella
+    cronologia, grafici nella pagina dei costi.
+    Questa spec congela i contratti su cui lavorano in parallelo i ticket successivi (03-21 della feature
+    «assistente-ai-migliorie»). Il ticket 02 li scrive nel codice (tipi, value object, migrazioni, modelli, tipi TS) senza
+    cambiare il comportamento dell'assistente: ogni valore predefinito e' quello di oggi.
+  </goal>
+
+  <context>
+    Fonti (repository del connettore, non versionate qui): `spec.md` e `intervista.md` di `.scratch/assistente-ai-migliorie/`,
+    ADR 0019, 0020, 0021, 0026 (con note di stato) e 0029 (le impostazioni stanno nella pagina), 0030, 0031. Decisioni del
+    committente del 09/12/2026.
+
+    Base di codice verificata (ramo `assistente-ai-migliorie/integrazione`, `d98aaa543`):
+    - Impostazioni: tabella a riga unica `ai_assistant_settings`, modello `AiAssistantSetting`, servizio
+      `Settings/AiAssistantSettingsService` (`effective()` restituisce lo snapshot `Settings/AiEffectiveSettings`).
+    - Turno: `Agent/OpenRouterAgentClient` (SSE, `complete`), `AgentModelResult`, `AgentMessageBuilder`, `AiAgentInstructions::CORE`,
+      `Settings/AiDefaultInstructions` (sette parti con titolo `## `).
+    - Costi: `Costs/AiCallUsage` (da `usage.cost`), `AiSpendLedger`, `AiCostReport`.
+    - `AppServiceProvider` usa `Relation::enforceMorphMap`: ogni modello nuovo con `LogsModelActivity` ha la sua voce.
+    - Cronologia «Fatta con MCP AI»: spec 0434 (arrivata con `staging`, ticket 01).
+    - Il connettore applica la politica delle scritture (repository del connettore, ticket 11); QNET2 la invia (ticket 21).
+  </context>
+
+  <decisions>
+    <item id="D-1">Il servizio attivo e' uno solo (`ai_assistant_settings.service`); le chiavi di tutti i servizi restano salvate
+      (tabella `ai_service_credentials`, una riga per servizio, cast `encrypted`, attributo nascosto). Cambiare servizio azzera
+      modello principale, riserve e livello di ragionamento (lo fa il ticket che implementa il salvataggio).</item>
+    <item id="D-2">Il modello principale resta in `ai_assistant_settings.model_id` (nessun cambio per il codice esistente); le
+      riserve stanno in `ai_fallback_models` (posizione 1-4, stesso servizio). La catena del turno e' `AiEffectiveSettings::modelChain()`.</item>
+    <item id="D-3">Ogni parametro di esercizio e' una riga dell'elenco dichiarato `AiOperatingParameterCatalog` (nome = percorso
+      sotto `config('ai-assistant')`, tipo, minimo, massimo, unita', gruppo). Il predefinito e' il valore di `config/ai-assistant.php`,
+      cioe' quello di oggi. I valori salvati sono un documento (`ai_operating_parameter_settings.values`) validato contro l'elenco.
+      Un ticket che serve un parametro nuovo aggiunge una riga all'elenco e il predefinito alla configurazione.</item>
+    <item id="D-4">Le istruzioni sono sette sezioni (`role`, `constraints`, `context`, `format`, `examples`, `avoid`,
+      `success_criteria`; titoli `## Ruolo`, `## Vincoli`, `## Contesto`, `## Formato`, `## Esempi`, `## Risultati da evitare`,
+      `## Criteri di riuscita`). Senza righe salvate lo snapshot le ricava dal testo di oggi (`instructions`). `AiInstructionSections::compose()` riunisce
+      le sezioni nel testo del prompt; `fromText()` non perde testo fuori dai titoli noti.</item>
+    <item id="D-5">Schermata vuota: una riga (`ai_empty_screen_settings`), testo e tre suggerimenti; senza riga (`null` nello snapshot) la chat
+      mostra i suoi testi di oggi.</item>
+    <item id="D-6">Interruttori delle superfici: colonne `floating_enabled`, `page_enabled` della riga delle impostazioni; `null` = vale la
+      configurazione di oggi (`ai-assistant.floating_enabled`, `ai-assistant.page_enabled`).</item>
+    <item id="D-7">Politica delle scritture: contratto fissato dall'orchestratore il 10/12/2026 (sezione `write_policy`), adottato alla lettera. Valori
+      iniziali nella riga `ai_write_policy_settings` o, senza riga, nei predefiniti del value object `AiWritePolicy`.</item>
+    <item id="D-8">L'estensione del report dei costi NON e' di questa spec: la definisce e la implementa il ticket 13.</item>
+    <item id="D-9">Anthropic e OpenAI restano «non provati dal vivo» finche' mancano le chiavi (ADR 0029).</item>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Contratti: snapshot delle impostazioni, chiamata del modello e formato neutro, catalogo normalizzato, sorgente delle chiavi,
+        politica delle scritture, indice e pacchetto delle guide, parametri di esercizio, schema delle tabelle nuove, tipi TS delle API.</item>
+      <item>Nessun cambio di comportamento: nessuna rotta, nessun adattatore, nessuna pagina in questo ticket.</item>
+    </in>
+    <out>
+      <item>Adattatori Anthropic e OpenAI, catene delle riserve, allegati, strumento delle guide, istruzioni di partenza nuove: ticket successivi.</item>
+      <item>Estensione del report dei costi (ticket 13), connettore (ticket 11), invio dell'intestazione (ticket 21).</item>
+      <item>Questioni normative e di protezione dei dati: nessuna.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <conventions>
+      Rotte sotto `/api/ai-assistant/`, involucro `{ success, message, data }`, errori di validazione 422 con `errors`, rotte delle
+      impostazioni e del catalogo solo `super-admin` (come 0433). Importi e prezzi: stringhe decimali, dollari (i prezzi per milione di
+      token). Date ISO-8601. Contesto in token grezzi: formati «128K», «1M» e date sono del frontend.
+    </conventions>
+
+    <settings_api>
+      `GET /ai-assistant/settings` mantiene i campi di 0433 e aggiunge (tipo TS `AiAssistantSettingsV2`, file
+      `frontend/src/features/ai-assistant-settings/contracts.ts`):
+      { "service": "openrouter"|"anthropic"|"openai",
+        "credentials": { "&lt;service&gt;": { "present": bool, "last_four": string|null, "updated_at": iso8601|null, "updated_by": {id, name}|null } },
+        "model_id": string, "fallback_model_ids": string[] (0-4), "reasoning_effort": string|null, "preferred_provider": string|null,
+        "direct_prices": [{ "service": "anthropic"|"openai", "model_id": string, "prices": ModelPrices }],
+        "instruction_sections": { "&lt;section&gt;": string }, "empty_screen": { "text": string, "suggestions": [s, s, s] }|null,
+        "write_policy": WritePolicy, "write_policy_caps": WritePolicy|null,
+        "operating_parameter_definitions": [{ name, type, default, min, max, unit, group }], "operating_parameters": { "&lt;name&gt;": number },
+        "floating_enabled": bool, "page_enabled": bool }
+      `PUT /ai-assistant/settings`: solo le chiavi presenti cambiano. `api_keys.&lt;service&gt;` vuoto o assente = chiave invariata;
+      `remove_api_keys: [service]` la rimuove; la chiave non esce mai dalle risposte (solo `present` e `last_four`). `reset_instruction_sections`
+      ripristina il testo di partenza delle sezioni elencate. Errori di validazione: Laravel 422 `errors`.
+    </settings_api>
+
+    <catalog_api>
+      `GET /ai-assistant/catalog/families?service=` { items: [{ name, model_count, latest_release_at }], cached_at }.
+      `GET /ai-assistant/catalog/models?service=&amp;family=` { items: ModelDescriptor[], cached_at, ranking: { available, source, updated_at } }.
+      `GET /ai-assistant/catalog/providers?service=openrouter&amp;model=` { items: ModelProvider[] } (solo OpenRouter, filtri sulla raccolta dei dati gia' impostati).
+      ModelDescriptor: { id, name (senza famiglia), family, released_at, context_length, max_output_tokens, inputs: ("text"|"document"|"image"|"audio")[],
+      reasoning_levels: string[], reasoning_default, reasoning_required, supports_tools, prices: { input, output, cache_read, cache_write, reasoning },
+      tool_usage_7d, trend_rank } (gli ultimi due solo OpenRouter, altrimenti null). In PHP: `Catalog\ModelDescriptor`, `ModelFamily::aggregate()`,
+      `ModelProviderDescriptor`, interfaccia `Catalog\ModelCatalog` (una implementazione per servizio), `Catalog\ApiKeySource`.
+      Le rotte `models` e `models/providers` di 0433 restano finche' il ticket che le sostituisce non le toglie.
+    </catalog_api>
+
+    <model_call>
+      Interfaccia `Model\AiModelClient` { service(): AiService; complete(ModelRequest, ?callable $onText): ModelResponse } con tre adattatori.
+      Formato neutro: `NeutralMessage` (ruolo `user`|`assistant`; parti `TextPart`, `AttachmentPart`, `ToolCallPart`, `ToolResultPart`; `providerState`
+      opaco da rimandare invariato), `ToolDefinition`, `ModelRequest` (modello, prefisso di sistema stabile, messaggi, strumenti in ordine fisso, massimo
+      di token in uscita, livello di ragionamento solo del principale, fornitore preferito e instradamento solo OpenRouter), `ModelResponse` (testo, chiamate,
+      motivo di fine, `NormalizedTokenUsage`, modello e fornitore che hanno risposto, `providerState`). `NormalizedTokenUsage`: input, output, lettura e scrittura
+      in cache, ragionamento, costo dichiarato dal servizio (solo OpenRouter). Un risultato per ogni chiamata prima di qualsiasi testo; chiamate solo
+      nei messaggi dell'assistente, risultati e allegati solo in quelli della persona.
+      Guasti: `ModelCallException` con `ModelFailureKind` — `outage` (rete, tempo scaduto, 408, 429, 5xx, servizio non disponibile, contesto troppo lungo: si passa
+      alla riserva), `key_rejected` (401, 403: il turno finisce con testo fisso), `bad_request` (altri 4xx: nessun passaggio). Mai chiave o corpo nel messaggio.
+    </model_call>
+
+    <effective_settings>
+      `AiEffectiveSettings` aggiunge, con predefiniti di oggi: `service` (OpenRouter), `fallbackModelIds` ([]), `reasoningEffort` (null), `preferredProvider`
+      (null = «il piu' veloce al momento»), `writePolicy`, `operatingParameters`, `instructionSections`, `emptyScreen` (null), `surfaces` (dalla configurazione).
+      `modelChain()` = principale + riserve.
+    </effective_settings>
+
+    <write_policy>
+      Contratto fissato il 10/12/2026 (vincola ticket 02, 11, 21). Ogni richiesta all'ingresso `/assistant/mcp` porta l'intestazione `x-assistant-write-policy`
+      con un oggetto JSON (value object `Settings\AiWritePolicy`, `toHeader()`):
+      { "soglia": { "creazione": 10, "modifica": 10, "eliminazione": 10 }, "finestra_ms": 300000, "gruppo_massimo": 50,
+        "limite_ora": { "creazione": 100, "modifica": 100, "eliminazione": 10 }, "limite_giorno": { "creazione": 300, "modifica": 300, "eliminazione": 30 } }
+      Tutte le chiavi obbligatorie, valori interi, nessuna chiave in piu'. Intervalli: `soglia.*` da 0 al tetto; `finestra_ms` da 60000 a 3600000;
+      `gruppo_massimo` da 1 al tetto; `limite_ora.*` e `limite_giorno.*` da 0 al tetto. Il tetto e' del connettore (`GET /assistant/policy` -> `200 {"tetti": ...}`,
+      stessa forma): `AiWritePolicy` verifica i minimi e il massimo della finestra, non il tetto (il connettore riduce a `min(ricevuto, tetto)` e registra la
+      politica effettiva). Intestazione assente, JSON non valido, chiave mancante o in piu', valore fuori intervallo: il connettore rifiuta con testo fisso, zero
+      richieste verso QNET2. Dimensione massima: 1024 byte.
+    </write_policy>
+
+    <guides>
+      Indice (`Guides\GuideIndexEntry`, TS `GuideIndexEntry`): { key (kebab-case, max 80), title, group, path (percorso del menu), max 160 caratteri ciascuno },
+      inviato dal chat con ogni messaggio, calcolato dal menu gia' filtrato per permessi. Pacchetto (`Guides\GuideBundle`, TS `GuideBundle`):
+      { "version": 1, "locales": { "it": { "&lt;key&gt;": HelpGuide }, "en": { ... } } } con le stesse chiavi nelle due lingue; HelpGuide come `features/help/types.ts`.
+      Lo strumento locale delle guide restituisce solo chiavi presenti nell'indice ricevuto.
+    </guides>
+
+    <operating_parameters>
+      Definizione { name, type int|float, default, min, max, unit, group } (`AiOperatingParameterDefinition::toArray()`); gruppi: turn, timeouts, catalog, preview,
+      memory, messages, attachments, costs. Un valore salvato deve essere dello stesso tipo (un intero e' ammesso per un decimale) e dentro [min, max]; un nome
+      fuori elenco e' rifiutato. Le validazioni incrociate (turno, timeout, catena) e i parametri nuovi sono dei ticket successivi.
+    </operating_parameters>
+
+    <schema>
+      Migrazione `2027_01_05_100000_create_ai_assistant_service_tables`: colonne di `ai_assistant_settings` (`service` default openrouter, `reasoning_effort`,
+      `preferred_provider`, `floating_enabled`, `page_enabled`) e tabelle `ai_service_credentials`, `ai_fallback_models`, `ai_direct_model_prices`,
+      `ai_operating_parameter_settings`, `ai_instruction_sections`, `ai_empty_screen_settings`, `ai_write_policy_settings`. Nessuna riga esistente riscritta.
+      Modelli: `AiServiceCredential` (chiave nascosta, mai nel registro delle attivita'), `AiFallbackModel`, `AiDirectModelPrice`, `AiOperatingParameterSetting`,
+      `AiInstructionSection`, `AiEmptyScreenSetting`, `AiWritePolicySetting`; tutti registrati nel morph map.
+    </schema>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Con le tabelle nuove vuote `AiAssistantSettingsService::effective()` restituisce il comportamento di oggi: OpenRouter, nessuna riserva, nessun livello, fornitore piu' veloce, istruzioni invariate, schermata vuota assente, interruttori dalla configurazione.</criterion>
+    <criterion id="AC-002">`AiWritePolicy::toHeader()` produce l'oggetto del contratto con i predefiniti; `fromJson` rifiuta JSON non valido, chiavi mancanti o in piu', valori non interi, fuori intervallo.</criterion>
+    <criterion id="AC-003">Ogni parametro di esercizio dichiarato ha un predefinito dentro il proprio intervallo uguale al valore di `config/ai-assistant.php`; un valore fuori intervallo o di tipo sbagliato e' rifiutato.</criterion>
+    <criterion id="AC-004">`AiInstructionSections::fromText(AiDefaultInstructions::TEXT)->compose()` e' identico al testo di partenza; il testo fuori dai titoli noti non si perde.</criterion>
+    <criterion id="AC-005">La chiave di un servizio e' cifrata nel database, assente dalla serializzazione e dal registro delle attivita'; una sola riga per servizio.</criterion>
+    <criterion id="AC-006">Il formato neutro rifiuta una parte dal lato sbagliato (chiamata dalla persona, risultato dall'assistente); `ModelFamily::aggregate` conta i modelli e ordina per data piu' recente.</criterion>
+    <criterion id="AC-007">`GuideIndexEntry` e `GuideBundle` rifiutano forme sbagliate; i tipi TS compilano con `tsc -b --force`.</criterion>
+    <criterion id="AC-008">I test esistenti di `tests/Feature/AiAssistant` passano senza modifiche.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    <item>Nessuna dipendenza nuova. Migrazione nuova e reversibile; nessuna migrazione committata modificata.</item>
+    <item>Chiavi dei servizi solo cifrate nel database; mai in log, risposte, registro delle attivita', cronologia.</item>
+    <item>Manuale utente (CLAUDE.md 4-bis): nessun impatto in questo ticket (nessuna schermata cambia); lo aggiornano i ticket che cambiano le pagine e la chat.</item>
+  </constraints>
+
+  <microtasks>
+    M-1 contratti PHP e TS (questo ticket). M-2 impostazioni e credenziali. M-3 cataloghi per servizio. M-4 adattatori. M-5 catena delle riserve. M-6 allegati.
+    M-7 guida. M-8 istruzioni. M-9 cronologia. M-10 costi (ticket 13). M-11 connettore (ticket 11). M-12 pagine.
+  </microtasks>
+
+  <open_points>
+    <item>Il pacchetto delle guide e il suo test di allineamento sono del ticket della guida: qui solo la forma.</item>
+    <item>I minimi e i massimi dei parametri di esercizio sono scelte tecniche iniziali, modificabili nell'elenco dichiarato.</item>
+    <item>Parametri nuovi previsti (righe massime dei fogli, byte degli allegati per tipo, lunghezza della catena) si aggiungono all'elenco dai ticket che li usano.</item>
+  </open_points>
+
+</spec>

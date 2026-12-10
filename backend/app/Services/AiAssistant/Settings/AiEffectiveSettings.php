@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Settings;
 
+use App\Enums\AiService;
+
 /**
  * The settings in force for an assistant turn (spec 0433): what the turn reads
  * instead of the .env. `routing` is already in the OpenRouter `provider` shape.
+ * The fields from `$service` on are those of spec 0456; their defaults are today's behaviour
+ * (OpenRouter, no fallback, no reasoning level, fastest provider, the values of the configuration).
+ * `$modelId` is the main model; `$fallbackModelIds` follow it in order, all of the same service.
  */
 final readonly class AiEffectiveSettings
 {
     /**
      * @param  array{zdr: bool, data_collection: string, require_parameters: bool, sort: string}  $routing
+     * @param  list<string>  $fallbackModelIds
+     * @param  string|null  $preferredProvider  null: the fastest provider at the moment (OpenRouter only)
      */
     public function __construct(
         public bool $enabled,
@@ -20,5 +27,24 @@ final readonly class AiEffectiveSettings
         public array $routing,
         public ?string $spendCapPersonUsd,
         public ?string $spendCapTotalUsd,
+        public AiService $service = AiService::OpenRouter,
+        public array $fallbackModelIds = [],
+        public ?string $reasoningEffort = null,
+        public ?string $preferredProvider = null,
+        public AiWritePolicy $writePolicy = new AiWritePolicy,
+        public AiOperatingParameters $operatingParameters = new AiOperatingParameters,
+        public AiInstructionSections $instructionSections = new AiInstructionSections,
+        public ?AiEmptyScreen $emptyScreen = null,
+        public AiSurfaces $surfaces = new AiSurfaces,
     ) {}
+
+    /**
+     * The main model followed by the fallbacks, in the order the turn tries them.
+     *
+     * @return list<string>
+     */
+    public function modelChain(): array
+    {
+        return [$this->modelId, ...$this->fallbackModelIds];
+    }
 }
