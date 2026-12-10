@@ -1,7 +1,5 @@
-import { useId, useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { AiService, ServiceCredentialStatus } from '@/features/ai-assistant-settings/contracts'
-import { useApplyServiceKey, useRemoveServiceKey } from '@/features/ai-assistant-settings/hooks'
+import { useServiceKeyField } from './use-service-key-field'
 
 interface ServiceKeyFieldProps {
   service: AiService
@@ -32,51 +30,9 @@ interface ServiceKeyFieldProps {
  * the saved key. The saved key is never read back: only presence, last four characters, date and author.
  */
 export function ServiceKeyField({ service, status, error = null }: ServiceKeyFieldProps) {
-  const { t, i18n } = useTranslation('aiServiceKeys')
-  const inputId = useId()
-  const errorId = `${inputId}-error`
-  const [value, setValue] = useState('')
-  const [confirmingRemoval, setConfirmingRemoval] = useState(false)
-  const apply = useApplyServiceKey(service)
-  const remove = useRemoveServiceKey(service)
-  const serviceName = t(`service.${service}`)
-  const canApply = value.trim() !== '' && !apply.isPending
-  const message = apply.isError ? t('key.applyError') : remove.isError ? t('key.removeError') : error ? t(`key.${error}`) : null
-  const updatedAt = status.updated_at ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(new Date(status.updated_at)) : null
-
-  function applyKey() {
-    if (!canApply) return
-    apply.mutate(value.trim(), {
-      onSuccess: () => {
-        setValue('')
-        toast.success(t('key.applied', { service: serviceName }))
-      },
-    })
-  }
-
-  function discardKey() {
-    setValue('')
-    apply.reset()
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') {
-      // The field sits in the form of the section: Enter must not save the section
-      event.preventDefault()
-      applyKey()
-    } else if (event.key === 'Escape') {
-      discardKey()
-    }
-  }
-
-  function confirmRemoval() {
-    remove.mutate(undefined, {
-      onSuccess: () => {
-        setConfirmingRemoval(false)
-        toast.success(t('key.removed', { service: serviceName }))
-      },
-    })
-  }
+  const { t } = useTranslation('aiServiceKeys')
+  const field = useServiceKeyField(service, status, error)
+  const { inputId, errorId, value, message, serviceName, updatedAt } = field
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -98,13 +54,13 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
             placeholder={t('key.placeholder')}
             aria-invalid={message ? true : undefined}
             aria-describedby={message ? errorId : undefined}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={onKeyDown}
+            onChange={(event) => field.setValue(event.target.value)}
+            onKeyDown={field.onKeyDown}
           />
-          <Button type="button" size="icon" variant="secondary" aria-label={t('key.apply')} disabled={!canApply} onClick={applyKey}>
+          <Button type="button" size="icon" variant="secondary" aria-label={t('key.apply')} disabled={!field.canApply} onClick={field.applyKey}>
             <Check />
           </Button>
-          <Button type="button" size="icon" variant="secondary" aria-label={t('key.discard')} disabled={value === '' || apply.isPending} onClick={discardKey}>
+          <Button type="button" size="icon" variant="secondary" aria-label={t('key.discard')} disabled={value === '' || field.applyPending} onClick={field.discardKey}>
             <X />
           </Button>
         </div>
@@ -123,7 +79,7 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
           </span>
         ) : null}
         {status.present ? (
-          <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRemoval(true)}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => field.setConfirmingRemoval(true)}>
             {t('key.remove')}
           </Button>
         ) : null}
@@ -133,19 +89,19 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
           {message}
         </span>
       ) : null}
-      <AlertDialog open={confirmingRemoval} onOpenChange={(open) => (open || remove.isPending ? undefined : setConfirmingRemoval(false))}>
+      <AlertDialog open={field.confirmingRemoval} onOpenChange={(open) => (open || field.removePending ? undefined : field.setConfirmingRemoval(false))}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('key.removeTitle', { service: serviceName })}</AlertDialogTitle>
             <AlertDialogDescription>{t('key.removeDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>{t('key.removeCancel')}</AlertDialogCancel>
+            <AlertDialogCancel disabled={field.removePending}>{t('key.removeCancel')}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={remove.isPending}
+              disabled={field.removePending}
               onClick={(event) => {
                 event.preventDefault()
-                confirmRemoval()
+                field.confirmRemoval()
               }}
             >
               {t('key.removeConfirm')}
