@@ -47,6 +47,13 @@ describe('ReportRadarChart', () => {
     ])
   })
 
+  it('adds no keyboard stop to a chart hidden from assistive technology', async () => {
+    const { container } = render(<ReportRadarChart title="Cost per function" points={POINTS} />)
+
+    await screen.findByRole('list')
+    expect(container.querySelector('svg[tabindex]')).toBeNull()
+  })
+
   it('shows a placeholder and loads no chart without points', () => {
     const { container } = render(<ReportRadarChart title="Cost per function" points={[]} emptyLabel="No data" />)
 

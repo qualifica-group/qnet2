@@ -45,6 +45,20 @@ describe('ReportStackedColumnChart', () => {
     expect(container.querySelector('svg')).toBeInTheDocument()
   })
 
+  it('keeps the values of a series whose key is the name of the category field', async () => {
+    render(<ReportStackedColumnChart title="Requests" categories={CATEGORIES} series={[{ key: 'category', label: 'Mine', values: [5, 6] }]} />)
+
+    const list = await screen.findByRole('list')
+    expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['2026-11-01: Mine 5', '2026-11-02: Mine 6'])
+  })
+
+  it('adds no keyboard stop to a chart hidden from assistive technology', async () => {
+    const { container } = render(<ReportStackedColumnChart title="Requests per day" categories={CATEGORIES} series={SERIES} />)
+
+    await screen.findByRole('list')
+    expect(container.querySelector('svg[tabindex]')).toBeNull()
+  })
+
   it('shows a placeholder and loads no chart without categories or series', () => {
     const { container } = render(
       <ReportStackedColumnChart title="Requests per day" categories={[]} series={SERIES} emptyLabel="No data" />,

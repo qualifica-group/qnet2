@@ -26,7 +26,8 @@ export default function ReportStackedColumnChartImpl({
 }: Pick<ReportStackedColumnChartProps, "title" | "categories" | "series" | "formatValue">) {
   const rows = categories.map((category, index) => ({
     category,
-    ...Object.fromEntries(series.map((item) => [item.key, item.values[index] ?? 0])),
+    // Nested: a series may use any key, `category` included, without overwriting the category
+    values: Object.fromEntries(series.map((item) => [item.key, item.values[index] ?? 0])) as Record<string, number>,
   }))
 
   return (
@@ -34,7 +35,7 @@ export default function ReportStackedColumnChartImpl({
       {/* The chart is decorative for assistive tech: the data is exposed as text below. */}
       <div aria-hidden className="h-48 w-full overflow-hidden sm:h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={CHART_MARGIN}>
+          <BarChart accessibilityLayer={false} data={rows} margin={CHART_MARGIN}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="category" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} minTickGap={16} />
             <YAxis
@@ -56,7 +57,7 @@ export default function ReportStackedColumnChartImpl({
             {series.map((item, index) => (
               <Bar
                 key={item.key}
-                dataKey={item.key}
+                dataKey={(row: (typeof rows)[number]) => row.values[item.key]}
                 name={item.label}
                 stackId={STACK_ID}
                 fill={item.color ?? CHART_SERIES_COLORS[index % CHART_SERIES_COLORS.length]}
@@ -71,7 +72,7 @@ export default function ReportStackedColumnChartImpl({
       <ul className="sr-only">
         {rows.map((row) => (
           <li key={row.category}>
-            {`${row.category}: ${series.map((item) => `${item.label} ${formatValue(Number(row[item.key as keyof typeof row]))}`).join(", ")}`}
+            {`${row.category}: ${series.map((item) => `${item.label} ${formatValue(row.values[item.key])}`).join(", ")}`}
           </li>
         ))}
       </ul>
