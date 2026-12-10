@@ -22,9 +22,10 @@ it('returns what the super-admin saved, and the switch off', function () {
     Http::fake();
     $service = app(AiAssistantSettingsService::class);
 
-    // REQUIREMENT CHANGED (ticket 03): the settings are saved one section at a time, through the sections API
+    // REQUIREMENT CHANGED (ticket 03; spec 0458, ticket 02: the company limit has its own route): the settings are saved one section at a time, through the sections API
     Sanctum::actingAs(ais_super_admin());
-    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false, 'spend_cap_total_usd' => '120'])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/general', ['enabled' => false])->assertOk();
+    $this->putJson('/api/ai-assistant/spend-limits/company', ['period' => 'monthly', 'amount_usd' => '120'])->assertOk();
     // REQUIREMENT CHANGED (ticket 07): the sort is no longer a setting, a `sort` sent is ignored
     $this->putJson('/api/ai-assistant/settings/routing', ['sort' => 'price', 'zdr' => false])->assertOk();
 

@@ -185,7 +185,7 @@ it('reports the month spent and the caps in force', function () {
     $caps = $this->getJson('/api/ai-assistant/costs')->assertOk()->json('data.caps');
 
     expect($caps)->toBe([
-        'month' => '2026-11', 'spent_total_usd' => '12.340000000000',
+        'period' => 'monthly', 'month' => '2026-11', 'spent_total_usd' => '12.340000000000',
         'spend_cap_total_usd' => null, 'spend_cap_person_usd' => '5.000000000000',
     ]);
 });
