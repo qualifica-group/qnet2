@@ -81,6 +81,18 @@ it('sends an image and a PDF as content parts when the main model takes them', f
         ->and(json_encode(attachments_sent_content(), JSON_UNESCAPED_SLASHES))->toContain('data:image/png;base64,', 'data:application/pdf;base64,');
 });
 
+it('keeps each sheet on its own file when the files do not start at index 0', function () {
+    aiapi_main_model_inputs([ModelInput::Text, ModelInput::Image]);
+    aiapi_fake_agent([aiapi_text_body(['ok'])]);
+    $user = aiapi_user();
+
+    $response = aiapi_send($user, aiapi_conversation($user), ['files' => [1 => attachments_csv(2), 2 => aiapi_png('pic.png')]])->assertStatus(202);
+
+    expect($response->json('data.user_message.attachments.0.original_name'))->toBe('orders.csv')
+        ->and($response->json('data.user_message.attachments.0.sheet.sheet'))->toBe('orders.csv')
+        ->and($response->json('data.user_message.attachments.1.sheet'))->toBeNull();
+});
+
 it('refuses an image when the model does not take images, with a fixed text and no row', function () {
     aiapi_main_model_inputs([ModelInput::Text]);
     Http::fake();

@@ -30,7 +30,7 @@ class StoreAiMessageRequest extends FormRequest
     /** Upper bound of the guide index, well above the guides authored today. */
     private const int GUIDE_INDEX_MAX_ENTRIES = 200;
 
-    /** @var array<int, SpreadsheetTable> the sheets among the files, read while the type rule runs */
+    /** @var array<string, SpreadsheetTable> the sheets among the files by the key of the file in the request, read while the type rule runs */
     private array $sheets = [];
 
     public function authorize(): bool
@@ -79,6 +79,7 @@ class StoreAiMessageRequest extends FormRequest
     {
         /** @var array<string, mixed> $validated */
         $validated = $this->safe()->all();
+        [$files, $sheets] = $this->filesWithSheets($validated['files'] ?? []);
 
         return new SendAiMessageData(
             content: (string) $validated['content'],
@@ -86,7 +87,7 @@ class StoreAiMessageRequest extends FormRequest
                 static fn (array $mention): array => ['module' => (string) $mention['module'], 'id' => (int) $mention['id']],
                 $validated['mentions'] ?? [],
             )),
-            files: array_values(array_filter($validated['files'] ?? [], static fn (mixed $file): bool => $file instanceof UploadedFile)),
+            files: $files,
             pageGuideKey: $validated['page_guide_key'] ?? null,
             pageGuideText: $validated['page_guide_text'] ?? null,
             locale: (string) $validated['locale'],
@@ -94,8 +95,32 @@ class StoreAiMessageRequest extends FormRequest
                 static fn (array $entry): GuideIndexEntry => GuideIndexEntry::fromArray($entry),
                 $validated['guide_index'] ?? [],
             )),
-            sheets: $this->sheets,
+            sheets: $sheets,
         );
+    }
+
+    /**
+     * The files renumbered from 0 with their sheets under the same new number: the keys of the request may not
+     * start at 0 or run in sequence, and a sheet must stay with its own file.
+     *
+     * @param  array<array-key, mixed>  $uploads
+     * @return array{list<UploadedFile>, array<int, SpreadsheetTable>}
+     */
+    private function filesWithSheets(array $uploads): array
+    {
+        $files = [];
+        $sheets = [];
+        foreach ($uploads as $key => $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+            if (isset($this->sheets[(string) $key])) {
+                $sheets[count($files)] = $this->sheets[(string) $key];
+            }
+            $files[] = $file;
+        }
+
+        return [$files, $sheets];
     }
 
     /**
@@ -138,7 +163,7 @@ class StoreAiMessageRequest extends FormRequest
             }
 
             try {
-                $this->sheets[(int) substr($attribute, strlen('files.'))] = app(SpreadsheetAttachmentConverter::class)->convertUpload($file, $types->sheetMaxRows);
+                $this->sheets[substr($attribute, strlen('files.'))] = app(SpreadsheetAttachmentConverter::class)->convertUpload($file, $types->sheetMaxRows);
             } catch (Throwable) {
                 $fail(__('The spreadsheet could not be read.'));
             }
