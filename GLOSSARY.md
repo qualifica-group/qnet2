@@ -39,3 +39,11 @@ _Avoid_: effort, sforzo, reasoning
 **Tetto di spesa**:
 Il massimo che l'assistente può spendere in un mese, in dollari come lo fatturano i **Servizi**, per persona o in totale.
 _Avoid_: budget, limite di costo
+
+**Divieto**:
+Ciò che il `super-admin` toglie all'AI per un ruolo o per una persona: la lettura, l'inserimento, la modifica o la cancellazione dei dati. Non cambia i permessi di QNET2: la persona continua a lavorare dalle pagine. Vietare la lettura vieta anche le altre tre azioni.
+_Avoid_: blocco, permesso (per ciò che si toglie)
+
+**Eccezione**:
+L'impostazione che una persona ha per sé su un'azione, vietata o consentita, e che prevale sul **Divieto** del suo ruolo. Resta finché il `super-admin` non la cambia, anche se il ruolo cambia; «Torna al gruppo» la toglie.
+_Avoid_: override, deroga

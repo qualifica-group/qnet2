@@ -8,13 +8,14 @@ use App\Models\AiFallbackModel;
 use App\Models\AiInstructionSection;
 use App\Models\AiMessage;
 use App\Models\AiOperatingParameterSetting;
+use App\Models\AiRestriction;
 use App\Models\AiServiceCredential;
 use App\Models\AiWritePolicySetting;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Wiring of the assistant (specs 0347, 0433, 0456): the morph aliases of its models, which are owners of
+ * Wiring of the assistant (specs 0347, 0433, 0456, 0457): the morph aliases of its models, which are owners of
  * attachments or subjects of the activity log. The alias map is enforced in `AppServiceProvider`; this adds to it.
  */
 class AiAssistantServiceProvider extends ServiceProvider
@@ -30,6 +31,7 @@ class AiAssistantServiceProvider extends ServiceProvider
             'ai_instruction_section' => AiInstructionSection::class,
             'ai_empty_screen_setting' => AiEmptyScreenSetting::class,
             'ai_write_policy_setting' => AiWritePolicySetting::class,
+            'ai_restriction' => AiRestriction::class,
         ]);
     }
 }

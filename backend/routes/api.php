@@ -70,6 +70,7 @@ Route::prefix('auth')->group(function () {
         Route::post('refresh', [AuthController::class, 'refresh']);
         Route::get('me', [AuthController::class, 'me']);
         Route::get('me/abilities', [AuthController::class, 'abilities']);
+        Route::get('me/ai-restrictions', [AuthController::class, 'aiRestrictions']);
 
         // Self-service profile write (settings page).
         Route::patch('me', [AuthController::class, 'updateProfile']);
