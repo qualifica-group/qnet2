@@ -10,7 +10,7 @@ use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reads and saves the reserve list of the settings page (positions 1 to 4, the table `ai_fallback_models`).
+ * Reads, checks and stores the reserve list of the settings page (positions 1 to 4, the table `ai_fallback_models`).
  */
 final class FallbackChainService
 {
@@ -38,18 +38,6 @@ final class FallbackChainService
         if ($rejections !== []) {
             throw new InvalidFallbackChainException($rejections);
         }
-    }
-
-    /**
-     * @param  list<string>  $reserveIds
-     * @param  list<ModelDescriptor>  $catalog  the models of the active service
-     *
-     * @throws InvalidFallbackChainException
-     */
-    public function save(ModelDescriptor $main, array $reserveIds, array $catalog, ?User $actor = null): void
-    {
-        $this->check($main, $reserveIds, $catalog);
-        $this->replace($reserveIds, $actor);
     }
 
     /**
