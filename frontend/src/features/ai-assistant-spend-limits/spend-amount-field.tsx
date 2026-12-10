@@ -13,10 +13,12 @@ interface SpendAmountFieldProps {
   onChange: (text: string) => void
   hint?: string
   disabled?: boolean
+  /** The label stays for assistive technology only: a cell of a grid names itself by row and column. */
+  hideLabel?: boolean
 }
 
 /** A limit in dollars: the text as typed, the amount written the Italian way when the field is left, the error beside it. */
-export function SpendAmountField({ label, value, onChange, hint, disabled }: SpendAmountFieldProps) {
+export function SpendAmountField({ label, value, onChange, hint, disabled, hideLabel }: SpendAmountFieldProps) {
   const { t } = useTranslation('aiAssistantSpendLimits')
   const id = useId()
   const errorId = `${id}-error`
@@ -24,7 +26,7 @@ export function SpendAmountField({ label, value, onChange, hint, disabled }: Spe
 
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
       <div className="relative max-w-xs">
         <Input
           id={id}
