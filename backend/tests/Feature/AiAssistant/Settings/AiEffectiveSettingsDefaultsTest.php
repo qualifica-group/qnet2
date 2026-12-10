@@ -7,6 +7,7 @@ use App\Models\AiFallbackModel;
 use App\Models\AiInstructionSection;
 use App\Models\AiOperatingParameterSetting;
 use App\Models\AiWritePolicySetting;
+use App\Services\AiAssistant\Fallback\ChainPosition;
 use App\Services\AiAssistant\Instructions\AiStartingInstructions;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiWritePolicy;
@@ -22,8 +23,8 @@ it('gives the snapshot of today when no new table has a row', function () {
     $settings = app(AiAssistantSettingsService::class)->forTurn();
 
     expect($settings->service)->toBe(AiService::OpenRouter)
-        ->and($settings->modelChain())->toBe([$settings->modelId])
-        ->and($settings->fallbackModelIds)->toBe([])
+        ->and($settings->chain())->toEqual([new ChainPosition($settings->modelId)])
+        ->and($settings->reserves)->toBe([])
         ->and($settings->reasoningEffort)->toBeNull()
         ->and($settings->preferredProvider)->toBeNull()
         // REQUIREMENT CHANGED (tickets 15, 16): the sort had no effect and its column is gone
@@ -42,7 +43,7 @@ it('reads the saved values of the new tables', function () {
     AiAssistantSetting::query()->delete();
     app(AiAssistantSettingsService::class)->current()->update(['service' => 'anthropic', 'reasoning_effort' => 'high', 'preferred_provider' => 'Fireworks', 'page_enabled' => true]);
     AiFallbackModel::query()->create(['position' => 2, 'model_id' => 'b']);
-    AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'a']);
+    AiFallbackModel::query()->create(['position' => 1, 'model_id' => 'a', 'reasoning_effort' => 'low', 'preferred_provider' => 'Acme']);
     AiOperatingParameterSetting::query()->create(['values' => ['agent.max_model_calls' => 3]]);
     AiInstructionSection::query()->delete();
     AiInstructionSection::query()->create(['section' => 'role', 'content' => 'Solo ruolo']);
@@ -57,7 +58,7 @@ it('reads the saved values of the new tables', function () {
     $settings = app(AiAssistantSettingsService::class)->forTurn();
 
     expect($settings->service)->toBe(AiService::Anthropic)
-        ->and($settings->fallbackModelIds)->toBe(['a', 'b'])
+        ->and($settings->reserves)->toEqual([new ChainPosition('a', 'low', 'Acme'), new ChainPosition('b')])
         ->and($settings->reasoningEffort)->toBe('high')
         ->and($settings->preferredProvider)->toBe('Fireworks')
         ->and($settings->operatingParameters->get('agent.max_model_calls'))->toBe(3)
