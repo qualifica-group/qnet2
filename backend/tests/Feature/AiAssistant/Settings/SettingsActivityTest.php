@@ -3,6 +3,8 @@
 use App\Models\AiAssistantSetting;
 use App\Models\AiFallbackModel;
 use App\Models\User;
+use App\Services\AiAssistant\Fallback\ChainPosition;
+use App\Services\AiAssistant\Fallback\FallbackChainService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Activitylog\Models\Activity;
@@ -32,16 +34,22 @@ it('writes one row for each key changed or removed, with the service and the aut
         ->and(json_encode(Activity::query()->get()->toArray()))->not->toContain('FAKE-SECRET')->not->toContain('wxyz');
 });
 
-it('writes one row for each reserve list saved, with the ids before and after', function () {
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/text-pro', 'acme/vision']])->assertOk();
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/vision']])->assertOk();
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/vision']])->assertOk();
+it('writes one row for each reserve list saved, with the positions before and after, level and provider included', function () {
+    $position = fn (string $id, ?string $level = null) => ['model_id' => $id, 'reasoning_effort' => $level, 'preferred_provider' => null];
+    $save = fn (array $positions) => $this->putJson('/api/ai-assistant/settings/chain', ['positions' => $positions])->assertOk();
+    $main = ['model_id' => 'deepseek/deepseek-v4-flash-0731'];
+
+    $save([$main, $position('acme/text-pro'), $position('acme/vision')]);
+    $save([$main, $position('acme/vision')]);
+    $save([$main, $position('acme/vision')]);
+    app(FallbackChainService::class)->replacePositions([new ChainPosition('acme/vision', 'high')], $this->admin);
 
     $rows = Activity::query()->where('event', 'fallbacks_changed')->orderBy('id')->get();
 
     expect($rows->map(fn (Activity $row) => [$row->properties['before'], $row->properties['after'], $row->causer_id])->all())->toBe([
-        [[], ['acme/text-pro', 'acme/vision'], $this->admin->id],
-        [['acme/text-pro', 'acme/vision'], ['acme/vision'], $this->admin->id],
+        [[], [$position('acme/text-pro'), $position('acme/vision')], $this->admin->id],
+        [[$position('acme/text-pro'), $position('acme/vision')], [$position('acme/vision')], $this->admin->id],
+        [[$position('acme/vision')], [$position('acme/vision', 'high')], $this->admin->id],
     ])->and(Activity::query()->where('subject_type', (new AiFallbackModel)->getMorphClass())->count())->toBe(0);
 });
 

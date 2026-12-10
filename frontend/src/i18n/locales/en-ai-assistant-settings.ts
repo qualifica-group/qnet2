@@ -1,11 +1,8 @@
 import { commonSection } from '@/i18n/locales/ai-assistant-settings/en-common'
 import { generalSection } from '@/i18n/locales/ai-assistant-settings/en-general'
 import { serviceSection } from '@/i18n/locales/ai-assistant-settings/en-service'
-import { modelSection } from '@/i18n/locales/ai-assistant-settings/en-model'
+import { chainSection } from '@/i18n/locales/ai-assistant-settings/en-chain'
 import { routingSection } from '@/i18n/locales/ai-assistant-settings/en-routing'
-import { fallbacksSection } from '@/i18n/locales/ai-assistant-settings/en-fallbacks'
-import { reasoningSection } from '@/i18n/locales/ai-assistant-settings/en-reasoning'
-import { providerSection } from '@/i18n/locales/ai-assistant-settings/en-provider'
 import { empty_screenSection } from '@/i18n/locales/ai-assistant-settings/en-empty-screen'
 import { writesSection } from '@/i18n/locales/ai-assistant-settings/en-writes'
 import { advancedSection } from '@/i18n/locales/ai-assistant-settings/en-advanced'
@@ -15,11 +12,8 @@ export const aiAssistantSettings = {
   ...commonSection,
   ...generalSection,
   ...serviceSection,
-  ...modelSection,
+  ...chainSection,
   ...routingSection,
-  ...fallbacksSection,
-  ...reasoningSection,
-  ...providerSection,
   ...empty_screenSection,
   ...writesSection,
   ...advancedSection,

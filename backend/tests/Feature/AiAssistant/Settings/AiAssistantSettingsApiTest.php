@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 // at a time, `PUT /api/ai-assistant/settings/{section}`. The values and the rules of each field are the same as before.
 
 const AIS_SECTION_KEYS = [
-    'general', 'service', 'model', 'chain', 'fallbacks', 'reasoning', 'provider', 'routing',
+    'general', 'service', 'chain', 'routing',
     'instructions', 'empty_screen', 'writes', 'advanced',
 ];
 
@@ -47,7 +47,7 @@ it('GET settings answers the sections in order, with the initial values and the 
     expect(array_keys($sections))->toBe(AIS_SECTION_KEYS)
         ->and(array_keys($sections['general']))->toBe(['enabled', 'spend_cap_person_usd', 'spend_cap_total_usd'])
         ->and($sections['general']['enabled'])->toBeTrue()
-        ->and($sections['model'])->toBe(['model_id' => 'deepseek/deepseek-v4-flash-0731', 'service' => 'openrouter'])
+        ->and($sections['chain'])->toBe(['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731', 'reasoning_effort' => null, 'preferred_provider' => null]]])
         ->and($sections['routing'])->toBe(['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true])
         ->and($sections['instructions']['instructions_max_chars'])->toBeInt()->toBeGreaterThan(1000)
         ->and($sections['instructions'])->not->toHaveKey('instructions')
@@ -88,8 +88,8 @@ it('AC-014: PUT of a section saves it, records author and date in the activity l
         ->assertJsonPath('data.updated_by.id', $admin->id)
         ->assertJsonPath('data.updated_by.name', 'Ada Admin');
 
-    $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/text-pro'])->assertOk()
-        ->assertJsonPath('data.sections.model.model_id', 'acme/text-pro');
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'acme/text-pro']]])->assertOk()
+        ->assertJsonPath('data.sections.chain.positions.0.model_id', 'acme/text-pro');
     $this->putJson('/api/ai-assistant/settings/instructions', ['instruction_sections' => ['role' => 'Rispondi sempre in modo breve.']])->assertOk()
         ->assertJsonPath('data.sections.instructions.instruction_sections.role', 'Rispondi sempre in modo breve.');
     $this->putJson('/api/ai-assistant/settings/routing', [
@@ -115,7 +115,7 @@ it('PUT of a section changes only the fields of that section', function () {
         ->assertOk()->json('data.sections');
 
     expect($after['general']['enabled'])->toBeFalse()
-        ->and($after['model'])->toBe($before['model'])
+        ->and($after['chain'])->toBe($before['chain'])
         ->and($after['routing'])->toBe($before['routing'])
         ->and($after['instructions'])->toBe($before['instructions']);
 });
@@ -134,9 +134,9 @@ it('AC-014: PUT rejects a model outside the filtered list with the fixed text an
     $this->getJson('/api/ai-assistant/settings')->assertOk();
 
     foreach (['acme/image-only', 'acme/no-tools', 'nobody/unknown'] as $modelId) {
-        $this->putJson('/api/ai-assistant/settings/model', ['model_id' => $modelId])
-            ->assertUnprocessable()->assertJsonValidationErrors('model_id')
-            ->assertJsonPath('errors.model_id.0', 'The selected model is not available.');
+        $errors = $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => $modelId]]])
+            ->assertUnprocessable()->json('errors');
+        expect($errors['positions.0.model_id'][0])->toBe(__('ai_fallback.unknown_model'));
     }
     expect(AiAssistantSetting::query()->first()->model_id)->toBe('deepseek/deepseek-v4-flash-0731');
 });
@@ -169,7 +169,7 @@ it('PUT of a changed model answers 503 with the fixed text when OpenRouter is do
     ais_fake_openrouter(Http::response('boom', 500));
     Sanctum::actingAs(ais_super_admin());
 
-    $this->putJson('/api/ai-assistant/settings/model', ['model_id' => 'acme/text-pro'])
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'acme/text-pro']]])
         ->assertStatus(503)->assertJsonPath('message', 'The model list is not available. Try again later.');
 });
 

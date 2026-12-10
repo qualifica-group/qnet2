@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AiService;
+use App\Models\AiDirectModelPrice;
 use App\Models\AiFallbackModel;
 use App\Models\AiServiceCredential;
 use App\Models\User;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Activitylog\Models\Activity;
 
 require_once __DIR__.'/../Anthropic/AnthropicTestHelpers.php';
 
@@ -30,6 +32,15 @@ beforeEach(function () {
     ais_fake_openrouter();
     Sanctum::actingAs(ais_super_admin());
 });
+
+function jr2_direct_active(): void
+{
+    config()->set('ai-assistant.anthropic.base_url', 'https://anthropic.test');
+    AiServiceCredential::query()->create(['service' => 'anthropic', 'api_key' => ANTHROPIC_TEST_KEY]);
+    anthropic_fake([]);
+    AiDirectModelPrice::query()->create(['service' => AiService::Anthropic, 'model_id' => 'claude-opus-5-5', 'input_usd_per_million' => '3', 'output_usd_per_million' => '15']);
+    app(AiAssistantSettingsService::class)->current()->update(['service' => 'anthropic', 'model_id' => 'claude-opus-5-5']);
+}
 
 it('reads the settings row with a lock inside the transaction of every section save (A3-2, B2-1, B3-2, B4-1, B5-3)', function () {
     // SQLite ignores FOR UPDATE: the grammar marks the lock with a comment so the statement can be seen
@@ -50,23 +61,26 @@ it('reads the settings row with a lock inside the transaction of every section s
     });
 
     $admin = User::query()->latest('id')->firstOrFail();
-    app(AiAssistantSettingsService::class)->saveSection(app(AiSettingsSections::class)->find('fallbacks'), ['reserves' => []], $admin);
+    app(AiAssistantSettingsService::class)->saveSection(app(AiSettingsSections::class)->find('chain'), ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731']]], $admin);
     $connection->setQueryGrammar($original);
 
     expect($locked)->not->toBe([])->and($locked[0])->toBeGreaterThan(0);
 });
 
 it('does not rewrite the reserve rows when the same list is saved again (A3-6, B2-6)', function () {
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/text-pro', 'acme/vision']])->assertOk();
+    $list = ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731'], ['model_id' => 'acme/text-pro'], ['model_id' => 'acme/vision']]];
+    $this->putJson('/api/ai-assistant/settings/chain', $list)->assertOk();
     $ids = AiFallbackModel::query()->orderBy('position')->pluck('id')->all();
 
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['acme/text-pro', 'acme/vision']])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/chain', $list)->assertOk();
 
     expect(AiFallbackModel::query()->orderBy('position')->pluck('id')->all())->toBe($ids);
 });
 
 it('refuses a JSON object where a list is expected (B1-1)', function () {
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => ['first' => 'acme/text-pro']])->assertUnprocessable()->assertJsonValidationErrors(['reserves']);
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => ['first' => ['model_id' => 'acme/text-pro']]])->assertUnprocessable()->assertJsonValidationErrors(['positions']);
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => ['x' => ['service' => 'anthropic', 'model_id' => 'm', 'prices' => ['input' => '1', 'output' => '2']]]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['direct_prices']);
 });
 
 it('refuses a key too short to be shown by its last four characters (B1-3)', function () {
@@ -111,21 +125,64 @@ it('does not flag a key that is missing as rejected (B2-4)', function () {
     expect(Cache::get('ai-assistant:key-rejected:anthropic'))->toBeNull()->and($service->isRejected(AiService::Anthropic))->toBeFalse();
 });
 
-it('lets the reserves be emptied when the main model left the catalog (B3-4)', function () {
+it('refuses a price list that drops the price of the main model in use, and keeps the saved prices (B3-3)', function () {
+    jr2_direct_active();
+
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => []])->assertUnprocessable()->assertJsonValidationErrors(['direct_prices']);
+
+    expect(AiDirectModelPrice::query()->count())->toBe(1);
+});
+
+it('refuses a price list that drops the price of a reserve in use (B3-3)', function () {
+    jr2_direct_active();
+    AiDirectModelPrice::query()->create(['service' => AiService::Anthropic, 'model_id' => 'claude-haiku-4-5', 'input_usd_per_million' => '1', 'output_usd_per_million' => '5']);
+    app(FallbackChainService::class)->replace(['claude-haiku-4-5']);
+
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => [
+        ['service' => 'anthropic', 'model_id' => 'claude-opus-5-5', 'prices' => ['input' => '3', 'output' => '15']],
+    ]])->assertUnprocessable()->assertJsonValidationErrors(['direct_prices']);
+
+    expect(AiDirectModelPrice::query()->count())->toBe(2);
+});
+
+it('lets the chain be replaced by one valid model when the main model left the catalog (B3-4)', function () {
     app(FallbackChainService::class)->replace(['acme/text-pro']);
     app(AiAssistantSettingsService::class)->current()->update(['model_id' => 'retired/model']);
 
-    $this->putJson('/api/ai-assistant/settings/fallbacks', ['reserves' => []])->assertOk();
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'acme/text-pro']]])->assertOk();
 
-    expect(AiFallbackModel::query()->count())->toBe(0);
+    expect(AiFallbackModel::query()->count())->toBe(0)
+        ->and(app(AiAssistantSettingsService::class)->current()->model_id)->toBe('acme/text-pro');
 });
 
-it('answers 503, not 422, when the catalog is down while the reasoning level is saved (B4-4)', function () {
+it('refuses prices of the same model id that differ only by case, with a 422 (B3-7)', function () {
+    $price = ['input' => '3', 'output' => '15'];
+
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => [
+        ['service' => 'anthropic', 'model_id' => 'Claude-X', 'prices' => $price],
+        ['service' => 'anthropic', 'model_id' => 'claude-x', 'prices' => $price],
+    ]])->assertUnprocessable();
+});
+
+it('changes only the price rows that differ when a list is saved again, and logs only that (B3-8)', function () {
+    $row = fn (string $id, string $input) => ['service' => 'anthropic', 'model_id' => $id, 'prices' => ['input' => $input, 'output' => '15']];
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => [$row('claude-a', '3'), $row('claude-b', '1')]])->assertOk();
+    $ids = AiDirectModelPrice::query()->orderBy('model_id')->pluck('id', 'model_id')->all();
+    $logged = Activity::query()->count();
+
+    $this->putJson('/api/ai-assistant/settings/service', ['direct_prices' => [$row('claude-a', '3'), $row('claude-b', '2')]])->assertOk();
+
+    expect(AiDirectModelPrice::query()->orderBy('model_id')->pluck('id', 'model_id')->all())->toBe($ids)
+        ->and(AiDirectModelPrice::query()->where('model_id', 'claude-b')->value('input_usd_per_million'))->toEqual('2.000000')
+        ->and(Activity::query()->count())->toBe($logged + 1);
+});
+
+it('answers 503, not 422, when the catalog is down while the chain is saved (B4-4)', function () {
     Http::swap(new Factory);
     Http::fake(['openrouter.test/api/v1/*' => Http::response('down', 500)]);
     Cache::flush();
 
-    $this->putJson('/api/ai-assistant/settings/reasoning', ['reasoning_effort' => 'high'])->assertStatus(503);
+    $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'deepseek/deepseek-v4-flash-0731', 'reasoning_effort' => 'high']]])->assertStatus(503);
 });
 
 it('refuses a chain whose reservation would expire before the model timeout (B5-1)', function () {

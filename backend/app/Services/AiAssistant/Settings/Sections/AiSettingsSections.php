@@ -13,11 +13,7 @@ class AiSettingsSections
     private const array SECTIONS = [
         GeneralSettingsSection::class,
         ServiceSettingsSection::class,
-        ModelSettingsSection::class,
         ChainSettingsSection::class,
-        FallbacksSettingsSection::class,
-        ReasoningSettingsSection::class,
-        ProviderSettingsSection::class,
         RoutingSettingsSection::class,
         InstructionsSettingsSection::class,
         EmptyScreenSettingsSection::class,

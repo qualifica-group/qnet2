@@ -1,4 +1,4 @@
-/** Texts of the «Modelli» panel (namespace `aiAssistantChain`). Registered in `i18n/index.ts` with the wiring of the panel. */
+/** Texts of the «Modelli» panel (namespace `aiAssistantChain`). Registered in `i18n/index.ts`. */
 export const chainModelsNamespace = 'aiAssistantChain'
 
 export const chainModelsTexts = {
@@ -33,6 +33,8 @@ export const chainModelsTexts = {
     levelDefault: 'default',
     provider: 'Provider of {{name}}',
     providerFastest: 'Fastest at the moment',
+    providerLoading: 'Loading the providers...',
+    providerLoadError: 'The providers could not be loaded.',
     remove: 'Remove {{name}} from the chain',
     add: 'Add a model',
     full: 'You have reached the maximum of {{max}} models.',

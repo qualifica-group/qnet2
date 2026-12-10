@@ -10,6 +10,14 @@ import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts
 vi.mock('@/features/ai-assistant-settings/api', () => ({
   fetchProviderCatalog: () => Promise.resolve({ items: [{ name: 'Fast', tag: 'fast' }], speed: 'available' }),
 }))
+// The grid has its own test (it needs AG Grid and the UI scale).
+vi.mock('@/features/ai-assistant-settings/provider-grid', () => ({
+  ProviderGrid: (props: { providers: { tag: string }[]; onChange: (tag: string | null) => void }) => (
+    <button type="button" onClick={() => props.onChange(props.providers[0].tag)}>
+      pick first provider
+    </button>
+  ),
+}))
 
 /** Ticket 06, phase A: the «Modelli» panel is pure UI; saving and picking are wired by the page. */
 
@@ -47,12 +55,12 @@ const routing = { zdr: false, dataCollection: 'allow' }
 function renderPanel(props: Partial<Parameters<typeof ChainModelsPanel>[0]> = {}) {
   const onChange = vi.fn()
   const onAdd = vi.fn()
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ChainModelsPanel positions={chain} models={models} service="openrouter" routing={routing} onChange={onChange} onAdd={onAdd} {...props} />
     </QueryClientProvider>,
   )
-  return { onChange, onAdd }
+  return { onChange, onAdd, unmount }
 }
 
 beforeAll(async () => {
@@ -102,17 +110,17 @@ describe('ChainModelsPanel', () => {
     expect(screen.queryByRole('combobox', { name: 'Livello di ragionamento di Acme Two' })).toBeNull()
   })
 
-  it('shows the provider only with OpenRouter', () => {
-    const { unmount } = render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ChainModelsPanel positions={chain} models={models} service="openrouter" routing={routing} onChange={vi.fn()} onAdd={vi.fn()} />
-      </QueryClientProvider>,
-    )
-    expect(screen.getAllByRole('combobox', { name: /^Fornitore di/ })).toHaveLength(3)
+  it('shows the provider choice only with OpenRouter, and changes it from the grid of the row', async () => {
+    const { unmount, onChange } = renderPanel()
+    expect(screen.getAllByRole('button', { name: /^Fornitore di/ })).toHaveLength(3)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fornitore di Acme Two' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'pick first provider' }))
+    expect(onChange).toHaveBeenCalledWith([chain[0], { ...chain[1], preferred_provider: 'fast' }, chain[2]])
     unmount()
 
     renderPanel({ service: 'anthropic' })
-    expect(screen.queryAllByRole('combobox', { name: /^Fornitore di/ })).toHaveLength(0)
+    expect(screen.queryAllByRole('button', { name: /^Fornitore di/ })).toHaveLength(0)
   })
 
   it('removes a position, but not the last one', () => {
