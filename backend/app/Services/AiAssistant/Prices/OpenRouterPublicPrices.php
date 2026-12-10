@@ -21,10 +21,10 @@ final class OpenRouterPublicPrices
 {
     public const string CACHE_KEY = 'ai-assistant:public-prices';
 
-    private const array PREFIX = [AiService::Anthropic->value => 'anthropic', AiService::OpenAi->value => 'openai'];
+    /** Present for a short window after a failed read, so an outage costs one attempt per window for every process. */
+    public const string FAILURE_KEY = 'ai-assistant:public-prices:failed';
 
-    /** Set when the public catalog could not be read: this instance does not ask again (one attempt per request). */
-    private bool $unreachable = false;
+    private const array PREFIX = [AiService::Anthropic->value => 'anthropic', AiService::OpenAi->value => 'openai'];
 
     public function forModel(AiService $service, string $modelId): ?ModelPrices
     {
@@ -62,11 +62,17 @@ final class OpenRouterPublicPrices
      */
     private function rows(): ?array
     {
-        if ($this->unreachable) {
-            return null;
+        $rows = Cache::get(self::CACHE_KEY);
+        if ($rows !== null || Cache::has(self::FAILURE_KEY)) {
+            return $rows;
         }
-        $rows = Cache::remember(self::CACHE_KEY, (int) config('ai-assistant.settings.models_cache_seconds'), fn (): ?array => $this->fetch());
-        $this->unreachable = $rows === null;
+
+        $rows = $this->fetch();
+        if ($rows === null) {
+            Cache::put(self::FAILURE_KEY, true, (int) config('ai-assistant.settings.public_prices_failure_seconds'));
+        } else {
+            Cache::put(self::CACHE_KEY, $rows, (int) config('ai-assistant.settings.models_cache_seconds'));
+        }
 
         return $rows;
     }
