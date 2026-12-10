@@ -8,7 +8,6 @@ use App\Enums\AiService;
 use App\Enums\AiTurnErrorCode;
 use App\Models\AiCallAttempt;
 use App\Models\AiConversation;
-use App\Services\AiAssistant\Catalog\ModelCatalog;
 use App\Services\AiAssistant\Catalog\ModelCatalogs;
 use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Costs\AiDirectCostCalculator;

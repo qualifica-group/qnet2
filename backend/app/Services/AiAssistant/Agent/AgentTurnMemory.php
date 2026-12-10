@@ -9,7 +9,6 @@ use App\Services\AiAssistant\Catalog\ModelCatalogUnavailableException;
 use App\Services\AiAssistant\Memory\AiConversationMemory;
 use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
-use App\Services\AiAssistant\Settings\AiOperatingParameters;
 
 /**
  * The messages a turn starts from (spec 0433, D-5): the memory plans them inside the context

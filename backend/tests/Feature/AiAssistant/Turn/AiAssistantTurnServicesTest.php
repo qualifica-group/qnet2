@@ -124,10 +124,7 @@ it('stops with a fixed text and no call when the price of the model is not set',
 
 it('hands the state an adapter returned to the next call of the turn, also after the wait for a confirmation', function () {
     $state = ['anthropic' => ['thinking' => [['type' => 'thinking', 'thinking' => 'step', 'signature' => 'sig-1']]]];
-    $adapter = new class(AiService::OpenRouter, [
-        new ModelResponse('', [new ToolCallPart('call_1', 'prepare_write', '{"operation_id":"POST /api/time-entries","body":{}}')], 'tool_calls', new NormalizedTokenUsage(10, 5), providerState: $state),
-        new ModelResponse('Done.', [], 'stop', new NormalizedTokenUsage(10, 5)),
-    ]) implements AiModelClient
+    $adapter = new class(AiService::OpenRouter, [new ModelResponse('', [new ToolCallPart('call_1', 'prepare_write', '{"operation_id":"POST /api/time-entries","body":{}}')], 'tool_calls', new NormalizedTokenUsage(10, 5), providerState: $state), new ModelResponse('Done.', [], 'stop', new NormalizedTokenUsage(10, 5))]) implements AiModelClient
     {
         /** @var list<ModelRequest> */
         public array $requests = [];
