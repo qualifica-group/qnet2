@@ -27,21 +27,22 @@ function or_sent_provider(ModelRequest $request): array
     return $sent->data()['provider'];
 }
 
-function or_provider_request(?string $preferred): ModelRequest
+/** @param list<string> $preferred */
+function or_provider_request(array $preferred): ModelRequest
 {
-    return new ModelRequest('vendor/model-y', '', [NeutralMessage::user('hi')], [], 4096, 120, 10, preferredProvider: $preferred, routing: OR_ROUTING + ['max_price' => OR_MAX_PRICE]);
+    return new ModelRequest('vendor/model-y', '', [NeutralMessage::user('hi')], [], 4096, 120, 10, preferredProviders: $preferred, routing: OR_ROUTING + ['max_price' => OR_MAX_PRICE]);
 }
 
 it('sends the fastest provider first when no preference is set, keeping the criteria and the max price', function () {
-    expect(or_sent_provider(or_provider_request(null)))->toBe([
+    expect(or_sent_provider(or_provider_request([])))->toBe([
         'zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true,
         'sort' => 'throughput', 'max_price' => OR_MAX_PRICE,
     ]);
 });
 
-it('sends the preferred provider first with the others allowed to take over, keeping the criteria and the max price', function () {
-    expect(or_sent_provider(or_provider_request('deepinfra')))->toBe([
+it('sends the preferred providers in order with the others allowed to take over, keeping the criteria and the max price', function () {
+    expect(or_sent_provider(or_provider_request(['deepinfra', 'novita/fp8'])))->toBe([
         'zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true,
-        'order' => ['deepinfra'], 'allow_fallbacks' => true, 'max_price' => OR_MAX_PRICE,
+        'order' => ['deepinfra', 'novita/fp8'], 'allow_fallbacks' => true, 'max_price' => OR_MAX_PRICE,
     ]);
 });

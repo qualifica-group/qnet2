@@ -21,13 +21,13 @@ export function addPosition(
 ): { positions: ChainPosition[]; refused: AddRefusal | null } {
   if (positions.some((position) => position.model_id === modelId)) return { positions, refused: 'present' }
   if (positions.length >= max) return { positions, refused: 'full' }
-  return { positions: [...positions, { model_id: modelId, reasoning_effort: null, preferred_provider: null }], refused: null }
+  return { positions: [...positions, { model_id: modelId, reasoning_effort: null, preferred_providers: [] }], refused: null }
 }
 
 export function withPositionChange(
   positions: ChainPosition[],
   index: number,
-  change: Partial<Pick<ChainPosition, 'reasoning_effort' | 'preferred_provider'>>,
+  change: Partial<Pick<ChainPosition, 'reasoning_effort' | 'preferred_providers'>>,
 ): ChainPosition[] {
   return positions.map((position, current) => (current === index ? { ...position, ...change } : position))
 }

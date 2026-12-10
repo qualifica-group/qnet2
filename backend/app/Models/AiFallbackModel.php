@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * A fallback model of the chain (spec 0456): position 1 to 4, after the main model of the settings row,
  * all of the active service.
  */
-#[Fillable(['position', 'model_id', 'reasoning_effort', 'preferred_provider'])]
+#[Fillable(['position', 'model_id', 'reasoning_effort', 'preferred_providers'])]
 class AiFallbackModel extends Model
 {
     use LogsModelActivity;
@@ -27,6 +27,6 @@ class AiFallbackModel extends Model
      */
     protected function casts(): array
     {
-        return ['position' => 'int'];
+        return ['position' => 'int', 'preferred_providers' => 'array'];
     }
 }

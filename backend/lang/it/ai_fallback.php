@@ -13,5 +13,7 @@ return [
     'missing_inputs' => 'Il modello principale accetta anche :inputs: la riserva deve accettarli.',
     'level_not_allowed' => 'Questo modello non prevede il livello di ragionamento :level.',
     'provider_needs_openrouter' => 'Il fornitore si sceglie solo con OpenRouter.',
+    'provider_duplicate' => 'Questo fornitore è già nell\'elenco.',
+    'provider_too_many' => 'Puoi scegliere al massimo :max fornitori per modello.',
     'provider_not_available' => 'Questo fornitore non serve il modello con i criteri di raccolta dati attuali.',
 ];

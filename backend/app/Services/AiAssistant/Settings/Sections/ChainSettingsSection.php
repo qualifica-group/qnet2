@@ -74,7 +74,7 @@ class ChainSettingsSection implements SettingsSection
         $positions = array_map(fn (array $input): ChainPosition => new ChainPosition(
             $input['model_id'],
             array_key_exists('reasoning_effort', $input) ? $input['reasoning_effort'] : ($saved[$input['model_id']] ?? null)?->reasoningEffort,
-            array_key_exists('preferred_provider', $input) ? $input['preferred_provider'] : ($saved[$input['model_id']] ?? null)?->preferredProvider,
+            array_key_exists('preferred_providers', $input) ? $input['preferred_providers'] : ($saved[$input['model_id']] ?? null)?->preferredProviders ?? [],
         ), array_values($validated['positions']));
 
         // Step 2: every position is a model of the service with a price, the chain fits the main model, level and provider fit each model
@@ -93,7 +93,7 @@ class ChainSettingsSection implements SettingsSection
 
         // Step 4: the main model on the row (saved by the caller), the reserves in their table
         $main = $positions[0];
-        $row->fill(['model_id' => $main->modelId, 'reasoning_effort' => $main->reasoningEffort, 'preferred_provider' => $main->preferredProvider]);
+        $row->fill(['model_id' => $main->modelId, 'reasoning_effort' => $main->reasoningEffort, 'preferred_providers' => $main->preferredProviders]);
         $this->chain->replacePositions(array_slice($positions, 1), $actor);
     }
 
@@ -102,7 +102,7 @@ class ChainSettingsSection implements SettingsSection
      */
     private function positions(AiAssistantSetting $row): array
     {
-        $main = $row->model_id === null || $row->model_id === '' ? [] : [new ChainPosition($row->model_id, $row->reasoning_effort, $row->preferred_provider)];
+        $main = $row->model_id === null || $row->model_id === '' ? [] : [new ChainPosition($row->model_id, $row->reasoning_effort, $row->preferred_providers ?? [])];
 
         return [...$main, ...$this->chain->reserves()];
     }
@@ -184,30 +184,35 @@ class ChainSettingsSection implements SettingsSection
             if ($position->reasoningEffort !== null && AiReasoningLevel::sanitize($model, $position->reasoningEffort) === null) {
                 $errors["positions.$index.reasoning_effort"] = __('ai_fallback.level_not_allowed', ['level' => $position->reasoningEffort]);
             }
-            $error = $this->providerError($row, $position, $saved[$position->modelId] ?? null);
-            if ($error !== null) {
-                $errors["positions.$index.preferred_provider"] = $error;
+            foreach ($this->providerErrors($row, $position, $saved[$position->modelId] ?? null) as $at => $error) {
+                $errors["positions.$index.preferred_providers.$at"] = $error;
             }
         }
 
         return $errors;
     }
 
-    /** The provider is one of those serving the model with the parameters of the position; the same provider and level already saved are kept without asking OpenRouter. */
-    private function providerError(AiAssistantSetting $row, ChainPosition $position, ?ChainPosition $saved): ?string
+    /**
+     * A new provider is one of those serving the model with the parameters of the position; one already saved (with the same
+     * level) can stay and move without asking OpenRouter, even when it no longer qualifies.
+     *
+     * @return array<int, string> the error of each provider refused, by its place in the list
+     */
+    private function providerErrors(AiAssistantSetting $row, ChainPosition $position, ?ChainPosition $saved): array
     {
-        if ($position->preferredProvider === null
-            || ($position->preferredProvider === $saved?->preferredProvider && $position->reasoningEffort === $saved->reasoningEffort)) {
-            return null;
+        $kept = $saved !== null && $saved->reasoningEffort === $position->reasoningEffort ? $saved->preferredProviders : [];
+        $new = array_diff($position->preferredProviders, $kept);
+        if ($new === []) {
+            return [];
         }
         if ($row->activeService() !== AiService::OpenRouter) {
-            return __('ai_fallback.provider_needs_openrouter');
+            return array_map(fn (): string => __('ai_fallback.provider_needs_openrouter'), $new);
         }
 
         $listing = $this->providers->forModel($position->modelId, (bool) $row->routing_zdr, (string) $row->routing_data_collection, (bool) $row->routing_require_parameters, $position->reasoningEffort);
         $tags = array_map(fn (ModelProviderDescriptor $provider): string => $provider->tag, $listing->providers);
 
-        return in_array($position->preferredProvider, $tags, true) ? null : __('ai_fallback.provider_not_available');
+        return array_map(fn (): string => __('ai_fallback.provider_not_available'), array_diff($new, $tags));
     }
 
     /**

@@ -14,8 +14,8 @@ class AiAssistantSettingObserver
      */
     public function saving(AiAssistantSetting $setting): void
     {
-        if ($setting->exists && $setting->isDirty('model_id') && ! $setting->isDirty('preferred_provider')) {
-            $setting->preferred_provider = null;
+        if ($setting->exists && $setting->isDirty('model_id') && ! $setting->isDirty('preferred_providers')) {
+            $setting->preferred_providers = [];
         }
     }
 }

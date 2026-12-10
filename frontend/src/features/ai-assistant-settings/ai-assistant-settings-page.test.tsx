@@ -80,7 +80,7 @@ const settings: AiAssistantSettings = {
       },
       key_error: null,
     },
-    chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null }] },
+    chain: { positions: [{ model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_providers: [] }] },
     routing: { zdr: true, data_collection: 'deny', require_parameters: true },
     instructions: { instruction_sections: { role: 'Aiuta.', format: 'Tabelle brevi.' }, instructions_max_chars: 8000 },
     empty_screen: {
@@ -157,7 +157,7 @@ describe('AiAssistantSettingsPage', () => {
       sections: {
         ...settings.sections,
         service: { ...settings.sections.service, service: 'anthropic' },
-        chain: { positions: [{ model_id: 'claude-x', reasoning_effort: null, preferred_provider: null }] },
+        chain: { positions: [{ model_id: 'claude-x', reasoning_effort: null, preferred_providers: [] }] },
       },
     })
     render(<AiAssistantSettingsPage />, { wrapper })
@@ -175,8 +175,8 @@ describe('AiAssistantSettingsPage', () => {
     await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
     expect(updateSectionMock).toHaveBeenCalledWith('chain', {
       positions: [
-        { model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_provider: null },
-        { model_id: 'acme/text-pro', reasoning_effort: null, preferred_provider: null },
+        { model_id: 'deepseek/deepseek-v4-flash-0731', reasoning_effort: null, preferred_providers: [] },
+        { model_id: 'acme/text-pro', reasoning_effort: null, preferred_providers: [] },
       ],
     })
   })

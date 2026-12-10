@@ -61,7 +61,7 @@ describe('Columns panel on the catalog tables', () => {
     expect(grid.sideBar?.toolPanels.map((panel) => panel.id)).toEqual(['columns'])
     expect(hiddenIds()).toEqual([])
 
-    render(<ProviderGrid onChange={() => {}} preferred={null} providers={[provider]} speed="available" />)
+    render(<ProviderGrid onChange={() => {}} selected={[]} providers={[provider]} speed="available" />)
     expect(grid.sideBar?.toolPanels.map((panel) => panel.id)).toEqual(['columns'])
     expect(hiddenIds()).toEqual([])
   })

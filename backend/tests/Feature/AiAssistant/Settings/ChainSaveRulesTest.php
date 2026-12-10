@@ -49,11 +49,11 @@ it('takes a new main model that every reserve fits', function () {
 
 it('puts the provider preference back to the fastest when the main model changes', function () {
     ais_fake_openrouter();
-    app(AiAssistantSettingsService::class)->current()->update(['model_id' => 'acme/text-pro', 'preferred_provider' => 'deepinfra/fp8']);
+    app(AiAssistantSettingsService::class)->current()->update(['model_id' => 'acme/text-pro', 'preferred_providers' => ['deepinfra/fp8']]);
 
     $this->putJson('/api/ai-assistant/settings/chain', ['positions' => [['model_id' => 'acme/vision']]])->assertOk();
 
-    expect(chain_row()->preferred_provider)->toBeNull();
+    expect(chain_row()->preferred_providers)->toBe([]);
 });
 
 it('refuses a chain that does not fit the turn duration at the model timeout', function () {

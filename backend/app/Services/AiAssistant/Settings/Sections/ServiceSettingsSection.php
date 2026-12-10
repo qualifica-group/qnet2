@@ -59,7 +59,7 @@ class ServiceSettingsSection implements SettingsSection
                 'service' => $service->value,
                 'model_id' => '',
                 'reasoning_effort' => null,
-                'preferred_provider' => null,
+                'preferred_providers' => [],
             ]);
             $this->chain->replace([], $actor);
         }

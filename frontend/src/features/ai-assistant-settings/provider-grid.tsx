@@ -1,32 +1,39 @@
-import { useId, useMemo } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ColDef } from 'ag-grid-community'
 import { ClientGrid } from '@/components/data-table/client-grid'
 import type { ModelProvider, ProviderSpeed } from '@/features/ai-assistant-settings/contracts'
+import { ProviderChoiceCell, type ProviderRow } from '@/features/ai-assistant-settings/provider-choice-cell'
+import { ProviderOrderList } from '@/features/ai-assistant-settings/provider-order-list'
 import { providerGridNamespace } from '@/features/ai-assistant-settings/provider-grid-texts'
 import { formatPrice } from '@/features/ai-assistant-settings/format'
 
 const COLUMNS_DOMAIN = 'ai-assistant-providers'
-const SELECTED_ROW_CLASS = 'ag-row-selected'
 
 interface ProviderGridProps {
   providers: ModelProvider[]
   speed: ProviderSpeed
-  /** Tag of the preferred provider; null is "Fastest at the moment". */
-  preferred: string | null
-  onChange: (preferred: string | null) => void
+  /** Tags of the preferred providers in the order they are tried; empty is "Fastest at the moment". */
+  selected: string[]
+  onChange: (selected: string[]) => void
   disabled?: boolean
 }
 
-/** Providers of the main model with speed, availability and prices; a click fixes one as preferred. */
-export function ProviderGrid({ providers, speed, preferred, onChange, disabled = false }: ProviderGridProps) {
+/** Providers of the main model with speed, availability and prices; a box chooses each one and the numbered list sets the order. */
+export function ProviderGrid({ providers, speed, selected, onChange, disabled = false }: ProviderGridProps) {
   // Own group per grid: two grids open at once must not share one radio selection
   const groupName = useId()
   const { t } = useTranslation(providerGridNamespace)
   const none = t('notAvailable')
+  const rows = useMemo<ProviderRow[]>(() => providers.map((provider) => ({ ...provider, chosen: selected.includes(provider.tag) })), [providers, selected])
+  const nameOf = (tag: string) => providers.find((provider) => provider.tag === tag)?.name ?? tag
+  const toggle = useCallback(
+    (tag: string, chosen: boolean) => onChange(chosen ? [...selected, tag] : selected.filter((current) => current !== tag)),
+    [selected, onChange],
+  )
 
-  const columnDefs = useMemo<ColDef<ModelProvider>[]>(() => {
-    const column = (colId: string, header: string, get: (p: ModelProvider) => string | number | null, format: (v: string | number | null) => string): ColDef<ModelProvider> => ({
+  const columnDefs = useMemo<ColDef<ProviderRow>[]>(() => {
+    const column = (colId: string, header: string, get: (p: ModelProvider) => string | number | null, format: (v: string | number | null) => string): ColDef<ProviderRow> => ({
       colId,
       headerName: header,
       valueGetter: ({ data }) => (data ? get(data) : null),
@@ -37,6 +44,14 @@ export function ProviderGrid({ providers, speed, preferred, onChange, disabled =
     const orNone = (v: string | number | null) => (v === null ? none : String(v))
 
     return [
+      {
+        colId: 'chosen',
+        headerName: t('columns.chosen'),
+        width: 90,
+        sortable: false,
+        cellRenderer: ProviderChoiceCell,
+        cellRendererParams: { disabled, label: (name: string) => t('choose', { name }), onToggle: toggle },
+      },
       { ...column('name', t('columns.provider'), (p) => p.name, orNone), flex: 2, minWidth: 160 },
       column('latency', t('columns.latency'), (p) => p.latency_ms, (v) => (v === null ? none : t('latencyUnit', { value: v }))),
       column('throughput', t('columns.throughput'), (p) => p.throughput_tps, (v) => (v === null ? none : t('throughputUnit', { value: v }))),
@@ -46,7 +61,7 @@ export function ProviderGrid({ providers, speed, preferred, onChange, disabled =
       column('output', t('columns.output'), (p) => p.prices.output, (v) => formatPrice(v as string | null, none)),
       column('cacheRead', t('columns.cacheRead'), (p) => p.prices.cache_read, (v) => formatPrice(v as string | null, none)),
     ]
-  }, [none, t])
+    }, [none, t, disabled, toggle])
 
   return (
     <div className="space-y-2">
@@ -54,8 +69,8 @@ export function ProviderGrid({ providers, speed, preferred, onChange, disabled =
         <input
           type="radio"
           name={groupName}
-          checked={preferred === null}
-          onChange={() => onChange(null)}
+          checked={selected.length === 0}
+          onChange={() => onChange([])}
           disabled={disabled}
           aria-labelledby={`${groupName}-label`}
           aria-describedby={`${groupName}-hint`}
@@ -67,6 +82,10 @@ export function ProviderGrid({ providers, speed, preferred, onChange, disabled =
         </span>
       </label>
 
+      {selected.length > 0 ? (
+        <ProviderOrderList selected={selected} nameOf={nameOf} disabled={disabled} onChange={onChange} />
+      ) : null}
+
       {speed !== 'available' ? (
         <p role="status" className="text-xs text-muted-foreground">{t(`speed.${speed}`)}</p>
       ) : null}
@@ -76,15 +95,12 @@ export function ProviderGrid({ providers, speed, preferred, onChange, disabled =
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{t('pickHint')}</p>
-          <ClientGrid<ModelProvider>
+          <ClientGrid<ProviderRow>
             columnDefs={columnDefs}
             columnsPanel={{ domain: COLUMNS_DOMAIN }}
             getRowId={(provider) => provider.tag}
-            onRowActivate={(provider) => {
-              if (!disabled) onChange(provider.tag)
-            }}
-            rowClassRules={{ [SELECTED_ROW_CLASS]: ({ data }) => data?.tag === preferred }}
-            rowData={providers}
+            interactiveCells
+            rowData={rows}
           />
         </>
       )}
