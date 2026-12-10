@@ -72,7 +72,8 @@ it('sends the routing, session id, tools and the key, and nothing else about the
             && $payload['session_id'] === '7'
             && $payload['provider'] === ['zdr' => true, 'data_collection' => 'deny', 'require_parameters' => true, 'sort' => 'throughput', 'max_price' => ['prompt' => '1', 'completion' => '2', 'request' => '0']]
             && $payload['tools'] === $wireTools
-            && $payload['parallel_tool_calls'] === false
+            // REQUIREMENT CHANGED: `parallel_tool_calls` is no longer sent, no provider declares it under `require_parameters`
+            && ! array_key_exists('parallel_tool_calls', $payload)
             && $payload['max_tokens'] === 4096;
     });
 });

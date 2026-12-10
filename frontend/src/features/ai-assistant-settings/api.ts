@@ -33,10 +33,10 @@ export async function removeServiceKey(service: AiService): Promise<AiAssistantS
   return data.data
 }
 
-/** The providers of a model on OpenRouter, filtered by the criteria saved on the server. */
-export async function fetchProviderCatalog(model: string): Promise<CatalogProvidersResponse> {
+/** The providers of a model on OpenRouter, filtered by the criteria saved on the server and by the level of the position. */
+export async function fetchProviderCatalog(model: string, reasoningEffort: string | null): Promise<CatalogProvidersResponse> {
   const { data } = await apiClient.get<ApiResponse<CatalogProvidersResponse>>('/ai-assistant/catalog/providers', {
-    params: { service: 'openrouter', model },
+    params: { service: 'openrouter', model, reasoning_effort: reasoningEffort ?? undefined },
   })
   return data.data
 }

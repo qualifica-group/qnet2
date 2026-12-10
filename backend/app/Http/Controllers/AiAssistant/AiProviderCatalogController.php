@@ -38,15 +38,17 @@ class AiProviderCatalogController extends BaseApiController
             $routing = $this->settings->effective()->routing;
             $zdr = (bool) $routing['zdr'];
             $dataCollection = (string) $routing['data_collection'];
+            $requireParameters = (bool) $routing['require_parameters'];
+            $effort = $request->validated('reasoning_effort');
             // The answer changes with the criteria and with the key, which unlocks the speed figures
             $key = $this->keys->keyFor(AiService::OpenRouter);
             $keyTag = blank($key) ? '0' : hash_hmac('sha256', (string) $key, (string) config('app.key'));
-            $cacheKey = implode(':', ['ai-assistant:catalog:providers', $model, (int) $zdr, $dataCollection, $keyTag]);
+            $cacheKey = implode(':', ['ai-assistant:catalog:providers', $model, (int) $zdr, $dataCollection, (int) $requireParameters, $effort ?? '', $keyTag]);
 
             return $this->ok(Cache::remember(
                 $cacheKey,
                 (int) config('ai-assistant.settings.models_cache_seconds'),
-                fn (): array => $this->providers->forModel($model, $zdr, $dataCollection)->toArray(),
+                fn (): array => $this->providers->forModel($model, $zdr, $dataCollection, $requireParameters, $effort)->toArray(),
             ));
         } catch (ModelCatalogUnavailableException) {
             return $this->fail(__('The model list is not available. Try again later.'), Response::HTTP_SERVICE_UNAVAILABLE);

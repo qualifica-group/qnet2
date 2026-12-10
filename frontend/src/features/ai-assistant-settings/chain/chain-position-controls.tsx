@@ -33,7 +33,7 @@ export function ChainLevelSelect({ model, name, value, disabled, onChange }: Lev
   return (
     <Select value={resolveReasoningLevel(model, value) ?? undefined} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger size="sm" className="w-auto min-w-36" aria-label={t('level', { name })}>
-        <SelectValue />
+        <SelectValue placeholder={t('levelPlaceholder')} />
       </SelectTrigger>
       <SelectContent>
         {levels.map((level) => (
@@ -50,6 +50,8 @@ export function ChainLevelSelect({ model, name, value, disabled, onChange }: Lev
 interface ProviderProps {
   modelId: string
   name: string
+  /** Saved level of the position: the providers listed must carry the reasoning when there is one. */
+  level: string | null
   /** Tag of the preferred provider; null is the fastest at the moment. */
   value: string | null
   routing: ChainRouting
@@ -58,10 +60,10 @@ interface ProviderProps {
 }
 
 /** Provider of one position (OpenRouter only): the button names the choice, the grid under the row changes it. */
-export function ChainProviderControl({ modelId, name, value, routing, disabled, onChange }: ProviderProps) {
+export function ChainProviderControl({ modelId, name, level, value, routing, disabled, onChange }: ProviderProps) {
   const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const [open, setOpen] = useState(false)
-  const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, open || value !== null)
+  const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, routing.requireParameters, level, open || value !== null)
   const label = value === null ? t('providerFastest') : (catalog.data?.items.find((provider) => provider.tag === value)?.name ?? value)
 
   return (

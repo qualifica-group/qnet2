@@ -163,7 +163,8 @@ final class OpenRouterAgentClient implements AiModelClient
 
     /**
      * Tools only when there are some: an empty `tools` array is rejected by some providers.
-     * One tool call per round: the connector runs one execution per user at a time.
+     * No `parallel_tool_calls`: almost no provider declares it, so with `require_parameters` it would exclude them all;
+     * the calls of one round run in order anyway (`AiTurnRunner::runToolCalls`).
      *
      * @return array<string, mixed>
      */
@@ -187,7 +188,6 @@ final class OpenRouterAgentClient implements AiModelClient
 
         if ($request->tools !== []) {
             $payload['tools'] = $this->tools->translate($request->tools);
-            $payload['parallel_tool_calls'] = false;
         }
 
         return $payload;
