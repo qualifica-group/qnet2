@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant\Agent;
 
 use App\Services\AiAssistant\Memory\AiConversationMemory;
+use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use App\Services\AiAssistant\Settings\OpenRouterCatalogUnavailableException;
 
@@ -20,36 +22,36 @@ final class AgentTurnMemory
     public function __construct(
         private readonly AiConversationMemory $memory,
         private readonly AgentMessageBuilder $messages,
-        private readonly MeteredModelCall $model,
+        private readonly TurnModelCall $model,
         private readonly OpenRouterCatalog $catalog,
     ) {}
 
     /**
-     * @param  list<array<string, mixed>>  $tools
-     * @return list<array<string, mixed>>
+     * @param  list<ToolDefinition>  $tools
      *
      * @throws AgentModelException
      * @throws AgentTurnLimitException
      */
-    public function messages(AgentRun $run, AiEffectiveSettings $settings, array $tools): array
+    public function messages(AgentRun $run, AiEffectiveSettings $settings, array $tools): TurnPrompt
     {
         $turn = $run->turn;
-        $window = $this->contextWindow($settings->modelId);
+        $window = $this->contextWindow($settings->modelId, $settings->operatingParameters);
+        $definitions = array_map(static fn (ToolDefinition $tool): array => ['name' => $tool->name, 'description' => $tool->description, 'parameters' => $tool->parameters], $tools);
 
         // Step 1: plan inside the window
-        $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $tools, $window));
+        $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $definitions, $window, $settings->operatingParameters));
 
         // Step 2: too long: fold the old part into the summary, then plan again from the cut
         if ($plan->needsSummary) {
             $this->memory->summarize($turn->conversation, $plan, new SummaryModelCall($this->model, $run, $settings));
-            $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $tools, $window));
+            $plan = $this->memory->plan($this->messages->input($turn, $settings->instructions, $definitions, $window, $settings->operatingParameters));
         }
 
-        return $this->messages->request($plan);
+        return $this->messages->request($plan, $tools);
     }
 
     /** The window OpenRouter lists for the model, or the prudent configured one when it does not say. */
-    private function contextWindow(string $modelId): int
+    private function contextWindow(string $modelId, AiOperatingParameters $parameters): int
     {
         try {
             $window = $this->catalog->contextWindow($modelId);
@@ -57,6 +59,6 @@ final class AgentTurnMemory
             $window = null;
         }
 
-        return $window ?? (int) config('ai-assistant.memory.fallback_context_tokens');
+        return $window ?? (int) $parameters->get('memory.fallback_context_tokens');
     }
 }

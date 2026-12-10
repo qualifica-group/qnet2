@@ -9,6 +9,12 @@ use App\Enums\AiTurnErrorCode;
 use App\Enums\AiTurnStatus;
 use App\Enums\AiTurnStepState;
 use App\Models\AiTurn;
+use App\Services\AiAssistant\Model\ModelResponse;
+use App\Services\AiAssistant\Model\NeutralMessage;
+use App\Services\AiAssistant\Model\NeutralRole;
+use App\Services\AiAssistant\Model\TextPart;
+use App\Services\AiAssistant\Model\ToolCallPart;
+use App\Services\AiAssistant\Model\ToolResultPart;
 use App\Services\AiAssistant\Preview\AiPreviewResults;
 use App\Services\AiAssistant\Preview\AiTurnSuspension;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
@@ -40,7 +46,7 @@ final class AiTurnRunner
     public function __construct(
         private readonly AiTurnLink $link,
         private readonly ConnectorClient $connector,
-        private readonly MeteredModelCall $model,
+        private readonly TurnModelCall $model,
         private readonly AgentTurnMemory $memory,
         private readonly AiAssistantSettingsService $settings,
         private readonly AiTurnSuspension $suspension,
@@ -103,32 +109,29 @@ final class AiTurnRunner
         // Step 2: what the turn saved before it waited, so its counters and steps survive any failure below
         $resumed = $this->suspension->resume($run);
 
-        // Step 3: model, routing and instructions in force; a switched-off assistant makes no call
-        $settings = $this->settings->effective();
-
-        if (! $settings->enabled) {
+        // Step 3: a switched-off assistant makes no call, even to a turn that was waiting; the rest of the
+        // settings are the snapshot taken when the turn began, kept through the wait
+        if (! $this->settings->effective()->enabled) {
             throw new AgentTurnLimitException(AiTurnErrorCode::SwitchedOff);
         }
 
+        $settings = $resumed?->settings ?? $this->settings->forTurn();
+
         // Step 4: the credential of the person's link, the tools and the first messages
         $credential = $this->link->credential($run->turn);
-        $tools = $this->connector->tools($credential);
-        $messages = $resumed ?? $this->memory->messages($run, $settings, $tools);
+        $tools = $this->connector->tools($credential, $settings->operatingParameters);
+        $prompt = $resumed === null ? $this->memory->messages($run, $settings, $tools) : new TurnPrompt($resumed->system, $resumed->messages, $tools);
 
         // Step 5: model rounds until a text answer
-        $this->converse($run, $settings, $credential, $messages, $tools);
+        $this->converse($run, $settings, $credential, $prompt);
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $messages
-     * @param  list<array<string, mixed>>  $tools
-     */
-    private function converse(AgentRun $run, AiEffectiveSettings $settings, string $credential, array $messages, array $tools): void
+    private function converse(AgentRun $run, AiEffectiveSettings $settings, string $credential, TurnPrompt $prompt): void
     {
         while (true) {
-            $this->assertCanCallModel($run);
+            $this->assertCanCallModel($run, $settings);
 
-            $result = $this->modelRound($run, $settings, $messages, $tools);
+            $result = $this->modelRound($run, $settings, $prompt);
 
             if ($run->aborted) {
                 return;
@@ -141,9 +144,10 @@ final class AiTurnRunner
             }
 
             // Step 6: tool calls; the assistant message goes back with its reasoning blocks unchanged
-            $messages[] = $this->assistantMessage($result);
+            $prompt = $prompt->withMessages([...$prompt->messages, $this->assistantMessage($result)]);
+            $prompt = $this->runToolCalls($run, $settings, $credential, $result->toolCalls, $prompt);
 
-            if (! $this->runToolCalls($run, $credential, $result->toolCalls, $messages)) {
+            if ($prompt === null) {
                 return;
             }
         }
@@ -152,28 +156,27 @@ final class AiTurnRunner
     /**
      * Runs the calls of one round in order and adds each result to the messages.
      *
-     * @param  list<array{id: string, name: string, arguments: string}>  $calls
-     * @param  list<array<string, mixed>>  $messages
-     * @return bool false when the turn must stop: it waits for a confirmation or was closed elsewhere
+     * @param  list<ToolCallPart>  $calls
+     * @return TurnPrompt|null the prompt with the results added; null when the turn must stop: it waits for a confirmation or was closed elsewhere
      */
-    private function runToolCalls(AgentRun $run, string $credential, array $calls, array &$messages): bool
+    private function runToolCalls(AgentRun $run, AiEffectiveSettings $settings, string $credential, array $calls, TurnPrompt $prompt): ?TurnPrompt
     {
         foreach ($calls as $position => $call) {
-            $this->assertCanCallTool($run);
+            $this->assertCanCallTool($run, $settings);
             $run->toolCalls++;
 
-            $content = $call['name'] === AssistantTools::PREPARE_WRITE
-                ? $this->prepareWrite($run, $credential, $call, $messages, array_column(array_slice($calls, $position + 1), 'id'))
-                : $this->runTool($run, $credential, $call);
+            $result = $call->name === AssistantTools::PREPARE_WRITE
+                ? $this->prepareWrite($run, $settings, $credential, $call, $prompt, array_map(fn (ToolCallPart $later): string => $later->id, array_slice($calls, $position + 1)))
+                : $this->runTool($run, $settings, $credential, $call);
 
-            if ($content === null) {
-                return false;
+            if ($result === null) {
+                return null;
             }
 
-            $messages[] = ['role' => 'tool', 'tool_call_id' => $call['id'], 'content' => $content];
+            $prompt = $prompt->withMessages(NeutralHistory::withResult($prompt->messages, $result));
         }
 
-        return ! $run->aborted;
+        return $run->aborted ? null : $prompt;
     }
 
     /**
@@ -181,33 +184,32 @@ final class AiTurnRunner
      * same link can not both pass the check before either has saved its wait (D-3). A valid preview saves
      * the turn and waits for the button, nothing stays running (D-17).
      *
-     * @param  array{id: string, name: string, arguments: string}  $call
-     * @param  list<array<string, mixed>>  $messages  up to the call, its result excluded
+     * @param  TurnPrompt  $prompt  the history up to the call, its result excluded
      * @param  list<string>  $laterCallIds  later calls of the same round, left out
-     * @return string|null the result for the model, or null when the turn is now waiting (or was closed elsewhere)
+     * @return ToolResultPart|null the result for the model, or null when the turn is now waiting (or was closed elsewhere)
      */
-    private function prepareWrite(AgentRun $run, string $credential, array $call, array $messages, array $laterCallIds): ?string
+    private function prepareWrite(AgentRun $run, AiEffectiveSettings $settings, string $credential, ToolCallPart $call, TurnPrompt $prompt, array $laterCallIds): ?ToolResultPart
     {
-        $lock = $this->suspension->linkLock($run->turn);
+        $lock = $this->suspension->linkLock($run->turn, $settings->operatingParameters);
 
         if (! $lock->get()) {
-            return AiPreviewResults::busy($run->turn->locale);
+            return new ToolResultPart($call->id, AiPreviewResults::busy($run->turn->locale), isError: true);
         }
 
         try {
             if ($this->suspension->anotherPreviewIsOpen($run->turn)) {
-                return AiPreviewResults::busy($run->turn->locale);
+                return new ToolResultPart($call->id, AiPreviewResults::busy($run->turn->locale), isError: true);
             }
 
             $issuedAt = CarbonImmutable::now();
-            $content = $this->runTool($run, $credential, $call);
-            $preview = $this->suspension->previewFrom($call['name'], $content, $issuedAt);
+            $result = $this->runTool($run, $settings, $credential, $call);
+            $preview = $this->suspension->previewFrom($call->name, $result->content, $issuedAt, $settings->operatingParameters);
 
             if ($preview === null) {
-                return $content;
+                return $result;
             }
 
-            $this->suspension->suspend($run, $messages, $preview, $call['id'], $laterCallIds);
+            $this->suspension->suspend($run, $settings, $prompt, $preview, $call->id, $laterCallIds);
 
             return null;
         } finally {
@@ -233,16 +235,12 @@ final class AiTurnRunner
         };
     }
 
-    /**
-     * @param  list<array<string, mixed>>  $messages
-     * @param  list<array<string, mixed>>  $tools
-     */
-    private function modelRound(AgentRun $run, AiEffectiveSettings $settings, array $messages, array $tools): AgentModelResult
+    private function modelRound(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt): ModelResponse
     {
         $run->modelCalls++;
         $run->text = '';
 
-        $result = $this->model->call($run, $settings, $messages, $tools, fn (string $fragment) => $this->streamText($run, $fragment));
+        $result = $this->model->call($run, $settings, $prompt, fn (string $fragment) => $this->streamText($run, $fragment));
 
         $run->model = $result->model ?? $run->model;
 
@@ -265,28 +263,25 @@ final class AiTurnRunner
         }
     }
 
-    /**
-     * @param  array{id: string, name: string, arguments: string}  $call
-     */
-    private function runTool(AgentRun $run, string $credential, array $call): string
+    private function runTool(AgentRun $run, AiEffectiveSettings $settings, string $credential, ToolCallPart $call): ToolResultPart
     {
         // Closed list: anything else never reaches the connector and leaves no step.
-        if (! AssistantTools::isAllowed($call['name'])) {
+        if (! AssistantTools::isAllowed($call->name)) {
             Log::warning('AI agent discarded a tool call that is not allowed');
 
-            return ConnectorClient::REJECTED_RESULT;
+            return new ToolResultPart($call->id, ConnectorClient::REJECTED_RESULT, isError: true);
         }
 
-        $arguments = $this->decodeArguments($call['arguments']);
+        $arguments = $this->decodeArguments($call->arguments);
 
         if ($arguments === null) {
-            return self::INVALID_ARGUMENTS_RESULT;
+            return new ToolResultPart($call->id, self::INVALID_ARGUMENTS_RESULT, isError: true);
         }
 
-        $index = $this->openStep($run, $call['name'], AssistantTools::operation($arguments));
+        $index = $this->openStep($run, $call->name, AssistantTools::operation($arguments));
 
         try {
-            $result = $this->connector->call($credential, $call['name'], $arguments);
+            $result = $this->connector->call($credential, $call->name, $arguments, $settings->operatingParameters);
         } catch (ConnectorUnavailableException|ConnectorLinkRejectedException $exception) {
             $this->closeStep($run, $index, AiTurnStepState::Failed);
 
@@ -295,7 +290,7 @@ final class AiTurnRunner
 
         $this->closeStep($run, $index, $result['is_error'] ? AiTurnStepState::Failed : AiTurnStepState::Done);
 
-        return $result['text'];
+        return new ToolResultPart($call->id, $result['text'], $result['is_error']);
     }
 
     /**
@@ -312,7 +307,7 @@ final class AiTurnRunner
         return $arguments instanceof stdClass ? $arguments : null;
     }
 
-    private function complete(AgentRun $run, AiEffectiveSettings $settings, AgentModelResult $result): void
+    private function complete(AgentRun $run, AiEffectiveSettings $settings, ModelResponse $result): void
     {
         $text = trim($result->text);
 
@@ -357,53 +352,41 @@ final class AiTurnRunner
         $turn->conversation->update(['last_message_at' => now()]);
     }
 
-    private function assertCanCallModel(AgentRun $run): void
+    private function assertCanCallModel(AgentRun $run, AiEffectiveSettings $settings): void
     {
-        $this->assertWithinTime($run);
+        $this->assertWithinTime($run, $settings);
 
-        if ($run->modelCalls >= (int) config('ai-assistant.agent.max_model_calls')) {
+        if ($run->modelCalls >= (int) $settings->operatingParameters->get('agent.max_model_calls')) {
             throw new AgentTurnLimitException(AiTurnErrorCode::TooManySteps);
         }
     }
 
-    private function assertCanCallTool(AgentRun $run): void
+    private function assertCanCallTool(AgentRun $run, AiEffectiveSettings $settings): void
     {
-        $this->assertWithinTime($run);
+        $this->assertWithinTime($run, $settings);
 
-        if ($run->toolCalls >= (int) config('ai-assistant.agent.max_tool_calls')) {
+        if ($run->toolCalls >= (int) $settings->operatingParameters->get('agent.max_tool_calls')) {
             throw new AgentTurnLimitException(AiTurnErrorCode::TooManySteps);
         }
     }
 
-    private function assertWithinTime(AgentRun $run): void
+    private function assertWithinTime(AgentRun $run, AiEffectiveSettings $settings): void
     {
-        if ($run->elapsedSeconds() > (int) config('ai-assistant.agent.max_turn_seconds')) {
+        if ($run->elapsedSeconds() > (int) $settings->operatingParameters->get('agent.max_turn_seconds')) {
             throw new AgentTurnLimitException(AiTurnErrorCode::TurnTimeout);
         }
     }
 
     /**
-     * @return array<string, mixed>
+     * The assistant message that goes back with its tool calls, and the reasoning the service wants unchanged.
      */
-    private function assistantMessage(AgentModelResult $result): array
+    private function assistantMessage(ModelResponse $result): NeutralMessage
     {
-        $message = [
-            'role' => 'assistant',
-            'content' => $result->text === '' ? null : $result->text,
-            'tool_calls' => array_map(static fn (array $call): array => [
-                'id' => $call['id'],
-                'type' => 'function',
-                'function' => ['name' => $call['name'], 'arguments' => $call['arguments']],
-            ], $result->toolCalls),
-        ];
-
-        if ($result->reasoningDetails !== []) {
-            $message['reasoning_details'] = $result->reasoningDetails;
-        } elseif ($result->reasoning !== null) {
-            $message['reasoning'] = $result->reasoning;
-        }
-
-        return $message;
+        return new NeutralMessage(
+            NeutralRole::Assistant,
+            [...($result->text === '' ? [] : [new TextPart($result->text)]), ...$result->toolCalls],
+            $result->providerState,
+        );
     }
 
     private function openStep(AgentRun $run, string $tool, ?string $operation): int

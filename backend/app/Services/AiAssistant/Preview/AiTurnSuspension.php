@@ -9,7 +9,13 @@ use App\Enums\AiTurnStatus;
 use App\Jobs\AiAssistant\ExpireAiPreview;
 use App\Models\AiTurn;
 use App\Services\AiAssistant\Agent\AgentRun;
+use App\Services\AiAssistant\Agent\AiEffectiveSettingsCodec;
 use App\Services\AiAssistant\Agent\AssistantTools;
+use App\Services\AiAssistant\Agent\NeutralHistory;
+use App\Services\AiAssistant\Agent\TurnPrompt;
+use App\Services\AiAssistant\Model\ToolResultPart;
+use App\Services\AiAssistant\Settings\AiEffectiveSettings;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
@@ -28,13 +34,13 @@ final class AiTurnSuspension
      * The preview of a `prepare_write` result; expiry runs from the instant the call was SENT, so it
      * is always before the connector one (the connector writes the preview after receiving the call).
      */
-    public function previewFrom(string $tool, string $resultText, CarbonImmutable $issuedAt): ?AiPreview
+    public function previewFrom(string $tool, string $resultText, CarbonImmutable $issuedAt, AiOperatingParameters $parameters): ?AiPreview
     {
         if ($tool !== AssistantTools::PREPARE_WRITE) {
             return null;
         }
 
-        $lifeSeconds = (int) config('ai-assistant.agent.preview_ttl_seconds') - (int) config('ai-assistant.agent.preview_margin_seconds');
+        $lifeSeconds = (int) $parameters->get('agent.preview_ttl_seconds') - (int) $parameters->get('agent.preview_margin_seconds');
 
         return AiPreview::fromToolResult($resultText, $issuedAt->addSeconds($lifeSeconds));
     }
@@ -44,11 +50,11 @@ final class AiTurnSuspension
      * check "another preview is open" until the turn is saved as waiting, so the connector never
      * receives a second preview of the same link that would silently replace the first.
      */
-    public function linkLock(AiTurn $turn): Lock
+    public function linkLock(AiTurn $turn, AiOperatingParameters $parameters): Lock
     {
         $link = $turn->personal_access_token_id ?? "turn-{$turn->id}";
 
-        return Cache::lock("ai-assistant:prepare-write:{$link}", (int) config('ai-assistant.connector.timeout_seconds') + self::LOCK_MARGIN_SECONDS);
+        return Cache::lock("ai-assistant:prepare-write:{$link}", (int) $parameters->get('connector.timeout_seconds') + self::LOCK_MARGIN_SECONDS);
     }
 
     /**
@@ -72,15 +78,17 @@ final class AiTurnSuspension
 
     /**
      * Saves what the turn needs, then moves it to `awaiting_confirmation` and schedules the expiry.
-     * `$messages` stop BEFORE the result of the `prepare_write` call: its result is the outcome.
+     * The messages of `$prompt` stop BEFORE the result of the `prepare_write` call: its result is the
+     * outcome. The settings snapshot is kept with them, so the turn goes on with the settings it began with.
      *
-     * @param  list<array<string, mixed>>  $messages
      * @param  list<string>  $skippedCallIds  later calls of the same round, not run
      */
-    public function suspend(AgentRun $run, array $messages, AiPreview $preview, string $callId, array $skippedCallIds): bool
+    public function suspend(AgentRun $run, AiEffectiveSettings $settings, TurnPrompt $prompt, AiPreview $preview, string $callId, array $skippedCallIds): bool
     {
         $state = [
-            'messages' => $messages,
+            'settings' => AiEffectiveSettingsCodec::toArray($settings),
+            'system' => $prompt->system,
+            'messages' => NeutralHistory::toArray($prompt->messages),
             'preview_call_id' => $callId,
             'skipped_call_ids' => $skippedCallIds,
             'model_calls' => $run->modelCalls,
@@ -127,13 +135,11 @@ final class AiTurnSuspension
     }
 
     /**
-     * The messages of a turn that was waiting, with the outcome as the result of its `prepare_write`
-     * call, or null when the turn starts from the beginning. It only reads: the saved state is spent
-     * when the resumed turn closes (the outcome is already saved on the preview).
-     *
-     * @return list<array<string, mixed>>|null
+     * A turn that was waiting, with the outcome as the result of its `prepare_write` call, or null when
+     * the turn starts from the beginning. It only reads: the saved state is spent when the resumed turn
+     * closes (the outcome is already saved on the preview).
      */
-    public function resume(AgentRun $run): ?array
+    public function resume(AgentRun $run): ?ResumedTurn
     {
         $turn = $run->turn;
         $state = $turn->resume_state;
@@ -153,13 +159,12 @@ final class AiTurnSuspension
         $run->carriedSeconds = (float) $state['elapsed_seconds'];
         $run->steps = $turn->steps ?? [];
 
-        $messages = $state['messages'];
-        $messages[] = ['role' => 'tool', 'tool_call_id' => $state['preview_call_id'], 'content' => $state['pending']['result']];
+        $messages = NeutralHistory::withResult(NeutralHistory::fromArray($state['messages']), new ToolResultPart($state['preview_call_id'], $state['pending']['result']));
 
         foreach ($state['skipped_call_ids'] as $skippedId) {
-            $messages[] = ['role' => 'tool', 'tool_call_id' => $skippedId, 'content' => AiPreviewResults::skipped()];
+            $messages = NeutralHistory::withResult($messages, new ToolResultPart($skippedId, AiPreviewResults::skipped()));
         }
 
-        return $messages;
+        return new ResumedTurn(AiEffectiveSettingsCodec::fromArray($state['settings']), $state['system'], $messages);
     }
 }

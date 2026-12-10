@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Agent;
 
+use App\Services\AiAssistant\Model\ToolDefinition;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -31,7 +33,7 @@ final class ConnectorClient
     /** cURL errors raised before the request is sent: could not resolve (6), could not connect (7), TLS not established (35, 60). */
     private const array NOT_SENT_CURL_ERRORS = [6, 7, 35, 60];
 
-    private const string TOOLS_CACHE_KEY = 'ai-assistant.connector-tools';
+    private const string TOOLS_CACHE_KEY = 'ai-assistant.connector-tool-definitions';
 
     private const int TOOLS_CACHE_SECONDS = 300;
 
@@ -43,23 +45,23 @@ final class ConnectorClient
     }
 
     /**
-     * Allowed tools as OpenAI function definitions, in the fixed order of the allowed list.
-     * The list is the same for everybody, so it is cached: each `tools/list` leaves an audit row.
+     * Allowed tools, in the fixed order of the allowed list. The list is the same for everybody, so it
+     * is cached: each `tools/list` leaves an audit row. `$parameters` are the timeouts in force (default: the configured ones).
      *
-     * @return list<array<string, mixed>>
+     * @return list<ToolDefinition>
      *
      * @throws ConnectorUnavailableException
      * @throws ConnectorLinkRejectedException
      */
-    public function tools(string $credential): array
+    public function tools(string $credential, ?AiOperatingParameters $parameters = null): array
     {
         $cached = Cache::get(self::TOOLS_CACHE_KEY);
         if (is_array($cached)) {
-            return $cached;
+            return array_map(fn (array $tool): ToolDefinition => new ToolDefinition($tool['name'], $tool['description'], $tool['parameters']), $cached);
         }
 
         $published = [];
-        foreach ($this->rpc($credential, 'tools/list', [])['tools'] ?? [] as $tool) {
+        foreach ($this->rpc($credential, 'tools/list', [], $parameters ?? new AiOperatingParameters)['tools'] ?? [] as $tool) {
             if (is_array($tool) && isset($tool['name']) && AssistantTools::isAllowed((string) $tool['name'])) {
                 $published[(string) $tool['name']] = $tool;
             }
@@ -68,11 +70,11 @@ final class ConnectorClient
         $definitions = [];
         foreach (AssistantTools::ALLOWED as $name) {
             if (isset($published[$name])) {
-                $definitions[] = ['type' => 'function', 'function' => [
+                $definitions[] = [
                     'name' => $name,
                     'description' => (string) ($published[$name]['description'] ?? ''),
                     'parameters' => $published[$name]['inputSchema'] ?? ['type' => 'object'],
-                ]];
+                ];
             }
         }
 
@@ -82,7 +84,7 @@ final class ConnectorClient
 
         Cache::put(self::TOOLS_CACHE_KEY, $definitions, self::TOOLS_CACHE_SECONDS);
 
-        return $definitions;
+        return array_map(fn (array $tool): ToolDefinition => new ToolDefinition($tool['name'], $tool['description'], $tool['parameters']), $definitions);
     }
 
     /**
@@ -96,9 +98,9 @@ final class ConnectorClient
      * @throws ConnectorUnavailableException
      * @throws ConnectorLinkRejectedException
      */
-    public function call(string $credential, string $name, object $arguments): array
+    public function call(string $credential, string $name, object $arguments, ?AiOperatingParameters $parameters = null): array
     {
-        $result = $this->rpc($credential, 'tools/call', ['name' => $name, 'arguments' => $arguments]);
+        $result = $this->rpc($credential, 'tools/call', ['name' => $name, 'arguments' => $arguments], $parameters ?? new AiOperatingParameters);
         $text = $result['content'][0]['text'] ?? null;
 
         return is_string($text)
@@ -121,10 +123,10 @@ final class ConnectorClient
      * @throws ConnectorOutcomeUnknownException
      * @throws ConnectorLinkRejectedException
      */
-    public function confirm(string $credential, string $previewId): array
+    public function confirm(string $credential, string $previewId, ?AiOperatingParameters $parameters = null): array
     {
         try {
-            $response = $this->post($credential, self::CONFIRM_PATH, json_encode(['preview_id' => $previewId], JSON_THROW_ON_ERROR));
+            $response = $this->post($credential, self::CONFIRM_PATH, json_encode(['preview_id' => $previewId], JSON_THROW_ON_ERROR), $parameters ?? new AiOperatingParameters);
         } catch (ConnectionException $exception) {
             if ($this->requestWasSent($exception)) {
                 $this->outcomeUnknown('connection');
@@ -170,12 +172,12 @@ final class ConnectorClient
      * @param  array<string, mixed>  $params
      * @return array<string, mixed> the JSON-RPC `result`; a JSON-RPC `error` of tools/call becomes a fixed rejected result
      */
-    private function rpc(string $credential, string $method, array $params): array
+    private function rpc(string $credential, string $method, array $params, AiOperatingParameters $parameters): array
     {
         $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => (object) $params], JSON_THROW_ON_ERROR);
 
         try {
-            $response = $this->post($credential, self::MCP_PATH, $body);
+            $response = $this->post($credential, self::MCP_PATH, $body, $parameters);
         } catch (ConnectionException) {
             $this->unavailable('connection');
         }
@@ -217,7 +219,7 @@ final class ConnectorClient
         return is_array($decoded) ? $decoded : $this->unavailable('malformed_body');
     }
 
-    private function request(string $credential): PendingRequest
+    private function request(string $credential, AiOperatingParameters $parameters): PendingRequest
     {
         $this->assertSafeTransport();
 
@@ -236,8 +238,8 @@ final class ConnectorClient
         // A redirect would carry the secret and the credential to another address (security.md, outbound network).
         return Http::withHeaders($headers)
             ->withoutRedirecting()
-            ->timeout((int) config('ai-assistant.connector.timeout_seconds'))
-            ->connectTimeout((int) config('ai-assistant.connector.connect_timeout_seconds'));
+            ->timeout((int) $parameters->get('connector.timeout_seconds'))
+            ->connectTimeout((int) $parameters->get('connector.connect_timeout_seconds'));
     }
 
     /**
@@ -260,9 +262,9 @@ final class ConnectorClient
      * @throws ConnectionException
      * @throws ConnectorLinkRejectedException
      */
-    private function post(string $credential, string $path, string $body): Response
+    private function post(string $credential, string $path, string $body, AiOperatingParameters $parameters): Response
     {
-        $response = $this->request($credential)->withBody($body, 'application/json')->post(rtrim((string) config('ai-assistant.connector.url'), '/').$path);
+        $response = $this->request($credential, $parameters)->withBody($body, 'application/json')->post(rtrim((string) config('ai-assistant.connector.url'), '/').$path);
 
         if ($response->status() === 401) {
             throw new ConnectorLinkRejectedException;

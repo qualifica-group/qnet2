@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Memory;
 
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
+
 /**
  * The outcome of AiConversationMemory::plan(). `messages` is the request to send. When
  * `needsSummary` is true, `entriesToSummarize` are the old entries to fold into the summary before
@@ -23,5 +25,6 @@ final readonly class AiMemoryPlan
         public bool $needsSummary,
         public array $entriesToSummarize,
         public bool $proposeNewConversation,
+        public AiOperatingParameters $parameters = new AiOperatingParameters,
     ) {}
 }

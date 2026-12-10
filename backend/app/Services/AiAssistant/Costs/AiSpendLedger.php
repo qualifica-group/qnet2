@@ -11,6 +11,7 @@ use App\Models\AiMessage;
 use App\Models\AiSpendCounter;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
 use App\Services\AiAssistant\Settings\AiEffectiveSettings;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -42,21 +43,23 @@ class AiSpendLedger
      *
      * @param  int  $requestBytes  UTF-8 bytes of the messages and tools sent
      * @param  int  $maxTokens  `max_tokens` of the call (reasoning limited under it)
+     * @param  AiOperatingParameters|null  $parameters  margin and lifetime of reservations in force (default: the configured ones)
      *
      * @throws AiSpendLimitReached when spent + reserved + this reservation would pass a cap
      */
-    public function reserve(AiMessage $turnMessage, int $requestBytes, int $maxTokens, AiPriceCeiling $prices): AiReservation
+    public function reserve(AiMessage $turnMessage, int $requestBytes, int $maxTokens, AiPriceCeiling $prices, ?AiOperatingParameters $parameters = null): AiReservation
     {
+        $parameters ??= new AiOperatingParameters;
         $userId = (int) AiConversation::query()->whereKey($turnMessage->ai_conversation_id)->value('user_id');
-        $amount = $prices->upperBoundUsd($requestBytes, $maxTokens, (int) config('ai-assistant.costs.input_margin_tokens'));
+        $amount = $prices->upperBoundUsd($requestBytes, $maxTokens, (int) $parameters->get('costs.input_margin_tokens'));
         $caps = $this->settings->effective();
         $period = now()->format('Y-m');
 
-        $reservation = DB::transaction(function () use ($userId, $amount, $caps, $period, $turnMessage): AiCostReservation {
+        $reservation = DB::transaction(function () use ($userId, $amount, $caps, $period, $turnMessage, $parameters): AiCostReservation {
             // Step 1: lock the counters; the first statement is a write so SQLite serializes here
             $locked = $this->lockCounters($period, $userId);
             // Step 2: book at the reserved amount the reservations of workers that never came back
-            $this->expireStale();
+            $this->expireStale($parameters);
             // Step 3: spent + reserved + new against each cap
             $this->assertRoom($period, $userId, $amount, $caps, $locked);
 
@@ -126,10 +129,10 @@ class AiSpendLedger
      * a fixed signal, never dropped. A real settle arriving later is booked on top (prudent: the
      * cap only ever sees more spend, never less). Runs inside the reserving transaction.
      */
-    private function expireStale(): void
+    private function expireStale(AiOperatingParameters $parameters): void
     {
         $stale = AiCostReservation::query()
-            ->where('created_at', '<', now()->subMinutes((int) config('ai-assistant.costs.reservation_ttl_minutes')))
+            ->where('created_at', '<', now()->subMinutes((int) $parameters->get('costs.reservation_ttl_minutes')))
             ->orderBy('id')->get();
 
         foreach ($stale as $row) {

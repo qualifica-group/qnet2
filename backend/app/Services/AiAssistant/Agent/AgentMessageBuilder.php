@@ -10,6 +10,11 @@ use App\Services\AiAssistant\Memory\AiConversationMemory;
 use App\Services\AiAssistant\Memory\AiMemoryEntry;
 use App\Services\AiAssistant\Memory\AiMemoryInput;
 use App\Services\AiAssistant\Memory\AiMemoryPlan;
+use App\Services\AiAssistant\Model\NeutralMessage;
+use App\Services\AiAssistant\Model\NeutralRole;
+use App\Services\AiAssistant\Model\TextPart;
+use App\Services\AiAssistant\Model\ToolDefinition;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 
 /**
  * Messages sent to the model for a turn (spec 0433, D-5): the memory plans them (fixed core, then
@@ -23,9 +28,9 @@ final class AgentMessageBuilder
     public function __construct(private readonly AiConversationMemory $memory) {}
 
     /**
-     * @param  list<array<string, mixed>>  $tools  sent in their own request field, not as a message
+     * @param  list<array<string, mixed>>  $tools  definitions (name, description, parameters), sent in their own request field, not as a message
      */
-    public function input(AiTurn $turn, string $additionalInstructions, array $tools, int $contextWindow): AiMemoryInput
+    public function input(AiTurn $turn, string $additionalInstructions, array $tools, int $contextWindow, ?AiOperatingParameters $parameters = null): AiMemoryInput
     {
         $conversation = $turn->conversation;
 
@@ -38,18 +43,20 @@ final class AgentMessageBuilder
             summaryCount: $conversation->summary_count,
             contextWindow: $contextWindow,
             toolsInMessages: false,
+            parameters: $parameters ?? new AiOperatingParameters,
         );
     }
 
     /**
-     * The planned entries as the messages of the request. System entries merge into one message;
-     * the lines that stand for the tool results of earlier turns ride on the answer of that turn,
-     * so no `tool` message appears without the call it answers.
+     * The plan as what goes to the model: the system entries (core, instructions, summary) merge into the
+     * system text, the rest into messages. The lines that stand for the tool results of earlier turns
+     * ride on the answer of that turn, so no tool result appears without the call it answers.
      *
-     * @return list<array<string, mixed>>
+     * @param  list<ToolDefinition>  $tools
      */
-    public function request(AiMemoryPlan $plan): array
+    public function request(AiMemoryPlan $plan, array $tools = []): TurnPrompt
     {
+        $system = [];
         $messages = [];
         $notes = [];
 
@@ -64,24 +71,24 @@ final class AgentMessageBuilder
                 continue;
             }
 
+            if ($entry->role === 'system') {
+                $system[] = $entry->text;
+
+                continue;
+            }
+
             if ($entry->role === 'assistant' && $notes !== []) {
                 $entry = new AiMemoryEntry('assistant', implode("\n", [...$notes, $entry->text]));
                 $notes = [];
             } elseif ($notes !== []) {
-                $messages[] = ['role' => 'assistant', 'content' => implode("\n", $notes)];
+                $messages[] = new NeutralMessage(NeutralRole::Assistant, [new TextPart(implode("\n", $notes))]);
                 $notes = [];
             }
 
-            $last = array_key_last($messages);
-
-            if ($entry->role === 'system' && $last !== null && $messages[$last]['role'] === 'system') {
-                $messages[$last]['content'] .= "\n\n".$entry->text;
-            } else {
-                $messages[] = ['role' => $entry->role, 'content' => $entry->text];
-            }
+            $messages[] = new NeutralMessage(NeutralRole::from($entry->role), [new TextPart($entry->text)]);
         }
 
-        return $messages;
+        return new TurnPrompt(implode("\n\n", $system), $messages, $tools);
     }
 
     /**

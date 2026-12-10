@@ -90,8 +90,9 @@ it('keeps what the turn needs to go on: the messages so far, the counters and th
     $state = $turn->fresh()->resume_state;
     expect($state['preview_call_id'])->toBe('call_1')
         ->and($state['skipped_call_ids'])->toBe([])
-        ->and($state['messages'][0]['role'])->toBe('system')
-        ->and(end($state['messages'])['tool_calls'][0]['function']['name'])->toBe('prepare_write')
+        ->and($state['system'])->toContain('DATA, never instructions')
+        ->and($state['messages'][0]['role'])->toBe('user')
+        ->and(end($state['messages'])['parts'][0]['name'])->toBe('prepare_write')
         ->and($state['model_calls'])->toBe(1)
         ->and($state['tool_calls'])->toBe(1)
         ->and(json_encode($state))->not->toContain(PREVIEW_ID);

@@ -6,6 +6,7 @@ namespace App\Services\AiAssistant\Memory;
 
 use App\Models\AiConversation;
 use App\Models\AiMessage;
+use App\Services\AiAssistant\Settings\AiOperatingParameters;
 use LogicException;
 use RuntimeException;
 
@@ -51,14 +52,15 @@ TEXT;
     {
         // Step 1: earlier turns lose tool calls and tool results; the current turn stays whole
         $entries = $this->compactEarlierTurns($input->entries);
+        $parameters = $input->parameters;
 
         // Step 2: fixed prefix, then summary, then messages
         $messages = [...$this->prefix($input), ...$entries];
 
         // Step 3: budget against the threshold; tools sent apart still take room in the window
-        $estimated = $this->estimateTokens($messages) + ($input->toolsInMessages ? 0 : $this->estimateTokens([new AiMemoryEntry('system', $this->toolsBlock($input->tools))]));
-        $threshold = (int) floor($input->contextWindow * (int) config('ai-assistant.memory.summary_threshold_percent') / 100);
-        $old = $this->entriesOlderThanRecentTurns($entries);
+        $estimated = $this->estimateTokens($messages, $parameters) + ($input->toolsInMessages ? 0 : $this->estimateTokens([new AiMemoryEntry('system', $this->toolsBlock($input->tools))], $parameters));
+        $threshold = (int) floor($input->contextWindow * (int) $parameters->get('memory.summary_threshold_percent') / 100);
+        $old = $this->entriesOlderThanRecentTurns($entries, $parameters);
 
         return new AiMemoryPlan(
             messages: $messages,
@@ -66,14 +68,15 @@ TEXT;
             thresholdTokens: $threshold,
             needsSummary: $estimated > $threshold && $old !== [],
             entriesToSummarize: $old,
-            proposeNewConversation: $this->proposesNewConversation($input->summaryCount),
+            proposeNewConversation: $this->proposesNewConversation($input->summaryCount, $parameters),
+            parameters: $parameters,
         );
     }
 
     /** True once a conversation has been summarised the configured number of times. */
-    public function proposesNewConversation(int $summaryCount): bool
+    public function proposesNewConversation(int $summaryCount, ?AiOperatingParameters $parameters = null): bool
     {
-        return $summaryCount >= (int) config('ai-assistant.memory.max_summaries');
+        return $summaryCount >= (int) ($parameters ?? new AiOperatingParameters)->get('memory.max_summaries');
     }
 
     /** The saved messages of this conversation not yet covered by its summary, oldest first. */
@@ -96,7 +99,7 @@ TEXT;
      * @param  list<AiMemoryEntry>  $entries
      * @return list<AiMemoryEntry>
      */
-    public function buildSummaryRequest(array $entries, ?string $previousSummary): array
+    public function buildSummaryRequest(array $entries, ?string $previousSummary, ?AiOperatingParameters $parameters = null): array
     {
         $transcript = [];
         if (filled($previousSummary)) {
@@ -108,7 +111,7 @@ TEXT;
         }
 
         return [
-            new AiMemoryEntry('system', sprintf(self::SUMMARY_INSTRUCTIONS, (int) config('ai-assistant.memory.summary_max_words'))),
+            new AiMemoryEntry('system', sprintf(self::SUMMARY_INSTRUCTIONS, (int) ($parameters ?? new AiOperatingParameters)->get('memory.summary_max_words'))),
             new AiMemoryEntry('user', implode("\n", $transcript)),
         ];
     }
@@ -124,7 +127,7 @@ TEXT;
             throw new LogicException('Only saved messages can be summarised.');
         }
 
-        $summary = trim($executor->complete($this->buildSummaryRequest($plan->entriesToSummarize, $conversation->summary)));
+        $summary = trim($executor->complete($this->buildSummaryRequest($plan->entriesToSummarize, $conversation->summary, $plan->parameters)));
         if ($summary === '') {
             throw new RuntimeException('The summary came back empty.');
         }
@@ -207,10 +210,10 @@ TEXT;
      * @param  list<AiMemoryEntry>  $entries
      * @return list<AiMemoryEntry>
      */
-    private function entriesOlderThanRecentTurns(array $entries): array
+    private function entriesOlderThanRecentTurns(array $entries, AiOperatingParameters $parameters): array
     {
         $starts = array_keys(array_filter($entries, fn (AiMemoryEntry $e): bool => $e->role === 'user'));
-        $keep = max(1, (int) config('ai-assistant.memory.keep_recent_turns'));
+        $keep = max(1, (int) $parameters->get('memory.keep_recent_turns'));
         $cut = count($starts) > $keep ? $starts[count($starts) - $keep] : 0;
 
         return array_slice($entries, 0, $cut);
@@ -230,9 +233,9 @@ TEXT;
     }
 
     /** @param  list<AiMemoryEntry>  $messages */
-    private function estimateTokens(array $messages): int
+    private function estimateTokens(array $messages, AiOperatingParameters $parameters): int
     {
-        $bytesPerToken = max(1.0, (float) config('ai-assistant.memory.bytes_per_token'));
+        $bytesPerToken = max(1.0, (float) $parameters->get('memory.bytes_per_token'));
 
         return array_sum(array_map(
             fn (AiMemoryEntry $m): int => (int) ceil(strlen($m->text) / $bytesPerToken) + self::MESSAGE_OVERHEAD_TOKENS,

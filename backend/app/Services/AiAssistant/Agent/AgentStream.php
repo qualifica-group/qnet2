@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Agent;
 
+use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterUsage;
+use App\Services\AiAssistant\Model\ModelResponse;
+use App\Services\AiAssistant\Model\ToolCallPart;
+
 /**
  * What one streamed model answer has said so far (spec 0433, D-13): text, reasoning, tool call
  * fragments, usage and the finish reason, each kept exactly as it arrived. It only accumulates;
@@ -53,20 +57,36 @@ final class AgentStream
         $this->finish = $choice['finish_reason'] ?? $this->finish;
     }
 
-    public function result(): AgentModelResult
+    public function result(): ModelResponse
     {
         ksort($this->calls);
 
-        return new AgentModelResult(
+        return new ModelResponse(
             text: $this->text,
-            toolCalls: array_values($this->calls),
-            reasoningDetails: $this->details,
-            reasoning: $this->details === [] && $this->reasoning !== '' ? $this->reasoning : null,
+            toolCalls: array_map(
+                static fn (array $call): ToolCallPart => new ToolCallPart($call['id'], $call['name'], $call['arguments']),
+                array_values($this->calls),
+            ),
             finishReason: (string) $this->finish,
-            rawUsage: $this->usage ?? [],
+            usage: OpenRouterUsage::normalize($this->usage ?? []),
             model: is_string($this->model) ? $this->model : null,
             provider: is_string($this->provider) ? $this->provider : null,
+            providerState: $this->providerState(),
         );
+    }
+
+    /**
+     * What OpenRouter wants back on the assistant message: the reasoning blocks, else the plain reasoning text.
+     *
+     * @return array<string, mixed>
+     */
+    private function providerState(): array
+    {
+        return match (true) {
+            $this->details !== [] => ['reasoning_details' => $this->details],
+            $this->reasoning !== '' => ['reasoning' => $this->reasoning],
+            default => [],
+        };
     }
 
     /**

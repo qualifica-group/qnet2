@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\AiAssistant\Costs;
 
+use App\Services\AiAssistant\Agent\OpenRouter\OpenRouterUsage;
+use App\Services\AiAssistant\Model\NormalizedTokenUsage;
+
 /**
- * What one model call reported: tokens and the cost OpenRouter charged (`usage.cost`).
+ * What one model call reported: tokens and the cost the service charged (OpenRouter `usage.cost`).
  * `costUsd` is null when the response carried no cost or one that is not a number of zero or more.
  */
 final readonly class AiCallUsage
@@ -21,18 +24,26 @@ final readonly class AiCallUsage
     ) {}
 
     /**
-     * @param  array<string, mixed>  $usage  the `usage` object of a chat completion
+     * What a call used, from the usage every adapter returns; the cost is the one the service reported.
      */
-    public static function fromOpenRouter(string $modelId, ?string $provider, array $usage): self
+    public static function fromNormalized(string $modelId, ?string $provider, NormalizedTokenUsage $usage): self
     {
         return new self(
             modelId: $modelId,
             provider: $provider,
-            inputTokens: (int) ($usage['prompt_tokens'] ?? 0),
-            outputTokens: (int) ($usage['completion_tokens'] ?? 0),
-            cachedTokens: (int) ($usage['prompt_tokens_details']['cached_tokens'] ?? 0),
-            reasoningTokens: (int) ($usage['completion_tokens_details']['reasoning_tokens'] ?? 0),
-            costUsd: AiMoney::fromNonNegative($usage['cost'] ?? null),
+            inputTokens: $usage->inputTokens,
+            outputTokens: $usage->outputTokens,
+            cachedTokens: $usage->cacheReadTokens,
+            reasoningTokens: $usage->reasoningTokens,
+            costUsd: $usage->reportedCostUsd,
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $usage  the `usage` object of a chat completion
+     */
+    public static function fromOpenRouter(string $modelId, ?string $provider, array $usage): self
+    {
+        return self::fromNormalized($modelId, $provider, OpenRouterUsage::normalize($usage));
     }
 }
