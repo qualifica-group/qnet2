@@ -3,6 +3,22 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Corsi GOL fuori categoria ricollegati a FOR_Classi_GOL (one-shot, 2026-12-10) — DA COMMITTARE
+
+- Richiesta utente: le commesse-corso finite in "[OLD] PROGETTI-" vanno nella categoria giusta. Erano 34 corsi del progetto GOL F82E22000760007 con le righe offerta sul prodotto generico "FOR_" (PRD-1909, legacy service 1337); gli altri 97 corsi dello stesso progetto sono in FOR_Classi_GOL (343).
+- La categoria di una commessa nata da offerta deriva dai prodotti delle righe REVENUE dell'offerta (`WorkOrderSourceQuotes`/`RevenueCategoryQuoteIds`): `work_order_product_lines` vale solo per le commesse senza offerta, quindi si cambia il prodotto della riga, non la commessa.
+- `GolCoursesReclassificationSeeder` (`php artisan db:seed --class=GolCoursesReclassificationSeeder --force`, lo lancia l'utente): commesse per `old_id` (34), prodotti per legacy service id; riga FOR_ -> prodotto GOL della stessa tariffa (131.63 PRD-1895 classe, 82.27 PRD-2061 stage, 0.90 PRD-1899 ora discenti, come i fratelli), importi invariati; riga opportunita' 188 -> 343 (2 opportunita' gia' in 343 perdono solo la 188). Prezzo non previsto = riga lasciata e segnalata. Rilanciabile, senza activity log.
+- Verifica in sola lettura su qnet2: 34/34 commesse, 89 righe (34+24+31, nessuna esclusa), 32 opportunita'. Nessuna regola provvigionale/maturato sui prodotti o categorie coinvolti. Il realign della migrazione offerte non tocca le righe, quindi non ripristina FOR_.
+- Test `tests/Feature/Seeding/GolCoursesReclassificationSeederTest.php` 4/4, Pint pulito. Manuale: nessun impatto (correzione dati).
+- Restano in "[OLD] PROGETTI-" le 9 offerte-corso di Milano (tutte "Chiusa negativa", senza commessa) e le commesse interne non-corso: non toccate.
+
+## Date di accredito anticipo/saldo scollegate da Formalab (one-shot, 2026-12-10) — DA COMMITTARE
+
+- Richiesta utente: "Anticipo: data accredito" e "Saldo: data accredito" editabili a mano sulle commesse. Nessuna modifica di codice: un campo non mappato non viene ne' scritto (`CourseFieldWriter`) ne' bloccato (`MappedFieldLock`).
+- `Integrations\Formalab\Seeders\UnmapCreditDatesSeeder`: toglie `advance_credited_at`/`balance_credited_at` da ogni `formalab_category_settings.field_map` salvata; i valori gia' sulle commesse restano; idempotente. Da eseguire: `php artisan db:seed --class="Integrations\Formalab\Seeders\UnmapCreditDatesSeeder" --force` (su qnet2 tocca 7 mappature: 1, 188, 276, 284, 292, 343, 362).
+- Le suggestion di `FormalabField` restano: una NUOVA mappatura propone ancora i due campi (si lasciano "Non collegato" a mano).
+- Verifica: Pest cartella Formalab 132/132 (`FORMALAB_ENABLED=false`), Pint pulito. Manuale: nessun impatto (la guida dice gia' che i campi "Non collegato" non vengono scritti).
+
 ## Riepilogo corsi formazione solo nelle categorie di formazione (spec 0456 D-8, 2026-12-10) — COMMITTATO
 
 - Richiesta utente: la voce deve uscire solo nelle categorie formazione. Categoria di formazione = radice collegata a Formalab (`CategoryFieldMapResolver::enabledRootIds()`, estratto da `enabledCategoryIds()`); oggi "Formazione" (id 1 su qnet2).
