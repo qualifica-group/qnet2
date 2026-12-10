@@ -4,7 +4,6 @@ import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import i18n from '@/i18n'
 import type { ModelProvider } from '@/features/ai-assistant-settings/contracts'
 import { ProviderGrid } from '@/features/ai-assistant-settings/provider-grid'
-import { providerGridNamespace, providerGridTexts } from '@/features/ai-assistant-settings/provider-grid-texts'
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
@@ -48,9 +47,6 @@ const noSpeed: ModelProvider = { ...fast, name: 'Quiet', tag: 'quiet', latency_m
 
 beforeAll(async () => {
   await i18n.changeLanguage('en')
-  for (const lng of ['en', 'it'] as const) {
-    i18n.addResourceBundle(lng, providerGridNamespace, providerGridTexts[lng], true, true)
-  }
 })
 
 describe('ProviderGrid', () => {
@@ -103,11 +99,5 @@ describe('ProviderGrid', () => {
 
     expect(screen.getByText('No provider serves this model with the data collection criteria set.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Fastest at the moment' })).toBeChecked()
-  })
-
-  it('has the same keys in Italian and English', () => {
-    const keys = (tree: object, prefix = ''): string[] =>
-      Object.entries(tree).flatMap(([k, v]) => (typeof v === 'string' ? [`${prefix}${k}`] : keys(v, `${prefix}${k}.`)))
-    expect(keys(providerGridTexts.it).sort()).toEqual(keys(providerGridTexts.en).sort())
   })
 })

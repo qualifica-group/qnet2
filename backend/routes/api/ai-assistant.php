@@ -8,6 +8,7 @@ use App\Http\Controllers\AiAssistant\AiAttachmentController;
 use App\Http\Controllers\AiAssistant\AiConversationController;
 use App\Http\Controllers\AiAssistant\AiMessageController;
 use App\Http\Controllers\AiAssistant\AiPreviewController;
+use App\Http\Controllers\AiAssistant\AiProviderCatalogController;
 use App\Http\Controllers\AiAssistant\AiTurnController;
 use App\Http\Middleware\EnsureAiAssistantEnabled;
 use App\Policies\AiConversationPolicy;
@@ -33,6 +34,7 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::put('settings/{section}', [AiAssistantSettingsController::class, 'update']);
     Route::get('models', [AiAssistantModelCatalogController::class, 'index']);
     Route::get('models/providers', [AiAssistantModelCatalogController::class, 'providers']);
+    Route::get('catalog/providers', [AiProviderCatalogController::class, 'index']);
     Route::get('costs', [AiAssistantCostsController::class, 'index']);
 });
 

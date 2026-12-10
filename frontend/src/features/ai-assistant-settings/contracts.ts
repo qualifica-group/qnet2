@@ -71,8 +71,12 @@ export interface CatalogModelsResponse {
   ranking: { available: boolean; source: string | null; updated_at: string | null }
 }
 
+/** Whether the speed figures of the list arrived (`ProviderSpeedStatus` of the backend). */
+export type ProviderSpeed = 'available' | 'no_key' | 'unavailable'
+
 export interface CatalogProvidersResponse {
   items: ModelProvider[]
+  speed: ProviderSpeed
 }
 
 export type ModelSort = 'cost' | 'released_at' | 'trend'
