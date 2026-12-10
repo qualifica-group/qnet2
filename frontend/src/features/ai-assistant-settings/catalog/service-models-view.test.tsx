@@ -7,15 +7,14 @@ import i18n from '@/i18n'
 import { usageStatsEn, usageStatsIt } from '@/features/ai-assistant-settings/usage-stats-i18n'
 import { aiAssistantCatalog } from '@/features/ai-assistant-settings/catalog/catalog-translations'
 import { CATALOG_VIEWS } from '@/features/ai-assistant-settings/catalog/catalog-views'
-import { ServiceCatalogView } from '@/features/ai-assistant-settings/catalog/service-catalog-view'
-import { OpenRouterCatalogView } from '@/features/ai-assistant-settings/catalog/openrouter-catalog-view'
-import type { ModelDescriptor, ModelFamily } from '@/features/ai-assistant-settings/contracts'
+import { ServiceModelsView } from '@/features/ai-assistant-settings/catalog/service-models-view'
+import type { AiService, ModelDescriptor, ModelFamily } from '@/features/ai-assistant-settings/contracts'
 
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
 vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ factor: 1 }) }))
 
 const getMock = vi.fn()
-vi.mock('@/api/client', () => ({ apiClient: { get: (url: string) => getMock(url) } }))
+vi.mock('@/api/client', () => ({ apiClient: { get: (url: string, config?: unknown) => getMock(url, config) } }))
 
 /** The grids of the app stand in as a plain table: headers, then every cell through the real valueGetter / valueFormatter / cellRenderer. */
 let lastColumnDefs: ColDef[] = []
@@ -75,11 +74,11 @@ const families: ModelFamily[] = [
   { name: 'OpenAI', model_count: 1, latest_release_at: '2026-11-09T19:49:41+00:00' },
 ]
 
-function renderView(onSelectModel = vi.fn(), selectedModelId: string | null = null) {
+function renderView(onSelectModel = vi.fn(), selectedModelId: string | null = null, service: AiService = 'openrouter') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <OpenRouterCatalogView onSelectModel={onSelectModel} selectedModelId={selectedModelId} service="openrouter" />
+      <ServiceModelsView onSelectModel={onSelectModel} selectedModelId={selectedModelId} service={service} />
     </QueryClientProvider>,
   )
   return onSelectModel
@@ -98,7 +97,7 @@ beforeEach(() => {
   getMock.mockResolvedValue({ data: { success: true, data: { models, families, ...usageSource } } })
 })
 
-describe('OpenRouterCatalogView', () => {
+describe('ServiceModelsView on OpenRouter', () => {
   it('shows the families first, newest first by default, with count and date', async () => {
     renderView()
 
@@ -106,7 +105,7 @@ describe('OpenRouterCatalogView', () => {
     expect(within(row).getByText('2')).toBeInTheDocument()
     expect(within(row).getByText('09/11/2026')).toBeInTheDocument()
     expect(lastColumnDefs.find((def) => def.colId === 'latest_release_at')?.sort).toBe('desc')
-    expect(getMock).toHaveBeenCalledWith('/ai-assistant/models')
+    expect(getMock).toHaveBeenCalledWith('/ai-assistant/models', { params: { service: 'openrouter' } })
   })
 
   it('opens a family on click: models without the family name, formatted, and a way back', async () => {
@@ -205,19 +204,58 @@ describe('OpenRouterCatalogView', () => {
   })
 })
 
-describe('service catalog views', () => {
-  it('registers OpenRouter and a placeholder for Anthropic and OpenAI', () => {
-    expect(CATALOG_VIEWS.openrouter).toBe(OpenRouterCatalogView)
-    expect(CATALOG_VIEWS.anthropic).not.toBe(OpenRouterCatalogView)
-    expect(CATALOG_VIEWS.openai).not.toBe(OpenRouterCatalogView)
+describe('ServiceModelsView on a direct service', () => {
+  const direct: ModelDescriptor[] = [
+    model({ id: 'claude-opus-5-5', name: 'Opus 5.5', family: 'Opus', reasoning_levels: ['low', 'high'] }),
+    model({ id: 'claude-haiku-4-5', name: 'Haiku 4.5', family: 'Haiku' }),
+  ]
+  const directFamilies: ModelFamily[] = [
+    { name: 'Opus', model_count: 1, latest_release_at: '2026-11-09T19:49:41+00:00' },
+    { name: 'Haiku', model_count: 1, latest_release_at: '2026-10-09T19:49:41+00:00' },
+  ]
+
+  beforeEach(() => {
+    getMock.mockResolvedValue({ data: { success: true, data: { models: direct, families: directFamilies, as_of: null, unavailable_reason: null } } })
   })
 
-  it.each([
-    ['anthropic', 'The Anthropic model list is not available yet.'],
-    ['openai', 'The OpenAI model list is not available yet.'],
-  ] as const)('shows the placeholder text for %s', (service, text) => {
-    render(<ServiceCatalogView onSelectModel={vi.fn()} selectedModelId={null} service={service} />)
+  it('asks the backend for the models of that service and shows the families first', async () => {
+    renderView(vi.fn(), null, 'anthropic')
 
-    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(await screen.findByText('Opus')).toBeInTheDocument()
+    expect(getMock).toHaveBeenCalledWith('/ai-assistant/models', { params: { service: 'anthropic' } })
+  })
+
+  it('has no usage columns, no source note and no price columns when the service lists no price', async () => {
+    renderView(vi.fn(), null, 'anthropic')
+    fireEvent.click(await screen.findByText('Opus'))
+
+    expect(screen.getByText('Opus 5.5')).toBeInTheDocument()
+    expect(screen.getByText('low, high')).toBeInTheDocument()
+    for (const header of ['Trend', 'Tool use (7 days)', 'Input $/M', 'Output $/M']) {
+      expect(screen.queryByRole('columnheader', { name: header })).not.toBeInTheDocument()
+    }
+    expect(screen.queryByText(/Source:|Usage figures/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the price columns when the models carry prices, and hands the clicked model to the caller', async () => {
+    const priced = [model({ id: 'gpt-6.2-astra', name: 'GPT-6.2', family: 'openai', prices: { ...prices, input: '8', output: '40' } })]
+    getMock.mockResolvedValue({ data: { success: true, data: { models: priced, families: [{ name: 'openai', model_count: 1, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
+    const onSelect = renderView(vi.fn(), null, 'openai')
+
+    // A single family opens straight on its models
+    fireEvent.click(await screen.findByText('GPT-6.2'))
+
+    expect(screen.getByRole('columnheader', { name: 'Input $/M' })).toBeInTheDocument()
+    expect(screen.getByText('$8')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back to families' })).not.toBeInTheDocument()
+    expect(onSelect).toHaveBeenCalledWith(priced[0])
+  })
+})
+
+describe('service catalog views', () => {
+  it('registers the view of every service', () => {
+    expect(CATALOG_VIEWS.openrouter).toBe(ServiceModelsView)
+    expect(CATALOG_VIEWS.anthropic).toBe(ServiceModelsView)
+    expect(CATALOG_VIEWS.openai).toBe(ServiceModelsView)
   })
 })

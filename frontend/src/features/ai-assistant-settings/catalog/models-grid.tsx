@@ -13,6 +13,8 @@ interface ModelsGridProps {
   models: ModelDescriptor[]
   /** Show the family column: needed when the models of several families share the grid (search). */
   showFamily: boolean
+  /** Trend and tool usage: only OpenRouter has them. */
+  showUsage: boolean
   selectedModelId: string | null
   onSelectModel: (model: ModelDescriptor) => void
   label: string
@@ -20,11 +22,15 @@ interface ModelsGridProps {
 
 type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
 
-/** Second level of the OpenRouter view: newest first by default; prices and dates sort as numbers and dates. */
-export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel, label }: ModelsGridProps) {
+/**
+ * Second level of a service view: newest first by default; prices and dates sort as numbers and dates. The price
+ * columns appear only when the service lists prices (Anthropic does not: they are set on the service section).
+ */
+export function ModelsGrid({ models, showFamily, showUsage, selectedModelId, onSelectModel, label }: ModelsGridProps) {
   const { t } = useTranslation('aiAssistantCatalog')
   const { t: tUsage, i18n } = useTranslation('aiAssistantUsage')
   const none = t('models.none')
+  const priced = models.some((model) => model.prices.input != null)
   const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
     // Sorting reads the number; the cell shows the exact decimal string the backend sent.
     const price = (key: PriceKey, headerKey: string): ColDef<ModelDescriptor> => ({
@@ -57,9 +63,7 @@ export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel,
       },
       tokens('context_length', 'models.context'),
       tokens('max_output_tokens', 'models.maxOutput'),
-      price('input', 'models.priceInput'),
-      price('output', 'models.priceOutput'),
-      price('cache_read', 'models.priceCacheRead'),
+      ...(priced ? [price('input', 'models.priceInput'), price('output', 'models.priceOutput'), price('cache_read', 'models.priceCacheRead')] : []),
       {
         colId: 'inputs',
         headerName: t('models.inputs'),
@@ -74,9 +78,9 @@ export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel,
         minWidth: 150,
         valueGetter: ({ data }) => data?.reasoning_levels.join(', ') || none,
       },
-      ...buildUsageColumns<ModelDescriptor>(tUsage, i18n.language),
+      ...(showUsage ? buildUsageColumns<ModelDescriptor>(tUsage, i18n.language) : []),
     ]
-  }, [i18n.language, none, showFamily, t, tUsage])
+  }, [i18n.language, none, priced, showFamily, showUsage, t, tUsage])
 
   return (
     <CatalogGrid<ModelDescriptor>
