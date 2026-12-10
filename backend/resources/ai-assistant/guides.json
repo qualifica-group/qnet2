@@ -1165,7 +1165,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Le riserve sono i modelli a cui l'assistente passa quando il modello principale non risponde. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse."
+                "text": "Le riserve sono i modelli a cui l'assistente passa quando il modello principale non è disponibile. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse."
               },
               {
                 "type": "steps",
@@ -21091,7 +21091,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Fallbacks are the models the assistant switches to when the main model does not answer. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families."
+                "text": "Fallbacks are the models the assistant switches to when the main model is unavailable. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families."
               },
               {
                 "type": "steps",

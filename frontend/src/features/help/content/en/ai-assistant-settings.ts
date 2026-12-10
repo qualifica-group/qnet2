@@ -105,7 +105,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Fallbacks are the models the assistant switches to when the main model does not answer. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families.',
+          text: 'Fallbacks are the models the assistant switches to when the main model is unavailable. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families.',
         },
         {
           type: 'steps',

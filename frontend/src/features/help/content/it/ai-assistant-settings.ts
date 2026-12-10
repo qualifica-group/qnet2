@@ -105,7 +105,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Le riserve sono i modelli a cui l\'assistente passa quando il modello principale non risponde. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse.',
+          text: 'Le riserve sono i modelli a cui l\'assistente passa quando il modello principale non è disponibile. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse.',
         },
         {
           type: 'steps',
