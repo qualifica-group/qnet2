@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 
 import { Card, CardContent } from '@/components/ui/card'
-import { motionAllowed } from '@/hooks/use-count-up'
+import { dimStyle, growStyle, PRIMARY_SERIES_CLASS, PRIMARY_SERIES_COLOR, useChartEntrance, useHighlight } from './chart-motion'
 import { buildPetals, petalMiddleAngle, petalOuterRadius, petalPath, type FunctionRoseRow, type RosePetal } from './function-rose'
 
 export interface FunctionRoseLabels {
@@ -31,11 +31,6 @@ const INNER_RADIUS = 34
 const OUTER_RADIUS = 92
 /** How far the highlighted petal moves out from the center. */
 const DETACH_DISTANCE = 6
-const OPEN_DURATION_MS = 450
-/** Delay between the opening of one petal and the next. */
-const OPEN_STAGGER_MS = 60
-const HIGHLIGHT_TRANSITION = 'transform 150ms ease-out, opacity 150ms ease-out'
-const DIMMED_OPACITY = 0.35
 /** Fill intensity runs from this share of the series color (smallest share) to 100% (largest): the light end stays above 2:1 on the card. */
 const MIN_INTENSITY_PERCENT = 60
 const PREVIOUS_DASH = '3 2'
@@ -45,20 +40,9 @@ const defaultFormatShare = (value: number) => value.toLocaleString(undefined, { 
 /** Nightingale rose of the cost per business function: petal area is the cost, color intensity the share; the dashed contour is the previous period. */
 export function FunctionRoseChart({ title, rows, labels, formatAmount, formatShare = defaultFormatShare }: FunctionRoseChartProps) {
   const petals = buildPetals(rows, { noFunctionLabel: labels.noFunction, othersLabel: labels.others })
-  const [animate] = useState(motionAllowed)
-  const [opened, setOpened] = useState(!animate)
-  const [activeKey, setActiveKey] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (opened) {
-      return
-    }
-
-    const frame = requestAnimationFrame(() => setOpened(true))
-
-    return () => cancelAnimationFrame(frame)
-  }, [opened])
-
+  const entrance = useChartEntrance()
+  const { animate } = entrance
+  const { activeKey, stateOf, bind } = useHighlight()
   const total = petals.reduce((sum, petal) => sum + petal.cost, 0)
   const largest = Math.max(0, ...petals.map((petal) => Math.max(petal.cost, petal.previous)))
   const largestShare = Math.max(0, ...petals.map((petal) => petal.share))
@@ -68,7 +52,7 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
 
   return (
     <Card className="gap-2 py-3">
-      <CardContent className="flex flex-col gap-2 px-3">
+      <CardContent className={`flex flex-col gap-2 px-3 ${PRIMARY_SERIES_CLASS}`}>
         <h3 className="truncate text-xs font-medium text-muted-foreground">{title}</h3>
         {petals.length === 0 ? (
           <p className="text-xs text-muted-foreground">{labels.empty}</p>
@@ -78,17 +62,15 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
               role="group"
               aria-label={title}
               viewBox={`${-VIEW_RADIUS} ${-VIEW_RADIUS} ${VIEW_RADIUS * 2} ${VIEW_RADIUS * 2}`}
-              className="mx-auto h-64 w-full max-w-sm [--rose:var(--chart-1)] dark:[--rose:var(--chart-2)]"
+              className="mx-auto h-64 w-full max-w-sm"
             >
               {petals.map((petal, index) => {
-                const state = activeKey === null ? 'idle' : petal.key === activeKey ? 'active' : 'dimmed'
+                const state = stateOf(petal.key)
                 const angle = petalMiddleAngle(index, petals.length)
                 const shift = state === 'active' ? `translate(${(DETACH_DISTANCE * Math.sin(angle)).toFixed(2)}px, ${(-DETACH_DISTANCE * Math.cos(angle)).toFixed(2)}px)` : 'translate(0, 0)'
-                const base = petal.isOthers ? 'var(--muted-foreground)' : 'var(--rose)'
+                const base = petal.isOthers ? 'var(--muted-foreground)' : 'var(--series)'
                 const intensity = petal.isOthers || largestShare === 0 ? MIN_INTENSITY_PERCENT : MIN_INTENSITY_PERCENT + ((100 - MIN_INTENSITY_PERCENT) * petal.share) / largestShare
-                const opening: CSSProperties = animate
-                  ? { transform: opened ? 'scale(1)' : 'scale(0)', transformOrigin: '0 0', transition: `transform ${OPEN_DURATION_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1) ${index * OPEN_STAGGER_MS}ms` }
-                  : { transform: 'scale(1)' }
+                const opening: CSSProperties = animate ? growStyle('xy', '0 0', entrance, index, petals.length) : { transform: 'scale(1)' }
                 const geometry = { index, count: petals.length, innerRadius: INNER_RADIUS }
 
                 return (
@@ -100,12 +82,9 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
                     data-state={state}
                     style={opening}
                     className="outline-none"
-                    onPointerEnter={() => setActiveKey(petal.key)}
-                    onPointerLeave={() => setActiveKey(null)}
-                    onFocus={() => setActiveKey(petal.key)}
-                    onBlur={() => setActiveKey(null)}
+                    {...bind(petal.key)}
                   >
-                    <g style={{ transform: shift, opacity: state === 'dimmed' ? DIMMED_OPACITY : 1, transition: animate ? HIGHLIGHT_TRANSITION : undefined }}>
+                    <g style={{ transform: shift, ...dimStyle(state, animate) }}>
                       <path
                         d={petalPath({ ...geometry, outerRadius: outerRadiusOf(petal.cost) })}
                         fill={`color-mix(in oklab, ${base} ${intensity}%, var(--card))`}
@@ -138,7 +117,7 @@ export function FunctionRoseChart({ title, rows, labels, formatAmount, formatSha
             </p>
             <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <li className="flex items-center gap-1.5">
-                <span aria-hidden className="size-2.5 rounded-sm bg-chart-1 dark:bg-chart-2" />
+                <span aria-hidden className="size-2.5 rounded-sm" style={{ backgroundColor: PRIMARY_SERIES_COLOR }} />
                 {labels.current}
               </li>
               <li className="flex items-center gap-1.5">
