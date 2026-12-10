@@ -48,6 +48,7 @@ export function FallbackList({ reserves, max = MAX_FALLBACKS, errors, disabled =
                 <span className="w-24 shrink-0 text-xs text-muted-foreground">{t('position', { position: index + 1 })}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {model.family} {model.name}
+                  {model.supports_tools === null ? <span className="ml-2 text-xs text-muted-foreground">({t('unknown')})</span> : null}
                 </span>
                 <Button
                   type="button"

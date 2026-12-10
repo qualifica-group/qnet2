@@ -4,6 +4,7 @@ import i18n from '@/i18n'
 import { FallbackList } from '@/features/ai-assistant-settings/fallback-list'
 import { fallbackListTexts } from '@/features/ai-assistant-settings/fallback-list-texts'
 import type { ModelDescriptor } from '@/features/ai-assistant-settings/contracts'
+import { unknownReserve } from '@/features/ai-assistant-settings/sections/fallbacks/reserve-descriptors'
 
 /** Ticket 19: the ordered list of fallback models. The picking itself is the view of ticket 06 (`onAdd`). */
 
@@ -52,6 +53,16 @@ describe('FallbackList', () => {
     expect(rows[0].textContent).toContain('Riserva 1')
     expect(rows[0].textContent).toContain('One')
     expect(rows[1].textContent).toContain('Two')
+  })
+
+  it('shows a reserve that is not in the catalog as unknown, without claiming a capability', () => {
+    const stranger = unknownReserve('acme/ghost')
+    render(<FallbackList reserves={[one, stranger]} onChange={vi.fn()} onAdd={vi.fn()} />)
+
+    expect(stranger.supports_tools).toBeNull()
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[1].textContent).toContain(fallbackListTexts.it.unknown)
+    expect(rows[0].textContent).not.toContain(fallbackListTexts.it.unknown)
   })
 
   it('moves a reserve up and down, and does not offer a move past the ends', () => {

@@ -13,7 +13,7 @@ export function unknownReserve(id: string): ModelDescriptor {
     reasoning_levels: [],
     reasoning_default: null,
     reasoning_required: false,
-    supports_tools: true,
+    supports_tools: null,
     prices: { input: null, output: null, cache_read: null, cache_write: null, reasoning: null },
     tool_usage_7d: null,
     trend_rank: null,
