@@ -1,5 +1,6 @@
 <?php
 
+use App\Imports\Support\SpreadsheetReader;
 use App\Services\AiAssistant\Attachments\SpreadsheetAttachmentConverter;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xls as XlsWriter;
@@ -210,6 +211,24 @@ it('reads a date cell of an xls as a date and not as the serial number', functio
     $table = (new SpreadsheetAttachmentConverter)->convert($path, 'date.xls', 10);
 
     expect($table->sheets[0]->rows)->toBe([['2024-01-01 00:00:00']]);
+    unlink($path);
+});
+
+it('keeps a formula of an xls as text, never evaluated, for attachments and imports alike', function () {
+    $spreadsheet = new Spreadsheet;
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray(['A', 'B', 'Sum'], null, 'A1');
+    $sheet->fromArray([2, 3], null, 'A2');
+    $sheet->setCellValue('C2', '=A2+B2');
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xls';
+    (new XlsWriter($spreadsheet))->save($path);
+    $spreadsheet->disconnectWorksheets();
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'formula.xls', 10);
+    $imported = iterator_to_array((new SpreadsheetReader)->cells($path, 10));
+
+    expect($table->sheets[0]->rows)->toBe([['2', '3', '=A2+B2']])
+        ->and($imported[1])->toBe(['2', '3', '=A2+B2']);
     unlink($path);
 });
 
