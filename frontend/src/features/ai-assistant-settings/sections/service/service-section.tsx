@@ -1,27 +1,59 @@
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslation } from 'react-i18next'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form'
+import { ServiceKeyField } from '@/features/ai-assistant-settings/service-keys/service-key-field'
+import { ServiceSelector } from '@/features/ai-assistant-settings/service-keys/service-selector'
+import { SectionForm } from '@/features/ai-assistant-settings/sections/section-form'
 import type { SectionComponent } from '@/features/ai-assistant-settings/sections/section-definition'
+import { AI_SERVICES, serviceSchema, toServicePayload, toServiceValues, type ServiceFormValues } from '@/features/ai-assistant-settings/sections/service/service-form'
+import { ServicePrices } from '@/features/ai-assistant-settings/sections/service/service-prices'
+import { useSectionForm } from '@/features/ai-assistant-settings/sections/use-section-form'
 
-/**
- * Service and keys. Placeholder: for now it only tells whether the server holds the OpenRouter key
- * (the value never reaches the browser); the ticket that owns the section replaces it with the keys.
- */
+/** Active model service, the write-only key of each one and the prices of the direct services (spec 0456, ADR 0029). */
 export const ServiceSection: SectionComponent<'service'> = ({ data }) => {
-  const { t } = useTranslation('aiAssistantSettings')
+  const { t } = useTranslation('aiServiceKeys')
+  const { t: tSettings } = useTranslation('aiAssistantSettings')
+  const { form, onSubmit, isPending } = useSectionForm<'service', ServiceFormValues>({
+    section: 'service',
+    resolver: zodResolver(serviceSchema),
+    defaultValues: toServiceValues(data),
+    toValues: toServiceValues,
+    toPayload: toServicePayload,
+  })
+  const service = form.watch('service')
+  const changed = service !== data.service
 
   return (
-    <Card className="gap-2 p-3">
-      <CardHeader className="p-0">
-        <CardTitle className="text-base">{t('service.title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-2 p-0 text-sm">
-        <span className="font-medium">{t('service.keyLabel')}</span>
-        <Badge variant={data.openrouter_key_present ? 'default' : 'destructive'}>
-          {t(data.openrouter_key_present ? 'service.keyPresent' : 'service.keyMissing')}
-        </Badge>
-        <span className="text-xs text-muted-foreground">{t('service.keyHint')}</span>
-      </CardContent>
-    </Card>
+    <SectionForm form={form} onSubmit={onSubmit} isPending={isPending} title={tSettings('service.title')} description={tSettings('service.description')} contentClassName="flex flex-col gap-4">
+      <FormField control={form.control} name="service" render={({ field }) => <ServiceSelector value={field.value} onChange={field.onChange} disabled={isPending} />} />
+      {changed ? (
+        <p role="status" className="text-sm text-destructive">
+          {t('service.changePending')}
+        </p>
+      ) : null}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {AI_SERVICES.map((name) => (
+          <FormField
+            key={name}
+            control={form.control}
+            name="api_keys"
+            render={({ field }) => (
+              <ServiceKeyField
+                service={name}
+                status={data.credentials[name]}
+                value={field.value[name]}
+                markedForRemoval={form.watch(`remove.${name}`)}
+                error={name === data.service ? data.key_error : null}
+                onValueChange={(value) => field.onChange({ ...field.value, [name]: value })}
+                onToggleRemoval={() => form.setValue(`remove.${name}`, !form.getValues(`remove.${name}`), { shouldDirty: true })}
+              />
+            )}
+          />
+        ))}
+      </div>
+      {service === 'openrouter' ? null : (
+        <FormField control={form.control} name="prices" render={({ field }) => <ServicePrices service={service} rows={field.value} onChange={field.onChange} />} />
+      )}
+    </SectionForm>
   )
 }

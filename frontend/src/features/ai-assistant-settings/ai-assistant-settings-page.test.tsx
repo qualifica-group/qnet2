@@ -44,7 +44,16 @@ const SECRET = 'sk-or-must-never-appear'
 const settings: AiAssistantSettings = {
   sections: {
     general: { enabled: true, spend_cap_person_usd: null, spend_cap_total_usd: '120.00' },
-    service: { openrouter_key_present: true },
+    service: {
+      service: 'openrouter',
+      credentials: {
+        openrouter: { present: true, last_four: '0000', updated_at: null, updated_by: null },
+        anthropic: { present: false, last_four: null, updated_at: null, updated_by: null },
+        openai: { present: false, last_four: null, updated_at: null, updated_by: null },
+      },
+      key_error: null,
+      direct_prices: [],
+    },
     model: { model_id: 'deepseek/deepseek-v4-flash-0731', service: 'openrouter' },
     fallbacks: {},
     reasoning: {},
@@ -96,10 +105,10 @@ describe('AiAssistantSettingsPage', () => {
     expect(fetchSettingsMock).not.toHaveBeenCalled()
   })
 
-  it('shows the settings, the key presence only and the catalog of the active service with the chosen model', async () => {
+  it('shows the settings, the keys never, and the catalog of the active service with the chosen model', async () => {
     const { container } = render(<AiAssistantSettingsPage />, { wrapper })
 
-    expect(await screen.findByText('Present')).toBeInTheDocument()
+    expect(await screen.findByText('Service and keys')).toBeInTheDocument()
     expect(await screen.findByText('catalog of openrouter, chosen deepseek/deepseek-v4-flash-0731')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Instructions' })).toHaveValue('## Ruolo\nAiuta.')
     expect(container.textContent).not.toContain(SECRET)
@@ -160,7 +169,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByText('Acme Text Pro')
 
-    expect(screen.getAllByRole('region')).toHaveLength(4)
+    expect(screen.getAllByRole('region')).toHaveLength(5)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
   })
 })

@@ -6,6 +6,7 @@ export const aiServiceKeys = {
     anthropic: 'Anthropic',
     openai: 'OpenAI',
     changeWarning: 'Cambiando servizio si azzerano il modello principale, le riserve e il livello di ragionamento.',
+    changePending: 'Il servizio cambia al salvataggio: modello principale, riserve e livello di ragionamento verranno azzerati e andranno scelti di nuovo.',
   },
   key: {
     label: 'Chiave {{service}}',
@@ -23,6 +24,10 @@ export const aiServiceKeys = {
     missing: 'Manca la chiave del servizio attivo.',
   },
   prices: {
+    section: 'Prezzi dei modelli',
+    modelId: 'Identificativo del modello',
+    addModel: 'Aggiungi modello',
+    removeModel: 'Rimuovi il modello',
     title: 'Prezzi di {{model}}',
     hint: 'Dollari per milione di token.',
     input: 'Input',

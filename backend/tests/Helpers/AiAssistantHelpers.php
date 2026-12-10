@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AiConversation;
+use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
 use App\Models\User;
 use App\Services\AiAssistant\AiModelCapabilities;
@@ -66,6 +67,8 @@ if (! function_exists('aiapi_configure')) {
         config()->set('ai-assistant.floating_enabled', true);
         config()->set('ai-assistant.page_enabled', true);
         config()->set('ai-assistant.openrouter', ['base_url' => AIAPI_OPENROUTER_URL, 'api_key' => AIAPI_OPENROUTER_KEY, 'site_url' => null, 'app_name' => null]);
+        // REQUIREMENT CHANGED (spec 0456): the key of the service is read from the saved credential
+        AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => AIAPI_OPENROUTER_KEY]);
         config()->set('ai-assistant.connector.url', AIAPI_CONNECTOR_URL);
         config()->set('ai-assistant.connector.host', 'connector.public.test');
         config()->set('ai-assistant.connector.secret', AIAPI_CONNECTOR_SECRET);

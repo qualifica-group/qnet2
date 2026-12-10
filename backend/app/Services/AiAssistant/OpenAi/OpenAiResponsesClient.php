@@ -52,8 +52,8 @@ final class OpenAiResponsesClient implements AiModelClient
             $response = Http::withToken($key)
                 ->withOptions(['stream' => true])
                 ->withoutRedirecting()
-                ->timeout((int) config('ai-assistant.timeout_seconds'))
-                ->connectTimeout((int) config('ai-assistant.connect_timeout_seconds'))
+                ->timeout($request->timeoutSeconds)
+                ->connectTimeout($request->connectTimeoutSeconds)
                 ->acceptJson()
                 ->post(rtrim($this->baseUrl, '/').'/responses', $payload);
 
@@ -126,21 +126,36 @@ final class OpenAiResponsesClient implements AiModelClient
     {
         $stream = new OpenAiResponseStream;
 
-        foreach (SseLineReader::events($response->toPsrResponse()->getBody()) as $event) {
-            if ($event['data'] === '[DONE]') {
-                break;
+        try {
+            foreach (SseLineReader::events($response->toPsrResponse()->getBody()) as $event) {
+                if ($event['data'] === '[DONE]') {
+                    break;
+                }
+                $stream->absorb($this->decode($event['data']), $onText);
             }
-            try {
-                $decoded = json_decode($event['data'], true, 512, JSON_THROW_ON_ERROR);
-            } catch (JsonException) {
-                throw $this->fail(ModelFailureKind::Outage, 'malformed_json');
-            }
-            if (is_array($decoded)) {
-                $stream->absorb($decoded, $onText);
-            }
+
+            return $stream->result();
+        } catch (ModelCallException $exception) {
+            // The response began: the usage declared up to here may be charged. A stream cut short is broken.
+            throw new ModelCallException($exception->kind, $exception->getMessage(), $stream->started, $stream->usage(), $stream->started);
+        } catch (Throwable $exception) {
+            // Read timeouts and cut connections in the middle of the stream.
+            throw new ModelCallException(ModelFailureKind::Outage, 'transport', $stream->started, $stream->usage(), $stream->started);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decode(string $data): array
+    {
+        try {
+            $decoded = json_decode($data, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw $this->fail(ModelFailureKind::Outage, 'malformed_json');
         }
 
-        return $stream->result();
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**
