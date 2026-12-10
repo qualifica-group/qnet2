@@ -1,27 +1,13 @@
-import { useCallback, useContext, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
-import type {
-  ColDef,
-  ColumnMovedEvent,
-  ColumnVisibleEvent,
-  GetRowIdParams,
-  GridReadyEvent,
-  RowClassRules,
-} from 'ag-grid-community'
+import type { ColDef, ColumnMovedEvent, ColumnVisibleEvent, GetRowIdParams, GridReadyEvent, GridState, RowClassRules } from 'ag-grid-community'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import { setupAgGrid } from '@/components/data-table/ag-grid-setup'
 import { buildSideBar } from '@/components/data-table/data-table-overlays'
 import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table/data-table-theme'
-import { AuthContext } from '@/features/auth/auth-context'
+import { useClientGridColumns } from '@/components/data-table/use-client-grid-columns'
 import { useUiScale } from '@/features/appearance/ui-scale-context'
-import {
-  clientGridColumnsKey,
-  gridStateFromColumns,
-  readClientGridColumns,
-  storedColumnsFromState,
-  writeClientGridColumns,
-} from '@/features/table/client-grid-columns-storage'
 
 setupAgGrid()
 
@@ -41,17 +27,33 @@ interface ClientGridProps<T> {
   minRows?: number
   maxRows?: number
   /**
-   * Adds the side panel «Columns» of the shared table and keeps each person's choice of columns in the browser,
-   * under `storageKey`. Without it the grid has no panel and no persistence.
+   * Adds the side panel «Columns» of the shared table and keeps each person's choice of columns on the server,
+   * under the table `domain` (the shared table's preferences). Without it the grid has no panel and no persistence.
    */
-  columnsPanel?: { storageKey: string }
+  columnsPanel?: { domain: string }
   onGridReady?: (event: GridReadyEvent<T>) => void
 }
 
 const SIDE_BAR = buildSideBar(false)
 
 /** Client-side AG Grid with the app theme and locale, sized to its rows; shared by the catalog, cost and provider grids. */
-export function ClientGrid<T>({
+export function ClientGrid<T>(props: ClientGridProps<T>) {
+  return props.columnsPanel ? <PersistedColumnsGrid {...props} domain={props.columnsPanel.domain} /> : <GridFrame {...props} />
+}
+
+/** The grid that waits for the person's saved columns, so it opens on them. */
+function PersistedColumnsGrid<T>({ domain, ...props }: ClientGridProps<T> & { domain: string }) {
+  const { loading, initialState, saveColumns } = useClientGridColumns<T>(domain)
+  return <GridFrame {...props} holdGrid={loading} initialState={initialState} onColumnsChanged={saveColumns} />
+}
+
+interface GridFrameProps<T> extends ClientGridProps<T> {
+  holdGrid?: boolean
+  initialState?: GridState
+  onColumnsChanged?: (event: ColumnVisibleEvent<T> | ColumnMovedEvent<T>) => void
+}
+
+function GridFrame<T>({
   columnDefs,
   rowData,
   getRowId,
@@ -62,7 +64,10 @@ export function ClientGrid<T>({
   maxRows = Number.POSITIVE_INFINITY,
   columnsPanel,
   onGridReady,
-}: ClientGridProps<T>) {
+  holdGrid = false,
+  initialState,
+  onColumnsChanged,
+}: GridFrameProps<T>) {
   const { i18n } = useTranslation()
   const { factor } = useUiScale()
   const theme = useMemo(() => buildDataTableTheme(factor), [factor])
@@ -70,29 +75,17 @@ export function ClientGrid<T>({
   const height = estimateGridHeight(Math.min(Math.max(rowData.length, minRows), maxRows), factor)
   const interactive = onRowActivate !== undefined
 
-  const userId = useContext(AuthContext)?.user?.id
-  const columnsKey = columnsPanel && userId !== undefined ? clientGridColumnsKey(userId, columnsPanel.storageKey) : null
-  // Read once, at grid creation: the grid owns the layout afterwards.
-  const [initialState] = useState(() => (columnsPanel ? gridStateFromColumns(readClientGridColumns(columnsKey)) : undefined))
-  const saveColumns = useCallback(
-    (event: ColumnVisibleEvent<T> | ColumnMovedEvent<T>) => {
-      if (event.source !== 'api' && !(event.type === 'columnMoved' && !event.finished)) {
-        writeClientGridColumns(columnsKey, storedColumnsFromState(event.api.getColumnState()))
-      }
-    },
-    [columnsKey],
-  )
-
   return (
     <div aria-label={label} className={GRID_FRAME_CLASS} role={label ? 'region' : undefined} style={{ height }}>
+      {holdGrid ? null : (
       <AgGridReact<T>
         columnDefs={columnDefs}
         getRowId={(params: GetRowIdParams<T>) => getRowId(params.data)}
         initialState={initialState}
         localeText={localeText}
         maintainColumnOrder
-        onColumnMoved={columnsPanel ? saveColumns : undefined}
-        onColumnVisible={columnsPanel ? saveColumns : undefined}
+        onColumnMoved={onColumnsChanged}
+        onColumnVisible={onColumnsChanged}
         onGridReady={onGridReady}
         onCellKeyDown={
           interactive
@@ -112,6 +105,7 @@ export function ClientGrid<T>({
         suppressContextMenu
         theme={theme}
       />
+      )}
     </div>
   )
 }
