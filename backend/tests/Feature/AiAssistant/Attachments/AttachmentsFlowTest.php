@@ -2,8 +2,8 @@
 
 use App\Models\AiMessage;
 use App\Models\AiTurn;
-use App\Services\AiAssistant\Agent\AgentMessageBuilder;
 use App\Models\Attachment;
+use App\Services\AiAssistant\Agent\AgentMessageBuilder;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
