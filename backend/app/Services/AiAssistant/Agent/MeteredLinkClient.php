@@ -76,8 +76,10 @@ final class MeteredLinkClient implements AiModelClient
         try {
             $response = $this->inner->complete($request, $watched);
         } catch (ModelCallException $exception) {
-            // A stream cut half way declares counters that stop at its first events: the call is settled as of unknown cost
-            $this->settleFailure($request->modelId, $reservation, $exception->responseStarted, $exception->brokenStream ? new NormalizedTokenUsage : $exception->usage);
+            // The counters of a stream cut half way stop at its first events (Anthropic: output near zero): unless
+            // the service declared the cost itself, the call is settled as of unknown cost
+            $partial = $exception->brokenStream && $exception->usage->reportedCostUsd === null;
+            $this->settleFailure($request->modelId, $reservation, $exception->responseStarted, $partial ? new NormalizedTokenUsage : $exception->usage);
             if ($streamed && $exception->kind->movesToNextModel()) {
                 $this->dropPartialText();
             }
