@@ -72,6 +72,8 @@ it('has no actions for a single write or a malformed list', function (string $an
 })->with([
     'single' => ['{"connettore":{"esito":"riuscita"},"dati":{"testo":"Scritto.","codice_http":201}}'],
     'not a list' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":"x"}}'],
+    'duplicate numbers' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":[{"numero":1,"esito":"partita"},{"numero":1,"esito":"partita"}]}}'],
+    'zero number' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":[{"numero":0,"esito":"partita"}]}}'],
     'unknown outcome' => ['{"connettore":{"esito":"riuscita"},"dati":{"azioni":[{"numero":1,"esito":"boh"}]}}'],
 ]);
 

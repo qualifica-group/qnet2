@@ -32,13 +32,15 @@ final class AiPreviewActions
         }
 
         $actions = [];
+        $seen = [];
         foreach ($list as $entry) {
             $state = is_array($entry) && is_string($entry['esito'] ?? null) ? (self::STATES[$entry['esito']] ?? null) : null;
 
-            if ($state === null || ! is_int($entry['numero'] ?? null)) {
+            if ($state === null || ! is_int($entry['numero'] ?? null) || $entry['numero'] < 1 || isset($seen[$entry['numero']])) {
                 return null;
             }
 
+            $seen[$entry['numero']] = true;
             $actions[] = ['number' => $entry['numero'], 'state' => $state, 'code' => is_string($entry['codice'] ?? null) ? $entry['codice'] : null];
         }
 
