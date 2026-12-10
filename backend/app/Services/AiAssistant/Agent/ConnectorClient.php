@@ -269,7 +269,7 @@ final class ConnectorClient
         $parts = parse_url((string) config('ai-assistant.connector.url'));
         $host = trim((string) ($parts['host'] ?? ''), '[]');
 
-        return ($parts['scheme'] ?? '') !== 'http' || in_array($host, self::LOOPBACK_HOSTS, true);
+        return strtolower((string) ($parts['scheme'] ?? '')) !== 'http' || in_array($host, self::LOOPBACK_HOSTS, true);
     }
 
     /**
