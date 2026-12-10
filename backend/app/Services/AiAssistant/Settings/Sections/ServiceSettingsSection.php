@@ -57,8 +57,7 @@ class ServiceSettingsSection implements SettingsSection
 
     public function save(AiAssistantSetting $row, array $validated, User $actor): void
     {
-        // Step 1: the keys (an empty field keeps the saved one) and the prices
-        $this->credentials->apply($validated['api_keys'] ?? [], $validated['remove_api_keys'] ?? [], $actor);
+        // Step 1: the prices (the keys have their own routes)
         if (array_key_exists('direct_prices', $validated)) {
             $this->savePrices($validated['direct_prices']);
         }

@@ -26,6 +26,8 @@ class AiServiceCredential extends Model
     /** A shorter key would come back whole in `last_four`. */
     public const int MIN_KEY_LENGTH = 8;
 
+    public const int MAX_KEY_LENGTH = 512;
+
     /**
      * @return array<string, mixed>
      */

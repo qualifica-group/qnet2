@@ -10,15 +10,10 @@ use App\Services\AiAssistant\Credentials\AiServiceCredentialService;
 use App\Services\AiAssistant\Credentials\DatabaseApiKeySource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
-use Spatie\Activitylog\Models\Activity;
 
 uses(RefreshDatabase::class);
-
-const SVC_FAKE_KEY = 'sk-ant-FAKE-SECRET-9999-wxyz';
 
 function svc_section(): array
 {
@@ -53,33 +48,12 @@ it('GET reports missing when the active service has no key, rejected when the se
     app(AiServiceCredentialService::class)->markRejected(AiService::OpenRouter, app(AiServiceCredentialService::class)->fingerprint(AiService::OpenRouter));
     expect(svc_section()['key_error'])->toBe('rejected');
 
-    $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['openrouter' => 'sk-or-new-2222']])->assertOk()
+    $this->putJson('/api/ai-assistant/service-keys/openrouter', ['api_key' => 'sk-or-new-2222'])->assertOk()
         ->assertJsonPath('data.sections.service.key_error', null);
 });
 
-it('PUT saves the key encrypted, keeps it on an empty field and removes it only when asked, never letting it out', function () {
-    Log::spy();
-    $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['anthropic' => SVC_FAKE_KEY]])->assertOk()
-        ->assertJsonPath('data.sections.service.credentials.anthropic.present', true)
-        ->assertJsonPath('data.sections.service.credentials.anthropic.last_four', 'wxyz');
-
-    $response = $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['anthropic' => '']])->assertOk();
-    expect(app(ApiKeySource::class)->keyFor(AiService::Anthropic))->toBe(SVC_FAKE_KEY)
-        ->and(DB::table('ai_service_credentials')->where('service', 'anthropic')->value('api_key'))->not->toContain('FAKE-SECRET')
-        ->and(json_encode($response->json()))->not->toContain('FAKE-SECRET')
-        ->and(json_encode(Activity::query()->get()->toArray()))->not->toContain('FAKE-SECRET')
-        ->and(json_encode($this->getJson('/api/ai-assistant/settings')->json()))->not->toContain('FAKE-SECRET');
-
-    $this->putJson('/api/ai-assistant/settings/service', ['remove_api_keys' => ['anthropic']])->assertOk()
-        ->assertJsonPath('data.sections.service.credentials.anthropic.present', false);
-    Log::shouldNotHaveReceived('log');
-});
-
-it('PUT refuses an unknown service, a service for a key and a non-string key without echoing the key', function () {
+it('PUT refuses an unknown service', function () {
     $this->putJson('/api/ai-assistant/settings/service', ['service' => 'gemini'])->assertUnprocessable()->assertJsonValidationErrors('service');
-    $response = $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['gemini' => SVC_FAKE_KEY]])->assertUnprocessable();
-    expect(json_encode($response->json()))->not->toContain('FAKE-SECRET');
-    $this->putJson('/api/ai-assistant/settings/service', ['remove_api_keys' => ['gemini']])->assertUnprocessable();
     expect(AiServiceCredential::query()->count())->toBe(1);
 });
 

@@ -21,9 +21,9 @@ beforeEach(function () {
 });
 
 it('writes one row for each key changed or removed, with the service and the author and nothing of the key', function () {
-    $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['anthropic' => ACTIVITY_FAKE_KEY]])->assertOk();
-    $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['anthropic' => '']])->assertOk();
-    $this->putJson('/api/ai-assistant/settings/service', ['remove_api_keys' => ['anthropic']])->assertOk();
+    $this->putJson('/api/ai-assistant/service-keys/anthropic', ['api_key' => ACTIVITY_FAKE_KEY])->assertOk();
+    $this->putJson('/api/ai-assistant/service-keys/anthropic', ['api_key' => ''])->assertUnprocessable();
+    $this->deleteJson('/api/ai-assistant/service-keys/anthropic')->assertOk();
 
     $rows = Activity::query()->whereIn('event', ['key_changed', 'key_removed'])->orderBy('id')->get();
 
