@@ -40,7 +40,7 @@ export function ServiceKeyField({ service, status, error = null }: ServiceKeyFie
         <Label htmlFor={inputId} className="sm:w-36 sm:shrink-0">
           {t('key.label', { service: serviceName })}
         </Label>
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex min-w-56 flex-1 items-center gap-1.5">
           <Input
             id={inputId}
             type="text"

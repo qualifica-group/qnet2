@@ -64,7 +64,7 @@ export function ChainModelsPanel({
           <span className="w-20 shrink-0 text-xs text-muted-foreground">
             {index === 0 ? t('main') : t('reserve', { position: index })}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm">
+          <span className="min-w-48 flex-1 truncate text-sm">
             {name}
             {model ? null : <span className="ml-2 text-xs text-muted-foreground">({t('unknown')})</span>}
           </span>
