@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\AiService;
 use App\Models\AiConversation;
 use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
@@ -8,9 +9,11 @@ use App\Services\AiAssistant\Catalog\ApiKeySource;
 use App\Services\AiAssistant\Catalog\ModelDescriptor;
 use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Prices\OpenRouterPublicPrices;
 use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Permission;
@@ -409,5 +412,23 @@ if (! function_exists('aiapi_real_upload')) {
         file_put_contents($path, $content);
 
         return new UploadedFile($path, $name, 'application/pdf', null, true);
+    }
+}
+
+if (! function_exists('aiapi_price_direct_model')) {
+    /**
+     * Gives a model of a direct service a price in the cache of the public OpenRouter catalog, where the
+     * assistant reads it (ticket 04). The cache is seeded, not faked over HTTP, so the models list the other
+     * fakes answer stays untouched. Call it after `Cache::flush()`.
+     *
+     * @param  string  $input  dollars per million tokens
+     * @param  string  $output  dollars per million tokens
+     */
+    function aiapi_price_direct_model(AiService $service, string $modelId, string $input = '3', string $output = '15'): void
+    {
+        $key = $service === AiService::Anthropic ? 'anthropic' : 'openai';
+        $rows = Cache::get(OpenRouterPublicPrices::CACHE_KEY, []);
+        $rows[$key.'/'.str_replace('.', '-', mb_strtolower($modelId))] = ['input' => $input, 'output' => $output, 'cacheRead' => null, 'cacheWrite' => null, 'reasoning' => null];
+        Cache::put(OpenRouterPublicPrices::CACHE_KEY, $rows, 300);
     }
 }
