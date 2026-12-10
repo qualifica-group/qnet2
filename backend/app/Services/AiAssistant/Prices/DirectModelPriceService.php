@@ -17,7 +17,7 @@ class DirectModelPriceService
     public function __construct(private readonly OpenRouterPublicPrices $publicPrices) {}
 
     /**
-     * Null is «prezzo non disponibile» (not listed, variable price, service without a direct price or
+     * Null is Â«prezzo non disponibileÂ» (not listed, variable price, service without a direct price or
      * catalog unreachable with nothing cached): the model cannot be chosen and a call on it fails.
      */
     public function priceOf(AiService $service, string $modelId): ?ModelPrices

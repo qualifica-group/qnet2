@@ -41,7 +41,7 @@ interface ClientGridProps<T> {
   minRows?: number
   maxRows?: number
   /**
-   * Adds the side panel «Columns» of the shared table and keeps each person's choice of columns in the browser,
+   * Adds the side panel Â«ColumnsÂ» of the shared table and keeps each person's choice of columns in the browser,
    * under `storageKey`. Without it the grid has no panel and no persistence.
    */
   columnsPanel?: { storageKey: string }

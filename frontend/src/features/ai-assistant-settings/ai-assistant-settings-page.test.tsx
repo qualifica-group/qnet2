@@ -251,7 +251,7 @@ describe('AiAssistantSettingsPage', () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     await screen.findByRole('region', { name: 'Models' })
 
-    // REQUIREMENT CHANGED (ticket 06): one «Models» card replaces model, reserves, reasoning level and provider
+    // REQUIREMENT CHANGED (ticket 06): one Â«ModelsÂ» card replaces model, reserves, reasoning level and provider
     expect(screen.getAllByRole('region')).toHaveLength(8)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()

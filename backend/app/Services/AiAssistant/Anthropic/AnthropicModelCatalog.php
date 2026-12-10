@@ -17,7 +17,7 @@ use Throwable;
 
 /**
  * The models of the saved Anthropic key (`GET /v1/models`, active ones). The API gives no prices and no
- * default effort: `prices` come from the public OpenRouter catalog and stay empty («prezzo non disponibile»)
+ * default effort: `prices` come from the public OpenRouter catalog and stay empty (Â«prezzo non disponibileÂ»)
  * when it has none; the default stays null. The raw list is cached per key for `settings.models_cache_seconds`.
  */
 final class AnthropicModelCatalog implements ModelCatalog
