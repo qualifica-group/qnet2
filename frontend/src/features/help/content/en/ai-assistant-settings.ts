@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-settings',
   title: 'AI assistant settings',
   summary:
-    'Here the super-admin runs the AI assistant: chooses the service and applies its keys, chooses the model, the reserves and the reasoning level, writes the instructions, sets the spend caps, the writes and the operating parameters, and turns the assistant on or off.',
+    'Here the super-admin runs the AI assistant: chooses the service and applies its keys, chooses the model, the reserves and the reasoning level, writes the instructions, sets the writes and the operating parameters, and turns the assistant on or off. The spend limits are in the **AI spend limits** page.',
   sections: [
     {
       id: 'overview',
@@ -16,19 +16,19 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'The boxes of the page are in the order you should fill them in: **Service and keys** is the first, because the rest depends on the service you choose, and **General** is the second. Every box has its own **Save** button, which saves that box only. The exception is the **keys** of the services: they apply on their own, without **Save** (see **Service and keys**). The page never shows a key that is already applied.',
+          text: 'The boxes of the page are in the order you should fill them in: **Service and keys** is the first, because the rest depends on the service you choose, and **General** is the second. Every box with numbers, texts or the model chain has its own **Save** button, which saves that box only. **Service and keys** and **Routing** instead save on their own, as soon as you change a control, and have no **Save**; the **keys** of the services also apply on their own (see **Service and keys**). The page never shows a key that is already applied.',
         },
       ],
     },
     {
-      id: 'switch-and-caps',
-      title: 'General switch and spend caps',
+      id: 'switch-and-limits',
+      title: 'General switch and spend limits',
       blocks: [
         {
           type: 'list',
           items: [
             'With the assistant **off**, everyone gets a fixed message and no model is called.',
-            'Each monthly **Spend cap** (**Per person** and **Total**) is in dollars: the **$** symbol sits at the end of the field and you only type the figure, for example 25 or 25,50 (two decimals). Leave a field empty for no cap.',
+            'The **spend limits** (of the company, of the functions and of each person) are no longer here: you set them in the **AI spend limits** page, with their period and the **Reset now** button.',
             'Every save records who changed the settings and when: you see it at the bottom of the page.',
           ],
         },
@@ -43,8 +43,8 @@ const guide: HelpGuide = {
           items: [
             'Open the **Service and keys** box: it lists OpenRouter, Anthropic and OpenAI, each with its own choice button and its own **Key** field.',
             'In the key field of the service, paste or type the key the service gave you: it stays visible while you type it.',
-            'Press the ✓ sign (**Apply the key**) or the Enter key: the key is applied at once, without **Save**. To discard what you typed, press the ✗ sign (**Discard the typed key**) or the Esc key.',
-            'To make the assistant use a service, choose its choice button and press **Save**.',
+            'The two signs sit inside the field, on the right, and a long key does not run under them. Press the ✓ sign (**Apply the key**) or the Enter key: the key is applied at once, without **Save**. To discard what you typed, press the ✗ sign (**Discard the typed key**) or the Esc key.',
+            'To make the assistant use a service, choose its choice button: the choice is saved at once, without **Save**. While it saves, the control cannot be changed; if the save fails, the choice goes back to the previous service and a message appears.',
           ],
         },
         {
@@ -60,7 +60,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'Changing the service clears the **Main model**, the **Reserve models** and the **Reasoning level**; the change applies on save. After saving, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with.',
+          text: 'Changing the service clears the **Main model**, the **Reserve models** and the **Reasoning level**. If the chain holds at least one model, saved or chosen and not yet saved, the **Change the service?** window appears: it says which service you are leaving, that the models will be deleted and that the assistant stays stopped until you choose one. With **Change service** you confirm; with **Cancel** the choice goes back to the previous service and nothing is saved. With no models the change is immediate. After the change, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with.',
         },
       ],
     },
@@ -87,7 +87,8 @@ const guide: HelpGuide = {
           items: [
             'Each row shows the position, the model name, the **Reasoning level** and, with OpenRouter, the **Provider**. A model no longer in the catalog shows its id and the words "not in the catalog".',
             'The **Reasoning level** is a menu that appears only if the model takes one, with only the levels the model allows (**Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal**, **None**). The level the model uses by default is already chosen and carries the "default" label; if the model has no starting level (as with Anthropic models) and you have not chosen one, the menu says **Default**. Reasoning tokens are paid as output tokens: you see them in the costs page.',
-            'The **Provider** exists only with OpenRouter. The button on the row tells the choice (by default **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment). Press it: under the row the table of the providers that serve that model opens, with **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices. Click a row to fix that provider: the others take over if it is unavailable. Latency and tokens per second appear only with an applied OpenRouter key and are values of the last 30 minutes. The table follows the **Routing** criteria: you do not see providers you cannot use. With **Require tool support** on, the table shows only the providers that declare the tools and, if the row has a reasoning level, the reasoning too: changing the level changes the list, and saving refuses a provider that does not handle it. With Anthropic and OpenAI the row has no provider.',
+            '**Providers** exist only with OpenRouter. The button on the row tells the choice: the name of the first provider chosen and how many others there are (for example "DeepInfra +2"), or **Fastest at the moment** when you have chosen none (each request goes to the provider with the most tokens per second at that moment). Press it: under the row the table of the providers that serve that model opens, with **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices. Each row has a **checkbox** (**Choose** followed by the provider name), usable with the keyboard too: ticking it adds the provider at the end of the numbered list above the table, unticking removes it. You can choose several providers for the same model and decide who goes first by dragging them with the **Move provider** handle or, with the keyboard, with Space and the arrows; **Remove … from the list** takes a provider out of the list. If the first is unavailable, the other chosen ones take over, then the other allowed providers. To go back to **Fastest at the moment** with one action use the dedicated button, without unticking everything. The list has a maximum number of providers and allows no duplicates. The main model and each reserve model have their own order. A provider saved before this change is the first of the new list. Latency and tokens per second appear only with an applied OpenRouter key and are values of the last 30 minutes. The table follows the **Routing** criteria: you do not see providers you cannot use, and after a change in **Routing** the open lists update on their own. With **Require tool support** on, the table shows only the providers that declare the tools and, if the row has a reasoning level, the reasoning too: changing the level changes the list, and saving refuses a provider that does not handle it. With Anthropic and OpenAI the row has no provider.',
+            'A provider you already chose that the data rules no longer allow stays in the list with a written warning, not only a color: **Not allowed by the data rules**; **Data policy cannot be checked: it may be excluded** when only **Data collection: Do not allow** is on, because OpenRouter does not publish the policy of each provider; **No longer available for this model** when it no longer serves that model. You can keep it, move it or remove it, and saving is not blocked. If you reopen the rules the warning goes away on its own. A provider excluded by the data rules never receives the request, not even if it is the first.',
             'Each position calls its own model with its own level and its own provider: when switching to a reserve, the assistant does not carry over those of the main model.',
             'If the save is refused, the message appears under the row of the position it is about (for example a reserve that does not accept the same attachment types as the main model); refusals about the whole list (number of models, maximum turn duration) appear under the list. A model already in the chain is not added twice, and with a full chain **Add a model** is off.',
             'The assistant switches to the reserve after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model. If the service **rejects the key** (401 or 403) the turn ends with a fixed message and the page shows the error; with other 4xx errors it does not switch to the reserve, because a wrong answer is not a failure.',
@@ -130,7 +131,7 @@ const guide: HelpGuide = {
             'The price appears in the price columns of the models table.',
             'A model the public catalog does not list has no price: the table shows it anyway, but it cannot be chosen. Under the table a line says **Price not available, so not selectable**, followed by the names.',
             'A model with no price does not enter the chain: if it is already in the chain, the save is refused with the message "The price of ... is not available: choose another model" under its row, and you must replace it.',
-            'The monthly spend caps count these costs as well.',
+            'The spend limits count these costs as well.',
           ],
         },
       ],
@@ -195,7 +196,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (**Creations**, **Changes**, **Deletions**) you set the threshold within the **window** shown (by default 10 actions in 5 minutes). Beyond the threshold the assistant shows a single group card with one **Confirm**. A group can have at most the number of actions set in **Most actions in one group**. There is also an **hourly limit** and a **daily limit** for each kind.',
+          text: 'The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. It has two separate boxes, because the question and the ban are different things. In each box **Creations**, **Changes** and **Deletions** are the column headings, written once.',
+        },
+        {
+          type: 'table',
+          headers: ['Box', 'What it sets'],
+          rows: [
+            ['**When to ask for confirmation**', 'The three **Without confirmation** thresholds, the **Minutes to count over** (by default 5) and the **Most actions in one confirmation**. Up to these numbers, counted over those minutes for each person, the assistant writes at once. Above them, it shows a single group card with one **Confirm** and waits. With 0 it always asks. The number of minutes in the text follows the field.'],
+            ['**Safety block**', 'Two rows: **In the last hour** and **In the last 24 hours**. Above these numbers the assistant no longer writes for that person, not even with **Confirm**. The two windows are rolling: they count the last 60 minutes and the last 24 hours, not the calendar hour or day.'],
+          ],
         },
         {
           type: 'list',
@@ -210,7 +219,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, hourly and daily limits included.',
+          text: 'The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, the safety block included.',
         },
       ],
     },

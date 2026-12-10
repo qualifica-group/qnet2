@@ -171,6 +171,34 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'spend-limit',
+      title: 'If you have reached a spend limit',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The administrator can set how much the assistant can spend for you, for your function or for the whole company. When a limit is reached, the assistant no longer answers and under your message you read **which** limit it is and **when it resets**, in Italian time. The message shows no amounts.',
+        },
+        {
+          type: 'table',
+          headers: ['Message', 'What it means'],
+          rows: [
+            ['**You have reached your assistant spend limit.**', 'It is your own limit.'],
+            ['**The … function has reached the assistant spend limit.**', 'It is the limit of one of your company functions: everyone in it is stopped.'],
+            ['**The company has reached the assistant spend limit.**', 'It is the limit of the whole company: everyone is stopped.'],
+            ['**The assistant is not available for you.**', 'Your limit is at zero: there is no hour to wait for. Ask whoever administers QNET2.'],
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'If several limits are reached together, you read the one that resets last, because until then the assistant stays stopped for you.',
+            'Your message stays saved. After the time shown, or as soon as the administrator unblocks you, write again: the next message goes through without reloading the page.',
+            'Earlier conversations stay readable. The rest of QNET2 does not change: you keep working from the pages.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'model-unavailable',
       title: 'If the model does not answer',
       blocks: [
