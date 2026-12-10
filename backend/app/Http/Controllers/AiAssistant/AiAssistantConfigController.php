@@ -8,6 +8,7 @@ use App\Services\AiAssistant\Agent\OpenRouterAgentClient;
 use App\Services\AiAssistant\AiModelCapabilities;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
 use App\Services\AiAssistant\Settings\AiAssistantSettingsService;
+use App\Services\AiAssistant\Settings\AiEmptyScreenService;
 use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class AiAssistantConfigController extends BaseApiController
         private readonly AiModelCapabilities $capabilities,
         private readonly AiAssistantSettingsService $settings,
         private readonly AiOperatingParametersService $parameters,
+        private readonly AiEmptyScreenService $emptyScreens,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -50,6 +52,7 @@ class AiAssistantConfigController extends BaseApiController
                     'accepted_mimes' => array_values((array) config('ai-assistant.accepted_mimes')),
                     'poll_interval_ms' => (int) $limits->get('agent.poll_interval_ms'),
                 ],
+                'empty_screen' => $this->emptyScreens->get(app()->getLocale())->toArray(),
                 'mention_modules' => $this->registry->availableModules($request->user()),
             ]);
         } catch (Throwable $exception) {

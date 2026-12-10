@@ -49,7 +49,10 @@ const settings: AiAssistantSettings = {
     provider: {},
     routing: { zdr: true, data_collection: 'deny', require_parameters: true, sort: 'throughput' },
     instructions: { instructions: '## Ruolo\nAiuta.', instructions_max_chars: 8000 },
-    empty_screen: {},
+    empty_screen: {
+      it: { text: 'Chiedimi i dati', suggestions: ['Leggi A', 'Scrivi B', 'Guida C'] },
+      en: { text: 'Ask me for data', suggestions: ['Read A', 'Write B', 'Guide C'] },
+    },
     writes: {},
     advanced: { parameters: [], surfaces: { floating_enabled: false, page_enabled: false } },
   },
@@ -195,6 +198,7 @@ describe('AiAssistantSettingsPage', () => {
 
     expect(screen.getAllByRole('region')).toHaveLength(6)
     expect(screen.getByText('Service and keys')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Empty screen' })).toBeInTheDocument()
   })
 
   it('tells the model list is unavailable without hiding the rest of the page', async () => {
