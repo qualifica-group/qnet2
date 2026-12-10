@@ -12,12 +12,12 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The page is in **Configuration › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, when the spend resets and a **Reset now** button.',
+          text: 'The page is in **Configuration › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, the **Next reset**, the **Last reset** and a **Reset now** button.',
         },
         {
           type: 'list',
           items: [
-            '**Empty** means no limit. **Zero** means the assistant is not available for that subject.',
+            '**Empty** (the field says **No limit**) means no limit. **Zero** means the assistant is not available for that subject.',
             'Amounts are in dollars, with at most two decimals, and cannot be negative.',
             'The **super-admin** is subject to the limits too. During an impersonation, the person who owns the conversation counts.',
             'The limit stops the QNET2 assistant. The cost of ChatGPT and Claude does not go through QNET2 and is not counted here.',
@@ -31,13 +31,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Each tab has its own **period**: **daily**, **weekly** or **monthly**. The period is the same for all rows of the tab and starts as monthly. Periods follow the calendar in **Italian time**: the day starts at midnight, the week on Monday and the month on day 1. When the clocks change, the period lasts 23 or 25 hours and the reset stays at 00:00.',
+          text: 'Each tab has its own **Period** field: **Daily**, **Weekly** or **Monthly**. The period is the same for all rows of the tab and starts as monthly. Periods follow the calendar in **Italian time**: the day starts at midnight, the week on Monday and the month on day 1. When the clocks change, the period lasts 23 or 25 hours and the reset stays at 00:00.',
         },
         {
           type: 'list',
           items: [
-            'The **spent** amount is the sum of the assistant costs since the start of the period. If you change the period, the spend already made in the new period counts at once: changing it is not a reset.',
-            'Each row says when the spend **resets** next: it is the start of the next period.',
+            'The **Spent** column is the sum of the assistant costs since the start of the period. If you change the period, the spend already made in the new period counts at once: changing it is not a reset.',
+            '**Next reset** says when the spend restarts from zero: it is the start of the next period, in Italian time.',
             'The spend of a request still running is added to the spent amount, so several requests at the same time do not go over the limit.',
           ],
         },
@@ -45,7 +45,7 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Press **Reset now** on the row you want to unblock.',
-            'Confirm in the window that opens: a mistaken click has no effect.',
+            'In the **Reset the spending of …?** window press **Reset now** to confirm, or **Cancel**: a mistaken click has no effect.',
             'The next message from the person goes through, without reloading the page.',
           ],
         },
@@ -55,7 +55,7 @@ const guide: HelpGuide = {
             '**Reset now** affects only the row where you press it: it does not unblock the company, other functions or other people.',
             'It does not touch the amounts you are typing: unsaved changes stay in the fields.',
             'It does not change the history or the costs page, and it does not move the next automatic reset.',
-            'The row shows **who reset it and when**.',
+            '**Last reset** shows who reset it and when; if nobody ever did it by hand, it says **Never reset by hand**.',
           ],
         },
       ],
@@ -68,16 +68,16 @@ const guide: HelpGuide = {
           type: 'steps',
           items: [
             'Open the **Company** tab.',
-            'Choose the period and type the **Spend limit for the whole company**.',
+            'Choose the **Period** and type the **Company-wide spend limit**. Leave it empty for no limit; with 0 the assistant is unavailable to everyone.',
             'Press **Save**: period and amount are saved together.',
           ],
         },
         {
           type: 'list',
           items: [
-            'Next to the limit you read how much the company has spent in the current period and when it resets.',
+            'Under the limit you read **Spent in the current period** and the **Next reset**.',
             'When the company limit is reached, the assistant stops for everyone, whatever the limit of the functions and of the people.',
-            'An invalid amount is flagged next to the field and is not saved.',
+            'An invalid amount is flagged under the field («Enter an amount in dollars, for example 25 or 25,50.») and is not saved.',
           ],
         },
       ],
@@ -88,13 +88,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **Functions** tab lists all active company functions, with the type next to each (**Business Unit**, service or no type), the number of active people and how much each function has spent in the period. Type a name in the search to find a function.',
+          text: 'The **Functions** tab lists all active company functions, with the columns **Function**, **Type** (**Business Unit**, **Service** or **No type**), **People** (the number of active people), **Whole function**, **Each of its people**, **Spent**, **Next reset**, **Last reset** and **Reset**. Use **Search functions** to find a function by name.',
         },
         {
           type: 'list',
           items: [
-            'You can give each function **two amounts**, independent and optional: the **function limit**, which covers the spend of all its people together, and the **limit for each person** of the function.',
-            'With an empty amount, only the general limits apply to that function.',
+            'You can give each function **two amounts**, independent and optional: **Whole function**, which covers the spend of all its people together, and **Each of its people**, the personal limit the people of the function get.',
+            'With an empty amount, only the general limits apply to that function. If a person is in several functions, the highest **Each of its people** amount applies; if one of their functions has used up its limit, the assistant stops for that person.',
             'The period is the same for all functions, so you can compare them.',
             'A deactivated function no longer applies its limits.',
           ],
@@ -111,14 +111,14 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The **People** tab lists active people, without technical users, with their functions. At the top you type the **Spend limit for each person**: it applies to anyone who has nothing else. You can give a single person an **own limit**, to deal with one case without touching the others.',
+          text: 'The **People** tab lists active people, without technical users, with their functions. At the top you choose the **Period** and type the **Spend limit for each person**: it applies to anyone with no own limit whose functions give none either. You can give a single person an **Own limit**, to deal with one case without touching the others.',
         },
         {
           type: 'list',
           items: [
-            'Each row shows the **limit in force** and where it comes from: **own**, from a **function** (with the function name) or **general**.',
+            'The columns are **Person**, **Functions**, **Own limit**, **Limit in force**, **Origin**, **Spent**, **Next reset**, **Last reset** and **Reset**. **Origin** says where the limit in force comes from: **Own limit**, **Limit of** followed by the function name, **General limit** or **No limit**. While you type, the limit in force and the origin update.',
             'If you remove the own limit, the person goes back to the function limit or the general one. The own limit stays with the person when they change function.',
-            '**Search by name** finds a person and shows their functions; a filter keeps only the people with an own limit, so you find the exceptions again.',
+            '**Search by name** finds a person; **Only own limits** keeps only the people with an own limit, so you find the exceptions again. A person with no functions shows **No function**.',
             'A person with no functions follows the general limit and the company limit.',
           ],
         },
@@ -141,8 +141,8 @@ const guide: HelpGuide = {
           headers: ['For the person the limit is', 'When'],
           rows: [
             ['**Own limit**', 'If the person has one.'],
-            ['**Amount for each person of the function**', 'If there is no own limit. With several functions the highest amount applies: a second function does not reduce the work allowed. An empty amount does not count.'],
-            ['**Spend limit for each person**', 'If there is neither an own limit nor a function amount.'],
+            ['**Each of its people** (amount of the function)', 'If there is no own limit. With several functions the highest amount applies: a second function does not reduce the work allowed. An empty amount does not count.'],
+            ['**Spend limit for each person**', 'If there is neither an own limit nor a function amount. It is the **General limit**.'],
           ],
         },
         {
@@ -159,15 +159,15 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             '**Save** applies to the tab you are in, only for the changed rows, all together or none.',
-            'If you leave the page with unsaved changes, QNET2 asks you to confirm.',
+            'After saving, **Spend limits saved.** appears. If you leave the page with unsaved changes, **Unsaved changes** appears: choose **Leave without saving** or **Stay here**.',
             'Every change of amount or period and every reset goes into the activity log, with author, date and values before and after. They do not appear in the history of the person or the function.',
             'Deleting a person or a function removes its row; deactivating a person keeps the row.',
-            'The page works with the keyboard and on a narrow screen.',
+            'The page works with the keyboard and on a narrow screen. **Reset now** does not touch the amounts you are typing.',
           ],
         },
         {
           type: 'tip',
-          text: 'The **AI assistant costs** page shows the same limits and the same spent amount, in the same words.',
+          text: 'The **AI assistant costs** page shows the same limits and the same spent amount, in the **Current period and limits** box, in the same words.',
         },
       ],
     },
@@ -183,10 +183,10 @@ const guide: HelpGuide = {
           type: 'table',
           headers: ['Limit reached', 'Message'],
           rows: [
-            ['**Of the person**', 'You have reached your assistant spend limit. It resets on Monday 14 December at 00:00.'],
-            ['**Of the function**', 'The Training function has reached the assistant spend limit. It resets on Monday 14 December at 00:00.'],
-            ['**Of the company**', 'The company has reached the assistant spend limit. It resets on Monday 14 December at 00:00.'],
-            ['**At zero**', 'The assistant is not available for you. Ask whoever administers QNET2.'],
+            ['**Of the person**', 'You have reached your assistant spending limit. It resets on Monday 14 December at 00:00.'],
+            ['**Of the function**', 'The Training function has reached the assistant spending limit. It resets on Monday 14 December at 00:00. If the name is not known: «One of your functions has reached the assistant spending limit.»'],
+            ['**Of the company**', 'The company has reached the assistant spending limit. It resets on Monday 14 December at 00:00.'],
+            ['**At zero**', 'The assistant is not available to you. Ask whoever administers QNET2.'],
           ],
         },
         {

@@ -176,14 +176,14 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'L\'amministratore può fissare quanto l\'assistente può spendere per te, per la tua funzione o per tutta l\'azienda. Quando un limite è raggiunto, l\'assistente non risponde più e sotto il tuo messaggio leggi **quale** limite è e **quando si azzera**, in ora italiana. Il messaggio non mostra importi.',
+          text: 'L\'amministratore può fissare quanto l\'assistente può spendere per te, per la tua funzione o per tutta l\'azienda. Quando un limite è raggiunto, l\'assistente non risponde più e sotto il tuo messaggio leggi **quale** limite è e **quando si azzera**, in ora italiana. Il messaggio non mostra importi e finisce con «Si azzera» seguito dal giorno e dall\'ora.',
         },
         {
           type: 'table',
           headers: ['Messaggio', 'Che cosa significa'],
           rows: [
             ['**Hai raggiunto il tuo limite di spesa dell\'assistente.**', 'È il tuo limite personale.'],
-            ['**La funzione … ha raggiunto il limite di spesa dell\'assistente.**', 'È il limite di una delle tue funzioni aziendali: si ferma chi ne fa parte.'],
+            ['**La funzione … ha raggiunto il limite di spesa dell\'assistente.** (o **Una delle tue funzioni ha raggiunto il limite di spesa dell\'assistente.**)', 'È il limite di una delle tue funzioni aziendali: si ferma chi ne fa parte.'],
             ['**L\'azienda ha raggiunto il limite di spesa dell\'assistente.**', 'È il limite di tutta l\'azienda: si ferma chiunque.'],
             ['**L\'assistente non è disponibile per te.**', 'Il tuo limite è a zero: non c\'è un\'ora da attendere. Chiedi a chi amministra QNET2.'],
           ],
