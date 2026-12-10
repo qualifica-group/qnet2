@@ -14,14 +14,14 @@ use App\Services\AiAssistant\Model\NormalizedTokenUsage;
 // Spec 0456 (chain of fallbacks), ADR 0031 rules 1 and 3: only an outage moves to the next model.
 
 /** A client that answers or fails as told, and remembers the requests it got. */
-function scriptedClient(ModelFailureKind|string $result, ?Closure $onCall = null): AiModelClient
+function scriptedClient(ModelFailureKind|string $result, ?Closure $onCall = null, bool $brokenStream = false): AiModelClient
 {
-    return new class($result, $onCall) implements AiModelClient
+    return new class($result, $onCall, $brokenStream) implements AiModelClient
     {
         /** @var list<ModelRequest> */
         public array $requests = [];
 
-        public function __construct(private ModelFailureKind|string $result, private ?Closure $onCall) {}
+        public function __construct(private ModelFailureKind|string $result, private ?Closure $onCall, private bool $brokenStream) {}
 
         public function service(): AiService
         {
@@ -35,7 +35,7 @@ function scriptedClient(ModelFailureKind|string $result, ?Closure $onCall = null
                 ($this->onCall)();
             }
             if ($this->result instanceof ModelFailureKind) {
-                throw new ModelCallException($this->result);
+                throw new ModelCallException($this->result, brokenStream: $this->brokenStream);
             }
 
             return new ModelResponse($this->result, [], 'stop', new NormalizedTokenUsage, model: $request->modelId);
@@ -142,6 +142,39 @@ it('fails with a fixed outage text when every model is down', function () {
         expect($e->kind)->toBe(ModelFailureKind::Outage)->and($e->getMessage())->toBe(__('ai_fallback.all_failed'));
     }
     expect($chain->attempts())->toHaveCount(2);
+});
+
+it('keeps the broken stream of an earlier attempt when a later one fails otherwise', function () {
+    $chain = chainOf([
+        ['main/model', scriptedClient(ModelFailureKind::Outage, null, true)],
+        ['res/one', scriptedClient(ModelFailureKind::Outage)],
+    ]);
+
+    try {
+        $chain->complete(chainRequest());
+        $this->fail('expected an exception');
+    } catch (ModelCallException $e) {
+        expect($e->brokenStream)->toBeTrue();
+    }
+});
+
+it('carries the broken stream into the exception of the turn time', function () {
+    $now = 0.0;
+    $chain = chainOf([
+        ['main/model', scriptedClient(ModelFailureKind::Outage, function () use (&$now) {
+            $now = 10.0;
+        }, true)],
+        ['res/one', scriptedClient('never')],
+    ], 5.0, function () use (&$now) {
+        return $now;
+    });
+
+    try {
+        $chain->complete(chainRequest());
+        $this->fail('expected an exception');
+    } catch (ModelCallException $e) {
+        expect($e->brokenStream)->toBeTrue();
+    }
 });
 
 it('does not try the next model once the turn time is over', function () {

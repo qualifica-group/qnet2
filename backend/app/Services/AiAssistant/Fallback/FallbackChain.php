@@ -55,7 +55,7 @@ final class FallbackChain implements AiModelClient
         foreach (array_slice($this->links, $this->start, null, true) as $index => $link) {
             // Step 1: the end of the turn time stops the chain before any new attempt
             if (($this->clock)() >= $this->deadlineAt) {
-                throw new ModelCallException(ModelFailureKind::Outage, __('ai_fallback.time_up'));
+                throw new ModelCallException(ModelFailureKind::Outage, __('ai_fallback.time_up'), brokenStream: $this->brokenStream);
             }
 
             // Step 2: call the model; an outage falls through to the next link
@@ -78,7 +78,7 @@ final class FallbackChain implements AiModelClient
         } catch (ModelCallException $e) {
             $this->record($link, FallbackOutcome::fromFailure($e->kind), $startedAt);
             if ($e->kind->movesToNextModel()) {
-                $this->brokenStream = $e->brokenStream;
+                $this->brokenStream = $this->brokenStream || $e->brokenStream;
 
                 return null;
             }
