@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
-import { ReportBarChart } from '@/components/ui/report-bar-chart'
-import { ReportStackedColumnChart } from '@/components/ui/report-stacked-column-chart'
 import { StatStackedBar } from '@/components/ui/stat-stacked-bar'
 import { chartToneColor } from '@/components/ui/stat-chart-tokens'
 import { StatCard } from '@/components/ui/stat-card'
-import { TrendLineChart } from '@/components/ui/trend-line-chart'
+import { CostBarsChart } from '@/features/ai-assistant-costs/cost-bars-chart'
+import { CostColumnsChart } from '@/features/ai-assistant-costs/cost-columns-chart'
+import { CostTrendChart } from '@/features/ai-assistant-costs/cost-trend-chart'
 import { FunctionRoseChart } from '@/features/ai-assistant-costs/function-rose-chart'
 import { FunctionCostTable, ModelCostTable, UserCostTable } from '@/features/ai-assistant-costs/cost-tables'
 import { CAP_DECIMALS, formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
@@ -53,7 +53,7 @@ function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
 
 const formatShare = (value: number) => value.toLocaleString(i18n.language, { style: 'percent', maximumFractionDigits: 1 })
 
-/** Tiles, charts and tables of one report. Charts load lazily (recharts stays out of the page chunk). */
+/** Tiles, charts and tables of one report. */
 export function CostReportView({ report }: { report: AiCostReport }) {
   const { t } = useTranslation('aiAssistantCosts')
   const { totals } = report
@@ -84,17 +84,18 @@ export function CostReportView({ report }: { report: AiCostReport }) {
         <StatCard label={t('totals.reasoning')} value={formatCount(totals.reasoning_tokens)} />
       </section>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <TrendLineChart
+        <CostTrendChart
           title={t('charts.byDay')}
-          months={daily.map((day) => day.date)}
+          categories={daily.map((day) => day.date)}
           series={[
             { key: 'cost', label: t('tables.cost'), values: daily.map((day) => Number(day.cost_usd)) },
             { key: 'average', label: t('charts.movingAverage'), values: daily.map((day) => Number(day.moving_average_usd)) },
           ]}
+          totalLabel={t('charts.total')}
           formatValue={formatUsd}
           emptyLabel={t('charts.empty')}
         />
-        <ReportStackedColumnChart
+        <CostColumnsChart
           title={t('charts.requestsByOutcome')}
           categories={daily.map((day) => day.date)}
           series={OUTCOMES.map((outcome) => ({
@@ -103,20 +104,22 @@ export function CostReportView({ report }: { report: AiCostReport }) {
             values: daily.map((day) => day[outcome.key]),
             color: chartToneColor(outcome.tone),
           }))}
+          totalLabel={t('charts.total')}
           formatValue={formatCount}
           emptyLabel={t('charts.emptyRequests')}
         />
         {functionPoints.length >= MIN_ROSE_PETALS ? (
           <FunctionRoseChart title={t('charts.byFunction')} rows={report.by_function} labels={roseLabels} formatAmount={formatUsd} formatShare={formatShare} />
         ) : (
-          <ReportBarChart title={t('charts.byFunction')} points={functionPoints} formatValue={formatUsd} emptyLabel={t('charts.empty')} allowDecimals />
+          <CostBarsChart title={t('charts.byFunction')} points={functionPoints} totalLabel={t('charts.total')} formatValue={formatUsd} formatShare={formatShare} emptyLabel={t('charts.empty')} />
         )}
-        <ReportBarChart
+        <CostBarsChart
           title={t('charts.byModel')}
           points={report.by_model.map((row) => ({ label: row.model_id, value: Number(row.cost_usd) }))}
+          totalLabel={t('charts.total')}
           formatValue={formatUsd}
+          formatShare={formatShare}
           emptyLabel={t('charts.empty')}
-          allowDecimals
         />
       </div>
       <OutcomeSplit daily={report.daily} />

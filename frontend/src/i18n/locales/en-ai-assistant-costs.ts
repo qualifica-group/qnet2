@@ -27,6 +27,7 @@ export const aiAssistantCosts = {
     noCap: 'No cap',
   },
   charts: {
+    total: 'Total',
     byDay: 'Cost per day',
     byFunction: 'Cost per business function',
     movingAverage: '7-day moving average',
