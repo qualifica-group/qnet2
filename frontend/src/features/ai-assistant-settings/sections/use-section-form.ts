@@ -54,7 +54,7 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
   const form = useForm<TValues>({ resolver, defaultValues: defaultValues as DefaultValues<TValues> })
 
   useFollowServerValues(form, defaultValues)
-  const { dirtyFields, isDirty } = form.formState
+  const { dirtyFields, isDirty, isSubmitting } = form.formState
 
   useReportDirty(section, isDirty)
 
@@ -79,5 +79,6 @@ export function useSectionForm<K extends AiSettingsSectionKey, TValues extends F
     })
   })
 
-  return { form, onSubmit, isPending: update.isPending }
+  // Locked from the click: the validation is asynchronous and the mutation starts after it
+  return { form, onSubmit, isPending: update.isPending || isSubmitting }
 }

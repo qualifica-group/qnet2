@@ -120,6 +120,15 @@ describe('People tab', () => {
     expect(within(rowOf('Cara')).getByText(/Ada Admin, 8 Dec 2026/)).toBeInTheDocument()
   })
 
+  it('still shows the date of the reset when the person who did it was deleted', async () => {
+    fetchUsersMock.mockResolvedValue({ ...reading, items: [{ ...cara, reset_by: null }] })
+    renderPeople()
+
+    expect(await screen.findByText('Cara')).toBeInTheDocument()
+    expect(within(rowOf('Cara')).getByText(/8 Dec 2026/)).toBeInTheDocument()
+    expect(within(rowOf('Cara')).queryByText('Never')).not.toBeInTheDocument()
+  })
+
   it('shows the limit in force and its origin that follow what is being typed, and goes back to the saved ones', async () => {
     renderPeople()
     await screen.findByText('Ann')

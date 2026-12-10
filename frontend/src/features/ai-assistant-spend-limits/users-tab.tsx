@@ -10,6 +10,7 @@ import { CAP_DECIMALS, formatUsd } from '@/features/ai-assistant-costs/format'
 import { SpendAmountField } from '@/features/ai-assistant-spend-limits/spend-amount-field'
 import { SpendPeriodField } from '@/features/ai-assistant-spend-limits/spend-period-field'
 import { formatItalianDateTime } from '@/features/ai-assistant-spend-limits/format'
+import { lastResetText } from '@/features/ai-assistant-spend-limits/spend-reset-texts'
 import { userLimitColumns, type UserLimitGridRow } from '@/features/ai-assistant-spend-limits/user-limit-grid'
 import { effectiveWhileTyping } from '@/features/ai-assistant-spend-limits/user-limit-logic'
 import type { UserLimitsEditor } from '@/features/ai-assistant-spend-limits/use-user-limits-editor'
@@ -40,7 +41,7 @@ export function UsersTab({ editor }: { editor: UserLimitsEditor }) {
           origin: t(`users.origin.${effective.source ?? 'none'}`, { name: effective.function?.name }),
           spent: formatUsd(row.spent_usd, CAP_DECIMALS),
           nextReset: reading ? formatItalianDateTime(reading.next_reset_at) : '',
-          lastReset: row.reset_at && row.reset_by ? t('users.lastResetBy', { name: row.reset_by.name, date: formatItalianDateTime(row.reset_at) }) : t('users.never'),
+          lastReset: lastResetText(t, row.reset_at, row.reset_by, 'users.lastReset'),
         }
       })
   }, [rows, search, ownOnly, defaultText, ownText, reading, t])

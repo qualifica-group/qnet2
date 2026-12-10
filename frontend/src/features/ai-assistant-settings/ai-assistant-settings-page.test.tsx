@@ -216,6 +216,17 @@ describe('AiAssistantSettingsPage', () => {
     await waitFor(() => expect(routing.getAllByRole('switch')[0]).toBeChecked())
   })
 
+  it('locks the controls from the first click, so two quick changes cannot start two saves', async () => {
+    render(<AiAssistantSettingsPage />, { wrapper })
+    const routing = within(await screen.findByRole('region', { name: 'Routing' }))
+
+    fireEvent.click(routing.getAllByRole('switch')[0])
+
+    expect(routing.getAllByRole('switch')[1]).toBeDisabled()
+    await waitFor(() => expect(updateSectionMock).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(routing.getAllByRole('switch')[1]).toBeEnabled())
+  })
+
   it('keeps the unsaved edits of another section after an automatic save', async () => {
     render(<AiAssistantSettingsPage />, { wrapper })
     const routing = within(await screen.findByRole('region', { name: 'Routing' }))

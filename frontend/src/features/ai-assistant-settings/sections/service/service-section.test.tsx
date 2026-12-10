@@ -132,6 +132,8 @@ describe('ServiceSection', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent(/OpenRouter/)
     expect(dialog).toHaveTextContent(/models .* deleted/)
+    expect(dialog).toHaveTextContent(/providers/)
+    expect(screen.getByText(/Changing the service clears .*providers/)).toBeInTheDocument()
     expect(dialog).toHaveTextContent(/stays stopped/)
     expect(updateSectionMock).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Change service' }))

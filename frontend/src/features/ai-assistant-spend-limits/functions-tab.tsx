@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatUsd } from '@/features/ai-assistant-costs/format'
 import { functionColumns, type FunctionGridRow } from '@/features/ai-assistant-spend-limits/function-grid-columns'
 import { formatItalianDateTime } from '@/features/ai-assistant-spend-limits/format'
+import { lastResetText } from '@/features/ai-assistant-spend-limits/spend-reset-texts'
 import { SpendPeriodField } from '@/features/ai-assistant-spend-limits/spend-period-field'
 import type { FunctionLimitsEditor } from '@/features/ai-assistant-spend-limits/use-function-limits-editor'
 
@@ -31,10 +32,7 @@ export function FunctionsTab({ editor }: { editor: FunctionLimitsEditor }) {
           memberText,
           spent: formatUsd(item.spent_usd),
           nextReset: reading ? formatItalianDateTime(reading.next_reset_at) : '',
-          lastReset:
-            item.reset_at && item.reset_by
-              ? t('lastReset.by', { name: item.reset_by.name, date: formatItalianDateTime(item.reset_at) })
-              : t('lastReset.never'),
+          lastReset: lastResetText(t, item.reset_at, item.reset_by),
           resetting: resettingId === item.id,
         })),
     [rows, search, reading, resettingId, t],

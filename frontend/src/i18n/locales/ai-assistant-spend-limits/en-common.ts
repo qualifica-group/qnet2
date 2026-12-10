@@ -21,6 +21,7 @@ export const commonSection = {
   nextReset: 'Next reset: {{date}} (Italian time)',
   lastReset: {
     by: 'Last reset: {{name}}, {{date}} (Italian time)',
+    dateOnly: 'Last reset: {{date}} (Italian time)',
     never: 'Never reset by hand',
   },
   reset: {

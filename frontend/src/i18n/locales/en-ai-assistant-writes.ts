@@ -29,8 +29,10 @@ export const aiAssistantWrites = {
     description: 'How many actions the assistant can run without asking for confirmation, and how many in an hour or a day. The connector states the maximums: you can lower a value, not raise it.',
     confirm: {
       title: 'When to ask for confirmation',
-      description: 'Up to these numbers, counted over {{minutes}} minutes for each person, the assistant writes at once. Above them, it shows the preview and waits for «Confirm». With 0 it always asks.',
+      description: 'Up to these numbers, counted over {{minutes}} for each person, the assistant writes at once. Above them, it shows the preview and waits for «Confirm». With 0 it always asks.',
       descriptionNoMinutes: 'Up to these numbers, counted over the minutes entered below for each person, the assistant writes at once. Above them, it shows the preview and waits for «Confirm». With 0 it always asks.',
+      minutesCount_one: '{{count}} minute',
+      minutesCount_other: '{{count}} minutes',
       threshold: 'Without confirmation',
       window: 'Minutes to count over',
       maxGroup: 'Most actions in one confirmation',

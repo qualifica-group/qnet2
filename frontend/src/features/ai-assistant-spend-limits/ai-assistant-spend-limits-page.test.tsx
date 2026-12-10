@@ -149,6 +149,14 @@ describe('Company tab', () => {
     expect(await screen.findByText('Never reset by hand')).toBeInTheDocument()
   })
 
+  it('still shows the date of the reset when the person who did it was deleted', async () => {
+    fetchCompanyMock.mockResolvedValue({ ...company, reset_at: '2026-12-08T09:30:00Z', reset_by: null })
+    renderPage()
+
+    expect(await screen.findByText(/Last reset: 8 Dec 2026/)).toBeInTheDocument()
+    expect(screen.queryByText('Never reset by hand')).not.toBeInTheDocument()
+  })
+
   it('asks before leaving with unsaved edits, and not without them', async () => {
     const { router, confirm } = renderPage(vi.fn<ConfirmFn>().mockResolvedValue(false))
     await screen.findByDisplayValue('100,00')

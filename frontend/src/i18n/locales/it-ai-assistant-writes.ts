@@ -29,8 +29,10 @@ export const aiAssistantWrites = {
     description: 'Quante azioni l\'assistente può eseguire senza chiedere conferma e quante in un\'ora o in un giorno. Il connettore indica i massimi: puoi scendere, non salire.',
     confirm: {
       title: 'Quando chiedere conferma',
-      description: 'Fino a questi numeri, contati su {{minutes}} minuti per ogni persona, l\'assistente scrive subito. Oltre, mostra l\'anteprima e aspetta «Conferma». Con 0 chiede sempre.',
+      description: 'Fino a questi numeri, contati su {{minutes}} per ogni persona, l\'assistente scrive subito. Oltre, mostra l\'anteprima e aspetta «Conferma». Con 0 chiede sempre.',
       descriptionNoMinutes: 'Fino a questi numeri, contati sui minuti indicati sotto per ogni persona, l\'assistente scrive subito. Oltre, mostra l\'anteprima e aspetta «Conferma». Con 0 chiede sempre.',
+      minutesCount_one: '{{count}} minuto',
+      minutesCount_other: '{{count}} minuti',
       threshold: 'Senza conferma',
       window: 'Minuti su cui contare',
       maxGroup: 'Azioni massime in una sola conferma',

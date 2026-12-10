@@ -35,8 +35,24 @@ describe('WritePolicySection', () => {
     expect(screen.getByRole('spinbutton', { name: /^Azioni massime in una sola conferma/ })).toHaveValue(50)
     expect(screen.getByRole('spinbutton', { name: /^Nell'ultima ora: Eliminazioni/ })).toHaveValue(10)
     expect(screen.getAllByText('massimo 10')).toHaveLength(4)
-    expect(screen.getByText('massimo 50')).toBeInTheDocument()
     expect(screen.getAllByText('massimo 300')).toHaveLength(2)
+  })
+
+  it('tells one note under the window and the largest group: the range up to the ceiling when it is known', () => {
+    setup({ policy: POLICY, ceilings: { ...POLICY, finestra_ms: 300000 }, ceilings_reason: null })
+
+    expect(screen.getByText('ammesso da 1 a 5')).toBeInTheDocument()
+    expect(screen.getByText('ammesso da 1 a 50')).toBeInTheDocument()
+    expect(screen.queryByText('ammesso da 1 a 60')).not.toBeInTheDocument()
+    expect(screen.queryByText('massimo 5')).not.toBeInTheDocument()
+    expect(screen.queryByText('massimo 50')).not.toBeInTheDocument()
+  })
+
+  it('keeps the notes of the contract when the ceilings are unknown', () => {
+    setup({ policy: POLICY, ceilings: null, ceilings_reason: 'unreachable' })
+
+    expect(screen.getByText('ammesso da 1 a 60')).toBeInTheDocument()
+    expect(screen.getByText('minimo 1')).toBeInTheDocument()
   })
 
   it('splits the section in two boxes, each kind of action written once per box', () => {
@@ -65,6 +81,12 @@ describe('WritePolicySection', () => {
     expect(screen.getByText(/contati sui minuti indicati sotto per ogni persona/)).toBeInTheDocument()
     fireEvent.change(minutes, { target: { value: 'abc' } })
     expect(screen.getByText(/contati sui minuti indicati sotto per ogni persona/)).toBeInTheDocument()
+    for (const value of ['0.5', '1e2', '61', '0']) {
+      fireEvent.change(minutes, { target: { value } })
+      expect(screen.getByText(/contati sui minuti indicati sotto per ogni persona/)).toBeInTheDocument()
+    }
+    fireEvent.change(minutes, { target: { value: '1' } })
+    expect(screen.getByText(/contati su 1 minuto per ogni persona/)).toBeInTheDocument()
   })
 
   it('refuses a value above the ceiling with a fixed text on the field, wired as an accessible error, and sends nothing', async () => {

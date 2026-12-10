@@ -21,6 +21,7 @@ export const commonSection = {
   nextReset: 'Prossimo azzeramento: {{date}} (ora italiana)',
   lastReset: {
     by: 'Ultimo azzeramento: {{name}}, {{date}} (ora italiana)',
+    dateOnly: 'Ultimo azzeramento: {{date}} (ora italiana)',
     never: 'Mai azzerato a mano',
   },
   reset: {

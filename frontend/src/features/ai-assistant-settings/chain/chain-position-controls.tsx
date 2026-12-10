@@ -55,12 +55,14 @@ interface ProviderProps {
   /** Tags of the preferred providers in order; empty is the fastest at the moment. */
   value: string[]
   routing: ChainRouting
+  /** Refusals of single providers, by their place in `value`. */
+  errors?: Record<number, string>
   disabled: boolean
   onChange: (tags: string[]) => void
 }
 
 /** Providers of one position (OpenRouter only): the button names the first and how many more, the grid under the row changes them. */
-export function ChainProviderControl({ modelId, name, level, value, routing, disabled, onChange }: ProviderProps) {
+export function ChainProviderControl({ modelId, name, level, value, routing, errors = {}, disabled, onChange }: ProviderProps) {
   const { t } = useTranslation('aiAssistantSettings', { keyPrefix: 'chain.panel' })
   const [open, setOpen] = useState(false)
   const catalog = useProviderCatalog(modelId, routing.zdr, routing.dataCollection, routing.requireParameters, level, open || value.length > 0)
@@ -92,6 +94,11 @@ export function ChainProviderControl({ modelId, name, level, value, routing, dis
           )}
         </div>
       ) : null}
+      {Object.entries(errors).map(([place, message]) => (
+        <p key={place} role="alert" className="basis-full text-xs text-destructive">
+          {nameOf(value[Number(place)] ?? '')}: {message}
+        </p>
+      ))}
     </>
   )
 }

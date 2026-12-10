@@ -54,6 +54,8 @@ interface FieldProps {
 
 function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, hideLabel = false, control }: FieldProps) {
   const { t } = useTranslation('aiAssistantWrites')
+  // The ceiling of the connector, when known, is the one largest value told
+  const upper = ceiling !== null ? ceiling / unit : max
   return (
     <FormField
       control={control}
@@ -64,8 +66,9 @@ function PolicyField({ field, label, ceiling, unit = 1, min = 0, max, hideLabel 
           <FormControl>
             <Input type="number" min={min} step={unit === 1 ? 1 : 'any'} {...input} />
           </FormControl>
-          {min > 0 ? <FormDescription className="text-xs">{max === undefined ? t('section.minimum', { min }) : t('section.range', { min, max })}</FormDescription> : null}
-          {ceiling !== null ? <FormDescription className="text-xs">{t('section.ceiling', { max: ceiling / unit })}</FormDescription> : null}
+          {min > 0 && upper !== undefined ? <FormDescription className="text-xs">{t('section.range', { min, max: upper })}</FormDescription> : null}
+          {min > 0 && upper === undefined ? <FormDescription className="text-xs">{t('section.minimum', { min })}</FormDescription> : null}
+          {min === 0 && ceiling !== null ? <FormDescription className="text-xs">{t('section.ceiling', { max: ceiling / unit })}</FormDescription> : null}
           <FormMessage className="text-xs" />
         </FormItem>
       )}
@@ -122,7 +125,7 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
   )
   const windowText = useWatch({ control: form.control, name: 'window_minutes' })
   const minutes = Number(windowText)
-  const minutesKnown = windowText.trim() !== '' && Number.isFinite(minutes) && minutes > 0
+  const minutesKnown = /^\d{1,15}$/.test(windowText.trim()) && minutes >= WINDOW_MIN_MS / MS_PER_MINUTE && minutes <= WINDOW_MAX_MS / MS_PER_MINUTE
   const confirmRows: ClassRow[] = [{ title: t('section.confirm.threshold'), prefix: 'threshold', key: 'soglia' }]
   const blockRows: ClassRow[] = [
     { title: t('section.block.hourLimit'), prefix: 'hour_limit', key: 'limite_ora' },
@@ -153,7 +156,7 @@ export function WritePolicySection({ view, isSaving, saveError, onSave }: Props)
           <fieldset disabled={isSaving} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
           {box(
             t('section.confirm.title'),
-            minutesKnown ? t('section.confirm.description', { minutes }) : t('section.confirm.descriptionNoMinutes'),
+            minutesKnown ? t('section.confirm.description', { minutes: t('section.confirm.minutesCount', { count: minutes }) }) : t('section.confirm.descriptionNoMinutes'),
             <>
               {perClassGrid(confirmRows)}
               <div className="grid gap-3 sm:grid-cols-2">

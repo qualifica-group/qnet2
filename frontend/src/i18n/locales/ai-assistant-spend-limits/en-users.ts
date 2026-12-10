@@ -10,8 +10,7 @@ export const usersSection = {
     ownFor: 'Own limit of {{name}}',
     noFunctions: 'No function',
     noLimit: 'No limit',
-    never: 'Never',
-    lastResetBy: '{{name}}, {{date}}',
+    lastReset: { by: '{{name}}, {{date}}', dateOnly: '{{date}}', never: 'Never' },
     origin: {
       own: 'Own limit',
       function: 'Limit of {{name}}',
