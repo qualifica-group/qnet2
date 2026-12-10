@@ -61,7 +61,7 @@ final class MeteredLinkClient implements AiModelClient
         $request = $this->priced($request, $this->pricing->routing($prices), $model);
 
         // Step 2: reserve the highest cost this call can have; over a cap, no call is made
-        $reservation = $this->reserve($request, $prices, $model);
+        $reservation = $this->reserve($request, $prices);
 
         // Step 3: the call; a failure before any byte of the response charges nothing, one after it
         // may have been charged: it is settled with the declared cost, or the reservation, and flagged
@@ -76,7 +76,8 @@ final class MeteredLinkClient implements AiModelClient
         try {
             $response = $this->inner->complete($request, $watched);
         } catch (ModelCallException $exception) {
-            $this->settleFailure($request->modelId, $reservation, $exception->responseStarted, $exception->usage);
+            // A stream cut half way declares counters that stop at its first events: the call is settled as of unknown cost
+            $this->settleFailure($request->modelId, $reservation, $exception->responseStarted, $exception->brokenStream ? new NormalizedTokenUsage : $exception->usage);
             if ($streamed && $exception->kind->movesToNextModel()) {
                 $this->dropPartialText();
             }
@@ -92,7 +93,7 @@ final class MeteredLinkClient implements AiModelClient
         // Step 4: the real cost replaces the reservation
         $usage = $this->pricing->usage($request->modelId, $response->provider, $response->usage, $response->model);
         $settlement = $this->ledger->settle($reservation, $usage);
-        $this->run->addUsage($usage);
+        $this->run->addUsage($usage, $settlement->entry->cost_usd);
 
         if ($settlement->limitReached !== null) {
             throw $this->limitStop($settlement->limitReached);
@@ -121,13 +122,12 @@ final class MeteredLinkClient implements AiModelClient
         }
     }
 
-    private function reserve(ModelRequest $request, AiPriceCeiling $prices, ?ModelDescriptor $model): AiReservation
+    private function reserve(ModelRequest $request, AiPriceCeiling $prices): AiReservation
     {
         $bytes = strlen((string) json_encode([$request->system, NeutralHistory::toArray($request->messages), $request->tools], JSON_UNESCAPED_UNICODE));
-        $tokens = $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens);
 
         try {
-            return $this->ledger->reserve($this->run->turn->userMessage, $bytes, $tokens, $prices, $this->settings->operatingParameters);
+            return $this->ledger->reserve($this->run->turn->userMessage, $bytes, $request->maxOutputTokens, $prices, $this->settings->operatingParameters);
         } catch (AiSpendLimitReached $limit) {
             throw $this->limitStop($limit->scope);
         }
@@ -150,7 +150,9 @@ final class MeteredLinkClient implements AiModelClient
 
     /**
      * A request without a level (a reserve) to a model that cannot go without reasoning takes the default
-     * level of that model; any other keeps what it has, and `routing` gets the service's price limits.
+     * level of that model; any other keeps what it has, and `routing` gets the service's price limits. The
+     * output maximum is lowered to what the model can produce: it is sent as it is reserved, so a call never
+     * outgrows its reservation.
      */
     private function priced(ModelRequest $request, array $routing, ?ModelDescriptor $model): ModelRequest
     {
@@ -159,7 +161,7 @@ final class MeteredLinkClient implements AiModelClient
             $request->system,
             $request->messages,
             $request->tools,
-            $request->maxOutputTokens,
+            $model === null ? $request->maxOutputTokens : AiReservationTokenCap::outputTokens($model, $request->maxOutputTokens),
             $request->timeoutSeconds,
             $request->connectTimeoutSeconds,
             $request->reasoningEffort ?? ($model?->reasoningRequired ? AiReasoningLevel::defaultFor($model) : null),
@@ -185,7 +187,6 @@ final class MeteredLinkClient implements AiModelClient
         }
 
         $usage = $this->pricing->usage($modelId, null, $declared);
-        $this->ledger->settle($reservation, $usage);
-        $this->run->addUsage($usage);
+        $this->run->addUsage($usage, $this->ledger->settle($reservation, $usage)->entry->cost_usd);
     }
 }
