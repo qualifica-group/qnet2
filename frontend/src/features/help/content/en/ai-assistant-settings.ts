@@ -4,7 +4,7 @@ const guide: HelpGuide = {
   key: 'ai-assistant-settings',
   title: 'AI assistant settings',
   summary:
-    'Here the super-admin chooses the model of the AI assistant, sets how OpenRouter routes the requests, writes the additional instructions and turns the assistant on or off.',
+    'Here the super-admin chooses the service and the model of the AI assistant (OpenRouter, Anthropic or OpenAI), sets how OpenRouter routes the requests, writes the additional instructions and turns the assistant on or off.',
   sections: [
     {
       id: 'overview',
@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'The OpenRouter key is not set here: it lives in the server configuration. The page only tells you whether it is **Present** or **Missing**, and never shows it.',
+          text: 'The keys of the services are set in the **Service and keys** section. A saved key is never shown again: the page only tells you whether it is **Present** or **Not set**, with its last four characters, and you can replace or remove it.',
         },
       ],
     },
@@ -27,12 +27,31 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'With OpenRouter active you first see the grid of model **families** (for example Anthropic, OpenAI), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list.',
+            'You see the models of the **service in force**. With OpenRouter or Anthropic you first see the grid of model **families** (for example Opus, Sonnet and Haiku for Anthropic), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list. With OpenAI the list opens straight on the models.',
             'The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.',
             'The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, images, documents, audio, video) and the reasoning levels. Click a header to sort by cost or by date.',
             'The **Trend** and **Tool use (7 days)** columns tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show "—". Both columns can be sorted.',
             'Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.',
-            'The list comes from QNET2, which reads it from OpenRouter and keeps it for a few minutes. If OpenRouter does not answer, you see a message and can try again later. A model outside the list cannot be saved.',
+            'The list comes from QNET2, which reads it from the service with the saved key and keeps it for a few minutes. If the service does not answer, you see a message and can try again later. A model outside the list cannot be saved. When you change the main model, the reasoning level you saved is kept only if the new model offers it.',
+            'Anthropic and OpenAI have no usage columns. The Anthropic list shows no prices (the service does not publish them); the OpenAI list takes context, inputs and levels from the public OpenRouter catalog and shows its prices when it lists the model.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'direct-prices',
+      title: 'Anthropic and OpenAI: prices',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'With Anthropic or OpenAI active, the cost of every reply is computed from the **prices per million tokens** you save in the **Service and keys** section: input, output and, if the service has them, cache read and write. **Input and output are required for every model the assistant uses**, the main one and the reserves: without them the section cannot be saved and, if a price is missing, the assistant stops with a fixed message and calls nothing.',
+        },
+        {
+          type: 'list',
+          items: [
+            'For the models you already chose, the section offers **Set the prices of** the model: the price is filled in with the one of the public OpenRouter catalog, when it lists the model, and you can correct it. Other models are added by their id.',
+            'Cache read and write are optional: when empty, the input price applies.',
+            'The monthly spend caps count these costs as well. With OpenRouter active the cost is the one OpenRouter reports and there are no prices to set.',
           ],
         },
       ],
