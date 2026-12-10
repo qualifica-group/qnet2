@@ -129,6 +129,7 @@ it('refuses with 422 and saves nothing: unknown id, super-admin, technical, inac
 })->with([
     'unknown id' => [fn ($a) => ['items' => [['id' => $a->id, 'overrides' => air_overrides(['delete' => true])], ['id' => 99999, 'overrides' => air_overrides()]]]],
     'super-admin' => [fn ($a, $t, $i, $admin) => ['items' => [['id' => $a->id, 'overrides' => air_overrides(['delete' => true])], ['id' => $admin->id, 'overrides' => air_overrides(['delete' => true])]]]],
+    'super-admin, id sent as text' => [fn ($a, $t, $i, $admin) => ['items' => [['id' => (string) $admin->id, 'overrides' => air_overrides(['delete' => true])]]]],
     'technical user' => [fn ($a, $t) => ['items' => [['id' => $a->id, 'overrides' => air_overrides(['delete' => true])], ['id' => $t->id, 'overrides' => air_overrides()]]]],
     'inactive user' => [fn ($a, $t, $i) => ['items' => [['id' => $a->id, 'overrides' => air_overrides(['delete' => true])], ['id' => $i->id, 'overrides' => air_overrides()]]]],
     'unknown key' => [fn ($a) => ['items' => [['id' => $a->id, 'overrides' => air_overrides(['export' => true])]]]],
