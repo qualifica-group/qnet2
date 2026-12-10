@@ -51,11 +51,21 @@ export interface AiMessageMention {
   label: string
 }
 
+/** What the server read of a spreadsheet attachment (ticket 20); `truncated` when it was cut at `max_rows`. */
+export interface AiSheetTruncation {
+  sheet: string
+  rows_shown: number
+  max_rows: number
+  truncated: boolean
+}
+
 export interface AiMessageAttachment {
   id: number
   original_name: string
   mime_type: string
   size: number
+  /** Only for a spreadsheet. */
+  sheet?: AiSheetTruncation | null
 }
 
 export interface AiMessage {
@@ -76,9 +86,13 @@ export interface AiAssistantLimits {
   max_mentions: number
   max_files: number
   max_file_size_kb: number
-  /** False for a text-only model: the composer offers no attachment (spec 0433). */
+  /** False only when the maximum number of files is zero: sheets are always allowed (ticket 20). */
   accepts_attachments: boolean
   accepted_mimes: string[]
+  /** Extensions of the sheets the server reads (`xlsx`, `xls`, `csv`). */
+  accepted_extensions: string[]
+  /** Rows of a sheet the assistant reads. */
+  sheet_max_rows: number
   /** How often the browser reads the state of a running turn (0433, D-15). */
   poll_interval_ms: number
 }

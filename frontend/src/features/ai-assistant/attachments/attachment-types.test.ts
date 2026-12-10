@@ -12,6 +12,7 @@ const SHEETS_ONLY: AiAttachmentLimits = {
   max_files: 3,
   accepted_mimes: ['application/vnd.ms-excel', 'text/csv'],
   accepted_extensions: ['xlsx', 'xls', 'csv'],
+  sheet_max_rows: 200,
 }
 const WITH_PDF: AiAttachmentLimits = { ...SHEETS_ONLY, accepted_mimes: [...SHEETS_ONLY.accepted_mimes, 'application/pdf'] }
 
@@ -44,11 +45,5 @@ describe('attachment types of the composer', () => {
     expect(canAttachFiles({ ...SHEETS_ONLY, max_files: 0 })).toBe(false)
     expect(canAttachFiles({ ...SHEETS_ONLY, accepts_attachments: false })).toBe(false)
     expect(canAttachFiles({ ...SHEETS_ONLY, accepted_mimes: [], accepted_extensions: [] })).toBe(false)
-  })
-
-  it('reads a limits object without the extension list (configuration not yet extended)', () => {
-    const legacy = { accepts_attachments: true, max_files: 2, accepted_mimes: ['application/pdf'] }
-    expect(acceptAttribute(legacy)).toBe('application/pdf')
-    expect(isAcceptedFile(file('a.pdf', 'application/pdf'), legacy)).toBe(true)
   })
 })

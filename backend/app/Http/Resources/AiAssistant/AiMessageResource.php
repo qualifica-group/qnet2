@@ -27,6 +27,7 @@ class AiMessageResource extends JsonResource
                 'original_name' => $attachment->original_name,
                 'mime_type' => $attachment->mime_type,
                 'size' => $attachment->size,
+                'sheet' => $attachment->metadata['sheet'] ?? null,
             ])->values()->all(),
             'model' => $this->model,
             'input_tokens' => $this->input_tokens,

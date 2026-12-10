@@ -6,15 +6,19 @@ namespace App\Services\AiAssistant\Agent;
 
 use App\Models\AiMessage;
 use App\Models\AiTurn;
+use App\Models\Attachment;
+use App\Services\AiAssistant\Catalog\ModelInput;
 use App\Services\AiAssistant\Memory\AiConversationMemory;
 use App\Services\AiAssistant\Memory\AiMemoryEntry;
 use App\Services\AiAssistant\Memory\AiMemoryInput;
 use App\Services\AiAssistant\Memory\AiMemoryPlan;
+use App\Services\AiAssistant\Model\AttachmentPart;
 use App\Services\AiAssistant\Model\NeutralMessage;
 use App\Services\AiAssistant\Model\NeutralRole;
 use App\Services\AiAssistant\Model\TextPart;
 use App\Services\AiAssistant\Model\ToolDefinition;
 use App\Services\AiAssistant\Settings\AiOperatingParameters;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Messages sent to the model for a turn (spec 0433, D-5): the memory plans them (fixed core, then
@@ -54,8 +58,9 @@ final class AgentMessageBuilder
      * ride on the answer of that turn, so no tool result appears without the call it answers.
      *
      * @param  list<ToolDefinition>  $tools
+     * @param  ?AiTurn  $turn  when given, the files of its message ride on the last person message
      */
-    public function request(AiMemoryPlan $plan, array $tools = []): TurnPrompt
+    public function request(AiMemoryPlan $plan, array $tools = [], ?AiTurn $turn = null): TurnPrompt
     {
         $system = [];
         $messages = [];
@@ -89,7 +94,46 @@ final class AgentMessageBuilder
             $messages[] = new NeutralMessage(NeutralRole::from($entry->role), [new TextPart($entry->text)]);
         }
 
+        $files = $turn === null ? [] : $this->attachmentParts($turn);
+        $last = $messages[array_key_last($messages)] ?? null;
+        if ($files !== [] && $last?->role === NeutralRole::User) {
+            $messages[array_key_last($messages)] = new NeutralMessage(NeutralRole::User, [...$last->parts, ...$files]);
+        }
+
         return new TurnPrompt(implode("\n\n", $system), $messages, $tools);
+    }
+
+    /**
+     * What the person attached to the message that starts the turn: a sheet as the text table saved at upload,
+     * any other file as bytes for the model. Files of earlier messages are not sent again.
+     *
+     * @return list<TextPart|AttachmentPart>
+     */
+    private function attachmentParts(AiTurn $turn): array
+    {
+        $parts = [];
+
+        /** @var Attachment $attachment */
+        foreach ($turn->userMessage->attachments()->orderBy('id')->get() as $attachment) {
+            $table = $attachment->metadata['text'] ?? null;
+            if ($table !== null) {
+                $parts[] = new TextPart('<attachment name="'.$this->xml($attachment->original_name).'">'."\n".$this->xml($table, attribute: false)."\n</attachment>");
+
+                continue;
+            }
+
+            $kind = match (true) {
+                str_starts_with((string) $attachment->mime_type, 'image/') => ModelInput::Image,
+                str_starts_with((string) $attachment->mime_type, 'audio/') => ModelInput::Audio,
+                default => ModelInput::Document,
+            };
+            $bytes = Storage::disk($attachment->disk)->get($attachment->path);
+            if ($bytes !== null) {
+                $parts[] = new AttachmentPart($kind, (string) $attachment->mime_type, $attachment->original_name, base64_encode($bytes));
+            }
+        }
+
+        return $parts;
     }
 
     /**

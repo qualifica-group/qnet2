@@ -47,7 +47,7 @@ final class AgentTurnMemory
             $plan = $this->memory->plan($this->messages->input($turn, $settings->instructionSections->compose(), $definitions, $window, $settings->operatingParameters));
         }
 
-        return $this->messages->request($plan, $tools);
+        return $this->messages->request($plan, $tools, $turn);
     }
 
     /** The window the service lists for the model, or the prudent configured one when it does not say. */

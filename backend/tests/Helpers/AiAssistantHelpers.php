@@ -4,7 +4,11 @@ use App\Models\AiConversation;
 use App\Models\AiServiceCredential;
 use App\Models\AiTurn;
 use App\Models\User;
-use App\Services\AiAssistant\AiModelCapabilities;
+use App\Services\AiAssistant\Catalog\ApiKeySource;
+use App\Services\AiAssistant\Catalog\ModelDescriptor;
+use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Catalog\ModelPrices;
+use App\Services\AiAssistant\Settings\OpenRouterCatalog;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -66,7 +70,7 @@ if (! function_exists('aiapi_configure')) {
         // REQUIREMENT CHANGED (D-16): both surfaces are off by default and the API answers 404 without them.
         config()->set('ai-assistant.floating_enabled', true);
         config()->set('ai-assistant.page_enabled', true);
-        config()->set('ai-assistant.openrouter', ['base_url' => AIAPI_OPENROUTER_URL, 'api_key' => AIAPI_OPENROUTER_KEY, 'site_url' => null, 'app_name' => null]);
+        config()->set('ai-assistant.openrouter', ['base_url' => AIAPI_OPENROUTER_URL, 'site_url' => null, 'app_name' => null]);
         // REQUIREMENT CHANGED (spec 0456): the key of the service is read from the saved credential
         AiServiceCredential::query()->updateOrCreate(['service' => 'openrouter'], ['api_key' => AIAPI_OPENROUTER_KEY]);
         config()->set('ai-assistant.connector.url', AIAPI_CONNECTOR_URL);
@@ -353,15 +357,25 @@ if (! function_exists('aiapi_send')) {
     }
 }
 
-if (! function_exists('aiapi_model_accepts_attachments')) {
-    /** A model that takes files: the real one is text-only, so the file validation path needs this stand-in. */
-    function aiapi_model_accepts_attachments(): void
+if (! function_exists('aiapi_main_model_inputs')) {
+    /**
+     * The inputs the main model takes (default: text only), the way the OpenRouter catalog would list them.
+     *
+     * @param  list<ModelInput>  $inputs
+     */
+    function aiapi_main_model_inputs(array $inputs): void
     {
-        app()->instance(AiModelCapabilities::class, new class extends AiModelCapabilities
+        app()->instance(OpenRouterCatalog::class, new class($inputs) extends OpenRouterCatalog
         {
-            public function acceptsAttachments(): bool
+            /** @param  list<ModelInput>  $inputs */
+            public function __construct(private readonly array $inputs)
             {
-                return true;
+                parent::__construct(app(ApiKeySource::class));
+            }
+
+            public function find(string $modelId): ModelDescriptor
+            {
+                return new ModelDescriptor($modelId, $modelId, 'test', null, 200000, null, $this->inputs, [], null, false, true, new ModelPrices);
             }
         });
     }

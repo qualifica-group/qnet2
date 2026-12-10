@@ -4,13 +4,17 @@ namespace App\Http\Requests\AiAssistant;
 
 use App\Actions\AiAssistant\SendAiMessageData;
 use App\Models\AiConversation;
-use App\Services\AiAssistant\AiModelCapabilities;
+use App\Services\AiAssistant\Attachments\AllowedAttachmentTypes;
+use App\Services\AiAssistant\Attachments\AllowedAttachmentTypesResolver;
+use App\Services\AiAssistant\Attachments\SpreadsheetAttachmentConverter;
+use App\Services\AiAssistant\Attachments\SpreadsheetTable;
 use App\Services\AiAssistant\Guides\GuideIndexEntry;
 use App\Services\AiAssistant\Mentions\AiMentionRegistry;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
-use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 
 /**
  * One chat turn (spec 0347). Authorization runs first (owner of the
@@ -26,6 +30,9 @@ class StoreAiMessageRequest extends FormRequest
     /** Upper bound of the guide index, well above the guides authored today. */
     private const int GUIDE_INDEX_MAX_ENTRIES = 200;
 
+    /** @var array<int, SpreadsheetTable> the sheets among the files, read while the type rule runs */
+    private array $sheets = [];
+
     public function authorize(): bool
     {
         $conversation = $this->route('conversation');
@@ -39,23 +46,12 @@ class StoreAiMessageRequest extends FormRequest
      */
     public function rules(): array
     {
-        // A text-only model (or no accepted type) takes no attachment at all.
-        $mimes = app(AiModelCapabilities::class)->acceptsAttachments() ? (array) config('ai-assistant.accepted_mimes') : [];
-
         return [
             'content' => ['required', 'string', 'max:'.(int) config('ai-assistant.max_message_chars')],
             'mentions' => ['sometimes', 'array', 'max:'.(int) config('ai-assistant.max_mentions')],
             'mentions.*.module' => ['required', 'string', Rule::in(app(AiMentionRegistry::class)->modules())],
             'mentions.*.id' => ['required', 'integer', 'min:1'],
-            'files' => $mimes === []
-                ? ['prohibited']
-                : ['sometimes', 'array', 'max:'.(int) config('ai-assistant.max_files')],
-            'files.*' => $mimes === [] ? [] : [
-                'file',
-                'mimetypes:'.implode(',', $mimes),
-                'extensions:'.implode(',', $this->extensionsFor($mimes)),
-                'max:'.(int) config('ai-assistant.max_file_size_kb'),
-            ],
+            ...$this->fileRules(),
             'page_guide_key' => ['nullable', 'string', 'max:'.self::GUIDE_KEY_MAX_CHARS],
             'page_guide_text' => ['nullable', 'string', 'max:'.(int) config('ai-assistant.guide_max_chars')],
             'guide_index' => ['sometimes', 'array', 'max:'.self::GUIDE_INDEX_MAX_ENTRIES],
@@ -72,7 +68,11 @@ class StoreAiMessageRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['files.prohibited' => __('The assistant model accepts text only: attachments are not allowed.')];
+        return [
+            'files.prohibited' => __('Attachments are not allowed.'),
+            'files.max' => __('Too many files are attached.'),
+            'files.*.max' => __('A file is too big.'),
+        ];
     }
 
     public function toData(): SendAiMessageData
@@ -94,22 +94,54 @@ class StoreAiMessageRequest extends FormRequest
                 static fn (array $entry): GuideIndexEntry => GuideIndexEntry::fromArray($entry),
                 $validated['guide_index'] ?? [],
             )),
+            sheets: $this->sheets,
         );
     }
 
     /**
-     * File extensions matching the accepted MIME types (spoof defence next to the MIME rule).
+     * The model and its catalog are asked only when the message carries files.
      *
-     * @param  array<int, string>  $mimes
-     * @return list<string>
+     * @return array<string, array<int, mixed>>
      */
-    private function extensionsFor(array $mimes): array
+    private function fileRules(): array
     {
-        $types = MimeTypes::getDefault();
+        if (! $this->has('files')) {
+            return [];
+        }
 
-        return array_values(array_unique(array_merge(...array_map(
-            static fn (string $mime): array => $types->getExtensions($mime),
-            $mimes,
-        ))));
+        $types = app(AllowedAttachmentTypesResolver::class)->current();
+
+        return $types->accepts()
+            ? ['files' => ['array', 'max:'.$types->maxFiles], 'files.*' => ['bail', 'file', 'max:'.$types->maxFileSizeKb, $this->typeRule($types)]]
+            : ['files' => ['prohibited']];
+    }
+
+    /**
+     * Type allowed for the main model; a sheet is read here once, so a file that cannot be read never gets stored.
+     */
+    private function typeRule(AllowedAttachmentTypes $types): Closure
+    {
+        return function (string $attribute, mixed $file, Closure $fail) use ($types): void {
+            if (! $file instanceof UploadedFile) {
+                return;
+            }
+
+            $extension = $file->getClientOriginalExtension();
+            if (! $types->allows((string) $file->getMimeType(), $extension)) {
+                $fail(__('This file type is not allowed with the current model.'));
+
+                return;
+            }
+
+            if (! in_array(strtolower($extension), AllowedAttachmentTypes::SHEET_EXTENSIONS, true)) {
+                return;
+            }
+
+            try {
+                $this->sheets[(int) substr($attribute, strlen('files.'))] = app(SpreadsheetAttachmentConverter::class)->convertUpload($file, $types->sheetMaxRows);
+            } catch (Throwable) {
+                $fail(__('The spreadsheet could not be read.'));
+            }
+        };
     }
 }

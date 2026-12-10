@@ -81,15 +81,23 @@ const guide: HelpGuide = {
     },
     {
       id: 'attachments',
-      title: 'Attaching files and images',
+      title: 'Attaching spreadsheets and other files',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Attachments appear only if the model configured by the administrator accepts them. Today the model is text-only: the field has no paperclip and the server refuses new attachments. If the administrator switches to a model that accepts them, the paperclip will appear to attach PDFs and images (PNG, JPG, WEBP), with the limits on number and size shown before sending.',
+          text: 'With the paperclip you can attach a spreadsheet (.xlsx, .xls or CSV), for example a list of work orders to check or to create: the assistant reads it and acts on its content. Spreadsheets can always be attached, with any model.',
+        },
+        {
+          type: 'paragraph',
+          text: 'Images (PNG, JPG, WEBP), PDFs and audio can be attached only if the model chosen by the administrator accepts them: if the model cannot read them, the file type is refused with a message. The maximum number and size of files are the ones set by the administrator.',
+        },
+        {
+          type: 'paragraph',
+          text: 'The assistant reads only the first sheet of a spreadsheet and a maximum number of rows, shown under the field. If the sheet is longer, a notice with the rows read appears under the message and the rest is left out: split the file and attach it in parts.',
         },
         {
           type: 'tip',
-          text: 'Attachments already sent stay downloadable from the conversation by clicking their name, even if the model in use has since become text-only.',
+          text: 'Attachments already sent stay downloadable from the conversation by clicking their name, even if the model in use changes.',
         },
       ],
     },
