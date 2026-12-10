@@ -54,6 +54,8 @@ function OutcomeSplit({ daily }: { daily: AiCostDaily[] }) {
 export function CostReportView({ report }: { report: AiCostReport }) {
   const { t } = useTranslation('aiAssistantCosts')
   const { totals } = report
+  // The backend sends every day of the period, zeros included: a period with nothing to show draws no empty chart
+  const daily = totals.requests === 0 && Number(totals.cost_usd) === 0 ? [] : report.daily
   const functionPoints = report.by_function.map((row) => ({ label: row.name ?? t('tables.noFunction'), value: Number(row.cost_usd) }))
 
   return (
@@ -73,21 +75,21 @@ export function CostReportView({ report }: { report: AiCostReport }) {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <TrendLineChart
           title={t('charts.byDay')}
-          months={report.daily.map((day) => day.date)}
+          months={daily.map((day) => day.date)}
           series={[
-            { key: 'cost', label: t('tables.cost'), values: report.daily.map((day) => Number(day.cost_usd)) },
-            { key: 'average', label: t('charts.movingAverage'), values: report.daily.map((day) => Number(day.moving_average_usd)) },
+            { key: 'cost', label: t('tables.cost'), values: daily.map((day) => Number(day.cost_usd)) },
+            { key: 'average', label: t('charts.movingAverage'), values: daily.map((day) => Number(day.moving_average_usd)) },
           ]}
           formatValue={formatUsdNumber}
           emptyLabel={t('charts.empty')}
         />
         <ReportStackedColumnChart
           title={t('charts.requestsByOutcome')}
-          categories={report.daily.map((day) => day.date)}
+          categories={daily.map((day) => day.date)}
           series={OUTCOMES.map((outcome) => ({
             key: outcome.key,
             label: t(outcome.label),
-            values: report.daily.map((day) => day[outcome.key]),
+            values: daily.map((day) => day[outcome.key]),
             color: chartToneColor(outcome.tone),
           }))}
           formatValue={formatCount}
