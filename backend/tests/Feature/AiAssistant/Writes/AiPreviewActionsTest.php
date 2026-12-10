@@ -47,6 +47,11 @@ it('saves and returns the action by action outcome of a confirmed group', functi
         'uncertain', 'uncertain',
         [['number' => 1, 'state' => 'sent', 'code' => null], ['number' => 2, 'state' => 'uncertain', 'code' => 'esito_incerto']],
     ],
+    'limit that does not allow the write' => [
+        group_answer('fallita', [['numero' => 1, 'esito' => 'non_partita', 'codice' => 'limite_non_ammette']], 'gruppo_parziale'),
+        'rejected', 'rejected',
+        [['number' => 1, 'state' => 'not_sent', 'code' => 'limite_non_ammette']],
+    ],
     'nothing sent stays rejected' => [
         group_answer('fallita', [['numero' => 1, 'esito' => 'non_partita', 'codice' => 'record_cambiato']], 'gruppo_parziale'),
         'rejected', 'rejected',

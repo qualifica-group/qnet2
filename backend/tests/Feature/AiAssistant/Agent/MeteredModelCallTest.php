@@ -84,6 +84,20 @@ it('ends the turn with the key_rejected code and flags the service when the key 
     expect($credentials->isRejected(AiService::OpenRouter))->toBeFalse();
 })->with([401, 403]);
 
+// A late 401 of the old key must not flag the key saved meanwhile.
+it('does not flag a key saved while the call with the old one was running', function () {
+    Http::fake(['openrouter.test/*' => function () {
+        app(AiServiceCredentialService::class)->apply([AiService::OpenRouter->value => 'sk-or-new-key-0000'], [], null);
+
+        return Http::response('', 401);
+    }]);
+
+    expect(fn () => $this->metered->call($this->run, $this->settings, new TurnPrompt('', [NeutralMessage::user('hi')]), fn () => null))
+        ->toThrow(AgentModelException::class);
+
+    expect(app(AiServiceCredentialService::class)->isRejected(AiService::OpenRouter))->toBeFalse();
+});
+
 // Spec 0456, ticket 18: the reservation is priced with the highest output the turn can have, reasoning included,
 // lowered to what the model itself can produce.
 it('prices the reservation with the output the model can produce when that is less than the turn maximum', function () {

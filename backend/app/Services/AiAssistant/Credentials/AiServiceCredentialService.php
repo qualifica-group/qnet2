@@ -80,10 +80,23 @@ class AiServiceCredentialService
         }
     }
 
-    /** The service answered 401 or 403 to the saved key: the settings page shows it until the key changes. */
-    public function markRejected(AiService $service): void
+    /** A fingerprint of the saved key (never the key): a rejection counts only for the key it was answered to. */
+    public function fingerprint(AiService $service): ?string
     {
-        Cache::forever(self::rejectedKey($service->value), true);
+        $key = AiServiceCredential::query()->where('service', $service->value)->first()?->api_key;
+
+        return blank($key) ? null : hash_hmac('sha256', (string) $key, (string) config('app.key'));
+    }
+
+    /**
+     * The service answered 401 or 403: the settings page shows it until the key changes. `$usedFingerprint` is
+     * that of the key the call used; a late answer to a key replaced meanwhile does not flag the new one.
+     */
+    public function markRejected(AiService $service, ?string $usedFingerprint): void
+    {
+        if ($usedFingerprint === $this->fingerprint($service)) {
+            Cache::forever(self::rejectedKey($service->value), true);
+        }
     }
 
     public function isRejected(AiService $service): bool

@@ -58,13 +58,14 @@ final class MeteredModelCall implements TurnModelCall
     {
         $chain = $this->chains[$run] ??= $this->chain($run, $settings);
         $before = count($chain->attempts());
+        $usedKey = $this->credentials->fingerprint($settings->service);
 
         try {
             return $chain->complete($this->request($run, $settings, $prompt), $onText);
         } catch (ModelCallException $exception) {
             if ($exception->kind === ModelFailureKind::KeyRejected) {
                 // 401 or 403: the settings page shows the error until the admin changes the key
-                $this->credentials->markRejected($settings->service);
+                $this->credentials->markRejected($settings->service, $usedKey);
             }
 
             throw new AgentModelException($this->codeFor($exception, $run, $settings));

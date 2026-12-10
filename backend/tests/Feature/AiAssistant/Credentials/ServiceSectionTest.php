@@ -50,7 +50,7 @@ it('GET reports missing when the active service has no key, rejected when the se
     expect(svc_section()['key_error'])->toBe('missing');
 
     app(AiServiceCredentialService::class)->apply(['openrouter' => 'sk-or-other-1111'], [], null);
-    app(AiServiceCredentialService::class)->markRejected(AiService::OpenRouter);
+    app(AiServiceCredentialService::class)->markRejected(AiService::OpenRouter, app(AiServiceCredentialService::class)->fingerprint(AiService::OpenRouter));
     expect(svc_section()['key_error'])->toBe('rejected');
 
     $this->putJson('/api/ai-assistant/settings/service', ['api_keys' => ['openrouter' => 'sk-or-new-2222']])->assertOk()
