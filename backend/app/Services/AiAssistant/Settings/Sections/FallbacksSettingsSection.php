@@ -55,10 +55,18 @@ class FallbacksSettingsSection implements SettingsSection
      */
     public function save(AiAssistantSetting $row, array $validated, User $actor): void
     {
+        $reserves = array_values($validated['reserves']);
+
+        // Removing every reserve needs no main model: it must stay possible when the main one left the catalog
+        if ($reserves === []) {
+            $this->chain->replace([], $actor);
+
+            return;
+        }
+
         // Step 1: the list fits the main model (inputs, duplicates, size)
         $models = $this->catalog->models($row);
         $main = $this->catalog->main($row, $models) ?? throw ValidationException::withMessages(['reserves' => __('ai_fallback.unknown_model')]);
-        $reserves = array_values($validated['reserves']);
 
         try {
             $this->chain->check($main, $reserves, $models);

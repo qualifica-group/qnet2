@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\AiAssistant\Sections;
 
 use App\Enums\AiService;
+use App\Models\AiServiceCredential;
 use App\Services\AiAssistant\Settings\Sections\ServiceSettingsSection;
 use Illuminate\Validation\Rule;
 
@@ -24,10 +25,10 @@ class ServiceSectionRequest extends SettingsSectionRequest
         return [
             'service' => ['sometimes', 'required', Rule::enum(AiService::class)],
             'api_keys' => ['sometimes', 'array:'.implode(',', AiService::values())],
-            'api_keys.*' => ['nullable', 'string', 'max:512'],
+            'api_keys.*' => ['nullable', 'string', 'min:'.AiServiceCredential::MIN_KEY_LENGTH, 'max:512'],
             'remove_api_keys' => ['sometimes', 'array'],
             'remove_api_keys.*' => ['distinct', Rule::enum(AiService::class)],
-            'direct_prices' => ['sometimes', 'array'],
+            'direct_prices' => ['sometimes', 'array', 'list'],
             'direct_prices.*.service' => ['required', Rule::in($direct)],
             'direct_prices.*.model_id' => ['required', 'string', 'max:120'],
             'direct_prices.*.prices' => ['required', 'array'],

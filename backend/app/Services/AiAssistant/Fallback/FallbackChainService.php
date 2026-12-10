@@ -63,6 +63,9 @@ final class FallbackChainService
         // The list and its activity row are one change: if the row cannot be written the list stays as it was
         DB::transaction(function () use ($reserveIds, $actor): void {
             $before = $this->reserveIds();
+            if ($before === $reserveIds) {
+                return;
+            }
 
             activity()->withoutLogs(function () use ($reserveIds): void {
                 AiFallbackModel::query()->delete();
@@ -71,10 +74,8 @@ final class FallbackChainService
                 }
             });
 
-            if ($before !== $reserveIds) {
-                activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
-                    ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
-            }
+            activity()->causedBy($actor)->event(self::ACTIVITY_EVENT)->useLog((new AiFallbackModel)->getTable())
+                ->withProperties(['before' => $before, 'after' => $reserveIds])->log(self::ACTIVITY_EVENT);
         });
     }
 }
