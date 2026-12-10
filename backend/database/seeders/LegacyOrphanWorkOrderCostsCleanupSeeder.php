@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\DB;
  * migrated commessa, no line, a legacy cost product (note spese / livelli
  * dipendenti) and no "created" activity: the import wrote without activity
  * log, a user's cost always has one. The offer's COST lines are untouched.
- * Each deletion is logged; a re-run finds nothing.
+ * Each deletion is logged; a re-run finds nothing. It also deletes a cost whose
+ * copy on the line a user had already removed: LegacyOrphanWorkOrderCostsRestoreSeeder
+ * must run after it.
  */
 class LegacyOrphanWorkOrderCostsCleanupSeeder extends Seeder
 {
