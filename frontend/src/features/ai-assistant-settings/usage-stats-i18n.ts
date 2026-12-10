@@ -1,6 +1,6 @@
 /**
- * Texts of the OpenRouter usage columns and source note (namespace `aiAssistantUsage`, tickets 06/17).
- * Registered in the translation system in phase B; `{{date}}` is already formatted for the language.
+ * Texts of the OpenRouter usage columns and source note (namespace `aiAssistantUsage`, registered in `i18n/index.ts`).
+ * `{{date}}` is already formatted for the language.
  */
 export const usageStatsEn = {
   columns: {

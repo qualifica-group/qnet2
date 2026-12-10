@@ -113,10 +113,11 @@ export function validateWritePolicyForm(
 
 /** Zod schema over the form strings: the checks of `validateWritePolicyForm`, one error per field with the fixed text of its kind. `t` is bound to `aiAssistantWrites`. */
 export function buildWritePolicySchema(ceilings: WritePolicy | null, t: TFunction) {
-  const fields = Object.keys(policyToForm({ ...EMPTY_POLICY })) as WritePolicyField[]
+  const fields = Object.keys(policyToForm(EMPTY_POLICY)) as WritePolicyField[]
+  const shape = Object.fromEntries(fields.map((field) => [field, z.string()])) as Record<WritePolicyField, z.ZodString>
 
-  return z.object(Object.fromEntries(fields.map((field) => [field, z.string()]))).superRefine((values, context) => {
-    const result = validateWritePolicyForm(values as WritePolicyFormValues, ceilings)
+  return z.object(shape).superRefine((values, context) => {
+    const result = validateWritePolicyForm(values, ceilings)
     if (result.ok) return
     for (const [field, code] of Object.entries(result.errors)) {
       context.addIssue({ code: 'custom', path: [field], message: t(`section.errors.${code}`) })

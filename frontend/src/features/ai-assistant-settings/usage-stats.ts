@@ -46,7 +46,7 @@ export function usageUnavailableKey(reason: UsageStats['unavailable_reason']): s
   return reason === null ? null : 'unavailable.notResponding'
 }
 
-/** The two columns and their sort, ready to append to the model grid (phase B). `t` is bound to `aiAssistantUsage`. */
+/** The two columns and their sort, appended to the model grid. `t` is bound to `aiAssistantUsage`. */
 export function buildUsageColumns<TRow extends UsageRow>(t: TFunction, language: string): ColDef<TRow>[] {
   return [
     {

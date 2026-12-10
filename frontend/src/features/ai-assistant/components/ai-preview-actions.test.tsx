@@ -6,7 +6,7 @@ import { aiAssistantWrites as writesEn } from '@/i18n/locales/en-ai-assistant-wr
 import { AiPreviewActions } from '@/features/ai-assistant/components/ai-preview-actions'
 import type { AiPreviewAction } from '@/features/ai-assistant/types'
 
-// Phase A: the namespace is registered by the page in phase B; the test registers it itself.
+// The test registers the namespace itself, so it does not depend on the order of the app bootstrap.
 beforeAll(() => {
   i18n.addResourceBundle('it', 'aiAssistantWrites', writesIt, true, true)
   i18n.addResourceBundle('en', 'aiAssistantWrites', writesEn, true, true)

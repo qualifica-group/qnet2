@@ -5,7 +5,7 @@ import { aiAssistantInstructions as itText } from '@/i18n/locales/it-ai-assistan
 import { aiAssistantInstructions as enText } from '@/i18n/locales/en-ai-assistant-instructions'
 import { InstructionSectionsEditor } from '@/features/ai-assistant-settings/instruction-sections-editor'
 
-/** Ticket 09: the editor by section. The namespace is registered here until the translations are wired (phase B). */
+/** Ticket 09: the editor by section. */
 i18n.addResourceBundle('it', 'aiAssistantInstructions', itText, true, true)
 i18n.addResourceBundle('en', 'aiAssistantInstructions', enText, true, true)
 

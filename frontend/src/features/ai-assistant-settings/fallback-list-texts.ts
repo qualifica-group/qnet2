@@ -1,6 +1,5 @@
 /**
- * Texts of the fallback list (ticket 19). Phase B merges them under `aiAssistantSettings.fallbackList`
- * in the two settings locale files; until then the component tests register them by hand.
+ * Texts of the fallback list (namespace `aiAssistantFallbacks`, registered in `i18n/index.ts`).
  */
 export const fallbackListTexts = {
   it: {

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { AiService, DirectModelPrice } from '@/features/ai-assistant-settings/contracts'
 import { initialPriceDraft, isPriceDraftComplete, toPricesPayload, type PriceDraft } from '@/features/ai-assistant-settings/service-keys/price-draft'
+import type { AiSettingsSections } from '@/features/ai-assistant-settings/types'
 import type { ServiceSectionData } from '@/features/ai-assistant-settings/sections/service/types'
 
 export const AI_SERVICES = ['openrouter', 'anthropic', 'openai'] as const satisfies readonly AiService[]
@@ -24,6 +25,13 @@ export const serviceSchema = z.object({
 
 export type ServiceFormValues = z.infer<typeof serviceSchema>
 export type PriceRow = ServiceFormValues['prices'][number]
+
+type ChosenSections = Partial<Pick<AiSettingsSections, 'model' | 'fallbacks'>>
+
+/** Ids of the main model and the reserves already saved, each one a model that may need a price. */
+export function chosenModelIdsOf(sections: ChosenSections | undefined): string[] {
+  return [sections?.model?.model_id, ...(sections?.fallbacks?.reserves ?? [])].filter((id): id is string => Boolean(id))
+}
 
 export function newPriceRow(service: PriceRow['service'], modelId: string, draft: PriceDraft): PriceRow {
   return { service, model_id: modelId, reasoning: null, draft }
