@@ -1,0 +1,88 @@
+/**
+ * Texts of the model catalog views (spec 0456, namespace `aiAssistantCatalog`). Registered in the i18n
+ * resources by the ticket that mounts the views; until then the namespace is added by whoever renders them.
+ */
+export const aiAssistantCatalog = {
+  en: {
+    loading: 'Loading the models...',
+    loadError: 'The model list is not available. Try again later.',
+    search: 'Search all models',
+    searchPlaceholder: 'Family, name or id',
+    searchResults: 'Search results',
+    families: {
+      title: 'Families',
+      name: 'Family',
+      modelCount: 'Models',
+      latestRelease: 'Latest release',
+      openHint: 'Choose a family to see its models.',
+    },
+    models: {
+      back: 'Back to families',
+      titleOfFamily: 'Models of {{family}}',
+      family: 'Family',
+      name: 'Model',
+      releasedAt: 'Released',
+      context: 'Context',
+      maxOutput: 'Max output',
+      priceInput: 'Input $/M',
+      priceOutput: 'Output $/M',
+      priceCacheRead: 'Cache read $/M',
+      inputs: 'Inputs',
+      reasoning: 'Reasoning levels',
+      selectHint: 'Choose a model to use it as the main model.',
+      none: '-',
+    },
+    inputs: {
+      text: 'Text',
+      document: 'Documents',
+      image: 'Images',
+      audio: 'Audio',
+    },
+    placeholder: {
+      anthropic: 'The Anthropic model list is not available yet.',
+      openai: 'The OpenAI model list is not available yet.',
+      openrouter: 'The OpenRouter model list is not available yet.',
+    },
+  },
+  it: {
+    loading: 'Caricamento dei modelli...',
+    loadError: 'L\'elenco dei modelli non è disponibile. Riprova più tardi.',
+    search: 'Cerca in tutti i modelli',
+    searchPlaceholder: 'Famiglia, nome o identificativo',
+    searchResults: 'Risultati della ricerca',
+    families: {
+      title: 'Famiglie',
+      name: 'Famiglia',
+      modelCount: 'Modelli',
+      latestRelease: 'Ultima uscita',
+      openHint: 'Scegli una famiglia per vederne i modelli.',
+    },
+    models: {
+      back: 'Torna alle famiglie',
+      titleOfFamily: 'Modelli di {{family}}',
+      family: 'Famiglia',
+      name: 'Modello',
+      releasedAt: 'Uscita',
+      context: 'Contesto',
+      maxOutput: 'Output massimo',
+      priceInput: 'Input $/M',
+      priceOutput: 'Output $/M',
+      priceCacheRead: 'Lettura cache $/M',
+      inputs: 'Ingressi',
+      reasoning: 'Livelli di ragionamento',
+      selectHint: 'Scegli un modello per usarlo come principale.',
+      none: '-',
+    },
+    inputs: {
+      text: 'Testo',
+      document: 'Documenti',
+      image: 'Immagini',
+      audio: 'Audio',
+    },
+    placeholder: {
+      anthropic: 'L\'elenco dei modelli Anthropic non è ancora disponibile.',
+      openai: 'L\'elenco dei modelli OpenAI non è ancora disponibile.',
+      openrouter: 'L\'elenco dei modelli OpenRouter non è ancora disponibile.',
+    },
+  },
+}

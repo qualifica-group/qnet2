@@ -1,0 +1,88 @@
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { ColDef } from 'ag-grid-community'
+import { formatContext } from '@/features/ai-assistant-settings/catalog/catalog-format'
+import { CatalogGrid } from '@/features/ai-assistant-settings/catalog/catalog-grid'
+import { ModelInputIcons } from '@/features/ai-assistant-settings/catalog/model-input-icons'
+import type { ModelDescriptor, ModelPrices } from '@/features/ai-assistant-settings/contracts'
+import { formatPrice } from '@/features/ai-assistant-settings/format'
+import { formatDate } from '@/lib/formatting/date-display'
+
+interface ModelsGridProps {
+  models: ModelDescriptor[]
+  /** Show the family column: needed when the models of several families share the grid (search). */
+  showFamily: boolean
+  selectedModelId: string | null
+  onSelectModel: (model: ModelDescriptor) => void
+  label: string
+}
+
+type PriceKey = keyof Pick<ModelPrices, 'input' | 'output' | 'cache_read'>
+
+/** Second level of the OpenRouter view: newest first by default; prices and dates sort as numbers and dates. */
+export function ModelsGrid({ models, showFamily, selectedModelId, onSelectModel, label }: ModelsGridProps) {
+  const { t } = useTranslation('aiAssistantCatalog')
+  const none = t('models.none')
+  const columnDefs = useMemo<ColDef<ModelDescriptor>[]>(() => {
+    // Sorting reads the number; the cell shows the exact decimal string the backend sent.
+    const price = (key: PriceKey, headerKey: string): ColDef<ModelDescriptor> => ({
+      colId: `price_${key}`,
+      headerName: t(headerKey),
+      type: 'numericColumn',
+      minWidth: 110,
+      valueGetter: ({ data }) => (data?.prices[key] == null ? null : Number(data.prices[key])),
+      valueFormatter: ({ data }) => formatPrice(data?.prices[key] ?? null, none),
+    })
+    const tokens = (colId: 'context_length' | 'max_output_tokens', headerKey: string): ColDef<ModelDescriptor> => ({
+      colId,
+      headerName: t(headerKey),
+      field: colId,
+      type: 'numericColumn',
+      minWidth: 100,
+      valueFormatter: ({ value }) => (value ? formatContext(value) : none),
+    })
+
+    return [
+      ...(showFamily ? [{ colId: 'family', headerName: t('models.family'), field: 'family', minWidth: 120 } satisfies ColDef<ModelDescriptor>] : []),
+      { colId: 'name', headerName: t('models.name'), field: 'name', flex: 2, minWidth: 180 },
+      {
+        colId: 'released_at',
+        headerName: t('models.releasedAt'),
+        field: 'released_at',
+        sort: 'desc',
+        minWidth: 120,
+        valueFormatter: ({ value }) => (value ? formatDate(value) : none),
+      },
+      tokens('context_length', 'models.context'),
+      tokens('max_output_tokens', 'models.maxOutput'),
+      price('input', 'models.priceInput'),
+      price('output', 'models.priceOutput'),
+      price('cache_read', 'models.priceCacheRead'),
+      {
+        colId: 'inputs',
+        headerName: t('models.inputs'),
+        field: 'inputs',
+        sortable: false,
+        minWidth: 110,
+        cellRenderer: ({ data }: { data?: ModelDescriptor }) => (data ? <ModelInputIcons inputs={data.inputs} /> : null),
+      },
+      {
+        colId: 'reasoning_levels',
+        headerName: t('models.reasoning'),
+        minWidth: 150,
+        valueGetter: ({ data }) => data?.reasoning_levels.join(', ') || none,
+      },
+    ]
+  }, [none, showFamily, t])
+
+  return (
+    <CatalogGrid<ModelDescriptor>
+      columnDefs={columnDefs}
+      getRowId={(model) => model.id}
+      label={label}
+      onRowActivate={onSelectModel}
+      rowClassRules={{ 'bg-accent': ({ data }) => data?.id === selectedModelId }}
+      rowData={models}
+    />
+  )
+}
