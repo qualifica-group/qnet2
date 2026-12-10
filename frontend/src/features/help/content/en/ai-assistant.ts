@@ -12,7 +12,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The AI assistant answers in a chat: after you send, the request is queued, then the assistant works and the reply shows up as it prepares it. You can ask it how a page works, to summarize a record, or to draft an email.',
+          text: 'The AI assistant answers in a chat: after you send, the request is queued, then the assistant works and the reply shows up as it prepares it. You can ask it how to do something in QNet, to read or change your data, to summarize a record or to draft an email. When you open a new conversation, the chat shows a short text and three suggestions: a click on a suggestion writes it in the field, and you check it and send it.',
         },
         {
           type: 'note',
@@ -80,16 +80,39 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'guide-questions',
+      title: 'Asking how to do something',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'The assistant tells a **how-to question** from a request on data. A how-to question is, for example, "How do I create a quote?". The assistant answers with numbered steps, using the names you see in the interface, and explains the concepts in simple words with an example.',
+        },
+        {
+          type: 'list',
+          items: [
+            'To a how-to question the assistant **does not read or change your data**: it only explains.',
+            'If the message mixes the two, for example "How do I create a quote? Create one for Rossi", the assistant first explains, then offers to do the action. You decide whether to do it.',
+            'You can ask for the guide of a page other than the one you are on, if your role can see it. You do not have to move.',
+            'The answers use short sentences, active voice and imperative instructions.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'For a precise guide, name the page or the action, for example "How do I record a purchase invoice?".',
+        },
+      ],
+    },
+    {
       id: 'attachments',
       title: 'Attaching spreadsheets and other files',
       blocks: [
         {
           type: 'paragraph',
-          text: 'With the paperclip you can attach a spreadsheet (.xlsx, .xls or CSV), for example a list of work orders to check or to create: the assistant reads it and acts on its content. Spreadsheets can always be attached, with any model.',
+          text: 'With the paperclip you can attach a spreadsheet (.xlsx, .xls or CSV), for example a list of work orders to check or to create: the assistant reads it and acts on its content. Spreadsheets can always be attached, with any model. To create many records from a sheet, see the group card below.',
         },
         {
           type: 'paragraph',
-          text: 'Images (PNG, JPG, WEBP), PDFs and audio can be attached only if the model chosen by the administrator accepts them: if the model cannot read them, the file type is refused with a message. The maximum number and size of files are the ones set by the administrator.',
+          text: 'Images (PNG, JPG, WEBP), PDFs and audio can be attached only if the model chosen by the administrator accepts them: if the model cannot read them, the file type is refused with a message. The file field shows only the allowed types. The maximum number and size of files are the ones set by the administrator.',
         },
         {
           type: 'paragraph',
@@ -129,12 +152,27 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'model-unavailable',
+      title: 'If the model does not answer',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'If the main model fails, the assistant switches on its own to a fallback model, if the administrator chose some. You do not have to do anything.',
+            'The switch does not repeat the actions already done in the request: you do not get double writes.',
+            'If the fallbacks do not answer either, the request stops and the reason appears under your message. The message stays saved: try again later.',
+            'If the service rejects the key, the chat says so: ask an administrator to check it.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'privacy',
       title: 'What is sent outside',
       blocks: [
         {
           type: 'warning',
-          text: 'The assistant uses the artificial intelligence model chosen by the administrator: a service external to QNet (OpenRouter, which forwards the request to the provider of the chosen model). Every message sends outside the company: the text you write, the page guide, the latest messages of the conversation and the type and identifier of the mentioned records; with a model that accepts attachments, the attached files too. The QNet data the assistant reads to answer (for example open work orders) is part of the conversation and is sent the same way. Do not write in the chat anything that must not leave the company.',
+          text: 'The assistant uses the artificial intelligence model chosen by the administrator: a service external to QNet (OpenRouter, Anthropic or OpenAI; OpenRouter forwards the request to the provider of the chosen model). Every message sends outside the company: the text you write, the page guide, the latest messages of the conversation and the type and identifier of the mentioned records; with a model that accepts attachments, the attached files too. The QNet data the assistant reads to answer (for example open work orders) is part of the conversation and is sent the same way. Do not write in the chat anything that must not leave the company.',
         },
       ],
     },

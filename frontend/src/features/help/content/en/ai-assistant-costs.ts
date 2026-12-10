@@ -16,7 +16,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Costs are in **dollars**, as OpenRouter charges them. Deleting a conversation does not remove its cost from this page.',
+          text: 'Costs are in **dollars**. With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the prices per model saved in the settings. The cost of a turn goes to the model that really answered, even if it is a fallback. Deleting a conversation does not remove its cost from this page.',
         },
       ],
     },
@@ -36,18 +36,36 @@ const guide: HelpGuide = {
     },
     {
       id: 'figures',
-      title: 'What you see',
+      title: 'Tiles and charts',
       blocks: [
         {
           type: 'table',
           headers: ['Part', 'Meaning'],
           rows: [
-            ['**Tiles**', 'Cost, requests and tokens of the period. The cost is the sum of every call to the model, summaries included.'],
-            ['**Cost per day**', 'The trend day by day.'],
-            ['**By business function**', 'Each request is split equally between the business functions of the person who asked. People with no function go under **No function**. The sum of the functions equals the total.'],
-            ['**By person**', 'Requests, tokens and cost of each person. A deleted person appears as **Person no longer present**.'],
-            ['**By model**', 'Requests, tokens and cost of each model used.'],
+            ['**Tiles**', 'Cost of the period, requests, **average cost per request**, input and output tokens, tokens read from the cache and reasoning tokens. The cost is the sum of every call to the model, summaries included.'],
+            ['**Cost per day**', 'A line with the cost of each day and a second line with the **7-day moving average**. The average removes the noise of single days.'],
+            ['**Requests per day by outcome**', 'Stacked bars: for each day the requests **completed**, **failed** and with **limit reached**. Below, one bar with the total of the period by outcome.'],
+            ['**Cost per business function**', 'A radar with one vertex per function. Each request is split equally between the business functions of the person who asked. People with no function go under **No function**. The sum of the functions equals the total.'],
+            ['**Cost per model**', 'Bars with the cost of each model used.'],
             ['**Current month and caps**', 'What everyone has spent this month against the caps set in the assistant settings.'],
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Move the pointer over a point or a bar to read the value. A chart with no data shows a message instead of the drawing.',
+        },
+      ],
+    },
+    {
+      id: 'tables',
+      title: 'Tables',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'The **By business function**, **By model** and **Top 10 people by cost** tables work like the other tables of QNET2: click a header to sort and filter the columns.',
+            'Each table has requests, input tokens, output tokens and cost.',
+            'A deleted person appears as **Person no longer present**.',
           ],
         },
       ],

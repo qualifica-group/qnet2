@@ -972,7 +972,7 @@
       "ai-assistant-costs": {
         "key": "ai-assistant-costs",
         "title": "Costi assistente AI",
-        "summary": "Qui il super-admin vede quanto costa l'assistente AI in un periodo: totale, andamento per giorno e ripartizione per funzione aziendale, persona e modello.",
+        "summary": "Qui il super-admin vede quanto costa l'assistente AI in un periodo: totale, grafici di andamento e ripartizione per funzione aziendale, persona e modello.",
         "sections": [
           {
             "id": "overview",
@@ -984,7 +984,7 @@
               },
               {
                 "type": "note",
-                "text": "I costi sono in **dollari**, come li addebita OpenRouter. Cancellare una conversazione non toglie il suo costo da questa pagina."
+                "text": "I costi sono in **dollari**. Con OpenRouter sono quelli che addebita OpenRouter. Con Anthropic e OpenAI sono calcolati con i prezzi per modello salvati nelle impostazioni. Il costo di un turno va al modello che ha risposto davvero, anche se è una riserva. Cancellare una conversazione non toglie il suo costo da questa pagina."
               }
             ]
           },
@@ -1004,7 +1004,7 @@
           },
           {
             "id": "figures",
-            "title": "Che cosa si vede",
+            "title": "Riquadri e grafici",
             "blocks": [
               {
                 "type": "table",
@@ -1015,28 +1015,46 @@
                 "rows": [
                   [
                     "**Riquadri**",
-                    "Costo, richieste e token del periodo. Il costo è la somma di ogni chiamata al modello, riassunti compresi."
+                    "Costo del periodo, richieste, **costo medio per richiesta**, token in ingresso e in uscita, token letti dalla cache e token di ragionamento. Il costo è la somma di ogni chiamata al modello, riassunti compresi."
                   ],
                   [
                     "**Costo per giorno**",
-                    "L'andamento giorno per giorno."
+                    "Una linea con il costo di ogni giorno e una seconda linea con la **media mobile a 7 giorni**. La media toglie il rumore dei singoli giorni."
                   ],
                   [
-                    "**Per funzione aziendale**",
-                    "Ogni richiesta si divide in parti uguali fra le funzioni aziendali della persona che ha chiesto. Chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale."
+                    "**Richieste al giorno per esito**",
+                    "Barre impilate: per ogni giorno le richieste **completate**, **fallite** e con **limite raggiunto**. Sotto, una barra sola con il totale del periodo per esito."
                   ],
                   [
-                    "**Per persona**",
-                    "Richieste, token e costo di ciascuna persona. Una persona eliminata compare come **Persona non più presente**."
+                    "**Costo per funzione aziendale**",
+                    "Un radar con un vertice per funzione. Ogni richiesta si divide in parti uguali fra le funzioni della persona che ha chiesto. Chi non ha una funzione finisce in **Senza funzione**. La somma delle funzioni è uguale al totale."
                   ],
                   [
-                    "**Per modello**",
-                    "Richieste, token e costo di ogni modello usato."
+                    "**Costo per modello**",
+                    "Barre con il costo di ogni modello usato."
                   ],
                   [
                     "**Mese corrente e tetti**",
                     "Quanto hanno speso tutti questo mese rispetto ai tetti fissati nelle impostazioni dell'assistente."
                   ]
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Passa il puntatore su un punto o su una barra per leggere il valore. Un grafico senza dati mostra un messaggio al posto del disegno."
+              }
+            ]
+          },
+          {
+            "id": "tables",
+            "title": "Tabelle",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "Le tabelle **Per funzione aziendale**, **Per modello** e **Prime 10 persone per costo** hanno le stesse funzioni delle altre tabelle di QNET2: ordina con un clic sull'intestazione e filtra le colonne.",
+                  "Ogni tabella ha richieste, token in ingresso, token in uscita e costo.",
+                  "Una persona eliminata compare come **Persona non più presente**."
                 ]
               }
             ]
@@ -1046,7 +1064,7 @@
       "ai-assistant-settings": {
         "key": "ai-assistant-settings",
         "title": "Impostazioni assistente AI",
-        "summary": "Qui il super-admin sceglie il modello dell'assistente AI, imposta come OpenRouter instrada le richieste, scrive le istruzioni aggiuntive e accende o spegne l'assistente.",
+        "summary": "Qui il super-admin governa l'assistente AI: sceglie il servizio e il modello, le riserve e il livello di ragionamento, scrive le istruzioni, regola le scritture e i parametri di esercizio e accende o spegne l'assistente.",
         "sections": [
           {
             "id": "overview",
@@ -1058,7 +1076,49 @@
               },
               {
                 "type": "note",
-                "text": "La chiave OpenRouter non si imposta qui: sta nella configurazione del server. La pagina dice solo se è **Presente** o **Mancante** e non la mostra mai."
+                "text": "Ogni sezione ha il proprio pulsante **Salva**: salva solo quella sezione. La chiave del servizio si inserisce nella sezione **Servizio e chiavi**; la pagina non la mostra mai."
+              }
+            ]
+          },
+          {
+            "id": "switch-and-caps",
+            "title": "Interruttore generale e tetti di spesa",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "Con l'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.",
+                  "I **tetti di spesa mensili** (per persona e totale) sono in dollari; lascia vuoto un campo per nessun tetto.",
+                  "Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "service",
+            "title": "Servizio e chiavi",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Apri la sezione **Servizio e chiavi** e scegli il **Servizio del modello**: OpenRouter, Anthropic oppure OpenAI.",
+                  "Nel campo **Chiave** del servizio incolla la chiave che ti ha dato il servizio.",
+                  "Premi **Salva**."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Ogni servizio ha la sua chiave. Le chiavi dei servizi non attivi restano salvate: puoi passare da un servizio all'altro senza inserirle di nuovo.",
+                  "Dopo il salvataggio la chiave non si legge più. La pagina mostra solo **Presente** o **Non impostata**, le **ultime 4 cifre**, la data e l'autore dell'ultima modifica.",
+                  "Lascia il campo vuoto per mantenere la chiave salvata. Per sostituirla, scrivine una nuova. Per toglierla, premi **Rimuovi la chiave**: la chiave si rimuove al salvataggio, e **Annulla la rimozione** ferma l'operazione.",
+                  "La chiave non compare mai nella cronologia delle impostazioni, nei log e nelle risposte del server.",
+                  "Se la chiave del servizio attivo manca o il servizio la rifiuta, la pagina lo dice e la chat risponde con un messaggio fisso. Inserisci una chiave valida."
+                ]
+              },
+              {
+                "type": "warning",
+                "text": "Cambiare servizio azzera il **modello principale**, le **riserve** e il **livello di ragionamento**. Dopo il salvataggio scegli di nuovo il modello, perché un servizio non ha i modelli dell'altro. Una richiesta già in corso finisce con le impostazioni con cui è partita."
               }
             ]
           },
@@ -1071,10 +1131,80 @@
                 "items": [
                   "Con OpenRouter attivo vedi prima la griglia delle **famiglie** di modelli (per esempio Anthropic, OpenAI), con il numero di modelli e la data dell'ultimo uscito. Un clic su una famiglia apre i suoi **modelli**, dal più recente; **Torna alle famiglie** riporta all'elenco.",
                   "La **ricerca** sopra la griglia cerca in tutte le famiglie per nome, famiglia o id. Il clic su un modello lo sceglie come principale: poi premi **Salva**.",
-                  "L'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, immagini, documenti, audio, video) e livelli di ragionamento. Clic sull'intestazione per ordinare per costo o per data.",
+                  "L'elenco mostra solo modelli che chiamano strumenti e leggono e scrivono **solo testo**. Le colonne danno data di uscita, **contesto** (per esempio 128K o 1M), uscita massima, **prezzi in dollari per milione di token** (ingresso, uscita, lettura da cache), **ingressi** accettati (testo, documenti, immagini, audio) e livelli di ragionamento. Clic sull'intestazione per ordinare per costo o per data.",
                   "Le colonne **Tendenza** e **Uso con strumenti (7 giorni)** dicono quanto il modello è usato su OpenRouter: la tendenza è la posizione nella classifica settimanale (1 = il più usato), l'uso sono i token consumati con chiamata di strumenti negli ultimi 7 giorni. L'uso è noto solo per i primi 50 modelli: gli altri mostrano «—». Si possono ordinare entrambe.",
                   "Sotto la griglia dei modelli compare la fonte: **Fonte: OpenRouter (openrouter.ai/rankings), aggiornato al** una data. I dati si aggiornano una volta al giorno. Senza chiave OpenRouter, o se la classifica non risponde, le due colonne restano vuote e un testo lo spiega: il resto della pagina funziona.",
-                  "L'elenco arriva da QNET2, che lo legge da OpenRouter e lo tiene per pochi minuti. Se OpenRouter non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare."
+                  "L'elenco arriva da QNET2, che lo legge da OpenRouter e lo tiene per il tempo fissato in **Avanzate**. Se OpenRouter non risponde compare un messaggio e puoi riprovare più tardi. Un modello fuori dall'elenco non si può salvare."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fallbacks",
+            "title": "Modelli di riserva",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Le riserve sono i modelli a cui l'assistente passa quando il modello principale non risponde. Puoi aggiungerne fino a **quattro**. Devono essere dello stesso servizio del principale. Con OpenRouter possono essere di famiglie diverse."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "Nella sezione **Modelli di riserva** premi **Aggiungi una riserva**.",
+                  "Scegli il modello dalla stessa vista del modello principale.",
+                  "Con le frecce **Sposta più in alto** e **Sposta più in basso** metti le riserve nell'ordine che vuoi: l'assistente prova la prima, poi la seconda.",
+                  "Premi **Salva**. Per togliere una riserva usa **Togli dalle riserve**."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Una riserva deve accettare almeno gli stessi tipi di allegato del modello principale. Se non li accetta, il salvataggio è rifiutato.",
+                  "L'assistente passa alla riserva in caso di **guasto**: errore di rete, tempo scaduto, risposta 408, 429 o 5xx, servizio non disponibile, richiesta troppo lunga per il modello.",
+                  "Se il servizio **rifiuta la chiave** (401 o 403), il turno finisce con un messaggio fisso e la pagina mostra l'errore. L'assistente non passa alla riserva.",
+                  "Se il servizio rifiuta la richiesta per altri motivi (altri errori 4xx), l'assistente non passa alla riserva. Una risposta sbagliata non è un guasto.",
+                  "Il passaggio riparte dall'ultima chiamata al modello. Gli strumenti già eseguiti, le scritture comprese, non si ripetono.",
+                  "La catena si ferma quando finisce il tempo massimo del turno. Senza riserve, il turno si ferma al primo guasto.",
+                  "Il costo di ogni tentativo resta nella pagina dei costi, con il modello che ha risposto."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "reasoning",
+            "title": "Livello di ragionamento",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Il **Livello di ragionamento** dice quanto ragiona il modello principale prima di rispondere. Più ragionamento costa di più e richiede più tempo. I livelli possibili sono: **Massimo**, **Molto alto**, **Alto**, **Medio**, **Basso**, **Minimo** e **Nessuno**. Ogni modello ne ammette solo alcuni."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Il livello che il modello usa di partenza è già selezionato e porta l'etichetta **Predefinito**.",
+                  "Se il modello principale non ha livelli di ragionamento, la sezione lo dice e non mostra il selettore.",
+                  "Il livello vale solo per il modello principale. Le riserve usano il loro livello predefinito.",
+                  "I token di ragionamento si pagano come token in uscita: li vedi nella pagina dei costi."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "provider",
+            "title": "Fornitore del modello",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La sezione **Fornitore preferito** esiste solo con OpenRouter. Dopo la scelta del modello principale mostra i fornitori che lo servono. Le colonne sono: **Fornitore**, **Latenza p50**, **Token/s p50**, **Disponibilità**, **Quantizzazione** e i prezzi (**Ingresso**, **Uscita**, **Lettura cache**)."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "La scelta di partenza è **Il più veloce al momento**: ogni richiesta va al fornitore con più token al secondo in quel momento.",
+                  "Per fissare un fornitore, fai clic sulla sua riga e premi **Salva**. Gli altri subentrano se il preferito non è disponibile.",
+                  "La griglia rispetta i criteri di **Instradamento** (raccolta dei dati): non vedi i fornitori che non puoi usare.",
+                  "Latenza e token al secondo compaiono solo con una chiave OpenRouter salvata. Sono valori degli ultimi 30 minuti.",
+                  "Con Anthropic o OpenAI la sezione dice che la scelta del fornitore non è disponibile."
                 ]
               }
             ]
@@ -1108,25 +1238,40 @@
           },
           {
             "id": "instructions",
-            "title": "Istruzioni aggiuntive",
+            "title": "Istruzioni dell'assistente",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Le istruzioni sono tutto ciò che l'assistente sa del suo compito, in sette sezioni: ruolo, vincoli, contesto, formato, esempi, risultati da evitare e criteri di riuscita. Ogni sezione si modifica e si salva da sola, e **Ripristina predefinito** riporta al testo di partenza una sezione o tutte. I permessi di ciascuna persona non si cambiano da qui: li applica sempre QNet. C'è un limite di caratteri per sezione, indicato sotto il campo."
+                "text": "Le istruzioni sono il testo che dice all'assistente come comportarsi. Sono divise in sette sezioni: **Ruolo**, **Vincoli**, **Contesto**, **Formato**, **Esempi**, **Risultati da evitare** e **Criteri di riuscita**. Il testo di partenza spiega anche come distinguere una domanda di guida da una richiesta sui dati."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "Modifica il testo delle sezioni che vuoi cambiare.",
+                  "Controlla il contatore sotto ogni campo: ogni sezione ha un massimo di caratteri.",
+                  "Premi **Salva istruzioni**: si salvano solo le sezioni cambiate."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Ripristina predefinito**, accanto a una sezione, riporta quella sezione al testo di partenza. **Ripristina tutto** riporta tutte le sezioni e chiede una conferma: le modifiche non salvate vanno perse.",
+                  "Le istruzioni non sono un controllo di sicurezza. I permessi di ciascuna persona e le conferme delle scritture li applica sempre QNET2."
+                ]
               }
             ]
           },
           {
-            "id": "switch-and-caps",
-            "title": "Interruttore generale e tetti di spesa",
+            "id": "empty-screen",
+            "title": "Schermata vuota della chat",
             "blocks": [
               {
-                "type": "list",
-                "items": [
-                  "Con l'assistente **spento**, tutti ricevono un messaggio fisso e nessun modello viene chiamato.",
-                  "I **tetti di spesa mensili** (per persona e totale) sono in dollari; lascia vuoto un campo per nessun tetto.",
-                  "Ogni salvataggio registra chi ha cambiato le impostazioni e quando: lo vedi in fondo alla pagina."
-                ]
+                "type": "paragraph",
+                "text": "La **Schermata vuota** è ciò che la chat mostra all'apertura di una conversazione nuova. Per ogni lingua (italiano e inglese) scrivi un **Testo** e tre suggerimenti. Il primo suggerimento è di lettura, il secondo di scrittura, il terzo di guida. Un clic su un suggerimento lo scrive nel campo del messaggio: la persona lo controlla e lo invia. Se un campo resta vuoto, la chat usa il testo di partenza."
+              },
+              {
+                "type": "tip",
+                "text": "Scrivi suggerimenti che la persona può inviare subito, con il nome che vede in QNET2, per esempio «Mostrami le mie commesse aperte»."
               }
             ]
           },
@@ -1136,13 +1281,15 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La sezione **Scritture** regola quante azioni l'assistente può eseguire senza chiedere conferma e quante in un'ora o in un giorno. Per ogni tipo (creazioni, modifiche, eliminazioni) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti); oltre la soglia l'assistente mostra un'unica scheda di gruppo con un solo **Conferma**, fino al **massimo di azioni per gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo."
+                "text": "La sezione **Scritture** regola quante azioni l'assistente può eseguire senza chiedere conferma e quante in un'ora o in un giorno. Per ogni tipo (**Creazioni**, **Modifiche**, **Eliminazioni**) imposti la soglia nella **finestra** indicata (di partenza 10 azioni in 5 minuti). Oltre la soglia l'assistente mostra un'unica scheda di gruppo con un solo **Conferma**. Il gruppo può avere al massimo il numero di azioni indicato in **Azioni al massimo in un gruppo**. Ci sono poi un **limite orario** e un **limite giornaliero** per tipo."
               },
               {
                 "type": "list",
                 "items": [
                   "Accanto a ogni campo vedi il **massimo** indicato dal connettore: puoi scendere, non salire. Un valore sopra il massimo viene rifiutato con un messaggio fisso e non viene salvato.",
                   "Con tutte le soglie a **0** l'assistente chiede la conferma per ogni azione.",
+                  "Una modifica o un'eliminazione che coinvolge altri record chiede sempre la conferma, anche sotto la soglia.",
+                  "Scrivere «sì» nella chat non conferma nulla: serve il pulsante **Conferma** della scheda.",
                   "Se il massimo non è leggibile (connettore non raggiungibile o non configurato) la pagina lo dice e puoi salvare lo stesso: il connettore applica comunque il valore più basso fra il tuo e il proprio massimo.",
                   "Le modifiche valgono per le richieste che iniziano dopo il salvataggio: una richiesta già in corso finisce con i valori con cui è partita."
                 ]
@@ -1150,6 +1297,30 @@
               {
                 "type": "note",
                 "text": "Le azioni dell'assistente si contano a parte da quelle di ChatGPT e Claude della stessa persona, anche per i limiti orari e giornalieri."
+              }
+            ]
+          },
+          {
+            "id": "advanced",
+            "title": "Avanzate",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La sezione **Avanzate** raccoglie i parametri di esercizio dell'assistente. Sono divisi in gruppi: **Turno**, **Attese**, **Catalogo dei modelli**, **Anteprima delle scritture**, **Memoria**, **Messaggi**, **Allegati** e **Costi**. Ogni campo mostra il **valore predefinito** e l'intervallo ammesso, con l'unità di misura."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Svuota un campo per tornare al valore predefinito.",
+                  "La pagina rifiuta i valori incompatibili fra loro. Per esempio, la durata massima del turno deve restare sotto il tempo massimo della coda, e la catena dei modelli (principale più riserve) deve stare nella durata massima del turno.",
+                  "Nel gruppo **Allegati** trovi il numero e la dimensione massimi dei file, i giorni di conservazione e il numero massimo di righe lette di un foglio di calcolo.",
+                  "Nel gruppo **Catalogo dei modelli** stabilisci per quanto tempo QNET2 tiene l'elenco dei modelli prima di rileggerlo.",
+                  "Le modifiche valgono per le richieste che iniziano dopo il salvataggio."
+                ]
+              },
+              {
+                "type": "paragraph",
+                "text": "Il riquadro **Dove compare l'assistente** ha due interruttori: **Finestra flottante** (la finestra di chat disponibile in ogni pagina) e **Pagina dell'assistente** (la pagina intera con l'elenco delle conversazioni). Di partenza sono spenti. Con entrambi spenti l'assistente non è raggiungibile dall'app."
               }
             ]
           }
@@ -1166,7 +1337,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "L'assistente AI risponde in una chat: dopo l'invio la richiesta entra in coda, poi l'assistente lavora e la risposta compare man mano che la prepara. Puoi chiedergli come si usa una pagina, di riassumere un record, o di preparare una bozza di email."
+                "text": "L'assistente AI risponde in una chat: dopo l'invio la richiesta entra in coda, poi l'assistente lavora e la risposta compare man mano che la prepara. Puoi chiedergli come si fa una cosa in QNet, di leggere o cambiare i tuoi dati, di riassumere un record o di preparare una bozza di email. Quando apri una conversazione nuova, la chat mostra un breve testo e tre suggerimenti: un clic su un suggerimento lo scrive nel campo, e tu lo controlli e lo invii."
               },
               {
                 "type": "note",
@@ -1234,16 +1405,39 @@
             ]
           },
           {
+            "id": "guide-questions",
+            "title": "Chiedere come si fa una cosa",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "L'assistente distingue una **domanda di guida** da una richiesta sui dati. Una domanda di guida è, per esempio, «Come si crea un'offerta?». L'assistente risponde con passi numerati, con i nomi che vedi nell'interfaccia, e spiega i concetti con parole semplici e un esempio."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "A una domanda di guida l'assistente **non legge e non cambia i tuoi dati**: spiega e basta.",
+                  "Se il messaggio mescola le due cose, per esempio «Come si crea un'offerta? Creane una per Rossi», l'assistente prima spiega, poi ti propone di fare l'azione. Decidi tu se farla.",
+                  "Puoi chiedere la guida anche di una pagina diversa da quella in cui sei, se il tuo ruolo la può vedere. Non devi spostarti.",
+                  "Le risposte usano frasi brevi, forma attiva e istruzioni all'imperativo."
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Per una guida precisa, nomina la pagina o l'azione, per esempio «Come si registra una fattura passiva?»."
+              }
+            ]
+          },
+          {
             "id": "attachments",
             "title": "Allegare fogli di calcolo e altri file",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con la graffetta puoi allegare un foglio di calcolo (.xlsx, .xls o CSV), per esempio un elenco di commesse da controllare o da creare: l'assistente lo legge e agisce in base al suo contenuto. I fogli si possono allegare sempre, con qualunque modello."
+                "text": "Con la graffetta puoi allegare un foglio di calcolo (.xlsx, .xls o CSV), per esempio un elenco di commesse da controllare o da creare: l'assistente lo legge e agisce in base al suo contenuto. I fogli si possono allegare sempre, con qualunque modello. Per creare molti record da un foglio, vedi la scheda di gruppo qui sotto."
               },
               {
                 "type": "paragraph",
-                "text": "Immagini (PNG, JPG, WEBP), PDF e audio si possono allegare solo se il modello scelto dall'amministratore li accetta: se il modello non li legge, il tipo di file viene rifiutato con un messaggio. Numero e dimensione massimi dei file sono quelli impostati dall'amministratore."
+                "text": "Immagini (PNG, JPG, WEBP), PDF e audio si possono allegare solo se il modello scelto dall'amministratore li accetta: se il modello non li legge, il tipo di file viene rifiutato con un messaggio. Il campo dei file mostra solo i tipi ammessi. Numero e dimensione massimi dei file sono quelli impostati dall'amministratore."
               },
               {
                 "type": "paragraph",
@@ -1283,12 +1477,27 @@
             ]
           },
           {
+            "id": "model-unavailable",
+            "title": "Se il modello non risponde",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "Se il modello principale è guasto, l'assistente passa da solo a un modello di riserva, se l'amministratore ne ha scelti. Tu non devi fare nulla.",
+                  "Il passaggio non ripete le azioni già fatte nella richiesta: non ottieni scritture doppie.",
+                  "Se anche le riserve non rispondono, la richiesta si ferma e sotto il tuo messaggio compare il motivo. Il messaggio resta salvato: riprova più tardi.",
+                  "Se il servizio rifiuta la chiave, la chat lo dice: chiedi a un amministratore di controllarla."
+                ]
+              }
+            ]
+          },
+          {
             "id": "privacy",
             "title": "Cosa viene inviato all'esterno",
             "blocks": [
               {
                 "type": "warning",
-                "text": "L'assistente usa il modello di intelligenza artificiale scelto dall'amministratore: un servizio esterno a QNet (OpenRouter, che inoltra la richiesta al fornitore del modello scelto). A ogni messaggio vengono inviati fuori dall'azienda: il testo che scrivi, la guida della pagina, gli ultimi messaggi della conversazione e il tipo e l'identificativo dei record menzionati; con un modello che accetta allegati, anche i file allegati. Anche i dati di QNet che l'assistente legge per rispondere (per esempio le commesse aperte) fanno parte della conversazione e vengono inviati allo stesso modo. Non scrivere nella chat ciò che non può uscire dall'azienda."
+                "text": "L'assistente usa il modello di intelligenza artificiale scelto dall'amministratore: un servizio esterno a QNet (OpenRouter, Anthropic oppure OpenAI; OpenRouter inoltra la richiesta al fornitore del modello scelto). A ogni messaggio vengono inviati fuori dall'azienda: il testo che scrivi, la guida della pagina, gli ultimi messaggi della conversazione e il tipo e l'identificativo dei record menzionati; con un modello che accetta allegati, anche i file allegati. Anche i dati di QNet che l'assistente legge per rispondere (per esempio le commesse aperte) fanno parte della conversazione e vengono inviati allo stesso modo. Non scrivere nella chat ciò che non può uscire dall'azienda."
               }
             ]
           },
@@ -20679,7 +20888,7 @@
               },
               {
                 "type": "note",
-                "text": "Costs are in **dollars**, as OpenRouter charges them. Deleting a conversation does not remove its cost from this page."
+                "text": "Costs are in **dollars**. With OpenRouter they are what OpenRouter charges. With Anthropic and OpenAI they are computed with the prices per model saved in the settings. The cost of a turn goes to the model that really answered, even if it is a fallback. Deleting a conversation does not remove its cost from this page."
               }
             ]
           },
@@ -20699,7 +20908,7 @@
           },
           {
             "id": "figures",
-            "title": "What you see",
+            "title": "Tiles and charts",
             "blocks": [
               {
                 "type": "table",
@@ -20710,28 +20919,46 @@
                 "rows": [
                   [
                     "**Tiles**",
-                    "Cost, requests and tokens of the period. The cost is the sum of every call to the model, summaries included."
+                    "Cost of the period, requests, **average cost per request**, input and output tokens, tokens read from the cache and reasoning tokens. The cost is the sum of every call to the model, summaries included."
                   ],
                   [
                     "**Cost per day**",
-                    "The trend day by day."
+                    "A line with the cost of each day and a second line with the **7-day moving average**. The average removes the noise of single days."
                   ],
                   [
-                    "**By business function**",
-                    "Each request is split equally between the business functions of the person who asked. People with no function go under **No function**. The sum of the functions equals the total."
+                    "**Requests per day by outcome**",
+                    "Stacked bars: for each day the requests **completed**, **failed** and with **limit reached**. Below, one bar with the total of the period by outcome."
                   ],
                   [
-                    "**By person**",
-                    "Requests, tokens and cost of each person. A deleted person appears as **Person no longer present**."
+                    "**Cost per business function**",
+                    "A radar with one vertex per function. Each request is split equally between the business functions of the person who asked. People with no function go under **No function**. The sum of the functions equals the total."
                   ],
                   [
-                    "**By model**",
-                    "Requests, tokens and cost of each model used."
+                    "**Cost per model**",
+                    "Bars with the cost of each model used."
                   ],
                   [
                     "**Current month and caps**",
                     "What everyone has spent this month against the caps set in the assistant settings."
                   ]
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "Move the pointer over a point or a bar to read the value. A chart with no data shows a message instead of the drawing."
+              }
+            ]
+          },
+          {
+            "id": "tables",
+            "title": "Tables",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "The **By business function**, **By model** and **Top 10 people by cost** tables work like the other tables of QNET2: click a header to sort and filter the columns.",
+                  "Each table has requests, input tokens, output tokens and cost.",
+                  "A deleted person appears as **Person no longer present**."
                 ]
               }
             ]
@@ -20741,7 +20968,7 @@
       "ai-assistant-settings": {
         "key": "ai-assistant-settings",
         "title": "AI assistant settings",
-        "summary": "Here the super-admin chooses the model of the AI assistant, sets how OpenRouter routes the requests, writes the additional instructions and turns the assistant on or off.",
+        "summary": "Here the super-admin runs the AI assistant: chooses the service and the model, the fallbacks and the reasoning level, writes the instructions, sets the writes and the operating parameters, and turns the assistant on or off.",
         "sections": [
           {
             "id": "overview",
@@ -20753,7 +20980,49 @@
               },
               {
                 "type": "note",
-                "text": "The OpenRouter key is not set here: it lives in the server configuration. The page only tells you whether it is **Present** or **Missing**, and never shows it."
+                "text": "Every section has its own **Save** button: it saves that section only. You enter the key of the service in the **Service and keys** section; the page never shows it."
+              }
+            ]
+          },
+          {
+            "id": "switch-and-caps",
+            "title": "General switch and spend caps",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "With the assistant **off**, everyone gets a fixed message and no model is called.",
+                  "The **monthly spend caps** (per person and total) are in dollars; leave a field empty for no cap.",
+                  "Every save records who changed the settings and when: you see it at the bottom of the page."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "service",
+            "title": "Service and keys",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Open the **Service and keys** section and choose the **Model service**: OpenRouter, Anthropic or OpenAI.",
+                  "In the **key** field of the service, paste the key the service gave you.",
+                  "Press **Save**."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Each service has its own key. The keys of the services that are not active stay saved: you can switch between services without entering them again.",
+                  "After saving, the key can no longer be read. The page shows only **Present** or **Not set**, the **last 4 characters**, and the date and author of the last change.",
+                  "Leave the field empty to keep the saved key. To replace it, type a new one. To delete it, press **Remove the key**: the key is removed when you save, and **Cancel the removal** stops the operation.",
+                  "The key never appears in the settings history, in the logs or in the server answers.",
+                  "If the key of the active service is missing or the service rejects it, the page says so and the chat answers with a fixed message. Enter a valid key."
+                ]
+              },
+              {
+                "type": "warning",
+                "text": "Changing the service clears the **main model**, the **fallbacks** and the **reasoning level**. After saving, choose the model again, because one service does not have the models of the other. A request already running ends with the settings it started with."
               }
             ]
           },
@@ -20766,10 +21035,80 @@
                 "items": [
                   "With OpenRouter active you first see the grid of model **families** (for example Anthropic, OpenAI), with the number of models and the date of the latest one. Click a family to open its **models**, newest first; **Back to families** returns to the list.",
                   "The **search** above the grid looks in every family by name, family or id. Clicking a model chooses it as the main one: then press **Save**.",
-                  "The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, images, documents, audio, video) and the reasoning levels. Click a header to sort by cost or by date.",
+                  "The list shows only models that can call tools and read and write **text only**. The columns give the release date, **context** (for example 128K or 1M), maximum output, **prices in dollars per million tokens** (input, output, cache read), the **inputs** accepted (text, documents, images, audio) and the reasoning levels. Click a header to sort by cost or by date.",
                   "The **Trend** and **Tool use (7 days)** columns tell how much the model is used on OpenRouter: the trend is the position in the weekly ranking (1 = the most used), the usage is the tokens spent with tool calls in the last 7 days. Usage is known only for the top 50 models: the others show \"—\". Both columns can be sorted.",
                   "Under the models grid you see the source: **Source: OpenRouter (openrouter.ai/rankings), updated** a date. The figures refresh once a day. Without an OpenRouter key, or if the ranking does not answer, the two columns stay empty and a text explains why: the rest of the page works.",
-                  "The list comes from QNET2, which reads it from OpenRouter and keeps it for a few minutes. If OpenRouter does not answer, you see a message and can try again later. A model outside the list cannot be saved."
+                  "The list comes from QNET2, which reads it from OpenRouter and keeps it for the time set in **Advanced**. If OpenRouter does not answer, you see a message and can try again later. A model outside the list cannot be saved."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fallbacks",
+            "title": "Fallback models",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Fallbacks are the models the assistant switches to when the main model does not answer. You can add up to **four**. They must belong to the same service as the main model. With OpenRouter they can be from different families."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "In the **Fallback models** section press **Add a fallback**.",
+                  "Choose the model from the same view as the main model.",
+                  "With the **Move up** and **Move down** arrows put the fallbacks in the order you want: the assistant tries the first one, then the second.",
+                  "Press **Save**. To delete a fallback use **Remove from the fallbacks**."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "A fallback must accept at least the same attachment types as the main model. If it does not, the save is refused.",
+                  "The assistant switches to the fallback after a **failure**: network error, timeout, answer 408, 429 or 5xx, service unavailable, request too long for the model.",
+                  "If the service **rejects the key** (401 or 403), the turn ends with a fixed message and the page shows the error. The assistant does not switch to the fallback.",
+                  "If the service refuses the request for other reasons (other 4xx errors), the assistant does not switch to the fallback. A wrong answer is not a failure.",
+                  "The switch restarts from the last call to the model. The tools already run, writes included, are not repeated.",
+                  "The chain stops when the maximum time of the turn ends. With no fallbacks, the turn stops at the first failure.",
+                  "The cost of every attempt stays in the costs page, with the model that answered."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "reasoning",
+            "title": "Reasoning level",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Reasoning level** tells how much the main model reasons before answering. More reasoning costs more and takes longer. The possible levels are: **Maximum**, **Very high**, **High**, **Medium**, **Low**, **Minimal** and **None**. Each model accepts only some of them."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "The level the model uses by default is already selected and carries the **Default** label.",
+                  "If the main model has no reasoning levels, the section says so and does not show the selector.",
+                  "The level applies only to the main model. The fallbacks use their own default level.",
+                  "Reasoning tokens are paid as output tokens: you see them in the costs page."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "provider",
+            "title": "Model provider",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Preferred provider** section exists only with OpenRouter. After you choose the main model, it shows the providers that serve it. The columns are: **Provider**, **Latency p50**, **Tokens/s p50**, **Availability**, **Quantization** and the prices (**Input**, **Output**, **Cache read**)."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "The default choice is **Fastest at the moment**: each request goes to the provider with the most tokens per second at that moment.",
+                  "To fix a provider, click its row and press **Save**. The others take over if the preferred one is unavailable.",
+                  "The grid follows the **Routing** criteria (data collection): you do not see providers you cannot use.",
+                  "Latency and tokens per second appear only when an OpenRouter key is saved. They are values of the last 30 minutes.",
+                  "With Anthropic or OpenAI the section says that provider choice is not available."
                 ]
               }
             ]
@@ -20803,25 +21142,40 @@
           },
           {
             "id": "instructions",
-            "title": "Additional instructions",
+            "title": "Assistant instructions",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The instructions are everything the assistant knows about its task, in seven sections: role, constraints, context, format, examples, results to avoid and success criteria. Each section is edited and saved on its own, and **Restore default** brings one section or all of them back to the starting text. The permissions of each person cannot be changed from here: QNet always applies them. There is a character limit per section, shown under the field."
+                "text": "The instructions are the text that tells the assistant how to behave. They are split in seven sections: **Role**, **Constraints**, **Context**, **Format**, **Examples**, **Results to avoid** and **Success criteria**. The starting text also explains how to tell a how-to question from a request on data."
+              },
+              {
+                "type": "steps",
+                "items": [
+                  "Edit the text of the sections you want to change.",
+                  "Check the counter under each field: each section has a maximum number of characters.",
+                  "Press **Save instructions**: only the changed sections are saved."
+                ]
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Restore default**, next to a section, brings that section back to the starting text. **Restore all** brings back every section and asks for confirmation: unsaved changes are lost.",
+                  "The instructions are not a security control. The permissions of each person and the confirmations of writes are always applied by QNET2."
+                ]
               }
             ]
           },
           {
-            "id": "switch-and-caps",
-            "title": "General switch and spend caps",
+            "id": "empty-screen",
+            "title": "Empty screen of the chat",
             "blocks": [
               {
-                "type": "list",
-                "items": [
-                  "With the assistant **off**, everyone gets a fixed message and no model is called.",
-                  "The **monthly spend caps** (per person and total) are in dollars; leave a field empty for no cap.",
-                  "Every save records who changed the settings and when: you see it at the bottom of the page."
-                ]
+                "type": "paragraph",
+                "text": "The **Empty screen** is what the chat shows when a new conversation opens. For each language (Italian and English) write a **Text** and three suggestions. The first suggestion is a read, the second a write, the third a how-to. A click on a suggestion writes it in the message field: the person checks it and sends it. If a field is left empty, the chat uses the starting text."
+              },
+              {
+                "type": "tip",
+                "text": "Write suggestions the person can send right away, with the names they see in QNET2, for example \"Show me my open work orders\"."
               }
             ]
           },
@@ -20831,13 +21185,15 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (creations, changes, deletions) you set the threshold within the **window** shown (by default 10 actions in 5 minutes); beyond the threshold the assistant shows a single group card with one **Confirm**, up to the **maximum number of actions per group**. There is also an **hourly limit** and a **daily limit** for each kind."
+                "text": "The **Writes** section sets how many actions the assistant can carry out without asking for confirmation, and how many in an hour or a day. For each kind (**Creations**, **Changes**, **Deletions**) you set the threshold within the **window** shown (by default 10 actions in 5 minutes). Beyond the threshold the assistant shows a single group card with one **Confirm**. A group can have at most the number of actions set in **Most actions in one group**. There is also an **hourly limit** and a **daily limit** for each kind."
               },
               {
                 "type": "list",
                 "items": [
                   "Next to each field you see the **maximum** stated by the connector: you can go down, not up. A value above the maximum is refused with a fixed message and is not saved.",
                   "With every threshold at **0** the assistant asks for confirmation on every action.",
+                  "A change or deletion that involves other records always asks for confirmation, even under the threshold.",
+                  "Writing \"yes\" in the chat confirms nothing: you need the **Confirm** button of the card.",
                   "If the maximum can not be read (connector unreachable or not configured) the page says so and you can save anyway: the connector applies the lower of your value and its own maximum.",
                   "Changes apply to requests that start after the save: a request already running ends with the values it started with."
                 ]
@@ -20845,6 +21201,30 @@
               {
                 "type": "note",
                 "text": "The actions of the assistant are counted apart from those of ChatGPT and Claude for the same person, hourly and daily limits included."
+              }
+            ]
+          },
+          {
+            "id": "advanced",
+            "title": "Advanced",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Advanced** section gathers the operating parameters of the assistant. They are split in groups: **Turn**, **Timeouts**, **Model catalog**, **Write preview**, **Memory**, **Messages**, **Attachments** and **Costs**. Each field shows the **default value** and the allowed range, with the unit."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Empty a field to go back to the default value.",
+                  "The page refuses values that do not fit together. For example, the maximum duration of the turn must stay below the maximum time of the queue, and the chain of models (main plus fallbacks) must fit in the maximum duration of the turn.",
+                  "In the **Attachments** group you find the maximum number and size of files, the days of retention and the maximum number of rows read from a spreadsheet.",
+                  "In the **Model catalog** group you set how long QNET2 keeps the list of models before reading it again.",
+                  "Changes apply to requests that start after the save."
+                ]
+              },
+              {
+                "type": "paragraph",
+                "text": "The **Where the assistant appears** box has two switches: **Floating window** (the chat window available on every page) and **Assistant page** (the full page with the conversation list). Both are off by default. With both off, the assistant is not reachable from the app."
               }
             ]
           }
@@ -20861,7 +21241,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The AI assistant answers in a chat: after you send, the request is queued, then the assistant works and the reply shows up as it prepares it. You can ask it how a page works, to summarize a record, or to draft an email."
+                "text": "The AI assistant answers in a chat: after you send, the request is queued, then the assistant works and the reply shows up as it prepares it. You can ask it how to do something in QNet, to read or change your data, to summarize a record or to draft an email. When you open a new conversation, the chat shows a short text and three suggestions: a click on a suggestion writes it in the field, and you check it and send it."
               },
               {
                 "type": "note",
@@ -20929,16 +21309,39 @@
             ]
           },
           {
+            "id": "guide-questions",
+            "title": "Asking how to do something",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The assistant tells a **how-to question** from a request on data. A how-to question is, for example, \"How do I create a quote?\". The assistant answers with numbered steps, using the names you see in the interface, and explains the concepts in simple words with an example."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "To a how-to question the assistant **does not read or change your data**: it only explains.",
+                  "If the message mixes the two, for example \"How do I create a quote? Create one for Rossi\", the assistant first explains, then offers to do the action. You decide whether to do it.",
+                  "You can ask for the guide of a page other than the one you are on, if your role can see it. You do not have to move.",
+                  "The answers use short sentences, active voice and imperative instructions."
+                ]
+              },
+              {
+                "type": "tip",
+                "text": "For a precise guide, name the page or the action, for example \"How do I record a purchase invoice?\"."
+              }
+            ]
+          },
+          {
             "id": "attachments",
             "title": "Attaching spreadsheets and other files",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "With the paperclip you can attach a spreadsheet (.xlsx, .xls or CSV), for example a list of work orders to check or to create: the assistant reads it and acts on its content. Spreadsheets can always be attached, with any model."
+                "text": "With the paperclip you can attach a spreadsheet (.xlsx, .xls or CSV), for example a list of work orders to check or to create: the assistant reads it and acts on its content. Spreadsheets can always be attached, with any model. To create many records from a sheet, see the group card below."
               },
               {
                 "type": "paragraph",
-                "text": "Images (PNG, JPG, WEBP), PDFs and audio can be attached only if the model chosen by the administrator accepts them: if the model cannot read them, the file type is refused with a message. The maximum number and size of files are the ones set by the administrator."
+                "text": "Images (PNG, JPG, WEBP), PDFs and audio can be attached only if the model chosen by the administrator accepts them: if the model cannot read them, the file type is refused with a message. The file field shows only the allowed types. The maximum number and size of files are the ones set by the administrator."
               },
               {
                 "type": "paragraph",
@@ -20978,12 +21381,27 @@
             ]
           },
           {
+            "id": "model-unavailable",
+            "title": "If the model does not answer",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "If the main model fails, the assistant switches on its own to a fallback model, if the administrator chose some. You do not have to do anything.",
+                  "The switch does not repeat the actions already done in the request: you do not get double writes.",
+                  "If the fallbacks do not answer either, the request stops and the reason appears under your message. The message stays saved: try again later.",
+                  "If the service rejects the key, the chat says so: ask an administrator to check it."
+                ]
+              }
+            ]
+          },
+          {
             "id": "privacy",
             "title": "What is sent outside",
             "blocks": [
               {
                 "type": "warning",
-                "text": "The assistant uses the artificial intelligence model chosen by the administrator: a service external to QNet (OpenRouter, which forwards the request to the provider of the chosen model). Every message sends outside the company: the text you write, the page guide, the latest messages of the conversation and the type and identifier of the mentioned records; with a model that accepts attachments, the attached files too. The QNet data the assistant reads to answer (for example open work orders) is part of the conversation and is sent the same way. Do not write in the chat anything that must not leave the company."
+                "text": "The assistant uses the artificial intelligence model chosen by the administrator: a service external to QNet (OpenRouter, Anthropic or OpenAI; OpenRouter forwards the request to the provider of the chosen model). Every message sends outside the company: the text you write, the page guide, the latest messages of the conversation and the type and identifier of the mentioned records; with a model that accepts attachments, the attached files too. The QNet data the assistant reads to answer (for example open work orders) is part of the conversation and is sent the same way. Do not write in the chat anything that must not leave the company."
               }
             ]
           },

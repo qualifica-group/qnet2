@@ -12,7 +12,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'L\'assistente AI risponde in una chat: dopo l\'invio la richiesta entra in coda, poi l\'assistente lavora e la risposta compare man mano che la prepara. Puoi chiedergli come si usa una pagina, di riassumere un record, o di preparare una bozza di email.',
+          text: 'L\'assistente AI risponde in una chat: dopo l\'invio la richiesta entra in coda, poi l\'assistente lavora e la risposta compare man mano che la prepara. Puoi chiedergli come si fa una cosa in QNet, di leggere o cambiare i tuoi dati, di riassumere un record o di preparare una bozza di email. Quando apri una conversazione nuova, la chat mostra un breve testo e tre suggerimenti: un clic su un suggerimento lo scrive nel campo, e tu lo controlli e lo invii.',
         },
         {
           type: 'note',
@@ -80,16 +80,39 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'guide-questions',
+      title: 'Chiedere come si fa una cosa',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'L\'assistente distingue una **domanda di guida** da una richiesta sui dati. Una domanda di guida è, per esempio, «Come si crea un\'offerta?». L\'assistente risponde con passi numerati, con i nomi che vedi nell\'interfaccia, e spiega i concetti con parole semplici e un esempio.',
+        },
+        {
+          type: 'list',
+          items: [
+            'A una domanda di guida l\'assistente **non legge e non cambia i tuoi dati**: spiega e basta.',
+            'Se il messaggio mescola le due cose, per esempio «Come si crea un\'offerta? Creane una per Rossi», l\'assistente prima spiega, poi ti propone di fare l\'azione. Decidi tu se farla.',
+            'Puoi chiedere la guida anche di una pagina diversa da quella in cui sei, se il tuo ruolo la può vedere. Non devi spostarti.',
+            'Le risposte usano frasi brevi, forma attiva e istruzioni all\'imperativo.',
+          ],
+        },
+        {
+          type: 'tip',
+          text: 'Per una guida precisa, nomina la pagina o l\'azione, per esempio «Come si registra una fattura passiva?».',
+        },
+      ],
+    },
+    {
       id: 'attachments',
       title: 'Allegare fogli di calcolo e altri file',
       blocks: [
         {
           type: 'paragraph',
-          text: 'Con la graffetta puoi allegare un foglio di calcolo (.xlsx, .xls o CSV), per esempio un elenco di commesse da controllare o da creare: l\'assistente lo legge e agisce in base al suo contenuto. I fogli si possono allegare sempre, con qualunque modello.',
+          text: 'Con la graffetta puoi allegare un foglio di calcolo (.xlsx, .xls o CSV), per esempio un elenco di commesse da controllare o da creare: l\'assistente lo legge e agisce in base al suo contenuto. I fogli si possono allegare sempre, con qualunque modello. Per creare molti record da un foglio, vedi la scheda di gruppo qui sotto.',
         },
         {
           type: 'paragraph',
-          text: 'Immagini (PNG, JPG, WEBP), PDF e audio si possono allegare solo se il modello scelto dall\'amministratore li accetta: se il modello non li legge, il tipo di file viene rifiutato con un messaggio. Numero e dimensione massimi dei file sono quelli impostati dall\'amministratore.',
+          text: 'Immagini (PNG, JPG, WEBP), PDF e audio si possono allegare solo se il modello scelto dall\'amministratore li accetta: se il modello non li legge, il tipo di file viene rifiutato con un messaggio. Il campo dei file mostra solo i tipi ammessi. Numero e dimensione massimi dei file sono quelli impostati dall\'amministratore.',
         },
         {
           type: 'paragraph',
@@ -129,12 +152,27 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'model-unavailable',
+      title: 'Se il modello non risponde',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'Se il modello principale è guasto, l\'assistente passa da solo a un modello di riserva, se l\'amministratore ne ha scelti. Tu non devi fare nulla.',
+            'Il passaggio non ripete le azioni già fatte nella richiesta: non ottieni scritture doppie.',
+            'Se anche le riserve non rispondono, la richiesta si ferma e sotto il tuo messaggio compare il motivo. Il messaggio resta salvato: riprova più tardi.',
+            'Se il servizio rifiuta la chiave, la chat lo dice: chiedi a un amministratore di controllarla.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'privacy',
       title: 'Cosa viene inviato all\'esterno',
       blocks: [
         {
           type: 'warning',
-          text: 'L\'assistente usa il modello di intelligenza artificiale scelto dall\'amministratore: un servizio esterno a QNet (OpenRouter, che inoltra la richiesta al fornitore del modello scelto). A ogni messaggio vengono inviati fuori dall\'azienda: il testo che scrivi, la guida della pagina, gli ultimi messaggi della conversazione e il tipo e l\'identificativo dei record menzionati; con un modello che accetta allegati, anche i file allegati. Anche i dati di QNet che l\'assistente legge per rispondere (per esempio le commesse aperte) fanno parte della conversazione e vengono inviati allo stesso modo. Non scrivere nella chat ciò che non può uscire dall\'azienda.',
+          text: 'L\'assistente usa il modello di intelligenza artificiale scelto dall\'amministratore: un servizio esterno a QNet (OpenRouter, Anthropic oppure OpenAI; OpenRouter inoltra la richiesta al fornitore del modello scelto). A ogni messaggio vengono inviati fuori dall\'azienda: il testo che scrivi, la guida della pagina, gli ultimi messaggi della conversazione e il tipo e l\'identificativo dei record menzionati; con un modello che accetta allegati, anche i file allegati. Anche i dati di QNet che l\'assistente legge per rispondere (per esempio le commesse aperte) fanno parte della conversazione e vengono inviati allo stesso modo. Non scrivere nella chat ciò che non può uscire dall\'azienda.',
         },
       ],
     },
