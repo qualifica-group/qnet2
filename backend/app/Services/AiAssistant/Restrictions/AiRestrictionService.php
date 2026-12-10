@@ -100,7 +100,8 @@ class AiRestrictionService
             ->with('roles:id,name')->orderBy('name')->get();
         $rows = AiRestriction::query()->with('updatedBy:id,name')->get();
         $own = $rows->whereNotNull('user_id')->keyBy('user_id');
-        $roleRows = $rows->whereNotNull('role_id')->keyBy('role_id');
+        // toBase: Eloquent's `only` filters by primary key, not by the key of the map
+        $roleRows = $rows->whereNotNull('role_id')->keyBy('role_id')->toBase();
 
         return $users->map(fn (User $user): array => [
             'id' => $user->id,

@@ -6,7 +6,9 @@ namespace App\Http\Controllers\AiAssistant;
 
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AiAssistant\SaveRoleRestrictionsRequest;
+use App\Http\Requests\AiAssistant\SaveUserRestrictionsRequest;
 use App\Http\Resources\AiAssistant\AiRoleRestrictionResource;
+use App\Http\Resources\AiAssistant\AiUserRestrictionResource;
 use App\Services\AiAssistant\Restrictions\AiRestrictionService;
 use Illuminate\Http\JsonResponse;
 use Throwable;
@@ -43,6 +45,40 @@ class AiRestrictionController extends BaseApiController
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
+    }
+
+    /**
+     * GET /api/ai-assistant/restrictions/users
+     */
+    public function users(): JsonResponse
+    {
+        try {
+            return $this->ok($this->userList());
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * PUT /api/ai-assistant/restrictions/users
+     */
+    public function updateUsers(SaveUserRestrictionsRequest $request): JsonResponse
+    {
+        try {
+            $this->restrictions->saveUsers($request->validated('items'), $request->user());
+
+            return $this->ok($this->userList());
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__);
+        }
+    }
+
+    /**
+     * @return array{items: array<int, mixed>}
+     */
+    private function userList(): array
+    {
+        return ['items' => AiUserRestrictionResource::collection($this->restrictions->userItems())->resolve()];
     }
 
     /**

@@ -41,6 +41,8 @@ Route::prefix('ai-assistant')->middleware('super-admin')->group(function () {
     Route::delete('service-keys/{service}', [AiServiceKeyController::class, 'destroy']);
     Route::get('restrictions/roles', [AiRestrictionController::class, 'roles']);
     Route::put('restrictions/roles', [AiRestrictionController::class, 'updateRoles']);
+    Route::get('restrictions/users', [AiRestrictionController::class, 'users']);
+    Route::put('restrictions/users', [AiRestrictionController::class, 'updateUsers']);
 });
 
 Route::prefix('ai-assistant')->middleware('can:'.AiConversationPolicy::PERMISSION)->group(function () {
