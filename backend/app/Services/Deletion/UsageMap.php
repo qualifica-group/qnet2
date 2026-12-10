@@ -223,6 +223,7 @@ final class UsageMap
             'attribute_layouts.product_category_id',
         ],
         'roles' => [
+            'ai_restrictions.role_id',
             'role_field_permissions.role_id',
             'role_has_permissions.role_id',
         ],

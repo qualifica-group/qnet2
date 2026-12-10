@@ -61,6 +61,22 @@ return [
         'summary' => 'Get the AI assistant costs',
         'description' => 'Takes from and to (dates, to not in the future, from not after to, within the maximum range) and returns the period, the totals, the cost by day, by function, by user and by model (dollars, requests and tokens), and the month spend against the caps. Reserved to the super-admin role (403 otherwise).',
     ],
+    'GET /ai-assistant/restrictions/roles' => [
+        'summary' => 'List the AI restrictions of the roles',
+        'description' => 'Returns every role except super-admin with the actions (read, create, update, delete) the AI may not perform for its members, plus who changed the row last and when (null when never changed). A restriction stops only the AI, in the chat and in the MCP clients: the permissions of the role in QNET2 do not change. Reserved to the super-admin role (403 otherwise).',
+    ],
+    'PUT /ai-assistant/restrictions/roles' => [
+        'summary' => 'Save the AI restrictions of the roles',
+        'description' => 'Takes items, each with the role id and the full list of its forbidden actions (read, create, update, delete; an empty list removes every restriction); roles not sent stay as they are. All or nothing: 422 when an id is unknown, repeated or the super-admin role, and nothing is saved. Records author and date in the activity log. Answers the same body as the read. Reserved to the super-admin role.',
+    ],
+    'GET /ai-assistant/restrictions/users' => [
+        'summary' => 'List the AI restrictions of the users',
+        'description' => 'Returns the users the AI can be restricted for with their roles and, for each action (read, create, update, delete), whether it is forbidden in effect, whether the roles forbid it (inherited) and the setting of the user (override: true, false or null when the user follows the roles). The setting of the user wins over the roles; a forbidden read also forbids the other three. Reserved to the super-admin role (403 otherwise).',
+    ],
+    'PUT /ai-assistant/restrictions/users' => [
+        'summary' => 'Save the AI restrictions of the users',
+        'description' => 'Takes items, each with the user id and overrides for the four actions (read, create, update, delete): true forbids, false allows even when a role forbids, null follows the roles; four null values give the user back to the roles. Users not sent stay as they are. All or nothing: 422 when an id is not in the list of the read or is repeated, and nothing is saved. Records author and date in the activity log. Answers the same body as the read. Reserved to the super-admin role.',
+    ],
     'GET /ai-assistant/messages/{message}/attachments/{attachment}' => [
         'summary' => 'Download an AI message attachment',
         'description' => 'Downloads the file attached to a message, as a binary response with its original name. Only the owner of the message\'s conversation can download it (403 otherwise); 404 when the file no longer exists. Requires ai-assistant.use.',
