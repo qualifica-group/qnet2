@@ -1031,7 +1031,7 @@
                   ],
                   [
                     "**Costo per modello**",
-                    "Una barra orizzontale per ogni modello usato, con il costo e la quota sul totale. In alto leggi il **Totale** del periodo."
+                    "Una barra orizzontale per ogni modello usato. Passa il puntatore su una barra: leggi il costo e, nella riga sotto il grafico, anche la quota sul totale. In alto leggi il **Totale** del periodo."
                   ],
                   [
                     "**Mese corrente e tetti**",
@@ -21019,7 +21019,7 @@
                   ],
                   [
                     "**Cost per model**",
-                    "One horizontal bar per model used, with the cost and the share of the total. At the top you read the **Total** of the period."
+                    "One horizontal bar per model used. Hover a bar: you read the cost and, in the line under the chart, the share of the total as well. At the top you read the **Total** of the period."
                   ],
                   [
                     "**Current month and caps**",

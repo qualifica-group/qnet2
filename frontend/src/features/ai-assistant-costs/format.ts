@@ -35,3 +35,8 @@ export function formatUsd(value: string | number, maximumFractionDigits: number 
 export function formatCount(value: number): string {
   return value.toLocaleString(i18n.language)
 }
+
+/** A 0..1 share as a percent of the interface language, one decimal at most. */
+export function formatShare(value: number): string {
+  return value.toLocaleString(i18n.language, { style: 'percent', maximumFractionDigits: 1 })
+}

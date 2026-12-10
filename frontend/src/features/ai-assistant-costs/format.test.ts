@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
-import { formatCount, formatUsd } from '@/features/ai-assistant-costs/format'
+import { formatCount, formatShare, formatUsd } from '@/features/ai-assistant-costs/format'
 import { currentMonthPeriod, isValidPeriod } from '@/features/ai-assistant-costs/period'
 
 beforeEach(async () => {
@@ -41,6 +41,16 @@ describe('formatCount', () => {
     await i18n.changeLanguage('it')
 
     expect(formatCount(34000)).toBe('34.000')
+  })
+})
+
+describe('formatShare', () => {
+  it('writes a share as a percent with one decimal at most, in the interface language', async () => {
+    await i18n.changeLanguage('en')
+    expect(formatShare(0.6857)).toBe('68.6%')
+
+    await i18n.changeLanguage('it')
+    expect(formatShare(0.5)).toMatch(/^50\s?%$/)
   })
 })
 
