@@ -25,7 +25,7 @@ final readonly class AllowedAttachmentTypes
      * @var array<string, list<string>>
      */
     private const array SHEET_SNIFFED_MIMES = [
-        'csv' => ['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'],
+        'csv' => ['text/csv', 'text/plain', 'application/csv'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/x-zip-compressed'],
         'xls' => ['application/vnd.ms-excel', 'application/x-ole-storage', 'application/CDFV2', 'application/x-cdf'],
     ];

@@ -162,3 +162,64 @@ it('has no other sheets in a CSV or in a workbook with one sheet', function () u
         unlink($path);
     }
 });
+
+it('reads the rows of an xls after blank rows and declares the truncation by the non-blank rows only', function () {
+    $spreadsheet = new Spreadsheet;
+    $sheet = $spreadsheet->getActiveSheet()->setTitle('Commesse');
+    $sheet->fromArray(['Code'], null, 'A1');
+    foreach ([5 => 'C1', 8 => 'C2', 20 => 'C3', 30 => 'C4'] as $row => $code) {
+        $sheet->setCellValue('A'.$row, $code);
+    }
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xls';
+    (new XlsWriter($spreadsheet))->save($path);
+    $spreadsheet->disconnectWorksheets();
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.xls', 3);
+
+    expect($table->sheets[0]->rows)->toBe([['C1'], ['C2'], ['C3']])
+        ->and($table->sheets[0]->truncated)->toBeTrue();
+    unlink($path);
+});
+
+it('reads a duration cell of an xlsx as hours, minutes and seconds', function () {
+    $spreadsheet = new Spreadsheet;
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray(['Time'], null, 'A1');
+    $sheet->setCellValue('A2', 1.5);
+    $sheet->getStyle('A2')->getNumberFormat()->setFormatCode('[h]:mm:ss');
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xlsx';
+    (new XlsxWriter($spreadsheet))->save($path);
+    $spreadsheet->disconnectWorksheets();
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'durate.xlsx', 10);
+
+    expect($table->sheets[0]->rows)->toBe([['36:00:00']]);
+    unlink($path);
+});
+
+it('reads a date cell of an xls as a date and not as the serial number', function () {
+    $spreadsheet = new Spreadsheet;
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray(['Day'], null, 'A1');
+    $sheet->setCellValue('A2', 45292);
+    $sheet->getStyle('A2')->getNumberFormat()->setFormatCode('yyyy-mm-dd');
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.xls';
+    (new XlsWriter($spreadsheet))->save($path);
+    $spreadsheet->disconnectWorksheets();
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'date.xls', 10);
+
+    expect($table->sheets[0]->rows)->toBe([['2024-01-01 00:00:00']]);
+    unlink($path);
+});
+
+it('reads a CSV separated by semicolons into its columns', function () {
+    $path = sys_get_temp_dir().'/'.uniqid('attachment-', true).'.csv';
+    file_put_contents($path, "Code;Customer\nC1;Rossi\n");
+
+    $table = (new SpreadsheetAttachmentConverter)->convert($path, 'elenco.csv', 10);
+
+    expect($table->sheets[0]->headers)->toBe(['Code', 'Customer'])
+        ->and($table->sheets[0]->rows)->toBe([['C1', 'Rossi']]);
+    unlink($path);
+});

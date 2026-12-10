@@ -5,6 +5,7 @@ use App\Models\Attachment;
 use App\Models\Company;
 use App\Models\Task;
 use App\Services\AiAssistant\Catalog\ModelInput;
+use App\Services\AiAssistant\Settings\AiOperatingParametersService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -178,3 +179,13 @@ it('AC-013: rejects invalid input with 422 and writes no row or file', function 
         ->and(Attachment::query()->count())->toBe(0)
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 })->with('invalid turns');
+
+it('applies the limits saved in the advanced settings, not the ones of the configuration', function () {
+    app(AiOperatingParametersService::class)->save(['max_message_chars' => 500, 'max_mentions' => 1]);
+    Http::fake();
+    $user = aiapi_user();
+    $conversation = aiapi_conversation($user);
+
+    aiapi_send($user, $conversation, ['content' => str_repeat('x', 501)])->assertStatus(422)->assertJsonValidationErrors(['content']);
+    aiapi_send($user, $conversation, ['mentions' => [['module' => 'companies', 'id' => 1], ['module' => 'companies', 'id' => 2]]])->assertStatus(422)->assertJsonValidationErrors(['mentions']);
+});

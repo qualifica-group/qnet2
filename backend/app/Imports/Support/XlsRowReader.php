@@ -25,7 +25,7 @@ use Throwable;
  * reader throws "not recognised as an OLE file" on all of them. Auto-detection
  * dispatches each to its correct PhpSpreadsheet reader.
  *
- * Cells are read data-only (no formula evaluation) and yielded as the SAME
+ * Cells are read without formula evaluation (styles are read, so a date cell is recognised as a date) and yielded as the SAME
  * plain-list-of-trimmed-strings shape SpreadsheetReader derives from
  * openspout, so `rows()`/`analyze()` produce byte-identical output regardless
  * of which engine parsed the file (AC-006 parity extended to xls).
@@ -41,7 +41,7 @@ final class XlsRowReader
     /**
      * @return iterable<int, array<int, string>>
      */
-    public function cells(string $absolutePath, int $maxRows, int $sheet = 0): iterable
+    public function cells(string $absolutePath, ?int $maxRows, int $sheet = 0): iterable
     {
         try {
             $spreadsheet = $this->newReader($absolutePath, $maxRows)->load($absolutePath);
@@ -56,12 +56,14 @@ final class XlsRowReader
         }
     }
 
-    private function newReader(string $absolutePath, int $maxRows): IReader
+    private function newReader(string $absolutePath, ?int $maxRows): IReader
     {
         $reader = IOFactory::createReaderForFile($absolutePath);
-        $reader->setReadDataOnly(true);
         $reader->setReadEmptyCells(false);
-        $reader->setReadFilter($this->rowCapFilter($maxRows));
+        // null: the caller counts the non-blank rows itself (blank rows would eat a physical cap) and the file size is already limited
+        if ($maxRows !== null) {
+            $reader->setReadFilter($this->rowCapFilter($maxRows));
+        }
 
         return $reader;
     }
