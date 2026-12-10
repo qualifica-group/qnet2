@@ -226,23 +226,35 @@ describe('ServiceModelsView on a direct service', () => {
     getMock.mockResolvedValue({ data: { success: true, data: { models: direct, families: directFamilies, as_of: null, unavailable_reason: null } } })
   })
 
-  it('asks the backend for the models of that service and shows the families first', async () => {
+  it('asks the backend for the models of that service and shows one grid with every model and the family column (decision 12)', async () => {
     renderView(vi.fn(), null, 'anthropic')
 
-    expect(await screen.findByText('Opus')).toBeInTheDocument()
+    expect(await screen.findByText('Opus 5.5')).toBeInTheDocument()
+    expect(screen.getByText('Haiku 4.5')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Family' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back to families' })).not.toBeInTheDocument()
     expect(getMock).toHaveBeenCalledWith('/ai-assistant/models', { params: { service: 'anthropic' } })
   })
 
   it('has no usage columns, no source note and no price columns when the service lists no price', async () => {
     renderView(vi.fn(), null, 'anthropic')
-    fireEvent.click(await screen.findByText('Opus'))
 
-    expect(screen.getByText('Opus 5.5')).toBeInTheDocument()
+    expect(await screen.findByText('Opus 5.5')).toBeInTheDocument()
     expect(screen.getByText('low, high')).toBeInTheDocument()
     for (const header of ['Trend', 'Tool use (7 days)', 'Input $/M', 'Output $/M']) {
       expect(screen.queryByRole('columnheader', { name: header })).not.toBeInTheDocument()
     }
     expect(screen.queryByText(/Source:|Usage figures/)).not.toBeInTheDocument()
+  })
+
+  it('shows each price column that at least one model has, even without an input price', async () => {
+    const partial = [model({ id: 'x-1', name: 'Partial', family: 'x', prices: { ...prices, output: '3', cache_read: '0.5' } })]
+    getMock.mockResolvedValue({ data: { success: true, data: { models: partial, families: [{ name: 'x', model_count: 1, latest_release_at: null }], as_of: null, unavailable_reason: null } } })
+    renderView(vi.fn(), null, 'openai')
+
+    expect(await screen.findByText('$3')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Output $/M' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Input $/M' })).not.toBeInTheDocument()
   })
 
   it('keeps the price columns when the models carry prices, and hands the clicked model to the caller', async () => {
