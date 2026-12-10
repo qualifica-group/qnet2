@@ -44,12 +44,12 @@ final class DirectLinkPricing implements LinkPricing
         return [];
     }
 
-    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage): AiCallUsage
+    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage, ?string $returnedModelId = null): AiCallUsage
     {
         $known = $usage->inputTokens + $usage->outputTokens > 0;
         $cost = $known ? $this->calculator->cost($usage, $this->pricesOf($modelId)) : null;
 
-        return AiCallUsage::fromNormalized($modelId, $provider, new NormalizedTokenUsage(
+        return AiCallUsage::fromNormalized($returnedModelId ?? $modelId, $provider, new NormalizedTokenUsage(
             $usage->inputTokens, $usage->outputTokens, $usage->cacheReadTokens, $usage->cacheWriteTokens, $usage->reasoningTokens, $cost,
         ));
     }

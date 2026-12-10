@@ -33,8 +33,8 @@ final readonly class OpenRouterLinkPricing implements LinkPricing
         return ['max_price' => $ceiling->maxPrice()];
     }
 
-    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage): AiCallUsage
+    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage, ?string $returnedModelId = null): AiCallUsage
     {
-        return AiCallUsage::fromNormalized($modelId, $provider, $usage);
+        return AiCallUsage::fromNormalized($returnedModelId ?? $modelId, $provider, $usage);
     }
 }

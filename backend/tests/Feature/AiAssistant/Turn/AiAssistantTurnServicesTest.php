@@ -107,6 +107,27 @@ it('runs the whole turn on OpenAI and costs it with the configured prices', func
     Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'chat/completions'));
 });
 
+it('prices a direct call with the model asked for, also when the answer names a dated id', function () {
+    config()->set('ai-assistant.openai.base_url', 'https://openai.test/v1');
+    services_use(AiService::OpenAi, 'gpt-6.1-terra', ['input_usd_per_million' => '2', 'output_usd_per_million' => '8']);
+    Http::fake([
+        'openai.test/v1/models' => Http::response(['data' => [['id' => 'gpt-6.1-terra', 'object' => 'model']]]),
+        'openai.test/v1/responses' => Http::response(
+            'event: response.output_text.delta'."\n".'data: '.json_encode(['type' => 'response.output_text.delta', 'item_id' => 'msg_1', 'output_index' => 0, 'delta' => 'Ciao'])."\n\n"
+            .'event: response.completed'."\n".'data: '.json_encode(['type' => 'response.completed', 'response' => ['status' => 'completed', 'model' => 'gpt-6.1-terra-2026-12-01', 'usage' => ['input_tokens' => 1000, 'output_tokens' => 200]]])."\n\n",
+            200,
+            ['Content-Type' => 'text/event-stream'],
+        ),
+    ]);
+    aiapi_fake_agent([]);
+
+    $turn = services_run_turn();
+
+    expect($turn->status)->toBe(AiTurnStatus::Completed)
+        ->and((float) AiCostEntry::query()->sole()->cost_usd)->toBe(0.0036)
+        ->and(AiCostEntry::query()->sole()->model_id)->toBe('gpt-6.1-terra-2026-12-01');
+});
+
 it('stops with a fixed text and no call when the price of the model is not set', function () {
     config()->set('ai-assistant.anthropic.base_url', 'https://anthropic.test');
     services_use(AiService::Anthropic, 'claude-opus-5-5', null);

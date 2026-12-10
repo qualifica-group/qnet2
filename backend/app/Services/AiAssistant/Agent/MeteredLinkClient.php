@@ -90,7 +90,7 @@ final class MeteredLinkClient implements AiModelClient
         }
 
         // Step 4: the real cost replaces the reservation
-        $usage = $this->pricing->usage($response->model ?? $request->modelId, $response->provider, $response->usage);
+        $usage = $this->pricing->usage($request->modelId, $response->provider, $response->usage, $response->model);
         $settlement = $this->ledger->settle($reservation, $usage);
         $this->run->addUsage($usage);
 

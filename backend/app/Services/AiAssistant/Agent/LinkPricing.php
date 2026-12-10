@@ -25,5 +25,9 @@ interface LinkPricing
      */
     public function routing(AiPriceCeiling $ceiling): array;
 
-    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage): AiCallUsage;
+    /**
+     * @param  string  $modelId  the model asked for: the one the price is saved for
+     * @param  string|null  $returnedModelId  the id the service answered with (an alias becomes a dated id); only the register keeps it
+     */
+    public function usage(string $modelId, ?string $provider, NormalizedTokenUsage $usage, ?string $returnedModelId = null): AiCallUsage;
 }
