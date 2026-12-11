@@ -980,7 +980,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Configurazione › Impostazioni AI › Costi assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Mostra solo cifre e conteggi: **mai il testo di una conversazione**."
+                "text": "La pagina è in **Develop › Impostazioni AI › Costi assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Mostra solo cifre e conteggi: **mai il testo di una conversazione**."
               },
               {
                 "type": "note",
@@ -1072,7 +1072,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Configurazione › Impostazioni AI › Permessi AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Un **divieto** toglie una delle quattro azioni all'AI: all'assistente di QNET2 e ai client collegati (ChatGPT, Claude). Chi ha il ruolo vietato continua a fare tutto dalle pagine di QNET2, con i permessi che ha."
+                "text": "La pagina è in **Develop › Impostazioni AI › Permessi AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Un **divieto** toglie una delle quattro azioni all'AI: all'assistente di QNET2 e ai client collegati (ChatGPT, Claude). Chi ha il ruolo vietato continua a fare tutto dalle pagine di QNET2, con i permessi che ha."
               },
               {
                 "type": "note",
@@ -1145,7 +1145,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Configurazione › Impostazioni AI › Impostazioni assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. L'assistente usa subito i valori salvati, senza riavvii."
+                "text": "La pagina è in **Develop › Impostazioni AI › Impostazioni assistente AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. L'assistente usa subito i valori salvati, senza riavvii."
               },
               {
                 "type": "note",
@@ -1419,7 +1419,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina è in **Configurazione › Impostazioni AI › Limiti di spesa AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Ha tre schede: **Azienda**, **Funzioni** e **Persone**. Ogni riga mostra il limite, quanto è stato speso nel periodo in corso, il **Prossimo azzeramento**, l'**Ultimo azzeramento** e un pulsante **Azzera ora**."
+                "text": "La pagina è in **Develop › Impostazioni AI › Limiti di spesa AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Ha tre schede: **Azienda**, **Funzioni** e **Persone**. Ogni riga mostra il limite, quanto è stato speso nel periodo in corso, il **Prossimo azzeramento**, l'**Ultimo azzeramento** e un pulsante **Azzera ora**."
               },
               {
                 "type": "list",
@@ -21394,7 +21394,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is under **Configuration › AI settings › AI assistant costs** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. It shows figures and counts only: **never the text of a conversation**."
+                "text": "The page is under **Develop › AI settings › AI assistant costs** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. It shows figures and counts only: **never the text of a conversation**."
               },
               {
                 "type": "note",
@@ -21486,7 +21486,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is in **Configuration › AI settings › AI permissions** and is reserved to the **super-admin** role: other users do not see the menu entry and the server rejects their requests. A **restriction** takes one of the four actions away from the AI: from the QNET2 assistant and from connected clients (ChatGPT, Claude). People with the restricted role keep doing everything from the QNET2 pages, with the permissions they have."
+                "text": "The page is in **Develop › AI settings › AI permissions** and is reserved to the **super-admin** role: other users do not see the menu entry and the server rejects their requests. A **restriction** takes one of the four actions away from the AI: from the QNET2 assistant and from connected clients (ChatGPT, Claude). People with the restricted role keep doing everything from the QNET2 pages, with the permissions they have."
               },
               {
                 "type": "note",
@@ -21559,7 +21559,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is under **Configuration › AI settings › AI assistant settings** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. The assistant uses the saved values right away, with no restart."
+                "text": "The page is under **Develop › AI settings › AI assistant settings** and is reserved to the **super-admin** role: other users do not see the menu entry and the server refuses their requests. The assistant uses the saved values right away, with no restart."
               },
               {
                 "type": "note",
@@ -21829,7 +21829,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The page is in **Configuration › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, the **Next reset**, the **Last reset** and a **Reset now** button."
+                "text": "The page is in **Develop › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, the **Next reset**, the **Last reset** and a **Reset now** button."
               },
               {
                 "type": "list",

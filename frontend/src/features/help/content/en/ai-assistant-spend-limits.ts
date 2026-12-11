@@ -12,7 +12,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The page is in **Configuration › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, the **Next reset**, the **Last reset** and a **Reset now** button.',
+          text: 'The page is in **Develop › AI settings › AI spend limits** and is reserved for the **super-admin** role: other users do not see the menu item and the server refuses their requests. It has three tabs: **Company**, **Functions** and **People**. Each row shows the limit, how much has been spent in the current period, the **Next reset**, the **Last reset** and a **Reset now** button.',
         },
         {
           type: 'list',

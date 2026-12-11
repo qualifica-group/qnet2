@@ -18,6 +18,5 @@ return [
         require __DIR__.'/configuration/personnel.php',
         require __DIR__.'/configuration/documents.php',
         require __DIR__.'/configuration/system.php',
-        require __DIR__.'/configuration/ai-assistant.php',
     ],
 ];

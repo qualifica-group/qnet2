@@ -7,14 +7,16 @@ use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
-it('groups the AI assistant settings pages under Configurazione for a super-admin', function () {
+// REQUIREMENT CHANGED (2026-12-11): the AI settings group moves from Configurazione to Develop, for developers only.
+it('groups the AI assistant settings pages under Develop for a super-admin', function () {
     Role::query()->firstOrCreate(['name' => 'super-admin']);
     $user = User::factory()->create();
     $user->assignRole('super-admin');
     Sanctum::actingAs($user);
 
-    $configuration = collect($this->getJson('/api/navigation')->json('data'))->firstWhere('key', 'configuration');
-    $group = collect($configuration['children'])->firstWhere('key', 'config-ai-assistant');
+    $navigation = collect($this->getJson('/api/navigation')->json('data'));
+    $develop = $navigation->firstWhere('key', 'develop');
+    $group = collect($develop['children'])->firstWhere('key', 'develop-ai-assistant');
 
     expect($group['label'])->toBe('navigation.aiSettings')
         ->and($group['route'])->toBeNull()
@@ -25,12 +27,14 @@ it('groups the AI assistant settings pages under Configurazione for a super-admi
             'ai-assistant-costs' => '/dev/ai-assistant-costs',
             'ai-assistant-restrictions' => '/dev/ai-assistant-restrictions',
             'ai-assistant-spend-limits' => '/dev/ai-assistant-spend-limits',
-        ]);
+        ])
+        ->and(navigationNodeKeys([$navigation->firstWhere('key', 'configuration')])->all())
+        ->not->toContain('develop-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions', 'ai-assistant-spend-limits');
 });
 
 it('hides the AI settings group from anyone who is not a super-admin', function () {
     Sanctum::actingAs(User::factory()->create());
 
     expect(navigationNodeKeys($this->getJson('/api/navigation')->json('data'))->all())
-        ->not->toContain('config-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions', 'ai-assistant-spend-limits');
+        ->not->toContain('develop-ai-assistant', 'ai-assistant-settings', 'ai-assistant-costs', 'ai-assistant-restrictions', 'ai-assistant-spend-limits');
 });

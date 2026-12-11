@@ -1,7 +1,7 @@
 <?php
 
-// "Develop": developer-only tooling (data migration, system health, API
-// clients and their documentation), kept out of Amministrazione. The
+// "Develop": developer-only tooling (data migration, system health, AI
+// assistant settings, API clients and their documentation), kept out of Amministrazione. The
 // section is dropped automatically when the actor can see none of its
 // children.
 return [
@@ -49,6 +49,8 @@ return [
             'permission' => null,
             'role' => 'super-admin',
         ],
+        // AI settings group: the AI assistant pages, developers only (2026-12-11).
+        require __DIR__.'/develop/ai-assistant.php',
         [
             // Request import from Excel/CSV (spec 0348).
             'key' => 'request-imports',

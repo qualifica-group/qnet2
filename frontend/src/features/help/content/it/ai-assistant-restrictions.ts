@@ -12,7 +12,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'La pagina è in **Configurazione › Impostazioni AI › Permessi AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Un **divieto** toglie una delle quattro azioni all\'AI: all\'assistente di QNET2 e ai client collegati (ChatGPT, Claude). Chi ha il ruolo vietato continua a fare tutto dalle pagine di QNET2, con i permessi che ha.',
+          text: 'La pagina è in **Develop › Impostazioni AI › Permessi AI** ed è riservata al ruolo **super-admin**: gli altri utenti non vedono la voce di menu e il server rifiuta le loro richieste. Un **divieto** toglie una delle quattro azioni all\'AI: all\'assistente di QNET2 e ai client collegati (ChatGPT, Claude). Chi ha il ruolo vietato continua a fare tutto dalle pagine di QNET2, con i permessi che ha.',
         },
         {
           type: 'note',

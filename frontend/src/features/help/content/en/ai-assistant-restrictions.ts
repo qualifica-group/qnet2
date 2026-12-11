@@ -12,7 +12,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The page is in **Configuration › AI settings › AI permissions** and is reserved to the **super-admin** role: other users do not see the menu entry and the server rejects their requests. A **restriction** takes one of the four actions away from the AI: from the QNET2 assistant and from connected clients (ChatGPT, Claude). People with the restricted role keep doing everything from the QNET2 pages, with the permissions they have.',
+          text: 'The page is in **Develop › AI settings › AI permissions** and is reserved to the **super-admin** role: other users do not see the menu entry and the server rejects their requests. A **restriction** takes one of the four actions away from the AI: from the QNET2 assistant and from connected clients (ChatGPT, Claude). People with the restricted role keep doing everything from the QNET2 pages, with the permissions they have.',
         },
         {
           type: 'note',

@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Gruppo di menu «Impostazioni AI» spostato in Develop - NON COMMITTATO (ramo `staging`)
+
+- 11/12/2026, richiesta utente: «Impostazioni AI» (impostazioni, costi, permessi, limiti di spesa) e' visibile solo agli sviluppatori, quindi lascia Configurazione e torna in Develop, dopo `workspaces`. Il file passa da `config/navigation/configuration/ai-assistant.php` a `config/navigation/develop/ai-assistant.php`; la chiave del gruppo diventa `develop-ai-assistant` (era `config-ai-assistant`). Le voci restano `role => super-admin`, rotte `/dev/...` invariate.
+- Test: `AiAssistantConfigurationGroupTest` rinominato `AiAssistantDevelopGroupTest` (il gruppo e' sotto Develop e non sotto Configurazione); `DevelopSectionTest` passa da 7 a 8 figli. Entrambi REQUIREMENT CHANGED.
+- Guide IT/EN delle quattro pagine: percorso `Develop › Impostazioni AI › ...`; `guides.json` rigenerato. Manuale Claude Docs: nessun impatto (non cita il percorso di menu delle pagine AI).
+
 ## Limiti di spesa dell'assistente AI e rifiniture delle impostazioni (spec 0458) - COMMITTATO NEL RAMO `limiti-spesa-ai/integrazione`
 
 - 11/12/2026: unito `main` (`a55a733e5`); la risposta gia' pagata di un turno che supera un limite si salva nella conversazione; il `down()` di `2027_01_08_100000` ora funziona su MySQL (`up()` invariato). `ClientGrid` ha `fullHeaders` (intestazioni su piu' righe), `SortableList` ha `handleClassName`.

@@ -1,8 +1,8 @@
 <?php
 
-// Configurazione > AI settings: the super-admin pages of the AI assistant. The chat page is the item of ../ai-assistant.php.
+// Develop > AI settings: the super-admin pages of the AI assistant, for developers only. The chat page is the item of ../ai-assistant.php.
 return [
-    'key' => 'config-ai-assistant',
+    'key' => 'develop-ai-assistant',
     'label' => 'navigation.aiSettings',
     'icon' => 'sparkles',
     'route' => null,
