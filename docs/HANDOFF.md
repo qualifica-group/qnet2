@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## "[OLD] STANDARD MULTIPLI" allineata alle altre categorie ISO: one-shot `QualificaStandardMultipliIsoAlignmentSeeder` (2026-12-11) - COMMITTATO (`main`), NON APPLICATO IN PRODUZIONE
+
+- Segnalazione: la commessa 9971 (COM-16769, ISO) mostrava la sezione SOA "Pianificazione (da commesse precedenti)" e 6 campi SOA in "Altre informazioni". Causa: nel legacy il servizio 484 (consulenza UKCA) della categoria 80 STANDARD MULTIPLI ha `spec_service = 3` (SOA), quindi l'import ha dato alla categoria 253 anche la card SOA (D-9 spec 0181): 14 campi `soa_*` in Commessa, 5 campi SOA in Offerta (`servizio_soa`, `categoria_soa`, `classificazione`, `note_lavorazione`, `accordi_pagamento`) e le relative sezioni. Interessava 954 commesse e 470 offerte; valori SOA compilati solo su COM-1301 (`soa_appartenenza_consorzio = "0"`), nessuno in Offerta.
+- Controllo su tutto l'albero "[OLD] ISO" e sulla radice nuova "ISO" (76): l'unica categoria fuori dai campi concordati e' la 253. La radice 76 usa il proprio catalogo `iso_*` (atteso). Fuori dall'ISO, anche "[OLD] PROGETTI-" (188, 15 commesse) ha i 14 campi SOA: non toccata, da decidere.
+- Seeder (query builder, niente activity log, idempotente): toglie i 14 `soa_*` (Commessa) e i 5 SOA (Offerta) da 253; copia il form Commessa di "[OLD] ISO" (layout identico alle altre sottocategorie, sort_order 200..230); toglie le posizioni SOA dal form Offerta (i gruppi `grp1..6` restano: la categoria copre piu' standard). Valori in `attribute_values` invariati.
+- **Produzione: `php artisan db:seed --class=QualificaStandardMultipliIsoAlignmentSeeder --force`.**
+- Prova sulla copia locale (transazione annullata): 19 assegnazioni tolte, 1 form Commessa allineato, 1 form Offerta ripulito; COM-16769 passa da 34 a 20 campi e alle sole 4 sezioni ISO; secondo giro 0 modifiche. Test `tests/Feature/Seeding/QualificaStandardMultipliIsoAlignmentSeederTest.php` (5) + `QualificaOldIsoWorkOrderFieldsRemovalSeederTest` verdi, Pint pulito.
+- Da fare nel legacy: correggere `services.spec_service` del servizio 484 (3 -> 2), altrimenti un nuovo import (additivo) rimetterebbe i collegamenti SOA.
+- Manuale: nessun impatto (configurazione dati, nessuna funzione cambiata).
+
 ## Samantha Castagna tolta dalle task ricorrenti della formazione (2026-12-11) - NON COMMITTATO
 
 - Richiesta: Samantha (user 32) non fa piu' formazione ma riceve ogni giorno le occorrenze delle serie di Romilda/Ilaria Striano. Il generatore copia gli assegnatari dalla task madre (la task piu' vecchia della serie), bloccata perche' validata: solo un super-admin puo' modificarla. L'utente l'ha tolta a mano dalle 7 task madri (serie 11, 26, 52, 53, 161, 165, 166).
