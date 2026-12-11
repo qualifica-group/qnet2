@@ -47,44 +47,51 @@ export function AiTurnStatus({ turn }: { turn: AiTurn }) {
   // It stays, closed, once the write was decided or expired.
   const hidesModelText = status === 'awaiting_confirmation' && preview !== null
 
+  const stopNotice = stoppedWithoutReply ? (
+    <p role="alert" className="text-xs text-destructive">
+      {code ? turnErrorText(t, code, turn.limit, i18n.language) : t(`aiAssistant.turn.stopped.${status}`)}
+    </p>
+  ) : null
+  // The answer of a turn that crossed a spending limit is whole and saved (spec 0458): the notice is not part of it.
+  const noticeApart = status === 'limit_reached' && turn.assistant_text !== ''
+
   return (
-    <TurnBubble>
-      {turn.steps.length > 0 ? (
-        <ul aria-label={t('aiAssistant.turn.stepsLabel')} className="mb-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
-          {turn.steps.map((step) => (
-            <li key={step.index} className="flex items-center gap-1.5">
-              <StepIcon state={step.state} />
-              <span className="min-w-0 truncate">{step.label}</span>
-              <span className="sr-only">{t(STEP_STATE_KEY[step.state])}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {turn.assistant_text !== '' && !hidesModelText ? <AiMarkdown content={turn.assistant_text} /> : null}
-      {status === 'queued' ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {turn.queue_position === null
-            ? t('aiAssistant.turn.queued')
-            : t('aiAssistant.turn.queuedPosition', { position: turn.queue_position })}
-        </p>
-      ) : null}
-      {status === 'running' && !hasBody ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t('aiAssistant.messages.typing')}
-        </p>
-      ) : null}
-      {status === 'awaiting_confirmation' ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t('aiAssistant.turn.awaitingConfirmation')}
-        </p>
-      ) : null}
-      {preview ? <AiPreviewCard key={preview.id} turn={turn} preview={preview} /> : null}
-      {stoppedWithoutReply ? (
-        <p role="alert" className="text-xs text-destructive">
-          {code ? turnErrorText(t, code, turn.limit, i18n.language) : t(`aiAssistant.turn.stopped.${status}`)}
-        </p>
-      ) : null}
-    </TurnBubble>
+    <>
+      <TurnBubble>
+        {turn.steps.length > 0 ? (
+          <ul aria-label={t('aiAssistant.turn.stepsLabel')} className="mb-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
+            {turn.steps.map((step) => (
+              <li key={step.index} className="flex items-center gap-1.5">
+                <StepIcon state={step.state} />
+                <span className="min-w-0 truncate">{step.label}</span>
+                <span className="sr-only">{t(STEP_STATE_KEY[step.state])}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {turn.assistant_text !== '' && !hidesModelText ? <AiMarkdown content={turn.assistant_text} /> : null}
+        {status === 'queued' ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {turn.queue_position === null
+              ? t('aiAssistant.turn.queued')
+              : t('aiAssistant.turn.queuedPosition', { position: turn.queue_position })}
+          </p>
+        ) : null}
+        {status === 'running' && !hasBody ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t('aiAssistant.messages.typing')}
+          </p>
+        ) : null}
+        {status === 'awaiting_confirmation' ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t('aiAssistant.turn.awaitingConfirmation')}
+          </p>
+        ) : null}
+        {preview ? <AiPreviewCard key={preview.id} turn={turn} preview={preview} /> : null}
+        {noticeApart ? null : stopNotice}
+      </TurnBubble>
+      {noticeApart ? <TurnBubble>{stopNotice}</TurnBubble> : null}
+    </>
   )
 }
 

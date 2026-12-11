@@ -129,9 +129,8 @@ final class AiTurnCloser
             }
         }
 
-        // The outcome of a write keeps its precedence over the answer of a call that passed a limit
-        $note = $this->suspension->unreportedOutcome($run->turn);
-        $saved = $note ?? $run->limitAnswer;
+        // The outcome of a write comes first, then the paid answer of a call that passed a limit: one message holds both
+        $saved = implode("\n\n", array_filter([$this->suspension->unreportedOutcome($run->turn), $run->limitAnswer])) ?: null;
 
         DB::transaction(function () use ($run, $status, $code, $saved, $limitResetsAt, $limitFunctionName): void {
             $closed = AiTurn::query()->whereKey($run->turn->id)->whereIn('status', AiTurnStatus::activeValues())->update([

@@ -194,9 +194,8 @@ it('never saves the summary of the memory as a message when its call passes the 
         ->and(aiapi_sent('chat/completions'))->toHaveCount(1);
 });
 
-// DECISION (spec 0458, D-18): the outcome of a write nobody has been told yet keeps its precedence; the answer of the
-// final call is dropped in that case, because the turn row holds one assistant message and the outcome must not be lost.
-it('tells the outcome of a confirmed write instead of the final answer when both exist', function () {
+// The turn row holds one assistant message: neither the outcome of the write (D-18) nor the paid answer is lost.
+it('tells the outcome of a confirmed write and then the final answer when both exist', function () {
     Queue::fake([ExpireAiPreview::class]);
     [$turn] = aiapi_waiting_turn(modelRounds: [limit_costly_text('The paid answer')]);
     limit_settings(['spend_cap_person_usd' => '1.00']);
@@ -207,9 +206,8 @@ it('tells the outcome of a confirmed write instead of the final answer when both
 
     $closed = $turn->fresh();
     expect($closed->status)->toBe(AiTurnStatus::LimitReached)
-        ->and($closed->assistant_text)->toContain('was confirmed and written')
+        ->and($closed->assistant_text)->toContain('was confirmed and written')->toEndWith("\n\nThe paid answer")
         ->and(AiMessage::query()->find($closed->assistant_message_id)->content)->toBe($closed->assistant_text)
-        ->and(AiMessage::query()->where('content', 'The paid answer')->exists())->toBeFalse()
         ->and($closed->resume_state)->toBeNull();
 });
 

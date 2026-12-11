@@ -153,6 +153,14 @@ describe('AiTurnStatus', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(text)
   })
 
+  it('keeps the limit notice out of the bubble of the paid answer before the saved message replaces it', () => {
+    render(<AiTurnStatus turn={turn('limit_reached', { assistant_text: 'La risposta pagata', error_code: 'limit_person' })} />)
+    const bubbles = screen.getAllByRole('listitem')
+    expect(bubbles).toHaveLength(2)
+    expect(bubbles[0]).toHaveTextContent(/^La risposta pagata$/)
+    expect(within(bubbles[1]).getByRole('alert')).toHaveTextContent('Hai raggiunto il tuo limite di spesa dell\'assistente.')
+  })
+
   it('keeps the final text of a completed turn until the saved message replaces it', () => {
     render(<AiTurnStatus turn={turn('completed', { assistant_text: 'Fatto' })} />)
     expect(screen.getByText('Fatto')).toBeInTheDocument()
