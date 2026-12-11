@@ -42,6 +42,7 @@ return [
         'never_synced' => 'The class catalogue has never been synchronized.',
         'last_sync_failed' => 'The last synchronization failed.',
         'sync_stale' => 'The last synchronization is older than expected.',
+        'scheduled_sync_off' => 'Automatic sync is off in this environment: the catalogue is updated only with Sync now.',
         'recent_failures' => 'Failed Formalab calls in the last 24 hours.',
         'course_fields_missing' => 'Some fields mapped in the categories no longer exist among the attributes (code renamed or deleted) and are not updated.',
     ],

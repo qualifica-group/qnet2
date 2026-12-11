@@ -5377,7 +5377,7 @@
               {
                 "type": "list",
                 "items": [
-                  "**Configurazione**: indirizzo del servizio, se le credenziali e la ricezione delle notifiche sono configurate, ogni quanti minuti avviene la sincronizzazione, classi nel catalogo e commesse collegate.",
+                  "**Configurazione**: indirizzo del servizio, se le credenziali e la ricezione delle notifiche sono configurate, ogni quanti minuti avviene la sincronizzazione automatica (attiva solo in produzione: negli ambienti di prova compare **Disattivata** e il catalogo si aggiorna solo con **Sincronizza ora**), classi nel catalogo e commesse collegate.",
                   "**Ultima sincronizzazione**: esito (in corso, riuscita, fallita), origine, orari di avvio e fine, classi e commesse aggiornate ed eventuale messaggio di errore.",
                   "**Chiamate nelle ultime 24 ore**: totale, fallite, in entrata e in uscita.",
                   "**Commesse non collegate**: le commesse delle categorie collegate che la sincronizzazione non ha potuto collegare, divise per motivo: classe scelta non presente nel catalogo (l'edizione scelta non è ancora stata letta da Formalab), senza classe Formalab scelta. **Si collegano al prossimo giro** conta quelle che hanno una classe scelta presente nel catalogo e verranno collegate dalla prossima sincronizzazione. Per collegarne una, scegli la classe nel campo **Nome corso / edizione** della commessa e salva: il collegamento è immediato.",
@@ -25787,7 +25787,7 @@
               {
                 "type": "list",
                 "items": [
-                  "**Configuration**: service address, whether credentials and inbound notifications are configured, how often the sync runs, classes in the catalogue and linked work orders.",
+                  "**Configuration**: service address, whether credentials and inbound notifications are configured, how often the automatic sync runs (on in production only: in the test environments it shows **Off** and the catalogue is updated only with **Sync now**), classes in the catalogue and linked work orders.",
                   "**Last sync**: outcome (running, succeeded, failed), trigger, start and end times, classes and work orders updated and any error message.",
                   "**Calls in the last 24 hours**: total, failed, inbound and outbound.",
                   "**Unlinked work orders**: the work orders of the linked categories the sync could not link, by reason: chosen class not in the catalogue (the chosen edition has not been read from Formalab yet), no Formalab class chosen. **Linked at the next run** counts those whose chosen class is in the catalogue and the next sync will link. To link one, choose the class in the work order's **Course / edition name** field and save: the link is immediate.",

@@ -65,6 +65,16 @@ it('schedules the sync and the prune only when enabled', function () {
         ->and($events->has('formalab:prune'))->toBeTrue();
 });
 
+// User decision 2026-12-11: no automatic sync outside production
+it('does not schedule the sync when the automatic sync is off, and keeps the prune', function () {
+    formalabEnable(['scheduled_sync' => false]);
+
+    $events = collect(app(Schedule::class)->events())->keyBy('description');
+
+    expect($events->has('formalab:sync-classes'))->toBeFalse()
+        ->and($events->has('formalab:prune'))->toBeTrue();
+});
+
 // REQUIREMENT CHANGED (user request 2026-11-23): the default is every hour, at minute 0
 it('syncs every hour by default, and hourly for any interval of an hour or more', function (?int $minutes) {
     formalabEnable($minutes === null ? [] : ['sync_interval_minutes' => $minutes]);

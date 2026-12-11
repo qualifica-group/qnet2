@@ -14,6 +14,11 @@ return [
     'health_timeout_seconds' => (int) env('FORMALAB_HEALTH_TIMEOUT_SECONDS', 5),
     'token_ttl_minutes' => (int) env('FORMALAB_TOKEN_TTL_MINUTES', 1440),
 
+    // The automatic catalogue sync runs only in production (user decision
+    // 2026-12-11): staging and testing share the production server and sync
+    // on demand only ("Sincronizza ora").
+    'scheduled_sync' => (bool) env('FORMALAB_SCHEDULED_SYNC', env('APP_ENV') === 'production'),
+
     'sync_interval_minutes' => (int) env('FORMALAB_SYNC_INTERVAL_MINUTES', 60),
 
     // The catalogue sync runs on its own queue, served by one worker process:

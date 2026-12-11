@@ -42,6 +42,7 @@ return [
         'never_synced' => 'Il catalogo delle classi non e\' mai stato sincronizzato.',
         'last_sync_failed' => 'L\'ultima sincronizzazione e\' fallita.',
         'sync_stale' => 'L\'ultima sincronizzazione e\' piu\' vecchia del previsto.',
+        'scheduled_sync_off' => 'Sincronizzazione automatica disattivata in questo ambiente: il catalogo si aggiorna solo con Sincronizza ora.',
         'recent_failures' => 'Chiamate Formalab fallite nelle ultime 24 ore.',
         'course_fields_missing' => 'Alcuni campi mappati nelle categorie non esistono piu\' tra gli attributi (codice rinominato o eliminato) e non vengono aggiornati.',
     ],

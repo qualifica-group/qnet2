@@ -29,6 +29,8 @@ export interface FormalabStatus {
   base_url: string | null
   credentials_configured: boolean
   inbound_enabled: boolean
+  /** The automatic catalogue sync is on (production only): elsewhere it runs on demand only. */
+  scheduled_sync: boolean
   sync_interval_minutes: number
   /** A catalogue sync is queued or running: another one is refused (409) until it ends. */
   sync_in_progress: boolean

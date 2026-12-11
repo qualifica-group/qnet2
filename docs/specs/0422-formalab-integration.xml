@@ -58,6 +58,11 @@
       `*/N`), senza sovrapposizioni, comando `formalab:sync-classes`. Upsert per edition_id in
       formalab_classes con payload_hash; le classi non piu' restituite restano (last_seen_at
       vecchio). Ogni esecuzione e' una riga di formalab_sync_runs.
+    - D-4ter [decisione utente 2026-12-11] Il sync automatico gira solo in produzione:
+      `formalab.scheduled_sync` (env FORMALAB_SCHEDULED_SYNC, default APP_ENV=production). Staging e
+      testing stanno sullo stesso server della produzione e sincronizzano solo con "Sincronizza ora";
+      senza sync automatico il controllo di salute non segnala sync assente o vecchio (un sync fallito
+      resta degradato) e la pagina di stato mostra l'intervallo "Disattivata". formalab:prune resta.
     - D-4bis [REQUIREMENT CHANGED, richiesta utente 2026-11-23] Coda dedicata e un solo sync alla
       volta. In produzione i sync schedulati morivano a meta' (processo del worker ucciso: deploy o
       timeout) lasciando job "reserved" in `jobs` e run `running` per sempre. Ora:

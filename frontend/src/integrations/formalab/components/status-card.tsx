@@ -41,7 +41,11 @@ export function StatusCard({ status }: { status: FormalabStatus }) {
             <Row label={t('status.baseUrl')}>{status.base_url ?? t('status.none')}</Row>
             <Row label={t('status.credentials')}>{yesNo(status.credentials_configured)}</Row>
             <Row label={t('status.inbound')}>{yesNo(status.inbound_enabled)}</Row>
-            <Row label={t('status.interval')}>{t('status.intervalValue', { minutes: status.sync_interval_minutes })}</Row>
+            <Row label={t('status.interval')}>
+              {status.scheduled_sync
+                ? t('status.intervalValue', { minutes: status.sync_interval_minutes })
+                : t('status.intervalOff')}
+            </Row>
             <Row label={t('status.classes')}>{status.classes_count}</Row>
             <Row label={t('status.linkedWorkOrders')}>{status.linked_work_orders_count}</Row>
           </dl>

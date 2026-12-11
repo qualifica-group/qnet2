@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Sync automatico Formalab solo in produzione (2026-12-11) - COMMITTATO (`main`), attivo su staging/testing dal deploy
+
+- Decisione utente: su staging e testing l'automazione Formalab non deve esistere. Contesto (punto D della lentezza delle :00): testing faceva un sync completo da ~94 s ogni ora insieme a quello di produzione (~44 s); staging apriva un run ogni ora senza worker `formalab` (420 job fermi in coda, run chiusi come falliti dopo un'ora).
+- `formalab.scheduled_sync` (env `FORMALAB_SCHEDULED_SYNC`, default `APP_ENV === 'production'`): `FormalabServiceProvider::schedule()` registra `formalab:sync-classes` solo se attivo (`scheduleSync()`); `formalab:prune` resta sempre. `FormalabHealthCheck::lastSyncDetail()`: senza sync automatico nessun run o run vecchio = Ok con `health.scheduled_sync_off` (IT/EN), un run fallito resta Degraded. `StatusReport` espone `scheduled_sync`; frontend `FormalabStatus.scheduled_sync`, `StatusCard` mostra `status.intervalOff` ("Disattivata (solo Sincronizza ora)").
+- Spec 0422 D-4ter, `.env.example`. Nessuna modifica ai `.env` del server: produzione `APP_ENV=production` (resta attivo), staging/testing `APP_ENV=staging` (spento dal deploy in poi).
+- Test: helper `formalabEnable()` accende `scheduled_sync` (i test esistenti descrivono la produzione); nuovi: Activation (niente sync, prune si), Health (spento: assente/vecchio Ok, fallito Degraded), Admin (`scheduled_sync` nello stato), Vitest status page (intervallo o "Disattivata"). Pest Formalab 126/134: gli 8 fallimenti sono preesistenti e identici col codice precedente (`FORMALAB_ENABLED=true` nel `.env` locale). Vitest formalab 47, help 184; `tsc -b --force` e ESLint puliti; Pint pulito.
+- Manuale: guide IT/EN `formalab` (Configurazione: sync automatico solo in produzione, "Disattivata" negli ambienti di prova) + `guides.json` rigenerato. Manuale Claude Docs: nessun impatto (cita Formalab solo nel riepilogo corsi delle Commesse, non la pagina di stato).
+- Da fare: deploy su staging (api-new) e testing (api-testing); svuotare i 420 job `formalab` fermi dello staging (decisione utente).
+
 ## "[OLD] STANDARD MULTIPLI" allineata alle altre categorie ISO: one-shot `QualificaStandardMultipliIsoAlignmentSeeder` (2026-12-11) - COMMITTATO (`main`), NON APPLICATO IN PRODUZIONE
 
 - Segnalazione: la commessa 9971 (COM-16769, ISO) mostrava la sezione SOA "Pianificazione (da commesse precedenti)" e 6 campi SOA in "Altre informazioni". Causa: nel legacy il servizio 484 (consulenza UKCA) della categoria 80 STANDARD MULTIPLI ha `spec_service = 3` (SOA), quindi l'import ha dato alla categoria 253 anche la card SOA (D-9 spec 0181): 14 campi `soa_*` in Commessa, 5 campi SOA in Offerta (`servizio_soa`, `categoria_soa`, `classificazione`, `note_lavorazione`, `accordi_pagamento`) e le relative sezioni. Interessava 954 commesse e 470 offerte; valori SOA compilati solo su COM-1301 (`soa_appartenenza_consorzio = "0"`), nessuno in Offerta.

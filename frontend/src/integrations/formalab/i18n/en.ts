@@ -43,6 +43,7 @@ export const formalabEn = {
     inbound: 'Inbound enabled',
     interval: 'Sync every',
     intervalValue: '{{minutes}} min',
+    intervalOff: 'Off (Sync now only)',
     classes: 'Classes in the catalogue',
     linkedWorkOrders: 'Linked work orders',
     unlinked: 'Unlinked work orders',

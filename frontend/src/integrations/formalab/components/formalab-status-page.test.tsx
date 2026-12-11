@@ -35,6 +35,7 @@ const status: FormalabStatus = {
   base_url: 'https://formalab.example.test',
   credentials_configured: true,
   inbound_enabled: false,
+  scheduled_sync: true,
   sync_interval_minutes: 10,
   sync_in_progress: false,
   last_sync: {
@@ -86,6 +87,20 @@ describe('FormalabStatusPage', () => {
     expect(screen.getByText("Classi rimosse (non piu' su Formalab)").nextSibling).toHaveTextContent('2')
     expect(screen.getByRole('alert')).toHaveTextContent('Formalab non raggiungibile')
     expect(screen.getByText('table:formalab-call-logs')).toBeInTheDocument()
+  })
+
+  it('shows the sync interval, or that the automatic sync is off', async () => {
+    const { Wrapper } = createWrapper()
+    const { unmount } = render(<FormalabStatusPage />, { wrapper: Wrapper })
+
+    expect((await screen.findByText('Sincronizzazione ogni')).nextSibling).toHaveTextContent('10 min')
+    unmount()
+
+    fetchStatusMock.mockResolvedValue({ ...status, scheduled_sync: false })
+    const { Wrapper: OffWrapper } = createWrapper()
+    render(<FormalabStatusPage />, { wrapper: OffWrapper })
+
+    expect((await screen.findByText('Sincronizzazione ogni')).nextSibling).toHaveTextContent('Disattivata (solo Sincronizza ora)')
   })
 
   it('tells why the work orders of the linked categories are still unlinked', async () => {

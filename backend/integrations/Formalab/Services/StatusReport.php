@@ -33,6 +33,7 @@ final class StatusReport
             'base_url' => $this->origin((string) config('formalab.url')),
             'credentials_configured' => (string) config('formalab.user_email') !== '' && (string) config('formalab.user_password') !== '',
             'inbound_enabled' => (string) config('formalab.inbound_token') !== '',
+            'scheduled_sync' => (bool) config('formalab.scheduled_sync'),
             'sync_interval_minutes' => (int) config('formalab.sync_interval_minutes'),
             ...$this->syncState(),
             'classes_count' => FormalabClass::query()->count(),

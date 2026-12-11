@@ -33,6 +33,7 @@ if (! function_exists('formalabEnable')) {
     {
         $settings = array_merge([
             'enabled' => true,
+            'scheduled_sync' => true,
             'url' => 'https://formalab.test',
             'user_email' => 'qnet@formalab.test',
             'user_password' => 'p4ss-never-logged',

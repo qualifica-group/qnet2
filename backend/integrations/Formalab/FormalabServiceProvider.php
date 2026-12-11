@@ -137,6 +137,18 @@ class FormalabServiceProvider extends ServiceProvider
 
     private function schedule(Schedule $schedule): void
     {
+        if (config('formalab.scheduled_sync')) {
+            $this->scheduleSync($schedule);
+        }
+
+        $schedule->command('model:prune', ['--model' => [FormalabCallLog::class, FormalabSyncRun::class]])
+            ->name('formalab:prune')
+            ->daily()
+            ->onOneServer();
+    }
+
+    private function scheduleSync(Schedule $schedule): void
+    {
         $minutes = max(1, (int) config('formalab.sync_interval_minutes'));
         $cron = $minutes >= self::MINUTES_PER_HOUR ? self::HOURLY_CRON : "*/{$minutes} * * * *";
 
@@ -145,11 +157,6 @@ class FormalabServiceProvider extends ServiceProvider
             ->name('formalab:sync-classes')
             ->cron($cron)
             ->withoutOverlapping()
-            ->onOneServer();
-
-        $schedule->command('model:prune', ['--model' => [FormalabCallLog::class, FormalabSyncRun::class]])
-            ->name('formalab:prune')
-            ->daily()
             ->onOneServer();
     }
 }

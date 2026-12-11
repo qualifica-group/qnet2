@@ -43,6 +43,7 @@ export const formalabIt = {
     inbound: 'Ricezione abilitata',
     interval: 'Sincronizzazione ogni',
     intervalValue: '{{minutes}} min',
+    intervalOff: 'Disattivata (solo Sincronizza ora)',
     classes: 'Classi nel catalogo',
     linkedWorkOrders: 'Commesse collegate',
     unlinked: 'Commesse non collegate',

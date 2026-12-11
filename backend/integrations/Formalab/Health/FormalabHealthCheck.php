@@ -86,14 +86,23 @@ final class FormalabHealthCheck extends AbstractHealthCheck
             ->latest('id')
             ->first();
 
+        $scheduled = (bool) config('formalab.scheduled_sync');
+
         if ($run === null) {
-            return $this->detail('last_sync', HealthStatusEnum::Down, null, __('formalab::messages.health.never_synced'));
+            return $scheduled
+                ? $this->detail('last_sync', HealthStatusEnum::Down, null, __('formalab::messages.health.never_synced'))
+                : $this->detail('last_sync', HealthStatusEnum::Ok, null, __('formalab::messages.health.scheduled_sync_off'));
         }
 
         $value = ($run->finished_at ?? $run->started_at)->toIso8601String();
 
         if ($run->outcome === FormalabSyncRun::OUTCOME_FAILURE) {
             return $this->detail('last_sync', HealthStatusEnum::Degraded, $value, __('formalab::messages.health.last_sync_failed'));
+        }
+
+        // Without the automatic sync an old run is expected, not stale
+        if (! $scheduled) {
+            return $this->detail('last_sync', HealthStatusEnum::Ok, $value, __('formalab::messages.health.scheduled_sync_off'));
         }
 
         $staleAfter = now()->subMinutes(self::STALE_AFTER_INTERVALS * (int) config('formalab.sync_interval_minutes'));

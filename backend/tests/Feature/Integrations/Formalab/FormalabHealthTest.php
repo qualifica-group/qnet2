@@ -94,6 +94,21 @@ it('is degraded when the last sync is older than three intervals or failed', fun
     expect(formalabHealthDetail(formalabHealth(), 'last_sync')['status'])->toBe(HealthStatusEnum::Degraded);
 });
 
+it('without the automatic sync, a missing or old sync is fine and a failed one is still degraded', function () {
+    formalabEnable(['scheduled_sync' => false, 'sync_interval_minutes' => 10]);
+    formalabFakeApi([]);
+
+    expect(formalabHealthDetail(formalabHealth(), 'last_sync')['status'])->toBe(HealthStatusEnum::Ok);
+
+    formalabRecentSync('success', 600);
+
+    expect(formalabHealthDetail(formalabHealth(), 'last_sync')['status'])->toBe(HealthStatusEnum::Ok);
+
+    formalabRecentSync('failure', 1);
+
+    expect(formalabHealthDetail(formalabHealth(), 'last_sync')['status'])->toBe(HealthStatusEnum::Degraded);
+});
+
 it('is degraded by failed calls in the last 24 hours and ignores older ones', function () {
     formalabEnable();
     formalabFakeApi([]);

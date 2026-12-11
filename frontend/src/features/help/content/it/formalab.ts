@@ -23,7 +23,7 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Configurazione**: indirizzo del servizio, se le credenziali e la ricezione delle notifiche sono configurate, ogni quanti minuti avviene la sincronizzazione, classi nel catalogo e commesse collegate.',
+            '**Configurazione**: indirizzo del servizio, se le credenziali e la ricezione delle notifiche sono configurate, ogni quanti minuti avviene la sincronizzazione automatica (attiva solo in produzione: negli ambienti di prova compare **Disattivata** e il catalogo si aggiorna solo con **Sincronizza ora**), classi nel catalogo e commesse collegate.',
             '**Ultima sincronizzazione**: esito (in corso, riuscita, fallita), origine, orari di avvio e fine, classi e commesse aggiornate ed eventuale messaggio di errore.',
             '**Chiamate nelle ultime 24 ore**: totale, fallite, in entrata e in uscita.',
             '**Commesse non collegate**: le commesse delle categorie collegate che la sincronizzazione non ha potuto collegare, divise per motivo: classe scelta non presente nel catalogo (l\'edizione scelta non è ancora stata letta da Formalab), senza classe Formalab scelta. **Si collegano al prossimo giro** conta quelle che hanno una classe scelta presente nel catalogo e verranno collegate dalla prossima sincronizzazione. Per collegarne una, scegli la classe nel campo **Nome corso / edizione** della commessa e salva: il collegamento è immediato.',
