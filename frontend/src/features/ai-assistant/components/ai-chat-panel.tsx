@@ -18,14 +18,15 @@ const NO_MESSAGES: AiMessage[] = []
 
 /**
  * Hides a closed turn once its reply is among the saved messages (no duplicate bubble); a turn
- * with a preview stays, reduced to the closed card with its outcome.
+ * with a preview stays, reduced to the closed card with its outcome, and a turn stopped by a
+ * spending limit stays, reduced to its notice (spec 0458).
  */
 function turnToShow(turn: AiTurn | null, messages: AiMessage[]): AiTurn | null {
   const replyId = turn?.assistant_message?.id
   if (turn === null || replyId === undefined || !messages.some((message) => message.id === replyId)) {
     return turn
   }
-  return turn.preview === null ? null : { ...turn, assistant_text: '', steps: [] }
+  return turn.preview === null && turn.status !== 'limit_reached' ? null : { ...turn, assistant_text: '', steps: [] }
 }
 
 export type AiChatVariant = 'widget' | 'page'

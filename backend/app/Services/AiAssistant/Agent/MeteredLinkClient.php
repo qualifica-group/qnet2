@@ -99,7 +99,7 @@ final class MeteredLinkClient implements AiModelClient
         $this->run->addUsage($usage, $settlement->entry->cost_usd);
 
         if ($settlement->limit !== null) {
-            throw $this->limitStop($settlement->limit, callMade: true);
+            throw $this->limitStop($settlement->limit, callMade: true, response: $response);
         }
 
         return $response;
@@ -137,7 +137,7 @@ final class MeteredLinkClient implements AiModelClient
     }
 
     /** A limit at zero is told apart from one that resets: no reset lifts it, so the text has no date. */
-    private function limitStop(AiSpendLimitHit $hit, bool $callMade = false): AgentTurnLimitException
+    private function limitStop(AiSpendLimitHit $hit, bool $callMade = false, ?ModelResponse $response = null): AgentTurnLimitException
     {
         $code = match (true) {
             $hit->zero => AiTurnErrorCode::LimitBlocked,
@@ -146,7 +146,7 @@ final class MeteredLinkClient implements AiModelClient
             default => AiTurnErrorCode::LimitTotal,
         };
 
-        return new AgentTurnLimitException($code, $callMade, $hit->zero ? null : $hit->resetsAt, $hit->functionName);
+        return new AgentTurnLimitException($code, $callMade, $hit->zero ? null : $hit->resetsAt, $hit->functionName, $response);
     }
 
     /** The catalog entry of the model, null when the catalog cannot say: then the turn maximum prices the reservation. */

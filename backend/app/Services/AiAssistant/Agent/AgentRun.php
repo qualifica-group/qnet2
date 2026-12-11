@@ -29,6 +29,9 @@ final class AgentRun
     /** Set when a save found the turn no longer running (cancelled, deleted): the run stops. */
     public bool $aborted = false;
 
+    /** The final answer of a call whose cost passed a spending limit: the closing of the turn keeps it as a message. */
+    public ?string $limitAnswer = null;
+
     public ?string $model = null;
 
     public int $inputTokens = 0;
