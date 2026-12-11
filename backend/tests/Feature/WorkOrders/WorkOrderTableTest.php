@@ -306,6 +306,23 @@ it('distinct-values for `registry` lists only the registries reached by a work o
     expect($values)->toBe(['Acme S.p.A.', 'Beta S.r.l.']);
 });
 
+it('distinct-values for `registry` follow the other active filters and the search', function () {
+    $actor = workOrderUserWith(['viewAny']);
+    workOrderForRegistry('Beta S.r.l.', 'Corso sicurezza');
+    workOrderForRegistry('Acme S.p.A.', 'Corso sicurezza avanzato');
+    workOrderForRegistry('Gamma S.n.c.', 'Consulenza');
+    Sanctum::actingAs($actor);
+
+    $titleFilter = ['title' => ['filterType' => 'text', 'type' => 'contains', 'filter' => 'sicurezza']];
+
+    expect($this->postJson('/api/tables/work-orders/values', ['columnId' => 'registry', 'filterModel' => $titleFilter, 'limit' => 25])
+        ->assertOk()->json('data.values'))->toBe(['Acme S.p.A.', 'Beta S.r.l.'])
+        ->and($this->postJson('/api/tables/work-orders/values', ['columnId' => 'registry', 'filterModel' => $titleFilter, 'search' => 'bet', 'limit' => 25])
+            ->assertOk()->json('data.values'))->toBe(['Beta S.r.l.'])
+        ->and($this->postJson('/api/tables/work-orders/values', ['columnId' => 'registry', 'filterModel' => ['title' => ['filterType' => 'text', 'type' => 'contains', 'filter' => 'nessuna']], 'limit' => 25])
+            ->assertOk()->json('data.values'))->toBe([]);
+});
+
 // ---------------------------------------------------------------------------
 // status filter matches the badge exactly — AC-034
 // ---------------------------------------------------------------------------

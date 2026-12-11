@@ -7,6 +7,7 @@ namespace App\Tables\WorkOrders;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -106,43 +107,71 @@ final class WorkOrderRegistryColumn
     /**
      * Distinct registry names among the work orders matching $query.
      *
+     * Two steps on purpose: embedding $query (visibility included) three
+     * times as `IN (...) OR IN (...)` subqueries made MySQL re-evaluate it
+     * and hit the 25 s statement timeout in production, so the filter
+     * returned nothing. Reading the matching commesse once keeps it under a second.
+     *
      * @param  Builder<Model>  $query
      * @return array<int, string>
      */
     public function distinctValues(?string $search, Builder $query, int $limit): array
     {
-        return DB::table('registries')
-            ->whereIn('id', $this->registryIds($query))
+        // Step 1: the matching commesse, read once
+        $workOrders = (clone $query)->reorder()
+            ->select(['work_orders.id', 'work_orders.quote_id', 'work_orders.registry_id'])
+            ->toBase()
+            ->get();
+
+        if ($workOrders->isEmpty()) {
+            return [];
+        }
+
+        // Step 2: their clients' names, driven by the client ids
+        return DB::query()
+            ->fromSub($this->registryIds($workOrders), 'client_ids')
+            ->join('registries', 'registries.id', '=', 'client_ids.registry_id')
             ->when($search !== null && $search !== '', function (QueryBuilder $builder) use ($search): void {
-                $builder->where(self::LABEL_COLUMN, 'like', '%'.$this->escapeLike($search).'%');
+                $builder->where('registries.'.self::LABEL_COLUMN, 'like', '%'.$this->escapeLike($search).'%');
             })
             ->distinct()
-            ->orderBy(self::LABEL_COLUMN)
+            ->orderBy('registries.'.self::LABEL_COLUMN)
             ->limit($limit)
-            ->pluck(self::LABEL_COLUMN)
+            ->pluck('registries.'.self::LABEL_COLUMN)
             ->map(static fn (mixed $name): string => (string) $name)
             ->all();
     }
 
     /**
-     * @param  Builder<Model>  $query
+     * The client of each commessa: through its offer, through its lines'
+     * offers (spec 0267, multi-offer) or its own (spec 0431, born without an offer).
+     *
+     * @param  Collection<int, object{id: int, quote_id: int|null, registry_id: int|null}>  $workOrders
      */
-    private function registryIds(Builder $query): QueryBuilder
+    private function registryIds(Collection $workOrders): QueryBuilder
     {
-        $quoteIds = (clone $query)->select('quote_id')->toBase();
-        $lineQuoteIds = DB::table('quote_line_work_order')
-            ->join('quote_lines', 'quote_lines.id', '=', 'quote_line_work_order.quote_line_id')
-            ->whereIn('quote_line_work_order.work_order_id', (clone $query)->select('work_orders.id')->toBase())
-            ->select('quote_lines.quote_id');
-        $opportunityIds = DB::table('quotes')
-            ->where(static function (QueryBuilder $scope) use ($quoteIds, $lineQuoteIds): void {
-                $scope->whereIn('id', $quoteIds)->orWhereIn('id', $lineQuoteIds);
-            })
-            ->select('opportunity_id');
+        $quoteIds = $workOrders->pluck('quote_id')->filter()->unique()->values()->all();
+        $ownRegistryIds = $workOrders->pluck('registry_id')->filter()->unique()->values()->all();
 
-        // Spec 0431: plus the own client of the commessa born without an offer.
-        return DB::table('opportunities')->whereIn('id', $opportunityIds)->select('registry_id')
-            ->union((clone $query)->whereNotNull('work_orders.registry_id')->select('work_orders.registry_id')->toBase());
+        $registryIds = DB::table('quote_line_work_order')
+            ->join('quote_lines', 'quote_lines.id', '=', 'quote_line_work_order.quote_line_id')
+            ->join('quotes', 'quotes.id', '=', 'quote_lines.quote_id')
+            ->join('opportunities', 'opportunities.id', '=', 'quotes.opportunity_id')
+            ->whereIntegerInRaw('quote_line_work_order.work_order_id', $workOrders->pluck('id')->all())
+            ->select('opportunities.registry_id');
+
+        if ($quoteIds !== []) {
+            $registryIds->union(DB::table('quotes')
+                ->join('opportunities', 'opportunities.id', '=', 'quotes.opportunity_id')
+                ->whereIntegerInRaw('quotes.id', $quoteIds)
+                ->select('opportunities.registry_id'));
+        }
+
+        if ($ownRegistryIds !== []) {
+            $registryIds->union(DB::table('registries')->whereIntegerInRaw('id', $ownRegistryIds)->select('id'));
+        }
+
+        return $registryIds;
     }
 
     /**

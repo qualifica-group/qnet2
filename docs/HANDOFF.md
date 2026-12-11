@@ -12,6 +12,13 @@
 - Suite completa: 21 fallimenti estranei a questa modifica (Formalab attivo nell'ambiente, catalogo permessi, PDF offerta, task board, bulk delete super-admin, `RequestManagementAllColumnsSortFilterTest` su `managers`, ecc.).
 - Nello stesso working tree un'altra sessione ha in corso `app/Services/Tasks/TaskVisibilityScope.php` e `tests/Feature/Tasks/TaskSiteVisibilityTest.php`: non fanno parte di questa modifica, da escludere dal commit.
 
+## Filtro Cliente della tabella Commesse in due passi (2026-12-11) - COMMITTATO (`main`)
+
+- Slow log produzione: `select distinct name from registries where id in (...)` (valori del filtro Cliente di `work-orders`/`project-work-orders`) 18-25 s; i 25 s sono lo statement timeout, cioe' l'utente non riceveva nessun valore. Causa: la query filtrata delle commesse (visibilita' compresa) incollata tre volte come `quotes.id IN (A) OR IN (B)` + UNION; su `qnet_testing` senza timeout non finiva in 300 s (interrotta).
+- `WorkOrderRegistryColumn::distinctValues`: passo 1 legge una volta le commesse filtrate (`id`, `quote_id`, `registry_id`, `reorder()`); passo 2 `registryIds()` = UNION di id cliente (righe multi-offerta, offerta, cliente proprio) con `whereIntegerInRaw`, tabella derivata `client_ids` in join con `registries` (ricerca, distinct, ordine e limite invariati). Nessun risultato al passo 1 -> `[]` senza seconda query.
+- Misura MySQL 8.4 (`qnet_testing`): campione completato 1,26 s -> ~0,4-0,8 s, stesso risultato (14 clienti); campione da timeout (>300 s) -> ~0,8 s (698 commesse, 10 clienti).
+- Test: `WorkOrderTableTest` +1 (valori ristretti da un altro filtro, ricerca, insieme vuoto; verde anche col codice precedente = comportamento fissato). Verdi: WorkOrderTableTest 21, MultiQuote 7, StandaloneProjectWorkOrderListing 6, ProjectWorkOrders 89, CategoryTabs 118, Contracts 249, Tables 74; WorkOrders 698/703 con i soli 5 errori preesistenti. Pint pulito. Manuale: nessun impatto.
+
 ## Visibilita' Task: livelli Sede e team come insiemi di id (2026-12-11) - COMMITTATO (`main`)
 
 - Slow log produzione dopo il deploy del 9/12 (qnet_u, >2 s): le query con la visibilita' Task (statistiche, valori dei filtri colonna, conteggi, minuti effettivi) valgono ~1.100 s su ~1.950 s di query applicative; ~830 s hanno i rami Sede/team, che erano `OR (is_private = 0 AND (EXISTS assegnatario->impiego->sedi OR EXISTS assegnatario nel team))` valutati per ogni riga di `tasks` (260-600k righe esaminate).
@@ -19,7 +26,6 @@
 - Misura su MySQL 8.4 (db `qnet_testing` sul server, SQL generato dall'app sulla copia locale): risultati identici (md5) per 6 utenti; utente 30 3,4 s -> 0,5-0,8 s, 32 2,0-2,5 -> 0,5-0,6, 132 1,8-2,0 -> 0,3, 11 3,2 -> 1,6-1,8; 123 e 161 invariati (~1,7 s: vedono ~16k commesse, lista inline da 108 KB e quasi tutta la tabella: lavoro reale, non toccato). Il ramo "assegnatario ereditato" costa 100-250 ms (scansione indice `parent_task_id`): non toccato.
 - Test: `TaskSiteVisibilityTest` +2 (privata del collega di sede nascosta salvo appartenenza; forma SQL senza EXISTS per riga, verificato che fallisce col codice precedente). Verdi: Tasks 745, Stats 164, Notes 132, TimeEntries 162, Exports 51. WorkOrders: 5 errori preesistenti identici anche col codice precedente (`WorkOrderAttributeLocksTest` 3, `QuoteLineWorkOrderMigrationTest` 2, schema SQLite). Pint pulito. Manuale: nessun impatto (stesse righe visibili).
 - Cattura server 11:00 (dopo A-B-C): alle :00:01-:00:14 la latenza di scrittura del disco sale da <1 ms a 100-277 ms con 15-40 scritture/s; mysqld dal 19% al 100-330% di CPU; partono insieme 7 scheduler, connettore (docker mysql), n8n, binlog-pulizia. D ed E restano utili.
-- Prossimo: filtro Cliente della tabella Commesse (`select distinct name from registries where id in (...)`, visibilita' commesse ripetuta due volte, 18-25 s).
 
 ## Lentezza produzione: interventi sul server contabo (2026-12-11) - SOLO SERVER, nessun codice
 
