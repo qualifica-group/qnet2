@@ -28,7 +28,7 @@ const text = (field: keyof UserLimitGridRow, headerName: string, extra: Partial<
 /** Person, functions, own limit (a field), limit in force and where it comes from, spent, next and last reset, "Reset now". */
 export function userLimitColumns(t: TFunction, onOwnChange: (id: number, text: string) => void, onReset: (id: number) => void): ColDef<UserLimitGridRow>[] {
   return [
-    text('name', t('users.columns.name'), { width: 115, pinned: 'left' }),
+    text('name', t('users.columns.name'), { width: 130, pinned: 'left' }),
     text('functions', t('users.columns.functions'), { width: 90 }),
     {
       colId: 'own',
@@ -43,7 +43,7 @@ export function userLimitColumns(t: TFunction, onOwnChange: (id: number, text: s
     text('origin', t('users.columns.origin'), { width: 110 }),
     text('spent', t('users.columns.spent'), { width: 80 }),
     text('nextReset', t('users.columns.nextReset'), { width: 120 }),
-    text('lastReset', t('users.columns.lastReset'), { width: 150 }),
+    text('lastReset', t('users.columns.lastReset'), { width: 135 }),
     { colId: 'reset', headerName: t('users.columns.reset'), width: 110, sortable: false, cellRenderer: ResetCell, cellRendererParams: { onReset } },
   ]
 }
