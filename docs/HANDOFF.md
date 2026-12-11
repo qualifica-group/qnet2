@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Visibilita' Task per chi vede molto: livello Commesse sulla riga e radici senza indice `parent_task_id` (2026-12-11) - COMMITTATO (`main`)
+
+- Causa (misure su `qnet_testing`, MySQL 8.4, stessi risultati md5): (1) `parent_task_id IS NULL` usava `tasks_parent_task_id_index` riga per riga (0,84 s) invece della lettura sequenziale (0,23 s): le radici sono il 94% ma InnoDB stima al massimo meta' tabella da un indice, anche in produzione; (2) per chi vede ~15k commesse (utenti 11, 123, 161) la UNION raccoglieva ~380k id e li rileggeva uno a uno; (3) con `viewAll`/tutte le commesse l'OR provava la UNION su ogni riga prima della condizione sulla colonna.
+- `TaskTreeScope::whereRoot()` (+ `PARENT_INDEXES`): `ignoreIndex` dei due indici `parent_task_id` + `whereNull`; usato dall'albero della griglia e da `TasksStatsDefinition::roots()`. SQLite ignora l'hint. Un test verifica che gli indici esistano con quei nomi: rinominarli rompe le query MySQL.
+- `TaskWorkOrderTier::isWide()` (soglia `tasks.work_order_tier_scan_threshold` = 5000, o oltre il limite degli id in linea) e `whereReachable()`; `TaskVisibilityScope::scopeToActor` mette il ramo largo (viewAll, tutte le commesse, tier largo) PRIMA della UNION. Spec 0379 D-10.
+- Misure prima/dopo (ms): conteggio radici utente 4 (viewAll) 1026/197, 11 1364/372, 123 1774/353, 161 1645/359; 30, 32, 132 invariati. Statistiche 123: raggruppamento 3536/963, ore 2414/311; utente 4 raggruppamento 1787/935; utente 30 1520/820.
+- Test: `TaskTableTreeTest` (hint MySQL + indici esistenti), `TaskWorkOrderVisibilityTest` D-10 (stessi task con soglia bassa, condizione prima della UNION). Tasks 747, Stats 164, Notes 132, TimeEntries 162, Exports 51 verdi; WorkOrders 698/703 con i 5 errori preesistenti (AttributeLocks 3, QuoteLineWorkOrderMigration 2). Pint pulito. Manuale: nessun impatto.
+- Restano: risoluzione delle commesse visibili ~0,5 s per richiesta per chi le vede per sede (utente 30, `WorkOrderVisibilityScope`); raggruppamento statistiche ~0,8-0,9 s per chi vede molto.
+
 ## Sync automatico Formalab solo in produzione (2026-12-11) - COMMITTATO (`main`), attivo su staging/testing dal deploy
 
 - Decisione utente: su staging e testing l'automazione Formalab non deve esistere. Contesto (punto D della lentezza delle :00): testing faceva un sync completo da ~94 s ogni ora insieme a quello di produzione (~44 s); staging apriva un run ogni ora senza worker `formalab` (420 job fermi in coda, run chiusi come falliti dopo un'ora).

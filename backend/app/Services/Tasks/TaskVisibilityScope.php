@@ -38,7 +38,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Spec 0379 adds the commessa tier (TaskWorkOrderTier): whoever sees a
  * Commessa sees its Tasks, even with no role on them (the migrated Tasks
- * mostly have no assignee). UNION with the others, absorbed by `viewAll`, read-only.
+ * mostly have no assignee). UNION with the others, absorbed by `viewAll`, read-only;
+ * an actor seeing thousands of commesse gets it as a row predicate instead (D-10).
  *
  * Spec 0383 widens the membership tier itself: the assignee of the DIRECT
  * parent of a sub-task with no assignee of its own is a member of it
@@ -100,18 +101,22 @@ final class TaskVisibilityScope
         $teamIds = $hasViewAll ? [] : ActorSubordinates::idsOf($user);
         $everyWorkOrder = ! $hasViewAll && TaskWorkOrderTier::seesEveryWorkOrder($user);
         $someWorkOrders = ! $hasViewAll && ! $everyWorkOrder && TaskWorkOrderTier::applies($user);
+        $wideWorkOrders = $someWorkOrders && TaskWorkOrderTier::isWide($user);
 
-        return $query->where(function (Builder $scoped) use ($user, $siteIds, $teamIds, $hasViewAll, $everyWorkOrder, $someWorkOrders): void {
-            $scoped->whereIn('tasks.id', self::visibleTaskIds($user, $someWorkOrders, $siteIds, $teamIds));
-
+        return $query->where(function (Builder $scoped) use ($user, $siteIds, $teamIds, $hasViewAll, $everyWorkOrder, $someWorkOrders, $wideWorkOrders): void {
             // D-2 (spec 0154): the wider tiers see a PRIVATE Task ONLY through
             // membership — never through `viewAll`, the shared-Sede bypass,
             // the team nor the commessa tier (the id sets filter it too).
+            // A wide tier goes FIRST: MySQL checks an OR left to right (spec 0379 D-10).
             if ($hasViewAll) {
-                $scoped->orWhere('tasks.is_private', false);
+                $scoped->where('tasks.is_private', false);
             } elseif ($everyWorkOrder) {
-                $scoped->orWhere(fn (Builder $wide) => $wide->where('tasks.is_private', false)->whereNotNull('tasks.work_order_id'));
+                $scoped->where(fn (Builder $wide) => $wide->where('tasks.is_private', false)->whereNotNull('tasks.work_order_id'));
+            } elseif ($wideWorkOrders) {
+                $scoped->where(fn (Builder $wide) => TaskWorkOrderTier::whereReachable($wide, $user));
             }
+
+            $scoped->orWhereIn('tasks.id', self::visibleTaskIds($user, $someWorkOrders && ! $wideWorkOrders, $siteIds, $teamIds));
         });
     }
 

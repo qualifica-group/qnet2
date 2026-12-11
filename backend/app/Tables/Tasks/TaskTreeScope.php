@@ -20,12 +20,32 @@ use Illuminate\Database\Eloquent\Builder;
 final class TaskTreeScope
 {
     /**
+     * Both indexes leading with `parent_task_id`: a root filter must not use either.
+     */
+    public const string PARENT_INDEXES = 'tasks_parent_task_id_index, tasks_parent_task_id_subtask_position_index';
+
+    /**
      * @param  Builder<Task>  $query
      */
     public static function apply(Builder $query, ?int $parentId): void
     {
         $parentId === null
-            ? $query->whereNull('tasks.parent_task_id')
+            ? self::whereRoot($query)
             : $query->where('tasks.parent_task_id', $parentId);
+    }
+
+    /**
+     * Root tasks only. The roots are ~94% of `tasks`, but InnoDB caps an index
+     * estimate at half the table, so MySQL read them through `parent_task_id`
+     * one row at a time: 0.84 s against a 0.23 s scan (production, 2026-12-11).
+     *
+     * @template TModel of Task
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function whereRoot(Builder $query): Builder
+    {
+        return $query->ignoreIndex(self::PARENT_INDEXES)->whereNull('tasks.parent_task_id');
     }
 }
