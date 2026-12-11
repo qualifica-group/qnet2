@@ -69,7 +69,7 @@ export function LimitTabFrame({
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {invalidAmounts.map(({ id, name }) => (
-          <p key={id} id={id} role="alert" className="text-xs text-destructive">{t('amountField.invalidFor', { name })}</p>
+          <p key={id} id={id} role="alert" className="text-xs text-destructive">{t('amountField.invalidFor', { name })} {t('amountField.invalid')}</p>
         ))}
         <Button type="button" onClick={onSave} disabled={!isDirty || !isValid || isSaving}>
           {t(isSaving ? 'actions.saving' : 'actions.save')}

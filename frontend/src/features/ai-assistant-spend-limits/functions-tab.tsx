@@ -63,7 +63,7 @@ export function FunctionsTab({ editor }: { editor: FunctionLimitsEditor }) {
       invalidAmounts={editor.invalidAmounts}
       onSave={editor.submit}
     >
-      <ClientGrid<FunctionGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells label={t('tabs.functions')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />
+      <ClientGrid<FunctionGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells fullHeaders label={t('tabs.functions')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />
     </LimitTabFrame>
   )
 }

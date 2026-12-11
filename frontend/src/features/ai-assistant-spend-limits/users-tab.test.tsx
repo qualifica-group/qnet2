@@ -197,11 +197,11 @@ describe('People tab', () => {
     fireEvent.change(ownField('Ann'), { target: { value: '12abc' } })
 
     expect(ownField('Ann')).toBeInvalid()
-    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann.')
-    expect(ownField('Ann')).toHaveAccessibleDescription('Invalid amount: Ann.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann. Enter an amount in dollars, for example 25 or 25,50.')
+    expect(ownField('Ann')).toHaveAccessibleDescription('Invalid amount: Ann. Enter an amount in dollars, for example 25 or 25,50.')
     expect(save()).toBeDisabled()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search by name' }), { target: { value: 'Bob' } })
-    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid amount: Ann. Enter an amount in dollars, for example 25 or 25,50.')
   })
 
   it('asks before resetting one person, and leaves the amounts being typed alone', async () => {

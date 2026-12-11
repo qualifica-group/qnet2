@@ -75,7 +75,7 @@ export function UsersTab({ editor }: { editor: UserLimitsEditor }) {
       invalidAmounts={editor.invalidAmounts}
       onSave={editor.submit}
     >
-      <ClientGrid<UserLimitGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells label={t('tabs.users')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />
+      <ClientGrid<UserLimitGridRow> columnDefs={columnDefs} getRowId={(row) => String(row.id)} interactiveCells fullHeaders label={t('tabs.users')} maxRows={MAX_VISIBLE_ROWS} rowData={gridRows} />
     </LimitTabFrame>
   )
 }
