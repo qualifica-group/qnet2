@@ -210,6 +210,25 @@ describe('turn resumed from the conversation detail (spec 0433 D-15)', () => {
   })
 })
 
+describe('turn stopped by a spending limit after its answer was paid (spec 0458)', () => {
+  const reply = message({ id: 9, role: 'assistant', content: 'La risposta pagata' })
+  const STOPPED: AiTurn = {
+    id: 8, conversation_id: 3, status: 'limit_reached', user_message_id: 1, assistant_text: reply.content, assistant_message: reply,
+    steps: [], preview: null, queue_position: null, error_code: 'limit_person', error_message: null,
+    limit: { resets_at: '2026-12-31T23:00:00+00:00', function_name: null },
+    created_at: 'now', updated_at: 'now', finished_at: 'now',
+  }
+
+  it('shows the saved answer once and keeps the limit notice when the conversation is reopened', async () => {
+    vi.mocked(fetchAiConversation).mockResolvedValue({ ...DETAIL, messages: [...DETAIL.messages, reply], active_turn: null, last_turn: STOPPED })
+    vi.mocked(fetchAiTurn).mockResolvedValue(STOPPED)
+    renderWithProviders(<Harness config={buildAiConfig()} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hai raggiunto il tuo limite di spesa dell\'assistente.')
+    expect(screen.getAllByText('La risposta pagata')).toHaveLength(1)
+  })
+})
+
 describe('preview of a turn (spec 0433, D-3)', () => {
   const PREVIEW: AiPreview = {
     id: 'p1', confirmable: true, content: 'Commessa 7: da Aperta a Chiusa',

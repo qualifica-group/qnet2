@@ -157,7 +157,13 @@ final class AiTurnRunner
         $run->modelCalls++;
         $run->text = '';
 
-        $result = $this->model->call($run, $settings, $prompt, fn (string $fragment) => $this->streamText($run, $fragment));
+        try {
+            $result = $this->model->call($run, $settings, $prompt, fn (string $fragment) => $this->streamText($run, $fragment));
+        } catch (AgentTurnLimitException $exception) {
+            $this->keepAnswerOfLimitStop($run, $exception);
+
+            throw $exception;
+        }
 
         $run->model = $result->model ?? $run->model;
 
@@ -168,6 +174,28 @@ final class AiTurnRunner
         }
 
         return $result;
+    }
+
+    /**
+     * A limit that passes after the call still pays for its answer: a text without tool calls is kept as the
+     * answer of the turn; with tool calls the text is a preamble, and no tool runs (spec 0458).
+     */
+    private function keepAnswerOfLimitStop(AgentRun $run, AgentTurnLimitException $exception): void
+    {
+        $response = $exception->response;
+
+        if ($response === null) {
+            return;
+        }
+
+        $run->model = $response->model ?? $run->model;
+        $text = trim($response->text);
+
+        if ($response->toolCalls === [] && $text !== '') {
+            $run->limitAnswer = $text;
+        } else {
+            $run->text = '';
+        }
     }
 
     private function streamText(AgentRun $run, string $fragment): void
