@@ -103,6 +103,7 @@
       <item>Fornitori: l'elenco dei fornitori di un modello nomina quelli che le regole sui dati escludono; scambiando il principale con una riserva che ha gli stessi fornitori, il principale li conserva. La riga «Il più veloce al momento» sopra l'elenco numerato riporta alla scelta di partenza.</item>
       <item>Pagina: la scheda «Funzioni» ha le colonne «Tutta la funzione» e «Ogni sua persona»; la scheda «Persone» mostra «Limite proprio», «Limite in vigore» e «Origine» e ha il filtro «Solo con limite proprio».</item>
       <item>«Scritture»: la nota sotto «Minuti su cui contare» e «Azioni massime in una sola conferma» sta per diventare una sola; le guide non ne citano il formato.</item>
+      <item>Turno fermato da un limite (11/12/2026): se la chiamata che lo supera ha dato la risposta finale, la risposta si salva come messaggio collegato al turno, dopo l'eventuale esito di una scrittura non ancora comunicato; stato `limit_reached` e codice invariati. Se la chiamata chiede strumenti, nessuno parte e nulla si salva. In chat l'avviso sta sempre fuori dalla bolla della risposta.</item>
     </changes_from_contract>
   </data_contract>
 
