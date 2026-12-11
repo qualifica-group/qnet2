@@ -149,6 +149,49 @@ it('by default (no viewSite) sharing a site grants nothing: only own tasks', fun
     expect(siteTaskGridTitles())->toBe([]);
 });
 
+it('viewSite hides a private task of a colleague sharing the site unless the actor is a member', function () {
+    $site = OperationalSite::factory()->create();
+    $actor = siteTaskMemberOf(siteTaskActor(['viewAny', 'view', 'viewSite']), $site);
+    $colleague = siteTaskMemberOf(User::factory()->create(), $site);
+    $private = Task::factory()->private()->create(['title' => 'Privato']);
+    $private->assignees()->attach($colleague->id);
+    Sanctum::actingAs($actor);
+
+    $this->getJson("/api/tasks/{$private->id}")->assertForbidden();
+    expect(siteTaskGridTitles())->toBe([]);
+
+    $private->watchers()->attach($actor->id);
+
+    $this->getJson("/api/tasks/{$private->id}")->assertOk();
+    expect(siteTaskGridTitles())->toBe(['Privato']);
+});
+
+it('reads the site and team tiers as task id sets, not as an EXISTS per task row', function () {
+    $site = OperationalSite::factory()->create();
+    $actor = siteTaskMemberOf(siteTaskActor(['viewAny', 'view', 'viewSite']), $site);
+    $colleague = siteTaskMemberOf(User::factory()->create(), $site);
+    $report = siteTaskMemberOf(User::factory()->create(), OperationalSite::factory()->create());
+    EmploymentProfile::query()->where('user_id', $report->id)->firstOrFail()->reportsTo()->attach($actor->id);
+    siteTaskAssignedTo('Della sede', $colleague);
+    siteTaskAssignedTo('Del team', $report);
+    Sanctum::actingAs($actor);
+
+    $visibilityQueries = [];
+    DB::listen(function (QueryExecuted $query) use (&$visibilityQueries): void {
+        if (str_contains($query->sql, 'visible_tasks')) {
+            $visibilityQueries[] = $query->sql;
+        }
+    });
+
+    expect(siteTaskGridTitles())->toBe(['Del team', 'Della sede'])
+        ->and($visibilityQueries)->not->toBeEmpty();
+
+    foreach ($visibilityQueries as $sql) {
+        expect($sql)->not->toContain('inner join "task_assignee" on "users"."id"')
+            ->and($sql)->toContain('"employment_profile_operational_site"."operational_site_id" in');
+    }
+});
+
 it('viewSite on an actor with no site widens nothing', function () {
     $actor = siteTaskActor(['viewAny', 'view', 'viewSite']);
     $colleague = siteTaskMemberOf(User::factory()->create(), OperationalSite::factory()->create());

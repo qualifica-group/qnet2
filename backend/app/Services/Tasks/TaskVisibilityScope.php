@@ -102,32 +102,15 @@ final class TaskVisibilityScope
         $someWorkOrders = ! $hasViewAll && ! $everyWorkOrder && TaskWorkOrderTier::applies($user);
 
         return $query->where(function (Builder $scoped) use ($user, $siteIds, $teamIds, $hasViewAll, $everyWorkOrder, $someWorkOrders): void {
-            $scoped->whereIn('tasks.id', self::membershipTaskIds($user, $someWorkOrders));
+            $scoped->whereIn('tasks.id', self::visibleTaskIds($user, $someWorkOrders, $siteIds, $teamIds));
 
-            // D-2 (spec 0154): the wider tiers below see a PRIVATE Task
-            // ONLY through the membership branch above — never through
-            // `viewAll`, the shared-Sede bypass, the team nor the commessa tier.
+            // D-2 (spec 0154): the wider tiers see a PRIVATE Task ONLY through
+            // membership — never through `viewAll`, the shared-Sede bypass,
+            // the team nor the commessa tier (the id sets filter it too).
             if ($hasViewAll) {
                 $scoped->orWhere('tasks.is_private', false);
-            } elseif ($siteIds !== [] || $teamIds !== [] || $everyWorkOrder) {
-                $scoped->orWhere(function (Builder $wide) use ($siteIds, $teamIds, $everyWorkOrder): void {
-                    $wide->where('tasks.is_private', false)->where(function (Builder $tiers) use ($siteIds, $teamIds, $everyWorkOrder): void {
-                        if ($everyWorkOrder) {
-                            $tiers->orWhereNotNull('tasks.work_order_id');
-                        }
-
-                        if ($siteIds !== []) {
-                            $tiers->orWhereHas(
-                                'assignees.employment.operationalSites',
-                                fn (Builder $sites) => $sites->whereIn('operational_sites.id', $siteIds),
-                            );
-                        }
-
-                        if ($teamIds !== []) {
-                            $tiers->orWhereHas('assignees', fn (Builder $assignees) => $assignees->whereIn('users.id', $teamIds));
-                        }
-                    });
-                });
+            } elseif ($everyWorkOrder) {
+                $scoped->orWhere(fn (Builder $wide) => $wide->where('tasks.is_private', false)->whereNotNull('tasks.work_order_id'));
             }
         });
     }
@@ -180,26 +163,70 @@ final class TaskVisibilityScope
     }
 
     /**
-     * The ids of the Tasks $user belongs to. A UNION starting from the per-user
+     * The ids of the Tasks $user sees through membership and the narrow wider
+     * tiers (commessa list, Sede, team). A UNION starting from the per-user
      * indexes, because the equivalent OR of columns and EXISTS cannot use them:
-     * it read the whole `tasks` table for each query and made the statistics
-     * panel exceed the statement timeout in production. The derived table is
-     * what lets the optimizer drive the outer query from these ids. The
-     * commessa tier joins the same UNION for the same reason (spec 0379 D-7).
+     * it read the whole `tasks` table and ran the Sede and team EXISTS once
+     * per row, which made the statistics panel and the column filters take
+     * seconds in production. The derived table is what lets the optimizer
+     * drive the outer query from these ids (spec 0379 D-7 for the commessa tier).
+     *
+     * @param  array<int, int>  $siteIds
+     * @param  array<int, int>  $teamIds
      */
-    private static function membershipTaskIds(User $user, bool $withWorkOrderTasks): QueryBuilder
+    private static function visibleTaskIds(User $user, bool $withWorkOrderTasks, array $siteIds, array $teamIds): QueryBuilder
     {
-        $membership = DB::table('tasks')->select('id')->where('creator_id', $user->id)
+        $visible = DB::table('tasks')->select('id')->where('creator_id', $user->id)
             ->union(DB::table('tasks')->select('id')->where('requester_id', $user->id))
             ->union(DB::table('task_assignee')->select('task_id')->where('user_id', $user->id))
             ->union(DB::table('task_watcher')->select('task_id')->where('user_id', $user->id))
             ->union(TaskRecordRoles::inheritedAssigneeTaskIds($user));
 
         if ($withWorkOrderTasks) {
-            $membership->union(TaskWorkOrderTier::visibleTaskIds($user));
+            $visible->union(TaskWorkOrderTier::visibleTaskIds($user));
         }
 
-        return DB::query()->fromSub($membership, 'membership_tasks')->select('id');
+        if ($siteIds !== []) {
+            $visible->union(self::siteTierTaskIds($siteIds));
+        }
+
+        if ($teamIds !== []) {
+            $visible->union(self::publicTasksAssignedTo($teamIds));
+        }
+
+        return DB::query()->fromSub($visible, 'visible_tasks')->select('id');
+    }
+
+    /**
+     * The `viewSite` tier as an id set: the non private Tasks with an
+     * assignee whose employment holds one of $siteIds, physical or remote
+     * (the same path as `assignees.employment.operationalSites`).
+     *
+     * @param  array<int, int>  $siteIds
+     */
+    private static function siteTierTaskIds(array $siteIds): QueryBuilder
+    {
+        return DB::table('task_assignee')
+            ->join('tasks', 'tasks.id', '=', 'task_assignee.task_id')
+            ->join('employment_profiles', 'employment_profiles.user_id', '=', 'task_assignee.user_id')
+            ->join('employment_profile_operational_site', 'employment_profile_operational_site.employment_profile_id', '=', 'employment_profiles.id')
+            ->where('tasks.is_private', false)
+            ->whereIn('employment_profile_operational_site.operational_site_id', $siteIds)
+            ->select('task_assignee.task_id');
+    }
+
+    /**
+     * The team tier as an id set: the non private Tasks assigned to one of $userIds.
+     *
+     * @param  array<int, int>  $userIds
+     */
+    private static function publicTasksAssignedTo(array $userIds): QueryBuilder
+    {
+        return DB::table('task_assignee')
+            ->join('tasks', 'tasks.id', '=', 'task_assignee.task_id')
+            ->where('tasks.is_private', false)
+            ->whereIn('task_assignee.user_id', $userIds)
+            ->select('task_assignee.task_id');
     }
 
     /**
