@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Lentezza produzione: interventi sul server contabo (2026-12-11) - SOLO SERVER, nessun codice
+
+- Diagnosi: ogni ora al minuto :00 tutte le scritture di TUTTI i database del server (prod, staging, testing, noleggio aule) restano ferme 2-4 s insieme (slow log: 2.957 scritture banali al :00 contro 400-500 a :30/:17); volume di scrittura basso e fsync a riposo 1,35 ms, quindi stallo dei commit (`sync_binlog=1` + binlog attivo) quando partono insieme i 7 scheduler Laravel con i job orari. Ipotesi non ancora confermata da una cattura dal vivo. Secondo picco al :17 da `/etc/cron.hourly` (drop_caches + fstrim ogni ora). I "connection reset" lato utente vengono dai reload di PHP-FPM a ogni deploy (anche staging/testing: pool `www` condiviso) con `process_control_timeout = 0`.
+- Fatto (decisione utente "A B C"):
+  - A: `/etc/cron.hourly/free` (drop_caches) e `/etc/cron.hourly/fstrim` spostati in `/root/disabled-cron-hourly-20261211/`; resta `fstrim.timer` settimanale.
+  - B: `/etc/php/8.4/fpm/php-fpm.conf` `process_control_timeout = 60s` (i reload aspettano le richieste in corso); pool `www` `start_servers 8`, `min_spare 4`, `max_spare 12` (max_children 25 invariato). Backup `*.bak-20261211`. Ploi puo' riscrivere `www.conf` se si cambiano le impostazioni PHP dal pannello: ricontrollare.
+  - C: produzione `CACHE_STORE=redis`, `REDIS_DB=2`, `REDIS_CACHE_DB=3` (db 10-13 sono di segnalasicuro e documentiok); backup `.env.bak-20261211-104948`. `config:cache`; worker e Reverb riavviati in modo pulito scrivendo `illuminate:queue:restart` e `laravel:reverb:restart` nello store `database` (quello che i vecchi processi leggevano). `cache:prune-expired` e' no-op su redis (previsto). Verificato: put/get/lock su redis, `/up` 200, nessun errore Laravel dopo il cambio.
+- Proposte NON fatte: (D) spostare/spegnere i job orari di staging e testing (es. `formalab:sync-classes`) per non sommarli alle :00 della prod; (E) rivedere binlog/`sync_binlog` (nessuna replica; serve riavvio MySQL e decisione sul ripristino point-in-time); (F) query del filtro Cliente della tabella Commesse (`select distinct name from registries where id in (...)` con la visibilita' commesse ripetuta due volte, 18-25 s).
+- Da sapere: `api-testing` ha `APP_URL=https://api-new.qualifica.cloud`; produzione ha `LOG_LEVEL=debug`. Manuale: nessun impatto.
+
 ## Gruppo di menu «Impostazioni AI» spostato in Develop - NON COMMITTATO (ramo `staging`)
 
 - 11/12/2026, richiesta utente: «Impostazioni AI» (impostazioni, costi, permessi, limiti di spesa) e' visibile solo agli sviluppatori, quindi lascia Configurazione e torna in Develop, dopo `workspaces`. Il file passa da `config/navigation/configuration/ai-assistant.php` a `config/navigation/develop/ai-assistant.php`; la chiave del gruppo diventa `develop-ai-assistant` (era `config-ai-assistant`). Le voci restano `role => super-admin`, rotte `/dev/...` invariate.
