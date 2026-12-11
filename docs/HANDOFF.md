@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Samantha Castagna tolta dalle task ricorrenti della formazione (2026-12-11) - NON COMMITTATO
+
+- Richiesta: Samantha (user 32) non fa piu' formazione ma riceve ogni giorno le occorrenze delle serie di Romilda/Ilaria Striano. Il generatore copia gli assegnatari dalla task madre (la task piu' vecchia della serie), bloccata perche' validata: solo un super-admin puo' modificarla. L'utente l'ha tolta a mano dalle 7 task madri (serie 11, 26, 52, 53, 161, 165, 166).
+- One-shot `TrainingRecurringTasksAssigneeRemovalSeeder` (`db:seed --class=... --force`): la toglie dalle occorrenze non chiuse di quelle serie, salta quelle dove e' l'unica assegnataria, idempotente. Test `tests/Feature/Seeding/TrainingRecurringTasksAssigneeRemovalSeederTest.php` (3 verdi), Pint pulito. Produzione al 11/12 (lettura): 0 occorrenze aperte da toccare; copia locale: 4 (10/12). Non eseguito su nessun DB.
+- Da proporre (non fatto): gli assegnatari di una serie non si possono cambiare senza super-admin e l'interfaccia non mostra quale sia la task madre. Romilda (103, disattivata) resta assegnataria delle 7 serie. Manuale: nessun impatto.
+
 ## Colonna `id` ordinabile e filtrabile in tutte le griglie (2026-12-11) - COMMITTATO (`main`)
 
 - Richiesta utente: in Commesse (e controllando gli altri moduli) l'`id` si filtra come l'`old_id`. Censimento delle 98 griglie: `id` era ordinabile ovunque ma filtrabile solo in 6 (users, companies, company-sites, operational-sites, purchase-requests); `old_id` era gia' ordinabile e filtrabile ovunque esiste.
