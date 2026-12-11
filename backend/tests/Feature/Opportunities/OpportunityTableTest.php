@@ -78,8 +78,9 @@ it('GET /api/tables/opportunities/columns: 200 with the declared columns, 403 wi
     expect($columns['id']['type'])->toBe('number')
         ->and($columns['id']['visible'])->toBeFalse()
         ->and($columns['id']['sortable'])->toBeTrue()
-        ->and($columns['id']['filterable'])->toBeFalse()
-        ->and($columns['id']['filterType'])->toBeNull()
+        // REQUIREMENT CHANGED (2026-12-11): `id` is filterable as a number, like `old_id`.
+        ->and($columns['id']['filterable'])->toBeTrue()
+        ->and($columns['id']['filterType'])->toBe('number')
         ->and($columns['registry']['sortable'])->toBeTrue()
         ->and($columns['registry']['filterType'])->toBe('set')
         ->and($columns['estimated_value']['filterType'])->toBe('number');

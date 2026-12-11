@@ -5814,7 +5814,7 @@
                   ],
                   [
                     "Colonne",
-                    "Trascina le intestazioni per riordinarle e i bordi per allargarle. La linguetta **Colonne** a destra le mostra o nasconde: tra quelle nascoste ci sono **ID** e, nei moduli con dati importati dal vecchio gestionale, **ID legacy** (solo con il permesso **ID legacy**), che si può ordinare e filtrare come numero per ritrovare un record con l’id del vecchio gestionale."
+                    "Trascina le intestazioni per riordinarle e i bordi per allargarle. La linguetta **Colonne** a destra le mostra o nasconde: tra quelle nascoste ci sono **ID** e, nei moduli con dati importati dal vecchio gestionale, **ID legacy** (solo con il permesso **ID legacy**). Entrambe si possono ordinare e filtrare come numero (uguale a, maggiore di, tra due valori…): **ID** per ritrovare un record con l’id che mostra QNet, **ID legacy** con l’id del vecchio gestionale."
                   ],
                   [
                     "**Ripristina layout**",
@@ -26224,7 +26224,7 @@
                   ],
                   [
                     "Columns",
-                    "Drag the headers to reorder them and their edges to resize them. The **Columns** tab on the right shows or hides them: the hidden ones include **ID** and, in modules with data imported from the old system, **Legacy ID** (only with the **Legacy IDs** permission), which you can sort and filter as a number to find a record by its id in the old system."
+                    "Drag the headers to reorder them and their edges to resize them. The **Columns** tab on the right shows or hides them: the hidden ones include **ID** and, in modules with data imported from the old system, **Legacy ID** (only with the **Legacy IDs** permission). Both can be sorted and filtered as a number (equals, greater than, between two values…): **ID** to find a record by the id QNet shows, **Legacy ID** by its id in the old system."
                   ],
                   [
                     "**Reset layout**",

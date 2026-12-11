@@ -29,7 +29,8 @@ it('GET /api/tables/notifications/columns: 200 for any authenticated user, no pe
     expect($sortable)->toEqualCanonicalizing(['id', 'status', 'title', 'level', 'created_at', 'read_at']);
 
     $filterable = collect($data['columns'])->filter(fn (array $c): bool => $c['filterable'])->pluck('id')->all();
-    expect($filterable)->toEqualCanonicalizing(['status', 'title', 'message', 'level', 'created_at', 'read_at']);
+    // REQUIREMENT CHANGED (2026-12-11): `id` is filterable as a number, like `old_id`.
+    expect($filterable)->toEqualCanonicalizing(['id', 'status', 'title', 'message', 'level', 'created_at', 'read_at']);
 
     $actionUrl = collect($data['columns'])->firstWhere('id', 'action_url');
     expect($actionUrl['type'])->toBe('link');

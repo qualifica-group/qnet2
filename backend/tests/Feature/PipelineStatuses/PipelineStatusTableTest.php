@@ -56,8 +56,9 @@ it('GET /api/tables/pipeline-statuses/columns: 200 with the declared columns, 40
 
     $columns = collect($data['columns'])->keyBy('id');
     expect($columns['id']['sortable'])->toBeTrue()
-        ->and($columns['id']['filterable'])->toBeFalse()
-        ->and($columns['id']['filterType'])->toBeNull()
+        // REQUIREMENT CHANGED (2026-12-11): `id` is filterable as a number, like `old_id`.
+        ->and($columns['id']['filterable'])->toBeTrue()
+        ->and($columns['id']['filterType'])->toBe('number')
         ->and($columns['id']['type'])->toBe('number')
         ->and($columns['id']['visible'])->toBeFalse()
         ->and($columns['name']['sortable'])->toBeTrue()

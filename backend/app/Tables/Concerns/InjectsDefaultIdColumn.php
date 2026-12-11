@@ -19,9 +19,9 @@ use Illuminate\Support\Facades\Schema;
  * Both columns are hidden by default (ADR-0004 visibility): the row payload
  * already carries `id` (every mapRow returns it) and `old_id` (TableService
  * attaches it for the same actors), so the frontend can toggle them on
- * demand. A definition that needs different semantics (e.g. the roles table,
- * which keeps `id` non-filterable) declares its own column, which wins — this
- * is a default, not a mandate. The raw `columns()` catalogue is left
+ * demand. A definition that needs different semantics (e.g. the users table,
+ * whose `id` keeps the value checklist) declares its own column, which wins —
+ * this is a default, not a mandate. The raw `columns()` catalogue is left
  * untouched: the defaults reach the grid, the preferences and the export
  * allow-lists through `defaultColumnLayout()`.
  */
@@ -75,10 +75,9 @@ trait InjectsDefaultIdColumn
     }
 
     /**
-     * The default hidden `id` column: the primary key as a sortable column,
-     * hidden by default. Not filterable — a filter widget on a technical id is
-     * clutter; a table that wants it filterable declares its own `id` column
-     * (as users/companies do), which wins over this default.
+     * The default hidden `id` column: the primary key, sortable and filterable
+     * like `old_id` (number filter, no value checklist: user decision
+     * 2026-12-11, users look records up by the id qnet-2 shows them).
      *
      * @return array<string, mixed>
      */
@@ -90,8 +89,9 @@ trait InjectsDefaultIdColumn
             'type' => 'number',
             'visible' => false,
             'sortable' => true,
-            'filterable' => false,
-            'filterType' => null,
+            'filterable' => true,
+            'filterType' => 'number',
+            'hasFilterValues' => false,
             'searchable' => $this->quickSearchesById(),
         ];
     }
@@ -117,13 +117,14 @@ trait InjectsDefaultIdColumn
 
     /**
      * The default hidden `old_id` column: the legacy id, sortable, filterable
-     * (number filter) and part of the quick search — unlike `id`, users look
-     * records up by the id they knew in the legacy system.
+     * (number filter) and part of the quick search: users look records up by
+     * the id they knew in the legacy system.
      *
-     * No Set value checklist (`hasFilterValues: false`): the id is unique per
-     * row, so the list is as long as the table and the values endpoint caps it
-     * (TableValuesRequest, 200) — an id past the cap could never be found by
-     * the checklist search. The number condition filter reaches every row.
+     * No Set value checklist (`hasFilterValues: false`, as for `id`): the id
+     * is unique per row, so the list is as long as the table and the values
+     * endpoint caps it (TableValuesRequest, 200) — an id past the cap could
+     * never be found by the checklist search. The number condition filter
+     * reaches every row.
      *
      * @return array<string, mixed>
      */

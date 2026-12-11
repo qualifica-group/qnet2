@@ -106,8 +106,8 @@ it('declares every catalogue column sortable and filterable', function (): void 
     $columns = collect($this->getJson('/api/tables/request-management/columns')->assertOk()->json('data.columns'))
         ->keyBy('id');
 
-    // `id` is the engine's own cross-domain default (InjectsDefaultIdColumn:
-    // hidden, sortable, deliberately not filterable), not a catalogue column.
+    // `id` is the engine's own cross-domain default (InjectsDefaultIdColumn),
+    // not a catalogue column.
     foreach ($columns->except('id') as $column) {
         expect($column['sortable'])->toBeTrue("{$column['id']} is not sortable")
             ->and($column['filterable'])->toBeTrue("{$column['id']} is not filterable");

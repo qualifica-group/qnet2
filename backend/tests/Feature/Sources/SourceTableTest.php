@@ -91,7 +91,8 @@ it('422 on the values endpoint when columnId is not filterable', function () {
     $actor = sourceUserWith(['viewAny']);
     Sanctum::actingAs($actor);
 
-    $this->postJson('/api/tables/sources/values', ['columnId' => 'id'])
+    // REQUIREMENT CHANGED (2026-12-11): `id` became filterable; `updated_at` is a real column the grid does not expose.
+    $this->postJson('/api/tables/sources/values', ['columnId' => 'updated_at'])
         ->assertStatus(422)->assertJsonValidationErrors('columnId');
 });
 

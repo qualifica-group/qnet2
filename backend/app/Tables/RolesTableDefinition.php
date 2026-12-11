@@ -92,8 +92,9 @@ class RolesTableDefinition extends AbstractTableDefinition
                 'type' => 'number',
                 'visible' => false,
                 'sortable' => true,
-                'filterable' => false,
-                'filterType' => null,
+                'filterable' => true,
+                'filterType' => 'number',
+                'hasFilterValues' => false,
             ],
             [
                 'id' => 'name',

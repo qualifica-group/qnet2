@@ -67,7 +67,7 @@ class FormalabCallLogsTableDefinition extends AbstractTableDefinition
     public function columns(): array
     {
         return [
-            $this->column('id', 'number', visible: false, sortable: true),
+            [...$this->column('id', 'number', visible: false, sortable: true, filter: 'number'), 'hasFilterValues' => false],
             $this->column('created_at', 'datetime', sortable: true, filter: 'date'),
             $this->column('direction', 'text', sortable: true, filter: 'set', options: [FormalabCallLog::DIRECTION_INBOUND, FormalabCallLog::DIRECTION_OUTBOUND]),
             $this->column('method', 'text'),

@@ -356,10 +356,11 @@ it('injects a default hidden id column into a table that does not declare one', 
         ->type->toBe('number')
         ->visible->toBeFalse()
         ->sortable->toBeTrue()
-        // Not filterable by default (see InjectsDefaultIdColumn): a table that
-        // wants a filterable id declares its own (users/companies do).
-        ->filterable->toBeFalse()
-        ->filterType->toBeNull();
+        // REQUIREMENT CHANGED (2026-12-11): filterable as a number like
+        // `old_id`, with no capped value checklist (InjectsDefaultIdColumn).
+        ->filterable->toBeTrue()
+        ->filterType->toBe('number')
+        ->hasFilterValues->toBeFalse();
 });
 
 it('prepends the injected id column as the first column', function () {

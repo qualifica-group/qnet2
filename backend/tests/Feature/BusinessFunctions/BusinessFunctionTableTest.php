@@ -63,8 +63,9 @@ it('REQUIREMENT CHANGED (spec 0281): returns the 19 columns in order with the de
     expect($columns['id']['type'])->toBe('number')
         ->and($columns['id']['visible'])->toBeFalse()
         ->and($columns['id']['sortable'])->toBeTrue()
-        ->and($columns['id']['filterable'])->toBeFalse()
-        ->and($columns['id']['filterType'])->toBeNull()
+        // REQUIREMENT CHANGED (2026-12-11): `id` is filterable as a number, like `old_id`.
+        ->and($columns['id']['filterable'])->toBeTrue()
+        ->and($columns['id']['filterType'])->toBe('number')
         ->and($columns['name']['sortable'])->toBeTrue()
         ->and($columns['name']['filterType'])->toBe('text')
         ->and($columns['is_business_unit']['sortable'])->toBeTrue()
@@ -339,6 +340,7 @@ it('422 on the values endpoint when columnId is not filterable', function () {
     $actor = businessFunctionUserWith(['viewAny']);
     Sanctum::actingAs($actor);
 
-    $this->postJson('/api/tables/business-functions/values', ['columnId' => 'id'])
+    // REQUIREMENT CHANGED (2026-12-11): `id` became filterable; `users_count` is an aggregate count, not filterable.
+    $this->postJson('/api/tables/business-functions/values', ['columnId' => 'users_count'])
         ->assertStatus(422)->assertJsonValidationErrors('columnId');
 });

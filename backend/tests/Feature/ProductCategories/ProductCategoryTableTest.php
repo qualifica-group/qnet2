@@ -54,8 +54,9 @@ it('returns the 14 columns in order with the declared flags, 403 without viewAny
 
     $columns = collect($data['columns'])->keyBy('id');
     expect($columns['id']['sortable'])->toBeTrue()
-        ->and($columns['id']['filterable'])->toBeFalse()
-        ->and($columns['id']['filterType'])->toBeNull()
+        // REQUIREMENT CHANGED (2026-12-11): `id` is filterable as a number, like `old_id`.
+        ->and($columns['id']['filterable'])->toBeTrue()
+        ->and($columns['id']['filterType'])->toBe('number')
         ->and($columns['id']['type'])->toBe('number')
         ->and($columns['id']['visible'])->toBeFalse()
         ->and($columns['parent']['filterType'])->toBe('set')

@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Colonna `id` ordinabile e filtrabile in tutte le griglie (2026-12-11) - COMMITTATO (`main`)
+
+- Richiesta utente: in Commesse (e controllando gli altri moduli) l'`id` si filtra come l'`old_id`. Censimento delle 98 griglie: `id` era ordinabile ovunque ma filtrabile solo in 6 (users, companies, company-sites, operational-sites, purchase-requests); `old_id` era gia' ordinabile e filtrabile ovunque esiste.
+- `InjectsDefaultIdColumn::defaultIdColumn()`: `filterable => true`, `filterType => 'number'`, `hasFilterValues => false` (come `old_id`: niente elenco valori limitato a 200). Stessa forma sugli `id` dichiarati che non erano filtrabili: `RolesTableDefinition`, `ApiClientColumnCatalog`, `RewardedReferentColumnCatalog`, `TaskColumnCatalog`, `FormalabCallLogsTableDefinition`. Gli `id` gia' filtrabili (users, companies, ...) restano invariati (filtro con elenco valori). Ricerca rapida invariata.
+- Filtro e ordinamento per `id` verificati con query reali su MySQL in tutte le 98 griglie (nessuna ambiguita' nelle join). Nuovo test `tests/Feature/Table/TableIdColumnTest.php`. REQUIREMENT CHANGED: 8 test di colonne (id non filtrabile), `TableConfigTest`, `NotificationsTableTest`, 5 test "422 su /values per colonna non filtrabile" (ora `users_count` o `updated_at`).
+- Guide IT/EN `general` (riga Colonne) + `guides.json` rigenerato; manuale Claude Docs aggiornato (stessa riga).
+- Suite completa: 21 fallimenti estranei a questa modifica (Formalab attivo nell'ambiente, catalogo permessi, PDF offerta, task board, bulk delete super-admin, `RequestManagementAllColumnsSortFilterTest` su `managers`, ecc.).
+- Nello stesso working tree un'altra sessione ha in corso `app/Services/Tasks/TaskVisibilityScope.php` e `tests/Feature/Tasks/TaskSiteVisibilityTest.php`: non fanno parte di questa modifica, da escludere dal commit.
+
 ## Lentezza produzione: interventi sul server contabo (2026-12-11) - SOLO SERVER, nessun codice
 
 - Diagnosi: ogni ora al minuto :00 tutte le scritture di TUTTI i database del server (prod, staging, testing, noleggio aule) restano ferme 2-4 s insieme (slow log: 2.957 scritture banali al :00 contro 400-500 a :30/:17); volume di scrittura basso e fsync a riposo 1,35 ms, quindi stallo dei commit (`sync_binlog=1` + binlog attivo) quando partono insieme i 7 scheduler Laravel con i job orari. Ipotesi non ancora confermata da una cattura dal vivo. Secondo picco al :17 da `/etc/cron.hourly` (drop_caches + fstrim ogni ora). I "connection reset" lato utente vengono dai reload di PHP-FPM a ogni deploy (anche staging/testing: pool `www` condiviso) con `process_control_timeout = 0`.
