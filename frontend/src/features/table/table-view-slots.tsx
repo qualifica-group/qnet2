@@ -108,6 +108,7 @@ export function buildTableViewSlots({
         advancedFilters: advancedFilters.requestValues,
         customFilterRules: customFilters.active.state?.rules ?? null,
         openGenericExport: onExportOpen,
+        genericExportItem,
       })
     : genericExportItem
 

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0456-formalab-course-summary-export" status="approved" owner="utente" date="2026-12-10">
+
+  <goal>
+    Richiesta utente 2026-12-10: scaricare in autonomia da qnet-2 il "Riepilogo Corsi Formazione" che oggi si
+    ottiene dal legacy (file d'esempio `Riepilogo Corsi Formazione 2026-12-09_171221.xlsx`), aggiornato, come voce
+    in piu' del menu export della tabella Commesse (in particolare dalla pagina Commesse &gt; Formazione).
+  </goal>
+
+  <context>
+    - Legacy: `app/Exports/RiepilogoCorsiExport.php` (Livewire `Orders::riepilogoCorsiExport`): una riga per
+      edizione (`orderformaziones` + `classi`), costi della commessa dalle tabelle `quotation*`. Il file d'esempio
+      ha 15 colonne: Numero Commessa, Titolo Commessa, Codice Classe, Edizione, Nome Corso, Sede, Anticipo, Saldo,
+      FOR_Commissioni_Partner, FOR_Discenti, FOR_Piattaforma, FOR_Commissione, FOR_Docenti, Altri Costi,
+      TOTALE COSTI; intestazione blu (4472C4) con testo bianco grassetto, importi `€ #,##0.00`.
+    - qnet-2 (verificato su qnet2 locale, COM-20570 e COM-12085 coincidono col file):
+      classe = `formalab_work_order_links.edition_id` -> `formalab_classes` (`code`, `title`, `site_name`,
+      `site_city`); anticipo/saldo incassati = `work_orders.attribute_values` `gol_importo_anticipo` /
+      `gol_importo_saldo`; i costi `quotation*` del legacy sono migrati nei costi effettivi `work_order_costs`
+      (spec 0190), un prodotto per voce (`FOR_Docenti`, `FOR_Discenti`, `FOR_Piattaforma`, `FOR_Commissione`,
+      `FOR_Commissioni_Partner`, piu' i prodotti nuovi "Docenti formazione", "Piattaforma formazione"...).
+    - Menu export di dominio: `TableView.exportMenu` (spec 0365, Report Vendite Agenti). Estensioni delle
+      integrazioni: `IntegrationDefinition` (spec 0422 D-1), attive solo se il backend le elenca.
+  </context>
+
+  <decisions>
+    D-1 Il report appartiene all'integrazione Formalab (dipende dalle classi): rotta e codice in
+        `backend/integrations/Formalab`, voce di menu in `frontend/src/integrations/formalab`. Integrazione spenta =
+        rotta assente e nessuna voce.
+    D-2 Voce "Riepilogo corsi formazione" nel menu export della tabella Commesse (dominio `work-orders`), accanto a
+        "Esporta" generico, solo sulle pagine delle categorie di formazione (D-8). Nuova estensione
+        `IntegrationDefinition.WorkOrderExportItems`; il contesto del menu export riceve `canExport`.
+    D-3 Righe = esattamente le commesse della griglia: stato griglia (filtri, filtri avanzati, filtro
+        personalizzato, ricerca, ordinamento) con lo scope della pagina (`productCategoryBranchId`,
+        `work_order_type`) e la visibilita' di `WorkOrderVisibilityScope`, via `TableQueryBuilder`. Una riga per
+        commessa (in qnet-2 una commessa ha una sola classe). Oltre `config('exports.max_rows')` -> 422.
+    D-4 Colonne: Numero Commessa (`code`), Titolo Commessa, Codice Classe (`code` della classe), Edizione (codice
+        classe fino a "_ED n" incluso, regola del legacy estesa a "_EDn" senza separatore, che il legacy lasciava
+        intero; senza corrispondenza il codice intero), Nome Corso
+        (`title`), Sede (`site_name (site_city)`, uno solo se manca l'altro), Anticipo, Saldo (vuoti se non
+        valorizzati), poi una colonna per ogni prodotto di costo presente nei costi effettivi delle commesse
+        estratte (intestazione = nome prodotto, ordine alfabetico), infine TOTALE COSTI. Commessa senza classe:
+        colonne della classe vuote.
+    D-5 Costi = imponibile (`net_amount`) dei costi effettivi della commessa sommato per prodotto (il legacy usava
+        quantita' x prezzo, cioe' l'imponibile). ODA e fatture passive esclusi, come nel legacy. Colonne a
+        prodotto anziche' le 5 voci fisse FOR_* + "Altri costi": ogni voce resta visibile, anche i prodotti nuovi.
+    D-6 Autorizzazione: `work-orders.export` (Policy `export`) E `work-orders.viewCosts` (il file contiene i costi);
+        altrimenti 403. FE: voce mostrata solo con entrambi i permessi (affordance, il backend riautorizza).
+    D-7 File xlsx sincrono (openspout, in streaming): foglio "Riepilogo Corsi", intestazione blu/bianca grassetto
+        bloccata in alto con filtro automatico, importi `€ #,##0.00`. Nome
+        `Riepilogo Corsi Formazione {Y-m-d_His}.xlsx`.
+    D-8 (Rev. 2026-12-10, richiesta utente "solo in categorie formazione") Categoria di formazione = categoria
+        madre (radice) collegata a Formalab (`formalab_category_settings.enabled`, oggi "Formazione"). La voce compare
+        solo sulla sua pagina (`?parent_category=`), non su "Tutte" ne' sulle altre categorie; il backend rifiuta con
+        422 (`productCategoryBranchId`) un download senza pagina di categoria o da una categoria non di formazione.
+        Nuovo `GET .../work-orders/course-summary/categories` -> `{ root_ids }` (solo id, ogni utente autenticato)
+        per decidere la voce; regola condivisa `CategoryFieldMapResolver::enabledRootIds()`.
+  </decisions>
+
+  <data_contract>
+    <endpoint method="POST" path="/api/integrations/formalab/work-orders/course-summary/export">
+      <request>Stato griglia come l'export generico (`sortModel`, `filterModel`, `advancedFilters`,
+        `customFilterRules`, `search`), piu' `productCategoryBranchId: int` (obbligatorio, radice di formazione,
+        D-8), `work_order_type?: string|null`.
+        Validato con le allow-list del dominio `work-orders`. `columns`/`format` non richiesti.</request>
+      <response>200 file xlsx (D-7); 403 senza i permessi di D-6; 422 stato non valido, categoria non di
+        formazione o oltre il limite righe (`message` tradotto); 404 integrazione spenta.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/integrations/formalab/work-orders/course-summary/categories">
+      <response>200 `data.root_ids: int[]` = categorie madri collegate a Formalab (D-8).</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Una commessa con classe, anticipo/saldo e costi su due prodotti produce una riga con
+      codice, titolo, codice classe, edizione, nome corso, sede, anticipo, saldo, un importo per prodotto e il totale.</criterion>
+    <criterion id="AC-002">Una commessa senza classe ha le colonne della classe vuote e i costi valorizzati.</criterion>
+    <criterion id="AC-003">Le colonne di costo sono i prodotti presenti nelle commesse estratte, in ordine
+      alfabetico; i costi di un prodotto sono sommati per commessa.</criterion>
+    <criterion id="AC-004">Le righe seguono i filtri della griglia e lo scope di categoria madre: una commessa fuori
+      filtro o fuori ramo non compare.</criterion>
+    <criterion id="AC-005">Un utente senza visibilita' su una commessa non la trova nel file.</criterion>
+    <criterion id="AC-006">403 senza `work-orders.viewCosts` (con `work-orders.export`) e senza `work-orders.export`.</criterion>
+    <criterion id="AC-007">Edizione: "1753_2_ED 2_OPERATORE..." -> "1753_2_ED 2"; "79139_X_Ed 3_PERO" -> "79139_X_Ed 3";
+      "11351_3_ED_3_X" -> "11351_3_ED_3"; "75624_X_Ed10_Pero" -> "75624_X_Ed10"; codice senza "_ED n" -> codice intero.</criterion>
+    <criterion id="AC-008">FE: con Formalab attivo e i due permessi il menu export delle Commesse mostra "Esporta" e
+      "Riepilogo corsi formazione"; la voce invia stato griglia e scope della pagina; senza permessi la voce non c'e'.</criterion>
+    <criterion id="AC-010">Download senza pagina di categoria, da una categoria non collegata a Formalab o da una
+      sottocategoria: 422 su `productCategoryBranchId`. FE: la voce non compare su "Tutte" ne' su una categoria non di
+      formazione.</criterion>
+    <criterion id="AC-011">GET categories restituisce le sole radici collegate a Formalab.</criterion>
+    <criterion id="AC-009">Guide in-app IT/EN (Commesse, Formalab) e manuale aggiornati.</criterion>
+  </acceptance>
+</spec>

@@ -6,6 +6,7 @@ use App\Authorization\AuthorizationRegistry;
 use App\Authorization\ResourcePermissionsBuilder;
 use App\Enums\FormMode;
 use App\Enums\HttpStatusEnum;
+use App\Enums\WorkOrderType;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\WorkOrders\StoreStandaloneProjectWorkOrderRequest;
 use App\Http\Requests\WorkOrders\StoreWorkOrderRequest;
@@ -59,7 +60,7 @@ class WorkOrderController extends BaseApiController
     {
         try {
             $user = $request->user();
-            Gate::allowIf($user !== null && ($user->can('work-orders.create') || $user->can('work-orders.update')));
+            Gate::allowIf($user !== null && ($this->canCreateAnyType($user) || $user->can('work-orders.update')));
 
             return $this->ok(new WorkOrderFormContextResource(
                 $this->attributeResolver->formContext($request->quoteLineIds(), FormMode::Create, $request->productIds(), $request->productCategoryIds()),
@@ -73,10 +74,10 @@ class WorkOrderController extends BaseApiController
      * GET /api/work-orders/next-code — non-binding preview of the next
      * sequential `code` (D-1), for the create form's auto-fill.
      */
-    public function nextCode(): JsonResponse
+    public function nextCode(Request $request): JsonResponse
     {
         try {
-            $this->authorize('create', WorkOrder::class);
+            Gate::allowIf($this->canCreateAnyType($request->user()));
 
             return $this->ok(['code' => $this->service->previewNextCode()]);
         } catch (Throwable $exception) {
@@ -109,9 +110,10 @@ class WorkOrderController extends BaseApiController
     public function store(StoreWorkOrderRequest $request): JsonResponse
     {
         try {
-            $this->authorize('create', WorkOrder::class);
+            $data = $request->toData();
+            $this->authorize('create', [WorkOrder::class, $data->type]);
 
-            $workOrder = $this->service->create($request->toData());
+            $workOrder = $this->service->create($data);
 
             return $this->okWithPermissions(
                 new WorkOrderResource($workOrder),
@@ -131,7 +133,7 @@ class WorkOrderController extends BaseApiController
     public function storeStandaloneProject(StoreStandaloneProjectWorkOrderRequest $request): JsonResponse
     {
         try {
-            $this->authorize('create', WorkOrder::class);
+            $this->authorize('create', [WorkOrder::class, WorkOrderType::Project]);
 
             $workOrder = $this->service->create($request->toData());
 
@@ -156,7 +158,15 @@ class WorkOrderController extends BaseApiController
         try {
             $this->authorize($request->isClosureOnly() ? 'manage' : 'update', $workOrder);
 
-            $workOrder = $this->service->update($workOrder, $request->toData());
+            $data = $request->toData();
+
+            // Turning a commessa into a project one, or back, is creating or
+            // removing a project commessa (user decision 2026-12-09).
+            if ($data->type !== null && $data->type !== $workOrder->type) {
+                $this->authorize('create', [WorkOrder::class, WorkOrderType::Project]);
+            }
+
+            $workOrder = $this->service->update($workOrder, $data);
 
             return $this->okWithPermissions(
                 new WorkOrderResource($workOrder),
@@ -192,5 +202,11 @@ class WorkOrderController extends BaseApiController
     private function buildPermissions(User $actor, ?WorkOrder $model): array
     {
         return $this->permissionsBuilder->build($this->authorization->resolve('work-orders'), $actor, $model);
+    }
+
+    /** Whoever may create a commessa of either type (`work-orders.create` or `project-work-orders.create`). */
+    private function canCreateAnyType(?User $user): bool
+    {
+        return $user !== null && ($user->can('create', WorkOrder::class) || $user->can('create', [WorkOrder::class, WorkOrderType::Project]));
     }
 }

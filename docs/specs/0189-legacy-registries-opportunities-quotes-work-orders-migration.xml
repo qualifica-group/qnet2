@@ -170,7 +170,10 @@
       LegacyQuoteCosts) restano righe COSTO dell'offerta (G-13, preventivo) e diventano ANCHE `work_order_costs`
       (consuntivo). Il legacy assegna ogni costo a UNA commessa (LegacyWorkOrderCosts): la prima per id dell'offerta
       che ha una riga del suo servizio, con `quote_line_id` = quella riga legacy; senza servizio o senza commessa con
-      quel servizio -> prima commessa dell'offerta, `quote_line_id` null (costo non attribuito). qnet-2 li scrive con
+      quel servizio il costo NON si invia (decisione utente 2026-12-09: il legacy mostra i costi di una commessa solo
+      per i suoi servizi, quindi non e' un costo effettivo; prima andava alla prima commessa come non attribuito e
+      raddoppiava i totali, es. COM-15077; pulizia dei 145 gia' importati:
+      `LegacyOrphanWorkOrderCostsCleanupSeeder`). Resta in offerta come riga COSTO (G-13). qnet-2 li scrive con
       WorkOrderCostWriter: prodotto per (`old_source`=`product_source`, `old_id`), tipo di costo = quello del
       prodotto, `quote_line_id` = la riga della commessa (anche la copia G-10), IVA e fornitore (solo anagrafiche
       fornitore) via `old_id`; prodotto non migrato o non di costo -> costo saltato con warning; riferimenti non
@@ -419,7 +422,7 @@
         attribute_values:{codice:valore} (G-20, G-21; {} se nessuno),
         stages:[{ name:string, closed_at:?datetime, closed_by_user_id:?int }] (G-22, in ordine),
         costs:[{ id:string (come cost_lines), product_source, product_id:?int, quote_line_id:?int (riga legacy della
-          commessa col servizio del costo; null = non attribuito), description:?string, quantity:number,
+          commessa col servizio del costo; dal 2026-12-09 sempre valorizzata), description:?string, quantity:number,
           unit_price:number, vat_rate_id:?int, supplier_id:?int (companies.id), incurred_on:?date (proforma_data,
           poi data_pagamento, poi created_at), document_reference:?string (proforma_num) }] (G-23),
         created_at, updated_at }

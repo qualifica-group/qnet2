@@ -37,12 +37,17 @@ final class WorkOrderSourceQuotes
      * those born without an offer whose own business-function lines are in it
      * (spec 0431, D-10/D-11: their categories stand for the revenue lines).
      *
+     * The UNION sits in a derived table: as a bare `IN (... UNION ...)` MySQL
+     * runs it as a dependent subquery, rebuilding the source pairs once per
+     * outer work order (over 180 s for an operator with a competence tier,
+     * 2026-12-09 production). A derived table is materialized once.
+     *
      * @param  int|array<int, int>  $categoryIds
      * @return Closure(QueryBuilder): QueryBuilder
      */
     public static function withRevenueCategory(int|array $categoryIds): Closure
     {
-        return static fn (QueryBuilder $pairs): QueryBuilder => $pairs
+        $competent = DB::query()
             ->select('source_quotes.work_order_id')
             ->fromSub(self::query(), 'source_quotes')
             ->whereIn('source_quotes.quote_id', RevenueCategoryQuoteIds::subquery($categoryIds))
@@ -57,5 +62,9 @@ final class WorkOrderSourceQuotes
                     ->select('work_order_products.work_order_id')
                     ->whereIn('products.category_id', (array) $categoryIds)
             );
+
+        return static fn (QueryBuilder $ids): QueryBuilder => $ids
+            ->select('competent_work_orders.work_order_id')
+            ->fromSub($competent, 'competent_work_orders');
     }
 }

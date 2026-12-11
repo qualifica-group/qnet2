@@ -8,6 +8,7 @@ use App\Models\WorkOrderPaymentStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
@@ -17,6 +18,8 @@ uses(RefreshDatabase::class);
 
 it('create: two consecutive creates without code get COM-0001 then COM-0002 (AC-010)', function () {
     $actor = workOrderUserWith(['create']);
+    // REQUIREMENT CHANGED (2026-12-09): the project one needs project-work-orders.create.
+    $actor->givePermissionTo(Permission::findOrCreate('project-work-orders.create', 'web'));
     $quote = Quote::factory()->create();
     Sanctum::actingAs($actor);
 

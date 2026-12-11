@@ -13,6 +13,7 @@ import { ListTreeTabs } from '@/features/tree/list-tree-tabs'
 import { TreeView } from '@/features/tree/tree-view'
 import { useListTreeView } from '@/features/tree/use-list-tree-view'
 import { WORK_ORDER_TREE_MODULE } from '@/features/work-orders/work-order-tree-config'
+import { useIntegrationWorkOrderExportMenu } from '@/integrations/use-integration-work-order-export-menu'
 import type { TreeModule } from '@/features/tree/tree-config'
 
 /**
@@ -61,6 +62,11 @@ function WorkOrdersGrid({
   const { handleAction, resolveActionHref, iconMap, renderers, sheet, dialogs } = useWorkOrderRowActions({
     onMutated: refreshGrid,
   })
+  // The integrations' reports of the Commesse grid, e.g. Formalab's courses summary (spec 0456).
+  const exportMenu = useIntegrationWorkOrderExportMenu(
+    { productCategoryBranchId: scope?.productCategoryBranchId ?? null, workOrderType: rowScope?.workOrderType ?? null },
+    domain === WORK_ORDERS_DOMAIN,
+  )
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -88,6 +94,7 @@ function WorkOrdersGrid({
         onAction={handleAction}
         resolveActionHref={resolveActionHref}
         iconMap={iconMap}
+        exportMenu={exportMenu}
       />
 
       {sheet}

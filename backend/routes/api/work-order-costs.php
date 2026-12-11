@@ -14,5 +14,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('work-orders/{workOrder}/costs', [WorkOrderCostController::class, 'show']);
+Route::get('work-orders/legacy/{oldId}/costs', [WorkOrderCostController::class, 'showByOldId'])->whereNumber('oldId');
 Route::put('work-orders/{workOrder}/costs', [WorkOrderCostController::class, 'sync']);
 Route::post('work-orders/{workOrder}/costs/sync-from-quote', [WorkOrderCostController::class, 'syncFromQuote']);

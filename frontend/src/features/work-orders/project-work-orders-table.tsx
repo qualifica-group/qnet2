@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Can } from '@/features/auth/can'
 import { Button } from '@/components/ui/button'
-import { moduleDefinition, PROJECT_WORK_ORDERS_DOMAIN } from '@/features/work-orders/project-work-order-module'
+import {
+  moduleDefinition,
+  PROJECT_WORK_ORDER_CREATE_PERMISSION,
+  PROJECT_WORK_ORDERS_DOMAIN,
+} from '@/features/work-orders/project-work-order-module'
 import { PROJECT_WORK_ORDER_TREE_MODULE } from '@/features/work-orders/work-order-tree-config'
 import { WorkOrdersPage } from '@/features/work-orders/work-orders-table'
 
@@ -24,7 +28,7 @@ export function ProjectWorkOrdersTable() {
       domain={PROJECT_WORK_ORDERS_DOMAIN}
       treeModule={PROJECT_WORK_ORDER_TREE_MODULE}
       createAction={
-        <Can permission="work-orders.create">
+        <Can permission={PROJECT_WORK_ORDER_CREATE_PERMISSION}>
           <Button asChild>
             <Link to={`${moduleDefinition.basePath}/new`}>
               <Plus aria-hidden="true" />

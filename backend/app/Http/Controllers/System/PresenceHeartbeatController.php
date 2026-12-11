@@ -8,9 +8,9 @@ use App\Http\Controllers\Abstract\BaseApiController;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Presence heartbeat (spec 0187): intentionally a no-op. The Sanctum guard
- * already refreshes the token's last_used_at on every authenticated request,
- * which is what the online-users read relies on.
+ * Presence heartbeat (spec 0187): intentionally a no-op. Authenticating the
+ * request refreshes the token's last_used_at (TouchTokenLastUsedAt, at most
+ * once per interval), which is what the online-users read relies on.
  */
 class PresenceHeartbeatController extends BaseApiController
 {

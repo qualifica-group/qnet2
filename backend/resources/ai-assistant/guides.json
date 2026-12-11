@@ -5527,6 +5527,30 @@
             ]
           },
           {
+            "id": "course-summary",
+            "title": "Riepilogo corsi formazione",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Numero e Titolo Commessa**.",
+                  "**Codice Classe**, **Edizione** (il codice classe fino a \"_ED n\"), **Nome Corso** e **Sede**: dalla classe Formalab collegata alla commessa; vuote se la commessa non ha una classe.",
+                  "**Anticipo** e **Saldo**: i campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.",
+                  "**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): l'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.",
+                  "**TOTALE COSTI**: la somma delle voci di costo della riga."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c'è solo quando l'integrazione Formalab è attiva e solo nelle pagine delle categorie madri collegate a Formalab (oggi **Formazione**): non compare su **Tutte** né sulle altre categorie."
+              }
+            ]
+          },
+          {
             "id": "automatic-sync",
             "title": "Sincronizzazione automatica",
             "blocks": [
@@ -11359,7 +11383,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con **Nuova commessa di progetto** in alto nella pagina crei una commessa di progetto che **non nasce da un'offerta**: per esempio un progetto interno. Il pulsante compare a chi ha il permesso di **creare le Commesse**. Le commesse nate da un'offerta si creano come prima, dal Contratto o dall'Anagrafica."
+                "text": "Con **Nuova commessa di progetto** in alto nella pagina crei una commessa di progetto che **non nasce da un'offerta**: per esempio un progetto interno. Il pulsante compare a chi ha il permesso **Crea** di **Commesse di Progetto** (il permesso Crea delle Commesse non basta). Le commesse nate da un'offerta si creano come prima, dal Contratto o dall'Anagrafica; anche lì il tipo **Progetto** si può scegliere, o togliere a una commessa esistente, solo con lo stesso permesso."
               },
               {
                 "type": "steps",
@@ -11382,7 +11406,7 @@
                   "I **Prodotti** abbinati non hanno prezzo né contratto: non si chiedono **proforma** e l'importo resta vuoto. Le **Informazioni aggiuntive** vengono dalle categorie dei prodotti e delle funzioni aziendali.",
                   "Costi, ordini di acquisto, fatture passive, task, chat e documenti funzionano come nelle altre commesse.",
                   "Con **più linee prodotto** succede come in una commessa normale con righe di categorie diverse: la Funzione aziendale elenca tutte le funzioni delle linee, le **Informazioni aggiuntive** sono quelle di tutte le categorie insieme, lo **Stato lavorazione** segue la regola più specifica che le riguarda e i prodotti possono stare in una qualsiasi delle linee. Se togli una linea, i prodotti di quella categoria vengono tolti insieme.",
-                  "Chi vede le commesse della propria **sede** la vede tramite la sua **Sede operativa**; chi le vede per **competenza**, tramite le categorie delle sue **Linee prodotto** e dei suoi **Prodotti**.",
+                  "Come ogni commessa di progetto, la vedono solo i suoi **Responsabili** e **Partecipanti** e chi ha **Visualizza tutti** di Commesse di Progetto (vedi **Permessi e indirizzo**): mettiti tra i Responsabili o i Partecipanti, altrimenti dopo il salvataggio non la vedi più.",
                   "Nel **Controllo di gestione** conta con la sua società e le sue sedi; i costi si dividono **in parti uguali** fra le sue funzioni aziendali."
                 ]
               }
@@ -11394,7 +11418,11 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "**Commesse di Progetto** è un modulo distinto da **Commesse**, con i suoi permessi di visualizzazione. Nel form dei **Ruoli** lo trovi sotto **Lavorazioni**: **Visualizza elenco** apre la pagina, **Visualizza** apre il dettaglio di una commessa di progetto. Senza questi permessi le commesse di progetto non si vedono da nessuna parte, nemmeno nelle schede di un Contratto o di un'Anagrafica. Tutto il resto (modificare, eliminare, chat, costi, documenti...) segue i permessi delle **Commesse**."
+                "text": "**Commesse di Progetto** è un modulo distinto da **Commesse**, con i suoi permessi. Nel form dei **Ruoli** lo trovi sotto **Lavorazioni**: **Visualizza elenco** apre la pagina, **Visualizza** apre il dettaglio di una commessa di progetto, **Crea** crea una commessa di progetto (con **Nuova commessa di progetto** o scegliendo il tipo **Progetto**) e **Visualizza tutti** mostra tutte le commesse di progetto. Senza Visualizza elenco e Visualizza le commesse di progetto non si vedono da nessuna parte, nemmeno nelle schede di un Contratto o di un'Anagrafica. Tutto il resto (modificare, eliminare, chat, costi, documenti...) segue i permessi delle **Commesse**."
+              },
+              {
+                "type": "paragraph",
+                "text": "Una commessa di progetto la vedi solo se ne sei **Responsabile** o **Partecipante**, oppure se hai **Visualizza tutti** di Commesse di Progetto. I permessi delle **Commesse** che allargano la vista (**Visualizza tutti**, **Visualizza per sede**, **Visualizza per competenza**, **Visualizza team**) valgono solo per le commesse di lavorazione, non per quelle di progetto. La regola vale ovunque: elenco, albero, dettaglio, esportazioni, selettori, task e note."
               },
               {
                 "type": "paragraph",
@@ -11418,7 +11446,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Ogni commessa di progetto ha una **chat** per scambiare messaggi con il team. Non è una scheda del dettaglio: sta nella barra **Chat** in basso a destra, presente in ogni pagina quando hai qualcuno con cui parlare: almeno un progetto in cui sei Responsabile o Partecipante, oppure l'Assistente AI. Se non hai né l'uno né l'altro la barra non compare. L'amministratore può anche spegnere la chat per tutta l'installazione: allora la barra mostra solo l'Assistente AI (se attivo) e la colonna **Non letti** sparisce; gli **Appunti** restano. Aprendola vedi in cima l'**Assistente AI** e poi i **canali**: le commesse di progetto in cui sei Responsabile o Partecipante, con il cliente, l'ultimo messaggio e i non letti, la più recente in alto. La vedono e ci scrivono i **Responsabili** e i **Partecipanti** della commessa e gli **amministratori**. Chi vede la commessa per altri motivi (per esempio perché ha il permesso di vedere tutte le commesse) **non** vede la chat."
+                "text": "Ogni commessa di progetto ha una **chat** per scambiare messaggi con il team. Non è una scheda del dettaglio: sta nella barra **Chat** in basso a destra, presente in ogni pagina quando hai qualcuno con cui parlare: almeno un progetto in cui sei Responsabile o Partecipante, oppure l'Assistente AI. Se non hai né l'uno né l'altro la barra non compare. L'amministratore può anche spegnere la chat per tutta l'installazione: allora la barra mostra solo l'Assistente AI (se attivo) e la colonna **Non letti** sparisce; gli **Appunti** restano. Aprendola vedi in cima l'**Assistente AI** e poi i **canali**: le commesse di progetto in cui sei Responsabile o Partecipante, con il cliente, l'ultimo messaggio e i non letti, la più recente in alto. La vedono e ci scrivono i **Responsabili** e i **Partecipanti** della commessa e gli **amministratori**. Chi vede la commessa per altri motivi (per esempio con **Visualizza tutti** di Commesse di Progetto) **non** vede la chat."
               },
               {
                 "type": "list",
@@ -19543,6 +19571,16 @@
             ]
           },
           {
+            "id": "course-summary-export",
+            "title": "Riepilogo corsi formazione",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+              }
+            ]
+          },
+          {
             "id": "list-filters",
             "title": "Filtri predefiniti, categoria e anagrafica",
             "blocks": [
@@ -19876,7 +19914,7 @@
               },
               {
                 "type": "note",
-                "text": "I costi generici dell'offerta, non imputati a nessuna riga di ricavo, sono mostrati a parte come informazione e non entrano nei totali del confronto."
+                "text": "I costi generici dell'offerta, non imputati a nessuna riga di ricavo, sono mostrati a parte come informazione e non entrano nei totali del confronto. Sulle offerte migrate dal vecchio QNet non compaiono i costi generici con un prodotto di costo [OLD]: nel vecchio QNet non erano costi di nessuna commessa (restano visibili nell'offerta)."
               },
               {
                 "type": "steps",
@@ -19892,7 +19930,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Con il permesso di gestire i costi, nella scheda **Costi effettivi** c'è **Sincronizza con l'offerta**, a destra del titolo **Costi effettivi (N)** (se l'offerta non ha righe di costo per la commessa, il popup lo spiega e non sincronizza nulla). Copia nei costi effettivi le righe di costo dell'offerta (quelle imputate alle righe di ricavo della commessa e quelle generiche): prodotto, quantità, prezzo, IVA, fornitore (il predefinito del prodotto se la riga non ne ha), riga offerta di riferimento, descrizione e sottoconto costo del prodotto, con la data di oggi. Prima chiede conferma; se ci sono già costi effettivi, il popup avvisa che verranno **tutti sostituiti** e che le modifiche non salvate andranno perse. ODA e fatture d'acquisto non cambiano. Se un prodotto dell'offerta non è più utilizzabile come costo, la sincronizzazione non avviene e il messaggio dice quale."
+                "text": "Con il permesso di gestire i costi, nella scheda **Costi effettivi** c'è **Sincronizza con l'offerta**, a destra del titolo **Costi effettivi (N)** (se l'offerta non ha righe di costo per la commessa, il popup lo spiega e non sincronizza nulla). Copia nei costi effettivi le righe di costo dell'offerta (quelle imputate alle righe di ricavo della commessa e quelle generiche, esclusi i costi generici [OLD] delle offerte migrate): prodotto, quantità, prezzo, IVA, fornitore (il predefinito del prodotto se la riga non ne ha), riga offerta di riferimento, descrizione e sottoconto costo del prodotto, con la data di oggi. Prima chiede conferma; se ci sono già costi effettivi, il popup avvisa che verranno **tutti sostituiti** e che le modifiche non salvate andranno perse. ODA e fatture d'acquisto non cambiano. Se un prodotto dell'offerta non è più utilizzabile come costo, la sincronizzazione non avviene e il messaggio dice quale."
               },
               {
                 "type": "tip",
@@ -20149,7 +20187,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "La pagina **Commesse** mostra solo le commesse di **Lavorazione**. Le commesse di tipo **Progetto** stanno in **Commesse di Progetto** (stesso gruppo **Lavorazioni**), con la colonna **Non letti** e la **Chat** (barra in basso a destra): vedi la guida **Commesse di Progetto**. Sono due moduli distinti, ognuno con i **suoi permessi di visualizzazione**: puoi vedere uno senza l'altro."
+                "text": "La pagina **Commesse** mostra solo le commesse di **Lavorazione**. Le commesse di tipo **Progetto** stanno in **Commesse di Progetto** (stesso gruppo **Lavorazioni**), con la colonna **Non letti** e la **Chat** (barra in basso a destra): vedi la guida **Commesse di Progetto**. Sono due moduli distinti, ognuno con i **suoi permessi** di visualizzazione, creazione e **Visualizza tutti**: puoi vedere uno senza l'altro. Il tipo **Progetto** si sceglie, anche creando una commessa da un'offerta, solo con il permesso **Crea** di Commesse di Progetto."
               },
               {
                 "type": "paragraph",
@@ -20197,6 +20235,10 @@
                     "Tutte."
                   ]
                 ]
+              },
+              {
+                "type": "note",
+                "text": "La tabella vale per le commesse di **Lavorazione**. Una commessa di **Progetto** la vedi solo se ne sei **Responsabile** o **Partecipante**, oppure con **Visualizza tutti** di Commesse di Progetto (vedi la guida **Commesse di Progetto**)."
               },
               {
                 "type": "paragraph",
@@ -25891,6 +25933,30 @@
               {
                 "type": "note",
                 "text": "Changing percentages, amounts and suppliers requires the permission to manage the work order costs. Under development: learner notes and partner purchase orders generation, learner import, learner notes."
+              }
+            ]
+          },
+          {
+            "id": "course-summary",
+            "title": "Training courses summary",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads straight away an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Work order number and title**.",
+                  "**Class code**, **Edition** (the class code up to \"_ED n\"), **Course name** and **Site**: from the Formalab class linked to the work order; empty when the work order has no class.",
+                  "**Advance** and **Balance**: the work order fields **€ Anticipo Incassato** and **€ Saldo Incassato**.",
+                  "**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.",
+                  "**TOTAL COSTS**: the sum of the row cost items."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active, and only on the pages of the parent categories linked to Formalab (today **Formazione**): not on **All** nor on the other categories."
               }
             ]
           },
@@ -31727,7 +31793,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "With **New project work order** at the top of the page you create a project work order that **does not come from an offer**: an internal project, for instance. The button shows to whoever may **create Work Orders**. Work orders born from an offer are still created as before, from the Contract or the Registry."
+                "text": "With **New project work order** at the top of the page you create a project work order that **does not come from an offer**: an internal project, for instance. The button shows to whoever holds the **Create** permission of **Project Work Orders** (the Work Orders Create is not enough). Work orders born from an offer are still created as before, from the Contract or the Registry; there too, the **Project** type can be chosen, or taken away from an existing work order, only with the same permission."
               },
               {
                 "type": "steps",
@@ -31750,7 +31816,7 @@
                   "The chosen **Products** carry no price and no contract: no **proforma** is requested and the amount stays empty. The **Additional information** comes from the categories of the products and of the business functions.",
                   "Costs, purchase orders, purchase invoices, tasks, chat and documents work as on any other work order.",
                   "With **several product lines** it works as a regular work order whose lines span different categories: the Business function lists every function of the lines, the **Additional information** is that of all the categories together, the **Workflow status** follows the most specific rule that applies, and products may sit in any of the lines. Removing a line removes its products with it.",
-                  "Whoever sees the work orders of their own **site** sees it through its **Operational site**; whoever sees them by **competence**, through the categories of its **Product lines** and **Products**.",
+                  "Like every project work order, it is seen only by its **Supervisors** and **Participants** and by whoever holds the Project Work Orders **View all** (see **Permissions and address**): add yourself as a Supervisor or Participant, or you will no longer see it once saved.",
                   "In **Management control** it counts with its own company and sites; its costs are split **in equal parts** among its business functions."
                 ]
               }
@@ -31762,7 +31828,11 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "**Project Work Orders** is a module separate from **Work Orders**, with its own viewing permissions. In the **Roles** form you find it under **Operations**: **View list** opens the page, **View** opens the detail of a project work order. Without them project work orders are not shown anywhere, not even in the tabs of a Contract or a Registry. Everything else (editing, deleting, chat, costs, documents...) follows the **Work Orders** permissions."
+                "text": "**Project Work Orders** is a module separate from **Work Orders**, with its own permissions. In the **Roles** form you find it under **Operations**: **View list** opens the page, **View** opens the detail of a project work order, **Create** creates a project work order (with **New project work order** or by choosing the **Project** type) and **View all** shows every project work order. Without View list and View, project work orders are not shown anywhere, not even in the tabs of a Contract or a Registry. Everything else (editing, deleting, chat, costs, documents...) follows the **Work Orders** permissions."
+              },
+              {
+                "type": "paragraph",
+                "text": "You see a project work order only if you are one of its **Supervisors** or **Participants**, or hold the Project Work Orders **View all**. The **Work Orders** permissions that widen the view (**View all**, **View by site**, **View by competence**, **View team**) apply to processing work orders only, never to project ones. The rule holds everywhere: list, tree, detail, exports, selectors, tasks and notes."
               },
               {
                 "type": "paragraph",
@@ -31786,7 +31856,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Every project work order has a **chat** to exchange messages with the team. It is not a tab of the detail: it lives in the **Chat** bar at the bottom right, present on every page whenever there is someone to talk to: at least one project where you are a Supervisor or Participant, or the AI assistant. With neither, the bar does not appear. The administrator can also switch the chat off for the whole installation: the bar then shows only the AI assistant (if active) and the **Unread** column disappears; the **Workspace notes** stay. Opening it shows the **AI assistant** on top, then the **channels**: the project work orders where you are a Supervisor or Participant, with the client, the last message and the unread count, the most recent on top. It is visible to, and writable by, the **Supervisors** and **Participants** of the work order and the **administrators**. Anyone who sees the work order for other reasons (for example because they can view all work orders) does **not** see the chat."
+                "text": "Every project work order has a **chat** to exchange messages with the team. It is not a tab of the detail: it lives in the **Chat** bar at the bottom right, present on every page whenever there is someone to talk to: at least one project where you are a Supervisor or Participant, or the AI assistant. With neither, the bar does not appear. The administrator can also switch the chat off for the whole installation: the bar then shows only the AI assistant (if active) and the **Unread** column disappears; the **Workspace notes** stay. Opening it shows the **AI assistant** on top, then the **channels**: the project work orders where you are a Supervisor or Participant, with the client, the last message and the unread count, the most recent on top. It is visible to, and writable by, the **Supervisors** and **Participants** of the work order and the **administrators**. Anyone who sees the work order for other reasons (for example with the Project Work Orders **View all**) does **not** see the chat."
               },
               {
                 "type": "list",
@@ -39911,6 +39981,16 @@
             ]
           },
           {
+            "id": "course-summary-export",
+            "title": "Training courses summary",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+              }
+            ]
+          },
+          {
             "id": "list-filters",
             "title": "Default filters, category and client",
             "blocks": [
@@ -40244,7 +40324,7 @@
               },
               {
                 "type": "note",
-                "text": "Generic offer costs not imputed to any revenue line are shown separately as information and are not part of the comparison totals."
+                "text": "Generic offer costs not imputed to any revenue line are shown separately as information and are not part of the comparison totals. On offers migrated from the old QNet the generic costs with an [OLD] cost product are not shown: in the old QNet they were costs of no work order (they stay visible on the offer)."
               },
               {
                 "type": "steps",
@@ -40260,7 +40340,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "With the permission to manage costs, the **Actual costs** tab has **Sync with the offer**, to the right of the **Actual costs (N)** title (when the offer has no cost lines for the work order, the popup says so and nothing is synced). It copies the offer's cost lines (those allocated to the work order's revenue lines and the generic ones) into the actual costs: product, quantity, price, VAT, supplier (the product's default one when the line has none), reference offer line, description and the product's cost sub-account, dated today. It asks for confirmation first; when actual costs already exist, the popup warns that they will **all be replaced** and that unsaved changes will be lost. Purchase orders and purchase invoices do not change. If a product of the offer can no longer be used as a cost, nothing is synced and the message names it."
+                "text": "With the permission to manage costs, the **Actual costs** tab has **Sync with the offer**, to the right of the **Actual costs (N)** title (when the offer has no cost lines for the work order, the popup says so and nothing is synced). It copies the offer's cost lines (those allocated to the work order's revenue lines and the generic ones, except the [OLD] generic costs of migrated offers) into the actual costs: product, quantity, price, VAT, supplier (the product's default one when the line has none), reference offer line, description and the product's cost sub-account, dated today. It asks for confirmation first; when actual costs already exist, the popup warns that they will **all be replaced** and that unsaved changes will be lost. Purchase orders and purchase invoices do not change. If a product of the offer can no longer be used as a cost, nothing is synced and the message names it."
               },
               {
                 "type": "tip",
@@ -40517,7 +40597,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "The **Work Orders** page shows only **Processing** work orders. Work orders of type **Project** live in **Project Work Orders** (same **Operations** group), with the **Unread** column and the **Chat** (bar at the bottom right): see the **Project Work Orders** guide. They are two separate modules, each with **its own viewing permissions**: you may see one without the other."
+                "text": "The **Work Orders** page shows only **Processing** work orders. Work orders of type **Project** live in **Project Work Orders** (same **Operations** group), with the **Unread** column and the **Chat** (bar at the bottom right): see the **Project Work Orders** guide. They are two separate modules, each with **its own permissions** to view, create and **View all**: you may see one without the other. The **Project** type is chosen, even when creating a work order from an offer, only with the Project Work Orders **Create** permission."
               },
               {
                 "type": "paragraph",
@@ -40565,6 +40645,10 @@
                     "All of them."
                   ]
                 ]
+              },
+              {
+                "type": "note",
+                "text": "The table applies to **Processing** work orders. You see a **Project** work order only if you are one of its **Supervisors** or **Participants**, or with the Project Work Orders **View all** (see the **Project Work Orders** guide)."
               },
               {
                 "type": "paragraph",

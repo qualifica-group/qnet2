@@ -57,6 +57,7 @@ function renderMenu(openGenericExport = vi.fn()) {
     advancedFilters: {},
     customFilterRules: null,
     openGenericExport,
+    genericExportItem: null,
   }
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (

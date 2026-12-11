@@ -2,6 +2,10 @@
 import { learnerStatementEn } from '@/integrations/formalab/i18n/en-learner-statement'
 export const formalabEn = {
   learnerStatement: learnerStatementEn,
+  courseSummary: {
+    action: 'Training courses summary',
+    error: 'Could not download the courses summary.',
+  },
   nav: { label: 'Formalab', status: 'Status and settings', classes: 'Classes' },
   classes: {
     entity: 'Formalab classes',

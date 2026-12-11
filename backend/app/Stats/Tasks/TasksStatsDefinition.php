@@ -6,16 +6,17 @@ namespace App\Stats\Tasks;
 
 use App\Enums\TaskListStatus;
 use App\Models\Task;
+use App\Models\TaskStatus;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\Tasks\TaskVisibilityScope;
 use App\Stats\AbstractStatsDefinition;
 use App\Stats\Support\Aggregates;
 use App\Stats\Widgets\DistributionChart;
+use App\Stats\Widgets\DistributionItem;
 use App\Stats\Widgets\StatFormat;
 use App\Stats\Widgets\TrendChart;
 use App\Stats\Widgets\Widget;
-use App\Tables\Tasks\TaskAdvancedFilterApplier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -54,22 +55,13 @@ class TasksStatsDefinition extends AbstractStatsDefinition
      */
     public function widgets(): array
     {
-        $today = Carbon::today()->toDateString();
-        $total = $this->roots()->count();
+        $roots = TaskRootAggregates::of($this->roots(), Carbon::today()->toDateString(), self::TREND_MONTHS);
+        $total = $roots->total();
 
         return [
-            $this->stat('overdue', $this->overdueCount($today), icon: 'alert-triangle'),
-            $this->stat(
-                key: 'due_today',
-                value: $this->roots()->where(DB::raw(TaskAdvancedFilterApplier::DUE_REFERENCE_SQL), '=', $today)->count(),
-                icon: 'calendar-clock',
-            ),
-            $this->stat(
-                key: 'estimated_minutes',
-                value: (int) $this->roots()->sum('tasks.estimated_minutes'),
-                format: StatFormat::Duration,
-                icon: 'timer',
-            ),
+            $this->stat('overdue', $roots->overdue($this->openStatusIds()), icon: 'alert-triangle'),
+            $this->stat('due_today', $roots->dueToday(), icon: 'calendar-clock'),
+            $this->stat('estimated_minutes', $roots->estimatedMinutes(), format: StatFormat::Duration, icon: 'timer'),
             $this->stat(
                 key: 'actual_minutes',
                 value: (int) TimeEntry::query()->whereIn('task_id', $this->roots()->select('tasks.id'))->sum('minutes'),
@@ -78,38 +70,19 @@ class TasksStatsDefinition extends AbstractStatsDefinition
             ),
             $this->distribution(
                 key: 'by_status',
-                items: Aggregates::topRelated(
-                    query: $this->roots()->toBase(),
-                    foreignKey: 'tasks.task_status_id',
-                    relatedTable: 'task_statuses',
-                    labelColumn: 'name',
-                    limit: self::TOP_LIMIT,
-                    colorColumn: 'color',
-                ),
+                items: $this->topItems($roots->countsByStatus(), 'task_statuses'),
                 total: $total,
                 chart: DistributionChart::Donut,
             ),
             $this->distribution(
                 key: 'by_priority',
-                items: Aggregates::topRelated(
-                    query: $this->roots()->toBase(),
-                    foreignKey: 'tasks.task_priority_id',
-                    relatedTable: 'task_priorities',
-                    labelColumn: 'name',
-                    limit: self::TOP_LIMIT,
-                    colorColumn: 'color',
-                ),
+                items: $this->topItems($roots->countsByPriority(), 'task_priorities'),
                 total: $total,
                 chart: DistributionChart::Stacked,
             ),
             $this->trend(
                 key: 'trend',
-                points: Aggregates::monthlyTrend(
-                    'tasks',
-                    'created_at',
-                    self::TREND_MONTHS,
-                    fn ($query) => $query->whereIn('tasks.id', $this->roots()->select('tasks.id')),
-                ),
+                points: Aggregates::trendPoints($roots->countsByMonth(), self::TREND_MONTHS),
                 chart: TrendChart::Columns,
                 tone: 2,
             ),
@@ -117,7 +90,7 @@ class TasksStatsDefinition extends AbstractStatsDefinition
     }
 
     /**
-     * The actor's visible root tasks, a fresh builder per widget.
+     * The actor's visible root tasks.
      *
      * @return Builder<Task>
      */
@@ -126,14 +99,46 @@ class TasksStatsDefinition extends AbstractStatsDefinition
         return TaskVisibilityScope::scopeToActor(Task::query()->whereNull('tasks.parent_task_id'), Auth::user());
     }
 
-    /** "Scaduto" = not in a closing phase and due before today (board's `isOverdue`). */
-    private function overdueCount(string $today): int
+    /**
+     * "Scaduto" counts only statuses outside a closing phase (board's `isOverdue`).
+     *
+     * @return array<int, int>
+     */
+    private function openStatusIds(): array
     {
-        $closingGroups = TaskListStatus::Completed->groups();
+        return TaskStatus::query()
+            ->whereNotIn('group', TaskListStatus::Completed->groups())
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+    }
 
-        return $this->roots()
-            ->whereHas('taskStatus', static fn (Builder $statuses) => $statuses->whereNotIn('group', $closingGroups))
-            ->where(DB::raw(TaskAdvancedFilterApplier::DUE_REFERENCE_SQL), '<', $today)
-            ->count();
+    /**
+     * The top lookups by count, labelled and coloured from their table; an id
+     * with no row there is dropped, as the joined ranking did.
+     *
+     * @param  array<int, int>  $counts  highest first
+     * @return array<int, DistributionItem>
+     */
+    private function topItems(array $counts, string $lookupTable): array
+    {
+        $top = array_slice($counts, 0, self::TOP_LIMIT, true);
+        $lookups = DB::table($lookupTable)->whereIn('id', array_keys($top))->get(['id', 'name', 'color'])->keyBy('id');
+        $items = [];
+
+        foreach ($top as $id => $count) {
+            $lookup = $lookups->get($id);
+
+            if ($lookup !== null) {
+                $items[] = new DistributionItem(
+                    key: (string) $id,
+                    label: (string) $lookup->name,
+                    value: $count,
+                    color: $lookup->color === null ? null : (string) $lookup->color,
+                );
+            }
+        }
+
+        return $items;
     }
 }

@@ -111,3 +111,30 @@ it('returns 403 without tasks.viewAny (AC-003)', function () {
 
     $this->getJson('/api/stats/tasks')->assertForbidden();
 });
+
+it('sums the root tasks across statuses, priorities and creation months', function () {
+    Sanctum::actingAs(tasksStatsActor());
+    $open = TaskStatus::factory()->group(TaskStatusGroup::Open)->create(['name' => 'Aperto stat', 'color' => 'blue']);
+    $closed = TaskStatus::factory()->group(TaskStatusGroup::ClosedNegative)->create(['name' => 'Chiuso stat', 'color' => 'gray']);
+    $low = TaskPriority::factory()->create(['name' => 'Bassa stat', 'color' => 'slate']);
+    $high = TaskPriority::factory()->create(['name' => 'Alta stat', 'color' => 'red']);
+
+    $overdue = ['start_date' => null, 'end_date' => '2026-09-01'];
+    Task::factory()->inStatus($open)->create([...$overdue, 'task_priority_id' => $low->id, 'estimated_minutes' => 10, 'created_at' => '2026-09-05']);
+    Task::factory()->inStatus($open)->create([...$overdue, 'task_priority_id' => $high->id, 'estimated_minutes' => 20, 'created_at' => '2026-08-05']);
+    Task::factory()->inStatus($open)->create(['start_date' => '2026-09-23', 'end_date' => null, 'task_priority_id' => $high->id, 'created_at' => '2026-09-06']);
+    Task::factory()->inStatus($closed)->create([...$overdue, 'task_priority_id' => $high->id, 'estimated_minutes' => 30, 'created_at' => '2025-01-10']);
+
+    $widgets = tasksStatsWidgets();
+    $trend = collect($widgets['trend']['points'])->pluck('value', 'label');
+
+    expect($widgets['overdue']['value'])->toBe(2)
+        ->and($widgets['due_today']['value'])->toBe(1)
+        ->and($widgets['estimated_minutes']['value'])->toBe(60)
+        ->and($widgets['by_status']['total'])->toBe(4)
+        ->and(collect($widgets['by_status']['items'])->pluck('value', 'label')->all())->toBe(['Aperto stat' => 3, 'Chiuso stat' => 1])
+        ->and(collect($widgets['by_priority']['items'])->pluck('value', 'label')->all())->toBe(['Alta stat' => 3, 'Bassa stat' => 1])
+        ->and($trend['2026-09'])->toBe(2)
+        ->and($trend['2026-08'])->toBe(1)
+        ->and($trend->sum())->toBe(3);
+});

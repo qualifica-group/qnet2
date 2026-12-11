@@ -43,6 +43,21 @@ class WorkOrderCostController extends BaseApiController
     }
 
     /**
+     * GET /api/work-orders/legacy/{oldId}/costs: same as show(), resolving the
+     * commessa by its legacy id (`work_orders.old_id`) instead of the local id.
+     */
+    public function showByOldId(int $oldId): JsonResponse
+    {
+        try {
+            $workOrder = WorkOrder::query()->where('old_id', $oldId)->firstOrFail();
+        } catch (Throwable $exception) {
+            return $this->handleControllerException($exception, __FUNCTION__, ['oldId' => $oldId]);
+        }
+
+        return $this->show($workOrder);
+    }
+
+    /**
      * PUT /api/work-orders/{workOrder}/costs
      */
     public function sync(SyncWorkOrderCostsRequest $request, WorkOrder $workOrder): JsonResponse

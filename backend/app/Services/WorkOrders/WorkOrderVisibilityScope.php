@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\WorkOrders;
 
+use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Assignment\ActorCompetenceReach;
@@ -28,6 +29,10 @@ use Illuminate\Support\Facades\DB;
  * commessa when the competence is the "all categories" wildcard) OR (spec
  * 0446) they hold `work-orders.viewTeam` and a Responsabile or Partecipante
  * is one of their sottoposti in the org chart (ActorSubordinates).
+ *
+ * A PROJECT commessa ignores those Commesse tiers (user decision 2026-12-09):
+ * the actor sees it when they are one of its Responsabili or Partecipanti, or
+ * hold `project-work-orders.viewAll` (WorkOrderTypeAccess).
  *
  * The rule NARROWS, it never widens: being a Responsabile does not grant
  * `work-orders.view` — the resource permission is still required, exactly as
@@ -68,36 +73,68 @@ final class WorkOrderVisibilityScope
      */
     public static function scopeToActor(Builder $query, ?User $user): Builder
     {
-        if ($user?->can(self::VIEW_ALL_PERMISSION)) {
+        if ($user === null) {
+            return $query->whereNull('work_orders.id');
+        }
+
+        $everyProject = $user->can(self::projectViewAllPermission());
+
+        if ($everyProject && $user->can(self::VIEW_ALL_PERMISSION)) {
             return $query;
         }
 
-        if ($user === null) {
-            return $query->whereNull('work_orders.id');
+        return $query->where(function (Builder $scoped) use ($user, $everyProject): void {
+            self::whereMember($scoped, $user);
+            self::orWhereProcessingTiers($scoped, $user);
+
+            if ($everyProject) {
+                $scoped->orWhere('work_orders.type', WorkOrderType::Project->value);
+            }
+        });
+    }
+
+    /**
+     * The Commesse tiers beyond membership (viewAll, team, site, competence),
+     * on the processing commesse only. Adds nothing when the actor holds none.
+     *
+     * @template TModel of WorkOrder
+     *
+     * @param  Builder<TModel>  $scoped
+     */
+    private static function orWhereProcessingTiers(Builder $scoped, User $user): void
+    {
+        $processing = fn (Builder $query): Builder => $query->where('work_orders.type', '!=', WorkOrderType::Project->value);
+
+        if ($user->can(self::VIEW_ALL_PERMISSION)) {
+            $scoped->orWhere($processing);
+
+            return;
         }
 
         $siteIds = self::siteIds($user);
         $reach = self::competenceReach($user);
         $subordinateIds = self::subordinateIdsOf($user);
 
-        return $query->where(function (Builder $scoped) use ($user, $siteIds, $reach, $subordinateIds): void {
-            self::whereMember($scoped, $user);
+        if ($siteIds === [] && $reach === null && $subordinateIds === []) {
+            return;
+        }
 
+        $scoped->orWhere(fn (Builder $tiered): Builder => $processing($tiered)->where(function (Builder $tiers) use ($siteIds, $reach, $subordinateIds): void {
             if ($subordinateIds !== []) {
-                $scoped->orWhereHas('supervisors', fn (Builder $supervisors) => $supervisors->whereIn('users.id', $subordinateIds))
+                $tiers->orWhereHas('supervisors', fn (Builder $supervisors) => $supervisors->whereIn('users.id', $subordinateIds))
                     ->orWhereHas('participants', fn (Builder $participants) => $participants->whereIn('users.id', $subordinateIds));
             }
 
             if ($siteIds !== []) {
-                $scoped->orWhere(fn (Builder $bySite) => $bySite->withSourceQuoteInSites($siteIds));
+                $tiers->orWhere(fn (Builder $bySite) => $bySite->withSourceQuoteInSites($siteIds));
             }
 
             if ($reach !== null) {
                 $reach->all
-                    ? $scoped->orWhereNotNull('work_orders.id')
-                    : $scoped->orWhereIn('work_orders.id', WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds));
+                    ? $tiers->orWhereNotNull('work_orders.id')
+                    : $tiers->orWhereIn('work_orders.id', WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds));
             }
-        });
+        }));
     }
 
     /**
@@ -135,12 +172,14 @@ final class WorkOrderVisibilityScope
     }
 
     /**
-     * Whether scopeToActor() leaves the actor every commessa: `viewAll`, or the
-     * "all categories" competence. Lets a caller skip the subquery (spec 0379 D-7).
+     * Whether scopeToActor() leaves the actor every commessa: every project one
+     * (`project-work-orders.viewAll`) and every processing one (`viewAll`, or the
+     * "all categories" competence). Lets a caller skip the subquery (spec 0379 D-7).
      */
     public static function seesEveryWorkOrder(User $user): bool
     {
-        return $user->can(self::VIEW_ALL_PERMISSION) || self::competenceReach($user)?->all === true;
+        return $user->can(self::projectViewAllPermission())
+            && ($user->can(self::VIEW_ALL_PERMISSION) || self::competenceReach($user)?->all === true);
     }
 
     /**
@@ -183,6 +222,10 @@ final class WorkOrderVisibilityScope
      */
     public static function isVisibleTo(User $user, WorkOrder $workOrder): bool
     {
+        if ($workOrder->type === WorkOrderType::Project) {
+            return $user->can(self::projectViewAllPermission()) || self::isMember($workOrder, $user);
+        }
+
         if ($user->can(self::VIEW_ALL_PERMISSION)) {
             return true;
         }
@@ -242,6 +285,11 @@ final class WorkOrderVisibilityScope
         return array_key_exists(self::COMPETENCE_VERDICT_ATTRIBUTE, $workOrder->getAttributes())
             ? $workOrder->getAttribute(self::COMPETENCE_VERDICT_ATTRIBUTE) !== null
             : null;
+    }
+
+    private static function projectViewAllPermission(): string
+    {
+        return WorkOrderTypeAccess::viewAllPermission(WorkOrderType::Project);
     }
 
     /**

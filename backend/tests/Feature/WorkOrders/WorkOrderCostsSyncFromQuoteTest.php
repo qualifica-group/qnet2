@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ProductUsage;
+use App\Migrations\Support\CostProductCatalogue;
 use App\Models\CostType;
 use App\Models\Product;
 use App\Models\ProductSupplier;
@@ -145,4 +146,41 @@ it('AC-007: a line without supplier takes the product default supplier', functio
     $this->postJson(syncCostsFromQuoteUrl($workOrder))
         ->assertOk()
         ->assertJsonPath('data.lines.1.supplier_id', $default->supplier_id);
+});
+
+it('AC-009: leaves out the generic lines of a migrated offer with a legacy cost product, from the sync and the budget', function () {
+    ['workOrder' => $workOrder, 'allocated' => $allocated, 'generic' => $generic] = quoteCostSyncScenario();
+    $workOrder->quote->forceFill(['old_id' => 102712])->save();
+    $legacyGeneric = QuoteLine::factory()->cost()->create([
+        'quote_id' => $workOrder->quote_id,
+        'product_id' => Product::factory()->costOnly()->create(['old_source' => CostProductCatalogue::EXPENSE_REPORTS, 'old_id' => 5])->id,
+        'offer_line_id' => null,
+        'sort_order' => 4,
+    ]);
+    Sanctum::actingAs(workOrderCostsUserWith(['viewCosts', 'manageCosts']));
+
+    $this->postJson(syncCostsFromQuoteUrl($workOrder))
+        ->assertOk()
+        ->assertJsonCount(2, 'data.lines')
+        ->assertJsonPath('data.lines.0.product_id', $allocated->product_id)
+        ->assertJsonPath('data.lines.1.product_id', $generic->product_id)
+        ->assertJsonCount(1, 'data.budget.unallocated_lines')
+        ->assertJsonPath('data.budget.unallocated_lines.0.id', $generic->id);
+
+    expect($workOrder->costs()->where('product_id', $legacyGeneric->product_id)->exists())->toBeFalse();
+});
+
+it('AC-009: is 422 when a migrated offer has only legacy generic cost lines', function () {
+    $quote = Quote::factory()->create(['old_id' => 102712]);
+    $workOrder = WorkOrder::factory()->create(['quote_id' => $quote->id]);
+    QuoteLine::factory()->cost()->create([
+        'quote_id' => $quote->id,
+        'product_id' => Product::factory()->costOnly()->create(['old_source' => CostProductCatalogue::EMPLOYEE_LEVELS, 'old_id' => 3])->id,
+        'offer_line_id' => null,
+    ]);
+    Sanctum::actingAs(workOrderCostsUserWith(['viewCosts', 'manageCosts']));
+
+    $this->postJson(syncCostsFromQuoteUrl($workOrder))->assertUnprocessable()->assertJsonValidationErrors(['lines']);
+
+    expect($workOrder->costs()->exists())->toBeFalse();
 });

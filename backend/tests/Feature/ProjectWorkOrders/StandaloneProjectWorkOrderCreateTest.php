@@ -18,7 +18,8 @@ uses(RefreshDatabase::class);
 function standaloneCreator(): User
 {
     $user = workOrderUserWith(['create', 'view']);
-    $user->givePermissionTo(Permission::findOrCreate('project-work-orders.view', 'web'));
+    // REQUIREMENT CHANGED (2026-12-09): a project commessa is created with project-work-orders.create.
+    $user->givePermissionTo([Permission::findOrCreate('project-work-orders.view', 'web'), Permission::findOrCreate('project-work-orders.create', 'web')]);
 
     return $user;
 }
@@ -96,8 +97,9 @@ it('ignores an offer, lines or a type sent along: always project, never linked (
         ->and($workOrder->quoteLines()->count())->toBe(0);
 });
 
-it('is 403 without work-orders.create (AC-003)', function () {
-    Sanctum::actingAs(workOrderUserWith(['view']));
+// REQUIREMENT CHANGED (2026-12-09): the Commesse create no longer creates a project commessa.
+it('is 403 without project-work-orders.create, even with work-orders.create (AC-003)', function () {
+    Sanctum::actingAs(workOrderUserWith(['view', 'create']));
 
     $this->postJson('/api/project-work-orders', standaloneProjectPayload())->assertForbidden();
 

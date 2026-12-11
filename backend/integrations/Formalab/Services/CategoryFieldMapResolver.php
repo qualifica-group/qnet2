@@ -84,14 +84,25 @@ final class CategoryFieldMapResolver
      */
     public function enabledCategoryIds(): array
     {
-        $rootIds = FormalabCategorySetting::query()
-            ->where('enabled', true)
-            ->whereHas('productCategory', static fn ($query) => $query->whereNull('parent_id'))
-            ->pluck('product_category_id');
-
-        return $rootIds
+        return collect($this->enabledRootIds())
             ->flatMap(fn (int $rootId): array => [$rootId, ...$this->hierarchy->descendantIds($rootId)])
             ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The root categories linked to Formalab: the training branches.
+     *
+     * @return list<int>
+     */
+    public function enabledRootIds(): array
+    {
+        return FormalabCategorySetting::query()
+            ->where('enabled', true)
+            ->whereHas('productCategory', static fn ($query) => $query->whereNull('parent_id'))
+            ->pluck('product_category_id')
+            ->map(static fn ($id): int => (int) $id)
             ->values()
             ->all();
     }

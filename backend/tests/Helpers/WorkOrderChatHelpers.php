@@ -46,11 +46,12 @@ if (! function_exists('chatMember')) {
 
 if (! function_exists('chatOutsider')) {
     /**
-     * A user who sees every work order (`viewAll`) without being in any team.
+     * A user who sees every work order (`viewAll` of both modules, REQUIREMENT
+     * CHANGED 2026-12-09) without being in any team.
      */
     function chatOutsider(): User
     {
-        $permissions = ['work-orders.view', 'work-orders.viewAll', 'project-work-orders.view'];
+        $permissions = ['work-orders.view', 'work-orders.viewAll', 'project-work-orders.view', 'project-work-orders.viewAll'];
         foreach ($permissions as $permission) {
             Permission::findOrCreate($permission);
         }

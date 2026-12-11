@@ -2,11 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { buildExportGridState } from '@/features/exports/build-export-grid-state'
-import {
-  downloadAgentSalesReportExport,
-  readErrorMessage,
-  type AgentSalesReportExportKind,
-} from '@/features/agent-sales-report/api'
+import { downloadAgentSalesReportExport, type AgentSalesReportExportKind } from '@/features/agent-sales-report/api'
+import { readErrorMessage } from '@/lib/download'
 import type { TableExportMenuContext } from '@/features/table/table-view-props'
 
 /**

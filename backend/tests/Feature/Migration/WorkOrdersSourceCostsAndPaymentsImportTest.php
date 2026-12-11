@@ -92,7 +92,7 @@ it('imports the offer costs assigned to the work order as its actual costs (G-23
             'incurred_on' => '2025-03-10', 'document_reference' => 'PF-12',
         ],
         [
-            'id' => 'quotationemployees:19', 'product_source' => 'user_levels', 'product_id' => 6, 'quote_line_id' => null,
+            'id' => 'quotationemployees:19', 'product_source' => 'user_levels', 'product_id' => 6, 'quote_line_id' => 900,
             'description' => null, 'quantity' => 8, 'unit_price' => 20, 'vat_rate_id' => null, 'supplier_id' => null,
             'incurred_on' => '2025-02-10', 'document_reference' => null,
         ],
@@ -113,7 +113,7 @@ it('imports the offer costs assigned to the work order as its actual costs (G-23
         ->and($costs[0]->document_reference)->toBe('PF-12')
         ->and($costs[0]->additional_description)->toBe('Docente')
         ->and($costs[1]->product_id)->toBe($employeeLevel->id)
-        ->and($costs[1]->quote_line_id)->toBeNull()
+        ->and($costs[1]->quote_line_id)->toBe($this->line->id)
         ->and((float) $costs[1]->net_amount)->toBe(160.0)
         ->and($costs[1]->incurred_on->toDateString())->toBe('2025-02-10');
 });

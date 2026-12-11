@@ -18,6 +18,8 @@ export interface TableExportMenuContext {
   customFilterRules: FilterRules | null
   /** Opens the generic export dialog (`POST /exports/{domain}`). */
   openGenericExport: () => void
+  /** The toolbar's own "Esporta" entry (null without the export permission), for a menu that keeps it (spec 0456). */
+  genericExportItem: ReactNode
 }
 
 /**

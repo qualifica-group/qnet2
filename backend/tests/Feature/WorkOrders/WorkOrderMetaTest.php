@@ -110,7 +110,8 @@ it('a restrictive DB row on the mandatory `type` field is ignored (mandatory byp
     }
 
     $role = Role::create(['name' => 'work-order-type-locked']);
-    $role->givePermissionTo(['work-orders.view', 'work-orders.update', 'work-orders.viewAll']);
+    // REQUIREMENT CHANGED (2026-12-09): turning a commessa into a project one needs project-work-orders.create.
+    $role->givePermissionTo(['work-orders.view', 'work-orders.update', 'work-orders.viewAll', Permission::findOrCreate('project-work-orders.create')]);
     $role->fieldPermissions()->create([
         'resource' => 'work-orders',
         'field' => 'type',

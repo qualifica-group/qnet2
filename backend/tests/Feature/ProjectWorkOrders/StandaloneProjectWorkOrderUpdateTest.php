@@ -113,7 +113,8 @@ it('offers no proforma request on a commessa without an offer (D-9)', function (
 
 it('answers the contract data of a work order without an offer: no lines, no error', function () {
     $user = workOrderPaymentsUserWith(['viewContractData']);
-    $user->givePermissionTo(Permission::findOrCreate('project-work-orders.view', 'web'));
+    // REQUIREMENT CHANGED (2026-12-09): project commesse beyond the team need their own viewAll.
+    $user->givePermissionTo([Permission::findOrCreate('project-work-orders.view', 'web'), Permission::findOrCreate('project-work-orders.viewAll', 'web')]);
     Sanctum::actingAs($user);
     $workOrder = standaloneProjectWorkOrder();
 

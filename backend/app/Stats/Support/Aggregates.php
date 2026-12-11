@@ -198,10 +198,9 @@ final class Aggregates
      */
     public static function monthlyTrend(string $table, string $column, int $months, ?Closure $constrain = null): array
     {
-        $start = Carbon::now()->startOfMonth()->subMonths($months - 1);
         $expression = self::monthExpression("{$table}.{$column}");
 
-        $query = DB::table($table)->where("{$table}.{$column}", '>=', $start->toDateString());
+        $query = DB::table($table)->where("{$table}.{$column}", '>=', self::trendStart($months)->toDateString());
 
         if ($constrain !== null) {
             $constrain($query);
@@ -211,14 +210,34 @@ final class Aggregates
             ->selectRaw("{$expression} as ".self::BUCKET_ALIAS)
             ->selectRaw('COUNT(*) as '.self::COUNT_ALIAS)
             ->groupBy(DB::raw($expression))
-            ->pluck(self::COUNT_ALIAS, self::BUCKET_ALIAS);
+            ->pluck(self::COUNT_ALIAS, self::BUCKET_ALIAS)
+            ->all();
 
+        return self::trendPoints($counts, $months);
+    }
+
+    /** First day of the oldest of the last `$months` monthly buckets. */
+    public static function trendStart(int $months): Carbon
+    {
+        return Carbon::now()->startOfMonth()->subMonths($months - 1);
+    }
+
+    /**
+     * The dense series of the last `$months` buckets from counts keyed
+     * `YYYY-MM` (missing months are 0), for callers that count in their own query.
+     *
+     * @param  array<string, int|string>  $countsByMonth
+     * @return array<int, TrendPoint>
+     */
+    public static function trendPoints(array $countsByMonth, int $months): array
+    {
+        $start = self::trendStart($months);
         $points = [];
 
         for ($offset = 0; $offset < $months; $offset++) {
             $bucket = $start->copy()->addMonths($offset)->format('Y-m');
 
-            $points[] = new TrendPoint($bucket, (int) ($counts[$bucket] ?? 0));
+            $points[] = new TrendPoint($bucket, (int) ($countsByMonth[$bucket] ?? 0));
         }
 
         return $points;
@@ -243,7 +262,7 @@ final class Aggregates
      * The driver-specific `YYYY-MM` bucket expression. `$column` is always a
      * definition constant, never request input.
      */
-    private static function monthExpression(string $column): string
+    public static function monthExpression(string $column): string
     {
         return match (DB::connection()->getDriverName()) {
             'sqlite' => "strftime('%Y-%m', {$column})",

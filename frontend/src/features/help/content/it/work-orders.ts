@@ -4,6 +4,7 @@ import { costsSections } from './parts/work-orders-costs'
 import { taskSections } from './parts/work-orders-tasks'
 import { listFilterSections } from './parts/work-orders-list-filters'
 import { treeSections } from './parts/work-orders-tree'
+import { exportSections } from './parts/work-orders-exports'
 
 const guide: HelpGuide = {
   key: 'work-orders',
@@ -129,6 +130,7 @@ const guide: HelpGuide = {
         },
       ],
     },
+    ...exportSections,
     ...listFilterSections,
     ...treeSections,
     {
@@ -467,7 +469,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "La pagina **Commesse** mostra solo le commesse di **Lavorazione**. Le commesse di tipo **Progetto** stanno in **Commesse di Progetto** (stesso gruppo **Lavorazioni**), con la colonna **Non letti** e la **Chat** (barra in basso a destra): vedi la guida **Commesse di Progetto**. Sono due moduli distinti, ognuno con i **suoi permessi di visualizzazione**: puoi vedere uno senza l'altro.",
+          text: "La pagina **Commesse** mostra solo le commesse di **Lavorazione**. Le commesse di tipo **Progetto** stanno in **Commesse di Progetto** (stesso gruppo **Lavorazioni**), con la colonna **Non letti** e la **Chat** (barra in basso a destra): vedi la guida **Commesse di Progetto**. Sono due moduli distinti, ognuno con i **suoi permessi** di visualizzazione, creazione e **Visualizza tutti**: puoi vedere uno senza l'altro. Il tipo **Progetto** si sceglie, anche creando una commessa da un'offerta, solo con il permesso **Crea** di Commesse di Progetto.",
         },
         {
           type: 'paragraph',
@@ -485,6 +487,7 @@ const guide: HelpGuide = {
       blocks: [
         { type: 'paragraph', text: "Cosa vedi dipende dal tuo ruolo. Serve sempre il permesso **Visualizza**; i livelli si sommano:" },
         { type: 'table', headers: ["Permesso", "Commesse visibili"], rows: [["**Visualizza**", "Quelle di cui sei **Responsabile** o **Partecipante**."], ["**Visualizza per sede**", "Le tue e quelle la cui offerta è di una tua sede. Per una commessa con più offerte basta che lo sia una."], ["**Visualizza per competenza**", "Le tue e quelle in cui almeno una offerta di origine ha una categoria nel tuo ambito di assegnazione, in qualunque sede. Con **Ambito su tutte le categorie** tutte."], ["**Visualizza team**", "Le tue e quelle in cui un tuo sottoposto in organigramma (anche indiretto o disattivato) è **Responsabile** o **Partecipante**. Solo lettura."], ["**Visualizza tutti**", "Tutte."]] },
+        { type: 'note', text: "La tabella vale per le commesse di **Lavorazione**. Una commessa di **Progetto** la vedi solo se ne sei **Responsabile** o **Partecipante**, oppure con **Visualizza tutti** di Commesse di Progetto (vedi la guida **Commesse di Progetto**)." },
         { type: 'paragraph', text: "Il filtro vale per elenco, scheda, filtri, esportazioni, statistiche e dashboard, selettori e documenti. Aprire il link di una commessa che non puoi vedere mostra un errore di accesso. Vedere una commessa non permette di modificarla o eliminarla: servono i permessi **Modifica** ed **Elimina**, e si modifica solo ciò che si vede." },
         { type: 'paragraph', text: "Chi vede una commessa vede anche i suoi task nel task board e nella pagina **Task**, se ha il permesso di vedere i Task, anche quando non ha un ruolo sul task; restano esclusi i task privati. Per modificarli serve un ruolo sul task o il permesso **Gestisci tutto** dei Task. Chi è **Responsabile** o **Partecipante** gestisce la commessa anche senza poterla modificare: fa la chiusura forzata e la riapertura, registra l'avanzamento, gestisce le **Fasi** del task board e i task della commessa (li modifica, elimina, valida e blocca come chi li ha creati; su un task di cui è assegnatario resta un assegnatario). Solo i campi della scheda della commessa restano a chi può modificarla. Può anche completare a suo nome un task della commessa, anche se è già assegnato a un collega, e completandolo ne diventa uno degli assegnatari." },
         { type: 'note', text: "Se crei una commessa senza esserne Responsabile o Partecipante, non la vedrai più a meno di avere **Visualizza tutti**, **Visualizza per sede**, **Visualizza per competenza** o **Visualizza team** (se ne fa parte un tuo sottoposto)." },

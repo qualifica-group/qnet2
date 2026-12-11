@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0457-won-status-without-contract" status="withdrawn" owner="utente" date="2026-12-10">
+
+  <withdrawal>
+    RITIRATA il 2026-12-10 (decisione utente, dopo deploy e seeder gia' eseguiti in produzione): tutto torna come prima,
+    ogni chiuso positivo genera il contratto. Codice del commit 5c2bf6a8c annullato; la migrazione che aggiunge
+    `creates_contract` resta (gia' eseguita) e una nuova migrazione toglie la colonna. One-shot
+    `RestoreToConvokeContractsSeeder`: per ogni contratto cancellato da `ToConvokeWithoutContractSeeder`
+    (`contract.removed` senza utente dal 2026-12-10) riporta l'offerta su "Da convocare" con la sua data di accettazione,
+    qualunque stato un utente le abbia dato nel frattempo (scrittura silenziosa, evento `workflow_status.restored`);
+    toglie il contratto nato nel frattempo se mai lavorato (se lavorato salta l'offerta); ricrea il contratto con lo
+    stesso id, stato, data di accettazione e data di nascita e apre il contratto delle offerte vinte dal 2026-12-10 rimaste senza (stesse regole di
+    ContractEligibility); evento `contract.restored` sull'offerta. Test `tests/Feature/Seeding/RestoreToConvokeContractsSeederTest.php`.
+    Il problema di origine resta aperto: le offerte in "Da convocare" con contratto sono congelate per chi non ha
+    `quotes.updateContracted`.
+  </withdrawal>
+
+  <goal>
+    Richiesta utente 2026-12-10: Daniela Agata Petringa (ruolo reparto-commerciale, Operatore) non riesce a cambiare
+    lo stato della richiesta 31462 (QUO-107805, workflow "Orientamento specialistico"). Lo stato "Da convocare" e' un
+    chiuso positivo, quindi ha fatto nascere il contratto: l'offerta a contratto e' congelata (spec 0404 parte E, R-4)
+    e senza `quotes.updateContracted` ogni cambio di stato riceve 403. Il lavoro pero' continua dopo "Da convocare"
+    (Convocato, Presa in carico, Monitoraggio SFL, Fine pratica). Serve uno stato vinto che non generi il contratto.
+  </goal>
+
+  <decisions>
+    D-1 Nuova colonna `quote_workflow_statuses.creates_contract` boolean NOT NULL default true. Conta solo sugli stati
+        del gruppo `closed_won`; sugli altri e' ignorata. Default true = comportamento invariato per ogni stato esistente
+        e nuovo (richiesta utente: "si" a tutti i chiusi positivi tranne "Da convocare").
+    D-2 Predicato unico `QuoteWorkflowStatus::opensContract()` = `group === closed_won` AND `creates_contract`.
+        `ContractLifecycleManager` lo usa al posto del gruppo: entrare in uno stato che apre il contratto lo crea (con
+        le regole gia' esistenti: idempotenza, ContractEligibility, prodotto richiesto); uscirne, anche verso uno stato
+        vinto senza contratto, toglie il contratto mai lavorato o sospende quello lavorato (spec 0072 D-3 rev.).
+        `ContractEligibility::awaitsProduct()` usa lo stesso predicato.
+    D-3 Tutto il resto che legge `closed_won` resta invariato: l'offerta e' vinta (`accepted_at`, Gestione Iscritti,
+        statistiche, stato di sistema). La guardia di congelamento (spec 0404 E) resta "esiste un contratto".
+    D-4 Configuratore stati offerta (workflow e Stati di default): interruttore "Genera il contratto" sulle righe del
+        gruppo `closed_won`, righe fisse comprese. API: `statuses.*.creates_contract` (sometimes boolean) su POST/PUT
+        `/quote-workflows` e PUT `/quote-workflows/default-statuses`; assente = true. Le risorse restituiscono
+        `creates_contract`.
+    D-5 Spegnere il flag non tocca da solo i contratti gia' nati (come ContractEligibility D-4). One-shot
+        `ToConvokeWithoutContractSeeder` (lo lancia l'utente): spegne il flag su "Da convocare" del workflow
+        "Orientamento specialistico" e cancella il contratto mai lavorato (ContractUntouchedCheck, `contract.removed`
+        sull'offerta) delle offerte ferme in uno stato vinto senza contratto; i contratti lavorati restano. Rilanciabile.
+        Su qnet2 al 2026-12-10: 93 contratti su "Da convocare", 34 mai lavorati, 59 validati con commessa (restano,
+        quelle offerte restano congelate per chi non ha `quotes.updateContracted`).
+  </decisions>
+
+  <acceptance>
+    <criterion id="AC-001">Offerta che entra in uno stato `closed_won` con `creates_contract=false`: nessun contratto, `accepted_at` valorizzato, lo stato si cambia ancora senza `quotes.updateContracted`.</criterion>
+    <criterion id="AC-002">Da uno stato vinto senza contratto a uno vinto con contratto: il contratto nasce.</criterion>
+    <criterion id="AC-003">Da uno stato vinto con contratto a uno vinto senza: il contratto mai lavorato viene cancellato.</criterion>
+    <criterion id="AC-004">Il configuratore salva e restituisce `creates_contract`; assente = true; non booleano = 422.</criterion>
+    <criterion id="AC-005">Il seeder spegne solo "Da convocare" di "Orientamento specialistico", cancella solo i contratti mai lavorati di quelle offerte, rilanciato non cambia nulla.</criterion>
+    <criterion id="AC-006">FE: l'interruttore compare solo sulle righe `closed_won` dei configuratori stati offerta e patcha `creates_contract`.</criterion>
+  </acceptance>
+
+  <tests>
+    backend/tests/Feature/Contracts/ContractCreatingStatusTest.php (AC-001..005);
+    frontend/src/features/workflow-statuses/workflow-statuses-editor.test.tsx (AC-006);
+    frontend/src/features/quote-workflows/*payload*/form tests: payload con `creates_contract` (REQUIREMENT CHANGED).
+  </tests>
+</spec>

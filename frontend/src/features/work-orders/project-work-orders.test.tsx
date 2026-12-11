@@ -20,6 +20,8 @@ vi.mock('@/features/auth/can', () => ({
     <>{granted.has(permission) ? children : fallback}</>
   ),
 }))
+// The integrations' export entries (spec 0456) need auth and the active integrations: out of scope here.
+vi.mock('@/integrations/use-integration-work-order-export-menu', () => ({ useIntegrationWorkOrderExportMenu: () => undefined }))
 vi.mock('@/features/work-orders/use-work-order-row-actions', () => ({
   useWorkOrderRowActions: () => ({
     handleAction: vi.fn(),
