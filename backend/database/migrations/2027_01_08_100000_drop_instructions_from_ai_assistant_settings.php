@@ -30,14 +30,24 @@ return new class extends Migration
         'success_criteria' => 'Criteri di riuscita',
     ];
 
+    /** MySQL refuses a default on a text column: the column is added empty, filled, then made required as it was. */
     public function down(): void
     {
         Schema::table('ai_assistant_settings', function (Blueprint $table): void {
-            $table->text('instructions')->default('');
+            $table->text('instructions')->nullable();
         });
 
+        DB::table('ai_assistant_settings')->update(['instructions' => $this->composedInstructions()]);
+
+        Schema::table('ai_assistant_settings', function (Blueprint $table): void {
+            $table->text('instructions')->nullable(false)->change();
+        });
+    }
+
+    private function composedInstructions(): string
+    {
         if (! Schema::hasTable('ai_instruction_sections')) {
-            return;
+            return '';
         }
 
         $saved = DB::table('ai_instruction_sections')->pluck('content', 'section')->all();
@@ -48,8 +58,6 @@ return new class extends Migration
             }
         }
 
-        if ($parts !== []) {
-            DB::table('ai_assistant_settings')->update(['instructions' => implode("\n\n", $parts)]);
-        }
+        return implode("\n\n", $parts);
     }
 };
