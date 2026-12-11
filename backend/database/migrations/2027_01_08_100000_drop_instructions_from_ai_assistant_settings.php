@@ -30,17 +30,20 @@ return new class extends Migration
         'success_criteria' => 'Criteri di riuscita',
     ];
 
-    /** MySQL refuses a default on a text column: the column is added empty, filled, then made required as it was. */
+    /**
+     * MySQL refuses a default on a text column: the column is added empty, filled, then made required as it was.
+     * Medium, because the sections together can outgrow the 64 KB of a text column.
+     */
     public function down(): void
     {
         Schema::table('ai_assistant_settings', function (Blueprint $table): void {
-            $table->text('instructions')->nullable();
+            $table->mediumText('instructions')->nullable();
         });
 
         DB::table('ai_assistant_settings')->update(['instructions' => $this->composedInstructions()]);
 
         Schema::table('ai_assistant_settings', function (Blueprint $table): void {
-            $table->text('instructions')->nullable(false)->change();
+            $table->mediumText('instructions')->nullable(false)->change();
         });
     }
 
