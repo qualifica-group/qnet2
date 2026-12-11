@@ -123,6 +123,9 @@ export function ChainModelsPanel({
         onReorder={(orderedIds) => onChange(reorderPositions(positions, orderedIds))}
         dragHandleLabel={t('dragHandle')}
         disabled={disabled}
+        // A row grows when its providers open: handle and remove button stay level with its first line
+        itemClassName={() => 'items-start'}
+        handleClassName="mt-[7px]"
       />
 
       {generalError ? (

@@ -24,6 +24,8 @@ interface ClientGridProps<T> {
   onRowActivate?: (data: T) => void
   /** The cells hold a control (a box, a button): they take the focus, and Space or Enter presses the control of the focused cell. */
   interactiveCells?: boolean
+  /** Headers read whole: a long one breaks into lines and the menu button that took its room is dropped. */
+  fullHeaders?: boolean
   rowClassRules?: RowClassRules<T>
   /** The grid is sized to its rows, within these bounds, and scrolls inside its frame beyond the maximum. */
   minRows?: number
@@ -60,6 +62,8 @@ const INTERACTIVE_COLUMN_DEFAULTS: ColDef = {
   suppressKeyboardEvent: ({ event }: SuppressKeyboardEventParams) => isTextField(event.target) && !TEXT_FIELD_GRID_KEYS.includes(event.key),
 }
 
+const FULL_HEADER_DEFAULTS: ColDef = { wrapHeaderText: true, autoHeaderHeight: true, suppressHeaderMenuButton: true }
+
 /** Only when the cell itself holds the focus: a focused control already answers to the browser. */
 function pressCellControl(target: EventTarget | null) {
   if (target instanceof HTMLElement && target.role === 'gridcell') target.querySelector('button')?.click()
@@ -93,6 +97,7 @@ function GridFrame<T>({
   label,
   onRowActivate,
   interactiveCells = false,
+  fullHeaders = false,
   rowClassRules,
   minRows = 1,
   maxRows = Number.POSITIVE_INFINITY,
@@ -108,6 +113,10 @@ function GridFrame<T>({
   const localeText = i18n.language.startsWith('it') ? AG_GRID_LOCALE_IT : AG_GRID_LOCALE_EN
   const height = estimateGridHeight(Math.min(Math.max(rowData.length, minRows), maxRows), factor)
   const interactive = onRowActivate !== undefined
+  const defaultColDef = useMemo<ColDef | undefined>(
+    () => (interactiveCells || fullHeaders ? { ...(interactiveCells && INTERACTIVE_COLUMN_DEFAULTS), ...(fullHeaders && FULL_HEADER_DEFAULTS) } : undefined),
+    [interactiveCells, fullHeaders],
+  )
 
   function handleCellKeyDown({ data, event }: CellKeyDownEvent<T> | FullWidthCellKeyDownEvent<T>) {
     if (!(event instanceof KeyboardEvent)) return
@@ -122,7 +131,7 @@ function GridFrame<T>({
       {holdGrid ? null : (
       <AgGridReact<T>
         columnDefs={columnDefs}
-        defaultColDef={interactiveCells ? INTERACTIVE_COLUMN_DEFAULTS : undefined}
+        defaultColDef={defaultColDef}
         getRowId={(params: GetRowIdParams<T>) => getRowId(params.data)}
         initialState={initialState}
         localeText={localeText}

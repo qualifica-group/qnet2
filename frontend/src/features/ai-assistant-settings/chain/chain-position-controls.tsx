@@ -84,7 +84,7 @@ export function ChainProviderControl({ modelId, name, level, value, routing, err
         {open ? <ChevronUp /> : <ChevronDown />}
       </Button>
       {open ? (
-        <div className="basis-full">
+        <div className="order-last basis-full">
           {catalog.data ? (
             <ProviderGrid providers={catalog.data.items} excluded={catalog.data.excluded} zdr={routing.zdr} speed={catalog.data.speed} selected={value} onChange={onChange} disabled={disabled} />
           ) : (
@@ -95,7 +95,7 @@ export function ChainProviderControl({ modelId, name, level, value, routing, err
         </div>
       ) : null}
       {Object.entries(errors).map(([place, message]) => (
-        <p key={place} role="alert" className="basis-full text-xs text-destructive">
+        <p key={place} role="alert" className="order-last basis-full text-xs text-destructive">
           {nameOf(value[Number(place)] ?? '')}: {message}
         </p>
       ))}

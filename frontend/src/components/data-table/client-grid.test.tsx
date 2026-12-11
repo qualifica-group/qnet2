@@ -105,6 +105,13 @@ describe('ClientGrid', () => {
       expect(cell).toHaveFocus()
     })
 
+    it('with full headers, lets every header break into lines and gives up the menu button, keeping the key defaults of the controls', () => {
+      render(<ClientGrid columnDefs={[]} fullHeaders getRowId={(row) => row.id} interactiveCells rowData={rows} />)
+
+      expect(lastProps.defaultColDef).toMatchObject({ wrapHeaderText: true, autoHeaderHeight: true, suppressHeaderMenuButton: true })
+      expect(lastProps.defaultColDef).toHaveProperty('suppressKeyboardEvent')
+    })
+
     it('does not touch the defaults of a grid without controls in its cells', () => {
       render(<ClientGrid columnDefs={[]} getRowId={(row) => row.id} rowData={rows} />)
 
