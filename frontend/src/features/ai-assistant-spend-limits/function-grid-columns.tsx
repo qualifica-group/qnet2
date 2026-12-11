@@ -34,8 +34,6 @@ export function functionColumns(t: TFunction, actions: FunctionGridActions): Col
     headerName: t(`functions.columns.${colId}`),
     width: 125,
     sortable: false,
-    // The two headers that matter are long: without the menu button they read whole
-    suppressHeaderMenuButton: true,
     cellRenderer: AmountCell,
     cellRendererParams: { field: colId, label: (name: string) => functionAmountLabel(t, name, colId), onChange },
   })

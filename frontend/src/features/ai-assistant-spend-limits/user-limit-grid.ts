@@ -34,7 +34,6 @@ export function userLimitColumns(t: TFunction, onOwnChange: (id: number, text: s
       colId: 'own',
       headerName: t('users.columns.own'),
       width: 125,
-      suppressHeaderMenuButton: true,
       sortable: false,
       cellRenderer: AmountCell,
       cellRendererParams: { field: 'ownText', label: (name: string) => t('users.ownFor', { name }), onChange: onOwnChange },
