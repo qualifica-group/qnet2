@@ -90,12 +90,20 @@ describe('personal-data schema (fiscal identifiers)', () => {
     expect(result.error?.issues[0].message).toBe(message)
   })
 
-  it('requires the 11-digit numeric code on a company card', () => {
-    const company = { type: 'company' as const, company_name: 'Acme SpA' }
+  it('accepts the 11-digit code or the owner personal code on a company card', () => {
+    const company = { type: 'company' as const, company_name: 'Sport Mania di Rossi Mario' }
 
     expect(schema.safeParse({ ...company, tax_code: '00743110157' }).success).toBe(true)
+    expect(
+      schema.safeParse({ ...company, tax_code: 'RSSMRA80A01H501U', vat_number: '00743110157' })
+        .success,
+    ).toBe(true)
+  })
 
-    const result = schema.safeParse({ ...company, tax_code: 'RSSMRA80A01H501U' })
+  it('rejects a malformed code on a company card', () => {
+    const company = { type: 'company' as const, company_name: 'Acme SpA' }
+
+    const result = schema.safeParse({ ...company, tax_code: 'RSSMRA80A01H501X' })
 
     expect(result.success).toBe(false)
     expect(result.error?.issues[0].message).toBe(

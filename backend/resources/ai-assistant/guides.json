@@ -14194,7 +14194,7 @@
                 "rows": [
                   [
                     "Dati anagrafici",
-                    "Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita."
+                    "Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita. Il codice fiscale di un'azienda è di 11 cifre; per una ditta individuale puoi inserire il codice fiscale di 16 caratteri del titolare, diverso dalla partita IVA."
                   ],
                   [
                     "Relazioni",
@@ -34604,7 +34604,7 @@
                 "rows": [
                   [
                     "Personal details",
-                    "Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth."
+                    "Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth. A company's tax code has 11 digits; for a sole proprietorship you can enter the owner's 16-character tax code, different from the VAT number."
                   ],
                   [
                     "Relations",

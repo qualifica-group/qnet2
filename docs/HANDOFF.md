@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Codice fiscale di 16 caratteri sulle aziende (ditta individuale) (2026-12-14) - COMMITTATO (`main`)
+
+- REQUIREMENT CHANGED (richiesta utente): una scheda `company` accetta come `tax_code` anche il codice personale di 16 caratteri del titolare (ditta individuale, CF diverso dalla P.IVA). Solo validita' (`ItalianTaxCode::isValid`), nessun confronto con i campi anagrafici (l'azienda non ne ha).
+- File: `backend/app/Rules/TaxCode.php` (+ messaggio in `lang/it.json`), `frontend/src/features/personal-data/personal-data-schema.ts`, `companyTaxCodeInvalid` in `{it,en}-personal-data.ts`; test aggiornati `tests/Unit/Fiscal/TaxCodeRuleTest.php` e `personal-data-schema.test.ts`. Guida `registries` IT/EN + `guides.json` + paragrafo nel manuale Claude Docs (sezione Dati anagrafici).
+- Verificato: Pest Unit/Fiscal + Feature/PersonalData 196 verdi, Vitest personal-data+help 308 verdi, `tsc -b --force` 0, ESLint e Pint puliti.
+
 ## IP e collegamento MCP nel log degli errori del backend (2026-12-14) - COMMITTATO (`main`), non ancora in produzione
 
 - Contesto: indagine sui 403 di domenica 13/12 (utenti 104 e 91): le richieste venivano da ChatGPT tramite collegamenti MCP (`mcp_links` 14 e 4), e il log non diceva ne' l'IP ne' il collegamento. Richiesta utente: aggiungere l'IP di chi usa QNET nei log.

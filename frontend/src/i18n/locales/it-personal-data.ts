@@ -64,7 +64,7 @@ export const personalData = {
     companyNameRequired: 'La ragione sociale è obbligatoria.',
     birthDateFuture: 'La data di nascita non può essere nel futuro.',
     taxCodeInvalid: 'Il codice fiscale non è valido. Per un codice estero anteponi la sigla del paese (es. DE12345678901).',
-    companyTaxCodeInvalid: 'Il codice fiscale di un ente deve essere di 11 cifre valide, oppure un codice estero preceduto dalla sigla del paese.',
+    companyTaxCodeInvalid: 'Il codice fiscale di un ente deve essere di 11 cifre valide, il codice di 16 caratteri del titolare (ditta individuale), oppure un codice estero preceduto dalla sigla del paese.',
     taxCodeLastNameMismatch: 'Il codice fiscale non corrisponde al cognome.',
     taxCodeFirstNameMismatch: 'Il codice fiscale non corrisponde al nome.',
     taxCodeBirthDateMismatch: 'Il codice fiscale non corrisponde alla data di nascita.',
