@@ -28,6 +28,7 @@ use App\Tables\WorkOrders\WorkOrderDerivedColumns;
 use App\Tables\WorkOrders\WorkOrderLastNoteColumns;
 use App\Tables\WorkOrders\WorkOrderLinePaymentStatusColumn;
 use App\Tables\WorkOrders\WorkOrderOfferReferentColumns;
+use App\Tables\WorkOrders\WorkOrderPhaseDateColumns;
 use App\Tables\WorkOrders\WorkOrderProformaStatusColumn;
 use App\Tables\WorkOrders\WorkOrderRenewalColumn;
 use App\Tables\WorkOrders\WorkOrderWorkflowStatusColumn;
@@ -125,17 +126,11 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
      */
     public function baseQuery(): Builder
     {
-        // `supervisors.avatar`/`participants.avatar` are eager-loaded so the
-        // Responsabili and Partecipanti cells can render real avatars and not
-        // just initials (spec 0096, AC-052), mirroring QuotesTableDefinition's
-        // own managers eager load. The loaded `participants` also let
-        // WorkOrderVisibilityScope::isVisibleTo() answer actionsFor()'s
-        // per-row Gate calls in memory instead of querying (user
-        // directive 2026-09-02).
-        // `quote.opportunity.registry` feeds the Anagrafica column,
-        // `quote.contract` the contract expiry date.
-        // The progress subqueries feed `status`/`completion_percentage`/
-        // `completion_recorded_on` (spec 0321) without one query per row.
+        // `supervisors.avatar`/`participants.avatar`: real avatars in the team cells (spec 0096, AC-052); the
+        // loaded `participants` also answer actionsFor()'s per-row visibility Gate in memory (2026-09-02).
+        // `quote.opportunity.registry` feeds the Anagrafica column, `quote.contract` the contract expiry date.
+        // The progress subqueries feed `status`/`completion_percentage`/`completion_recorded_on` (spec 0321)
+        // and the phase-date ones `planned_at`/`closed_at`/`terminated_at` (spec 0459), never one query per row.
         $query = $this->statusResolver->withProgress(WorkOrderVisibilityScope::withCompetenceVerdict(WorkOrder::query(), Auth::user())->with([
             'quote.opportunity.registry',
             // Spec 0431: the own client, rows and products of a commessa born without an offer.
@@ -159,6 +154,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             // Spec 0447: Societa', Sede, Sede operativa, Funzione aziendale of the offer.
             ...QuoteOrganizationColumns::EAGER_LOADS,
         ]));
+        WorkOrderPhaseDateColumns::withDates($query);
 
         // Spec 0363: badges of the `documents` and `notes` row actions.
         $query->withCount([...DocumentsCountColumn::own(), ...NotesCountColumn::of('notes')]);
@@ -187,6 +183,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
         return [
             ...WorkOrderColumnCatalog::columns(),
             ...WorkOrderLastNoteColumns::columns(),
+            ...WorkOrderPhaseDateColumns::columns(),
             ...(WorkOrderAmountColumns::isVisibleTo($actor) ? WorkOrderAmountColumns::columns() : []),
             ...(WorkOrderProformaStatusColumn::isVisibleTo($actor) ? [WorkOrderColumnCatalog::proformaStatusColumn()] : []),
             ...QuoteOrganizationColumns::columns('workOrders.columns'),
@@ -203,6 +200,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
         return [
             ...WorkOrderColumnCatalog::filters(),
             ...WorkOrderLastNoteColumns::filters(),
+            ...WorkOrderPhaseDateColumns::filters(),
             ...(WorkOrderAmountColumns::isVisibleTo($actor) ? WorkOrderAmountColumns::filters() : []),
             ...(WorkOrderProformaStatusColumn::isVisibleTo($actor) ? [['columnId' => WorkOrderProformaStatusColumn::COLUMN, 'type' => 'set']] : []),
             ...QuoteOrganizationColumns::filters(),
@@ -342,6 +340,7 @@ class WorkOrdersTableDefinition extends AbstractTableDefinition
             ...$proforma,
             ...$amounts,
             ...$this->lastNoteColumns->project($row),
+            ...WorkOrderPhaseDateColumns::project($row),
             'id' => $row->id,
             'code' => $row->code,
             'title' => $row->title,

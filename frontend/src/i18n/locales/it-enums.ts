@@ -213,6 +213,13 @@ export const enums = {
     cancelled: 'Annullata',
     terminated: 'Disdetta',
   },
+  // Provenienza di un cambio di stato della commessa (spec 0459 D-2), mostrata nello "Storico stati" e nel filtro del dominio.
+  work_order_phase_change_origin: {
+    app: 'Registrato da QNet',
+    recovered: 'Recuperata dallo storico',
+    legacy_log: 'Storico QNet precedente',
+    legacy_date: 'Data QNet precedente',
+  },
   // Stato proforma della commessa (spec 0407), valori del filtro della colonna "€".
   work_order_proforma_status: {
     none: 'Non richiesta',

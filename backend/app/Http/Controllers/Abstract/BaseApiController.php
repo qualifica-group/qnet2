@@ -9,6 +9,7 @@ use App\Exceptions\CodedHttpException;
 use App\Exceptions\ExternalApiException;
 use App\Models\Concerns\HasCustomFields;
 use App\Services\TeamsWebhookService;
+use App\Support\Logging\RequestOrigin;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -210,6 +211,7 @@ abstract class BaseApiController
         }
 
         $backendTimestamp = now()->toIso8601String();
+        $origin = RequestOrigin::of(request());
 
         Log::error('[BACKEND] API internal error', [
             'log_origin' => 'backend',
@@ -223,6 +225,7 @@ abstract class BaseApiController
             'url' => request()->fullUrl(),
             'method_http' => request()->method(),
             'user_id' => auth()->id(),
+            ...$origin,
 
             'error code' => $exception->getCode(),
             'file' => $exception->getFile(),
@@ -244,6 +247,7 @@ abstract class BaseApiController
                     'URL' => request()->fullUrl(),
                     'HTTP Method' => request()->method(),
                     'User ID' => auth()->id() ?? 'guest',
+                    ...RequestOrigin::facts($origin),
 
                     'error code' => $exception->getCode(),
                     'get message' => $exception->getMessage(),

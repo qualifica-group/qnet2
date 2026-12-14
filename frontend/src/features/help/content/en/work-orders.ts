@@ -5,6 +5,7 @@ import { taskSections } from './parts/work-orders-tasks'
 import { listFilterSections } from './parts/work-orders-list-filters'
 import { treeSections } from './parts/work-orders-tree'
 import { exportSections } from './parts/work-orders-exports'
+import { phaseHistorySections } from './parts/work-orders-phase-history'
 
 const guide: HelpGuide = {
   key: 'work-orders',
@@ -131,6 +132,7 @@ const guide: HelpGuide = {
       ],
     },
     ...exportSections,
+    ...phaseHistorySections,
     ...listFilterSections,
     ...treeSections,
     {

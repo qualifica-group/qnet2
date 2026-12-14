@@ -18,7 +18,9 @@ use Illuminate\Support\Arr;
 /**
  * Validates a personal-data card's `tax_code` against the card itself: an
  * individual carries the sixteen-character personal code, a legal entity the
- * eleven-digit numeric one. On top of the control character, an individual's
+ * eleven-digit numeric one, or the sixteen-character code of its owner when it
+ * is a sole proprietorship (ditta individuale: its codice fiscale is the
+ * owner's personal one, distinct from its partita IVA). On top of the control character, an individual's
  * code is checked for CONSISTENCY with the anagraphic fields submitted in the
  * same payload (surname, name, birth date, gender) — a well-formed code that
  * belongs to someone else is rejected. A foreign code, written with its
@@ -67,9 +69,11 @@ final class TaxCode implements DataAwareRule, ValidationRule
 
         $type = $this->cardType();
 
+        // A company carries no anagraphic fields to compare a personal code
+        // against, so the sole proprietor's code is checked for validity only.
         if ($type === PersonalDataTypeEnum::Company) {
-            if (! ItalianVatNumber::isValid($value)) {
-                $fail(__('The tax code of a company must be 11 digits with a valid control digit, or a foreign code with its country prefix.'));
+            if (! ItalianVatNumber::isValid($value) && ! ItalianTaxCode::isValid($value)) {
+                $fail(__('The tax code of a company must be 11 digits with a valid control digit, the 16-character code of the owner of a sole proprietorship, or a foreign code with its country prefix.'));
             }
 
             return;

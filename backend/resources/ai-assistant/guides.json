@@ -14194,7 +14194,7 @@
                 "rows": [
                   [
                     "Dati anagrafici",
-                    "Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita."
+                    "Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita. Il codice fiscale di un'azienda è di 11 cifre; per una ditta individuale puoi inserire il codice fiscale di 16 caratteri del titolare, diverso dalla partita IVA."
                   ],
                   [
                     "Relazioni",
@@ -19577,6 +19577,28 @@
               {
                 "type": "paragraph",
                 "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+              }
+            ]
+          },
+          {
+            "id": "phase-history",
+            "title": "Storico stati",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Nella scheda **Info** della commessa, a sinistra sotto **Avanzamento commessa**, la sezione **Storico stati** elenca i cambi di **Stato** della commessa (In programmazione, In lavorazione, Chiusa, Annullata, Disdetta), dal più recente. Ogni riga mostra data e ora, lo stato di partenza e quello di arrivo, l'utente che ha fatto il cambio e, quando non è stato registrato da QNet nel momento in cui è avvenuto, la **provenienza**: **Recuperata dallo storico** (ricostruita dallo storico modifiche di QNet), **Storico QNet precedente** (presa dallo storico del vecchio QNet) o **Data QNet precedente** (una data del vecchio QNet, di cui si conosce solo il giorno: senza ora). La prima riga di una commessa, **Creata**, mostra solo lo stato iniziale. Senza cambi la sezione dice **Nessun cambio di stato registrato**."
+              },
+              {
+                "type": "note",
+                "text": "Da ora QNet registra ogni cambio di stato: nascita della commessa, primo Responsabile aggiunto, chiusura forzata e riapertura, annullamento, disdetta e riattivazione del contratto. Le date dei cambi già avvenuti prima di questa funzione arrivano dal recupero dallo storico modifiche e dal vecchio QNet: una commessa senza nessuna fonte di data resta senza riga."
+              },
+              {
+                "type": "paragraph",
+                "text": "Nell'elenco **Commesse** ci sono tre colonne data, nascoste di default (le attivi dal selettore delle colonne), che si ordinano e si filtrano: **Data pianificazione** (l'ultima volta che la commessa è passata In lavorazione, vuota se ora è ancora In programmazione), **Data chiusura** (l'ultima chiusura o annullamento, solo se la commessa è ora Chiusa o Annullata) e **Data disdetta** (l'ultima disdetta, solo se la commessa è ora Disdetta)."
+              },
+              {
+                "type": "note",
+                "text": "Lo storico di tutte le commesse si legge anche in blocco dall'API, con l'elenco `work-order-phase-changes` (una riga per cambio: commessa, stato di partenza e di arrivo, data, utente, provenienza), limitato alle commesse che puoi vedere e filtrabile per stato, data e provenienza. Non ha una pagina nel menu."
               }
             ]
           },
@@ -34604,7 +34626,7 @@
                 "rows": [
                   [
                     "Personal details",
-                    "Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth."
+                    "Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth. A company's tax code has 11 digits; for a sole proprietorship you can enter the owner's 16-character tax code, different from the VAT number."
                   ],
                   [
                     "Relations",
@@ -39987,6 +40009,28 @@
               {
                 "type": "paragraph",
                 "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+              }
+            ]
+          },
+          {
+            "id": "phase-history",
+            "title": "Status history",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "In the **Info** tab of the work order, on the left under **Work order progress**, the **Status history** section lists the changes of the work order's **Status** (To plan, In progress, Completed, Cancelled, Terminated), most recent first. Each row shows date and time, the starting and the new status, the user who made the change and, when it was not recorded by QNet at the moment it happened, the **origin**: **Recovered from the change log** (rebuilt from QNet's change log), **Previous QNet history** (taken from the old QNet's history) or **Previous QNet date** (a date from the old QNet of which only the day is known: no time). The first row of a work order, **Created**, shows only the initial status. With no changes the section reads **No status change recorded**."
+              },
+              {
+                "type": "note",
+                "text": "From now on QNet records every status change: the birth of the work order, the first Supervisor added, forced closure and reopening, cancellation, termination and reactivation of the contract. The dates of changes that happened before this feature come from the recovery from the change log and from the old QNet: a work order with no date source stays without a row."
+              },
+              {
+                "type": "paragraph",
+                "text": "The **Work orders** list has three date columns, hidden by default (turn them on from the column picker), that can be sorted and filtered: **Planning date** (the last time the work order went In progress, empty if it is still To plan), **Closing date** (the last closing or cancellation, only if the work order is now Completed or Cancelled) and **Termination date** (the last termination, only if the work order is now Terminated)."
+              },
+              {
+                "type": "note",
+                "text": "The history of all work orders can also be read in bulk from the API, with the `work-order-phase-changes` list (one row per change: work order, starting and new status, date, user, origin), limited to the work orders you can see and filterable by status, date and origin. It has no page in the menu."
               }
             ]
           },

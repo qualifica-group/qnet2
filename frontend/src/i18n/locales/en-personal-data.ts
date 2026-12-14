@@ -63,7 +63,7 @@ export const personalData = {
     companyNameRequired: 'Company name is required.',
     birthDateFuture: 'The date of birth cannot be in the future.',
     taxCodeInvalid: 'The tax code is not valid. A foreign one needs its country prefix (e.g. DE12345678901).',
-    companyTaxCodeInvalid: "A company's tax code must be 11 valid digits, or a foreign code with its country prefix.",
+    companyTaxCodeInvalid: "A company's tax code must be 11 valid digits, the owner's 16-character code (sole proprietorship), or a foreign code with its country prefix.",
     taxCodeLastNameMismatch: 'The tax code does not match the last name.',
     taxCodeFirstNameMismatch: 'The tax code does not match the first name.',
     taxCodeBirthDateMismatch: 'The tax code does not match the date of birth.',

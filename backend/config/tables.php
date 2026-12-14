@@ -93,6 +93,7 @@ use App\Tables\UserSkills\UserSkillsTableDefinition;
 use App\Tables\UsersTableDefinition;
 use App\Tables\VatRatesTableDefinition;
 use App\Tables\WorkOrderPaymentStatusesTableDefinition;
+use App\Tables\WorkOrderPhaseChangesTableDefinition;
 use App\Tables\WorkOrders\ProjectWorkOrdersTableDefinition;
 use App\Tables\WorkOrdersTableDefinition;
 use App\Tables\WorkOrderWorkflowsTableDefinition;
@@ -184,6 +185,8 @@ return [
         'work-orders' => WorkOrdersTableDefinition::class,
         // spec 0359: le Commesse di Progetto (type = project) con la colonna dei messaggi chat non letti.
         'project-work-orders' => ProjectWorkOrdersTableDefinition::class,
+        // spec 0459: the read-only phase history of the commesse, for the bulk read of the API.
+        'work-order-phase-changes' => WorkOrderPhaseChangesTableDefinition::class,
         // spec 0201: the configurable payment statuses of a commessa line.
         'work-order-payment-statuses' => WorkOrderPaymentStatusesTableDefinition::class,
         // spec 0322: Configuratore Stati Commessa, twin of quote-workflows.

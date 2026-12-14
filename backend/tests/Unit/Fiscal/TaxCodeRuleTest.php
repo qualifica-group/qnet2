@@ -112,15 +112,30 @@ it('accepts a blank tax code: the field stays optional', function () {
 // Company card
 // ---------------------------------------------------------------------------
 
-it('requires the 11-digit numeric code on a company card', function () {
+it('accepts the 11-digit numeric code on a company card', function () {
     expect(taxCodeErrors(['type' => 'company', 'tax_code' => '00743110157']))
         ->toBeEmpty();
 
     expect(taxCodeErrors(['type' => 'company', 'tax_code' => 'FR12345678901']))
         ->toBeEmpty();
+});
 
-    expect(taxCodeErrors(['type' => 'company', 'tax_code' => 'RSSMRA80A01H501U']))
-        ->toContain('The tax code of a company must be 11 digits with a valid control digit, or a foreign code with its country prefix.');
+it('accepts the owner personal code on a sole proprietorship card', function () {
+    expect(taxCodeErrors([
+        'type' => 'company',
+        'company_name' => 'SPORT MANIA DI ROSSI MARIO',
+        'tax_code' => 'RSSMRA80A01H501U',
+    ]))->toBeEmpty();
+});
+
+it('rejects a malformed code on a company card', function () {
+    $message = 'The tax code of a company must be 11 digits with a valid control digit, the 16-character code of the owner of a sole proprietorship, or a foreign code with its country prefix.';
+
+    expect(taxCodeErrors(['type' => 'company', 'tax_code' => '00743110158']))
+        ->toContain($message);
+
+    expect(taxCodeErrors(['type' => 'company', 'tax_code' => 'RSSMRA80A01H501X']))
+        ->toContain($message);
 });
 
 // ---------------------------------------------------------------------------

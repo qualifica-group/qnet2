@@ -245,6 +245,7 @@ class WorkOrderService
             $participantSync = PositionalPivotSync::sync($workOrder->participants(), ManagerPositions::syncMap($data->participantSlots));
             // Task 428419: the "Data di assegnazione" follows the Responsabili just added.
             $this->assignmentDateStamper->stamp($workOrder, $supervisorSync['attached'], null);
+            $this->workPhaseTracker->begin($workOrder);
             $this->workPhaseTracker->follow($workOrder, wasForceClosed: false, addedSupervisorIds: $supervisorSync['attached']);
 
             // Step 4 (spec 0124, D-7): generate the Modello di Task's tasks,

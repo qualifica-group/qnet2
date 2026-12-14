@@ -33,6 +33,13 @@ export const workOrders = {
     initial: 'Iniziale',
     renewal: 'Rinnovo {{number}}',
   },
+  // Spec 0459: "Storico stati" nella scheda Info del dettaglio.
+  phaseHistory: {
+    title: 'Storico stati',
+    empty: 'Nessun cambio di stato registrato',
+    created: 'Creata',
+    loadError: 'Impossibile caricare lo storico degli stati. Riprova.',
+  },
   progress: {
     title: 'Lista avanzamenti commessa n. {{code}}',
     action: 'Avanzamento commessa',
@@ -89,6 +96,9 @@ export const workOrders = {
     line_payment_statuses: 'Stato pagamento',
     consultancy_amount: 'Importo consulenza',
     total_revenue: 'Totale ricavo',
+    planned_at: 'Data pianificazione',
+    closed_at: 'Data chiusura',
+    terminated_at: 'Data disdetta',
     last_note_at: 'Ultima nota data',
     supervisor_last_note_at: 'Ultima nota responsabile',
     created_at: 'Creata il',

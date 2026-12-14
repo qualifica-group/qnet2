@@ -153,6 +153,10 @@ return [
         'summary' => 'List the progress entries of a work order',
         'description' => 'Returns the manual progress entries of the work order with their author. Each entry stores the increment in percentage points, so the current progress is their sum. Requires work-orders.view on a visible work order.',
     ],
+    'GET /work-orders/{workOrder}/phase-changes' => [
+        'summary' => 'List the phase history of a work order',
+        'description' => 'Returns every change of the work order phase (to_plan, in_progress, completed, cancelled, terminated), newest first: from_phase (null at the birth of the work order), to_phase, changed_at, the user who made it (null for system or recovered changes) and origin (app: recorded when it happened; recovered: rebuilt from the QNet 2 activity log; legacy_log: from the legacy QNet history; legacy_date: from a legacy QNet date field, a day without time). For every work order at once use POST /api/tables/work-order-phase-changes/rows. Requires work-orders.view on a visible work order.',
+    ],
     'POST /work-orders/{workOrder}/progress-entries' => [
         'summary' => 'Record the progress of a work order',
         'description' => 'Records the new total progress of the work order: percentage (1-100) is the new total, which must be above the current progress (422 otherwise), and recorded_on its date. The entry stores the increment over the current total. Answers 201 with the entry. Requires work-orders.update on a visible work order.',

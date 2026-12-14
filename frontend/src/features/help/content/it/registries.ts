@@ -57,7 +57,7 @@ const guide: HelpGuide = {
           type: 'table',
           headers: ['Sezione', 'Cosa contiene'],
           rows: [
-            ['Dati anagrafici', 'Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita.'],
+            ['Dati anagrafici', 'Ragione sociale (aziende) oppure Nome e Cognome (persone fisiche), codice fiscale, partita IVA e, per le persone fisiche, data e luogo di nascita. Il codice fiscale di un\'azienda è di 11 cifre; per una ditta individuale puoi inserire il codice fiscale di 16 caratteri del titolare, diverso dalla partita IVA.'],
             ['Relazioni', 'Fonte, Settori merceologici, Commerciale, Partner commerciale e Segnalatore.'],
             ['Team', 'Supervisore e Gestori account, in ordine di importanza dal primo in alto; riordinali con Sposta su e Sposta giù.'],
             ['Dati commerciali', 'Gruppo IVA, Fornitore, Fornitore qualificato (solo per i fornitori), Stato convenzione (In trattativa, Respinta o Concordata), Classe dimensionale, Numero dipendenti e Note convenzione.'],

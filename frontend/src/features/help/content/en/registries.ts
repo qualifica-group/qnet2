@@ -57,7 +57,7 @@ const guide: HelpGuide = {
           type: 'table',
           headers: ['Section', 'What it contains'],
           rows: [
-            ['Personal details', 'Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth.'],
+            ['Personal details', 'Denomination (companies) or Name and Surname (individuals), tax code, VAT number and, for individuals, date and place of birth. A company\'s tax code has 11 digits; for a sole proprietorship you can enter the owner\'s 16-character tax code, different from the VAT number.'],
             ['Relations', 'Source, Business sectors, Commercial referent, Commercial partner and Reporter.'],
             ['Team', 'Supervisor and Account managers, in order of importance from the top; reorder them with Move up and Move down.'],
             ['Business data', 'VAT group, Supplier, Qualified supplier (suppliers only), Agreement status (In negotiation, Rejected or Agreed), Size class, Employee count and Agreement notes.'],

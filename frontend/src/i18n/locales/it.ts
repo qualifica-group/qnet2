@@ -80,6 +80,7 @@ import { rewardedReferents } from './it-rewarded-referents'
 import { documentLayouts } from './it-document-layouts'
 import { dashboard } from './it-dashboard'
 import { workOrderPage } from './it-work-order-page'
+import { workOrderPhaseChanges } from './it-work-order-phase-changes'
 import { agentSalesReport } from './it-agent-sales-report'
 import { requestManagement } from './it-request-management'
 import { categoryTabs } from './it-category-tabs'
@@ -495,6 +496,7 @@ export const it: TranslationResources = {
   documentLayouts,
   dashboard,
   workOrderPage,
+  workOrderPhaseChanges,
   help,
   apiIntegrations,
   apiClients,

@@ -23,6 +23,7 @@ use App\Models\QuoteLine;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\Notifications\AssignmentNotifier;
+use App\Services\WorkOrders\WorkOrderPhaseChangeRecorder;
 use App\Services\WorkOrderService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -172,9 +173,12 @@ class WorkOrdersSource extends AbstractMigrationSource
             throw new RuntimeException('The work order has no quote line in the legacy; it is not imported.');
         }
 
-        // Step 2: create through the domain service, without task template (G-2).
+        // Step 2: create through the domain service, without task template (G-2) and without
+        // phase history: the legacy dates arrive from the phase recovery (spec 0459, D-3).
         $data = $this->buildData($externalId, $quoteId, array_values($lineIdsByOldId), $record, $warnings);
-        $workOrder = AssignmentNotifier::muted(fn (): WorkOrder => $this->service->create($data));
+        $workOrder = WorkOrderPhaseChangeRecorder::muted(
+            fn (): WorkOrder => AssignmentNotifier::muted(fn (): WorkOrder => $this->service->create($data)),
+        );
 
         // Step 3: the legacy phases, flexible fields, payment data and costs (G-20..G-24).
         $this->stageWriter->write($workOrder, (array) ($record['stages'] ?? []), $warnings);

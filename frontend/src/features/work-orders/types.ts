@@ -385,6 +385,21 @@ export type WorkOrderFormMode =
   | { type: 'create' }
   | { type: 'edit'; workOrder: WorkOrderDetailWithPermissions }
 
+/** `App\Enums\WorkOrderPhaseChangeOrigin` (spec 0459 D-2): where the phase change row comes from. */
+export type WorkOrderPhaseChangeOrigin = 'app' | 'recovered' | 'legacy_log' | 'legacy_date'
+
+/** One phase change of a work order (spec 0459 `WorkOrderPhaseChangeResource`); `from_phase` null = the birth. */
+export interface WorkOrderPhaseChange {
+  id: number
+  work_order_id: number
+  from_phase: WorkOrderWorkPhase | null
+  to_phase: WorkOrderWorkPhase
+  /** ISO8601 UTC; midnight of the day for `legacy_date`. */
+  changed_at: string
+  changed_by: { id: number; name: string } | null
+  origin: WorkOrderPhaseChangeOrigin
+}
+
 /** One manual progress registration of a work order (spec 0321 `data_contract`). */
 export interface WorkOrderProgressEntry {
   id: number
