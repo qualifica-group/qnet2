@@ -31,6 +31,8 @@ function member(overrides: Partial<TeamPulseMember> & { id: number; name: string
     business_functions: [],
     operational_site: null,
     coverage: { percentage: 0, working_days: 5, tracked_days: 0 },
+    // REQUIREMENT CHANGED (spec 0460): every team member carries its activity figures.
+    activity: { tracked_minutes: 0, tracked_days: 0, entry_count: 0, work_order_entry_count: 0, work_order_entry_percentage: null, missing_note_count: 0 },
     primary_cluster: null,
     ...rest,
   }

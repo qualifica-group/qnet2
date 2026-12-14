@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0460-time-entries-tracking-improvements" status="approved" owner="utente" date="2026-12-14">
+
+  <goal>
+    Segnatempo piu' rapido da compilare e da controllare: giornata compatta con le attivita' a tutta larghezza, note
+    leggibili sotto la riga, costo delle attivita' per chi e' autorizzato, nota obbligatoria di almeno 10 caratteri,
+    misure di compilazione nella vista team/Struttura completa, categoria della task anche sulle registrazioni.
+  </goal>
+
+  <context>
+    Richiesta del committente 2026-12-14 (email "miglioramento del segnatempo", consegna entro il 16 dicembre),
+    piano approvato dall'utente lo stesso giorno. Nomi verificati: `time_entries` (task_type_id, notes, task_id,
+    work_order_id), `tasks.task_category_id`, `task_categories` (albero, `is_active`), `TimeEntryValidationRules`
+    (regole condivise da StoreTaskTimeEntryRequest, CompleteTaskRequest, BulkTaskRequest, BulkTaskBoardRequest,
+    BulkCompleteTasks), `TimeEntryLinkResolver` (D-5 spec 0122), `TaskTimeEntryLinkRealigner` (spec 0443),
+    `LaborCostSource`/`PayrollLaborCost` (spec 0272/0277/0430), `EmploymentContract::hourlyCost()`,
+    `TimeEntryTeamPulseService` (D-10/D-11 spec 0122), `TimeEntryStatsService::overview()`.
+  </context>
+
+  <decisions>
+    D-1 Giornata compatta: la colonna fissa di 240px a sinistra (stato, data, ore) diventa una fascia orizzontale in
+        testa alla card; tabella delle attivita' a tutta larghezza. Nessun cambio di contratto.
+    D-2 Nota espandibile: nella tabella delle attivita' di un giorno, una riga con nota ha un comando che apre/chiude
+        il testo della nota in una riga a tutta larghezza subito sotto, senza aprire la scheda. Solo lettura.
+    D-3 Costo dell'attivita' = minuti x costo orario, con la stessa fonte del controllo di gestione (spec 0272/0430):
+        nei mesi (utente, mese) con costi del personale importati, costo del mese x minuti della voce / minuti
+        registrati dall'utente nel mese; altrimenti costo orario della condizione contrattuale in vigore alla data
+        della voce (`EmploymentContract::hourlyCost()`, ultima con `starts_on` &lt;= data). Senza condizione o senza
+        retribuzione: costo non disponibile (null). Arrotondato al centesimo per voce; i totali (giornata, periodo)
+        sono la somma dei costi delle voci con costo; i minuti senza costo sono riportati a parte.
+    D-4 Nuovo permesso `time-entries.viewCost` (ability della TimeEntryPolicy). Senza permesso il server non invia
+        alcun campo di costo. Migrazione: lo ricevono i ruoli che hanno `users.manageCompensation` (vedono gia' il
+        costo orario); stesso trattamento nei cataloghi dei seeder (ufficio HR); negato ai ruoli operatore sul
+        proprio segnatempo. Il costo segue la visibilita' della voce (chi vede il segnatempo di un utente ne vede
+        anche i costi, se ha il permesso).
+    D-5 Nota obbligatoria: almeno 10 caratteri (dopo il trim), massimo 5000, su ogni scrittura via API di una voce:
+        POST/PUT /api/time-entries, POST /api/tasks/{task}/time-entries, completamento singolo e massivo con
+        registrazione (regola unica in `TimeEntryValidationRules`, riusata anche da Store/UpdateTimeEntryRequest).
+        Le voci esistenti restano come sono; modificandone una la nota va completata. Non toccate: migrazione dal
+        legacy, task creata gia' completata (`TaskCreationCompletion`, nessun input dell'utente), seeder demo.
+        La commessa resta facoltativa.
+    D-6 Vista team / Struttura completa: per ogni persona, nel periodo selezionato e su tutti i giorni del periodo
+        (anche non lavorativi), ore registrate, giorni con registrazioni, numero di registrazioni, numero e
+        percentuale di registrazioni con commessa (`work_order_id` valorizzato, anche se arrivata dalla task),
+        registrazioni con nota da completare (nota assente o sotto i 10 caratteri dopo il trim). La copertura
+        esistente non cambia.
+    D-7 Categoria sulle registrazioni: nuova colonna `time_entries.task_category_id` (nullable, FK
+        `task_categories`, null on delete, indice). Inserimento diretto: facoltativa, solo categorie attive. Con
+        `task_id` il server impone la categoria della task (come titolo e collegamenti, D-5 spec 0122) e la
+        riallinea quando la categoria della task cambia (stesso meccanismo della spec 0443). Recupero una tantum:
+        le voci gia' legate a una task prendono la categoria attuale della task; le voci libere restano senza.
+    D-8 La guardia di eliminazione delle categorie resta sulle sole task: eliminando una categoria le registrazioni
+        la perdono (null on delete).
+  </decisions>
+
+  <data_contract>
+    SHAPE TimeEntry (store/show/update, entries della lista, voci della task):
+      + task_category: { id, name, color, icon } | null
+      + cost_cents: int | null      presente SOLO con `time-entries.viewCost` (null = costo non disponibile);
+                                    valorizzato nella lista dei giorni (GET /api/time-entries), non negli altri endpoint.
+    SHAPE DaySummary (GET /api/time-entries items):
+      + cost: { total_cents: int, unpriced_minutes: int }   presente SOLO con `time-entries.viewCost`.
+    GET /api/time-entries meta:
+      + can_view_cost: boolean
+    GET /api/time-entries/stats/overview:
+      + cost: { total_cents: int, unpriced_minutes: int }   presente SOLO con `time-entries.viewCost`; somma dei
+        giorni filtrati come `tracked_minutes`.
+    GET /api/time-entries/stats/team items[]:
+      + activity: { tracked_minutes: int, tracked_days: int, entry_count: int, work_order_entry_count: int,
+        work_order_entry_percentage: int|null, missing_note_count: int }   (percentuale null senza registrazioni)
+    POST/PUT /api/time-entries body:
+      + task_category_id: int | null   (facoltativo; ignorato e sostituito con `task_id`)
+      notes: required, string, min 10 (dopo trim), max 5000 (prima: facoltativa)
+    POST /api/tasks/{task}/time-entries, POST /api/tasks/{task}/complete (time_entry.*), bulk complete (time_entry.*):
+      notes: required, min 10, max 5000. La categoria arriva dalla task (nessun campo nuovo).
+    422 su `notes` (o `time_entry.notes`): "La nota deve contenere almeno 10 caratteri." / campo obbligatorio.
+  </data_contract>
+
+  <scope>
+    <in>
+      <item>BE: migrazione `task_category_id` + recupero; regola note; resolver/realigner categoria; resource.</item>
+      <item>BE: `TimeEntryCostCalculator`, permesso `time-entries.viewCost` (policy, migrazione, cataloghi), costi nella
+        lista e nell'overview, meta `can_view_cost`.</item>
+      <item>BE: blocco `activity` nella vista team.</item>
+      <item>FE: card giornata compatta, nota espandibile, colonne Categoria e Costo, totali di costo (giornata, periodo),
+        campo Categoria nell'inserimento diretto, regola note nei moduli (segnatempo, task, completamento), misure nella
+        vista team; etichetta permesso.</item>
+      <item>Guide in-app IT/EN `time-entries` e `tasks`, `guides.json`; manuale Claude Docs (Segnatempo, Task).</item>
+    </in>
+    <out>
+      <item>Costo negli export Excel e nella sezione Registrazioni della task.</item>
+      <item>Categoria sulle voci libere gia' esistenti.</item>
+      <item>Filtro per categoria nella dashboard.</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">POST /api/time-entries con nota assente, vuota o di 9 caratteri (anche con spazi intorno) risponde 422 su `notes`; con 10 caratteri crea la voce.</criterion>
+    <criterion id="AC-002">La stessa regola vale su POST /api/tasks/{task}/time-entries, sul completamento con `time_entry` e sul completamento massivo.</criterion>
+    <criterion id="AC-003">PUT di una voce esistente senza nota risponde 422 su `notes`.</criterion>
+    <criterion id="AC-004">POST con `task_category_id` di una categoria attiva e senza `task_id` salva la categoria; con una categoria disattivata 422.</criterion>
+    <criterion id="AC-005">POST con `task_id` salva la categoria della task anche se il body ne indica un'altra; cambiando la categoria della task, le sue voci si riallineano.</criterion>
+    <criterion id="AC-006">Senza `time-entries.viewCost` la lista e l'overview non contengono `cost_cents`/`cost` e il meta ha `can_view_cost: false`.</criterion>
+    <criterion id="AC-007">Con il permesso: voce di 90 minuti di un utente con costo orario 20,00 vale 3000 centesimi; utente senza condizione contrattuale: `cost_cents` null e minuti in `unpriced_minutes`.</criterion>
+    <criterion id="AC-008">In un mese con costi del personale importati (1000,00 euro) e 6000 minuti registrati, una voce di 600 minuti vale 10000 centesimi.</criterion>
+    <criterion id="AC-009">La vista team riporta per ogni persona ore registrate, giorni con registrazioni, registrazioni, registrazioni con commessa e percentuale, note da completare; senza registrazioni la percentuale e' null.</criterion>
+    <criterion id="AC-010">Il recupero assegna alle voci legate a una task la categoria della task e lascia null le voci libere.</criterion>
+    <criterion id="AC-011">FE: i moduli del segnatempo, della task e del completamento bloccano una nota sotto i 10 caratteri con il messaggio dedicato.</criterion>
+    <criterion id="AC-012">FE: la riga con nota apre e richiude la nota sotto di se'; la riga senza nota non mostra il comando.</criterion>
+    <criterion id="AC-013">FE: la colonna Costo e i totali compaiono solo con `can_view_cost`.</criterion>
+  </acceptance_criteria>
+
+</spec>

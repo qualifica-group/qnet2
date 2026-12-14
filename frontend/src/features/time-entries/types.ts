@@ -56,11 +56,15 @@ export interface TimeEntry {
   date: string
   title: string
   task_type: TaskTypeRef
+  /** Spec 0460 D-7: the task's own category with a task, optional otherwise. Same badge shape as the type. */
+  task_category: TaskTypeRef | null
   /** `HH:MM`, both present or both null (D-6). */
   start_time: string | null
   end_time: string | null
   minutes: number
   notes: string | null
+  /** Spec 0460 D-3/D-4: only in the day list and only with `meta.can_view_cost`; null = no hourly cost. */
+  cost_cents?: number | null
   registry: TimeEntryNamedRef | null
   opportunity: TimeEntryNamedRef | null
   work_order: TimeEntryWorkOrderRef | null
@@ -81,6 +85,12 @@ export interface DayAbsence {
   absence_type_name: string
   is_full_day: boolean
   minutes: number
+}
+
+/** Spec 0460 D-3: summed cost of the priced voci, and the minutes left without a cost. */
+export interface TimeEntryCostSummary {
+  total_cents: number
+  unpriced_minutes: number
 }
 
 /** One day of the dashboard list, present for EVERY date of the period (D-11/list contract). */
@@ -104,6 +114,8 @@ export interface DaySummary {
   closure: { name: string } | null
   /** Ordered `start_time` asc (null last), then `id` asc. */
   entries: TimeEntry[]
+  /** Only with `meta.can_view_cost` (spec 0460 D-4). */
+  cost?: TimeEntryCostSummary
 }
 
 /** Per-request authorization/context metadata alongside the day list (D-8/D-10). */
@@ -116,6 +128,8 @@ export interface TimeEntriesListMeta {
   can_export_monthly: boolean
   /** Spec 0444: the control export of every active user. */
   can_export_active_users: boolean
+  /** Spec 0460 D-4: costs are sent with the voci, the days and the overview. */
+  can_view_cost: boolean
   team: {
     can_view: boolean
     is_full_list: boolean
@@ -144,6 +158,8 @@ export interface OverviewStats {
     over_target_days: number
     under_target_days: number
   }
+  /** Only with `time-entries.viewCost` (spec 0460 D-4). */
+  cost?: TimeEntryCostSummary
 }
 
 /** Coverage of tracked minutes against the period target (D-11). */
@@ -184,6 +200,19 @@ export interface TeamPulseMember {
   operational_site: { id: number; label: string | null } | null
   coverage: Coverage
   primary_cluster: Cluster | null
+  /** Spec 0460 D-6: how the segnatempo was filled in, over every day of the period. */
+  activity: TeamMemberActivity
+}
+
+export interface TeamMemberActivity {
+  tracked_minutes: number
+  tracked_days: number
+  entry_count: number
+  work_order_entry_count: number
+  /** null without any voce. */
+  work_order_entry_percentage: number | null
+  /** Voci without a note, or with fewer than 10 characters. */
+  missing_note_count: number
 }
 
 /** `data` of `GET /api/time-entries/stats/team`, ordered by name. */
@@ -261,10 +290,13 @@ export interface CreateTimeEntryPayload {
   /** `required_without:task_id`. */
   title?: string
   task_type_id: number
+  /** Spec 0460 D-7: ignored server-side once `task_id` is set (the task's own category wins). */
+  task_category_id?: number | null
   start_time?: string
   end_time?: string
   minutes: number
-  notes?: string | null
+  /** Required, at least 10 characters once trimmed (spec 0460 D-5). */
+  notes: string
   registry_id?: number | null
   opportunity_id?: number | null
   work_order_id?: number | null
@@ -283,7 +315,8 @@ export interface CreateTaskTimeEntryPayload {
   start_time?: string
   end_time?: string
   minutes: number
-  notes?: string | null
+  /** Required, at least 10 characters once trimmed (spec 0460 D-5). */
+  notes: string
 }
 
 /** Query of `GET /api/time-entries/exports/filtered` (F, single `user_id`). */

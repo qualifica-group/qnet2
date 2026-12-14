@@ -53,7 +53,7 @@ class TaskTimeEntryController extends BaseApiController
 
             $items = TimeEntry::query()
                 ->where('task_id', $task->id)
-                ->with(['user', 'taskType', 'registry', 'opportunity', 'workOrder', 'task'])
+                ->with(['user', 'taskType', 'taskCategory', 'registry', 'opportunity', 'workOrder', 'task'])
                 ->orderByDesc('date')
                 ->orderByDesc('start_time')
                 ->orderByDesc('id')

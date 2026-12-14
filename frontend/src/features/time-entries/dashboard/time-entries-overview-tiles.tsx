@@ -1,6 +1,7 @@
 /**
  * The "Overview" card (spec 0122 D-11, AC-034): header + 4 KPI tiles — Target
- * di periodo, Tracciato, Focus medio, Anomalie. Mirrors q-net's tile grid
+ * di periodo, Tracciato, Focus medio, Anomalie, plus Costo for the holders of
+ * `time-entries.viewCost` (spec 0460 D-4). Mirrors q-net's tile grid
  * inside `WorkActivitiesStatsPanels` (structure/density/colors, D-2), tinted
  * through `TIME_ENTRY_KPI_TONE_CLASSES` instead of inline Tailwind per tile.
  */
@@ -11,6 +12,7 @@ import {
   AlertTriangle,
   BarChart3,
   Clock,
+  Euro,
   Target,
   TrendingDown,
   TrendingUp,
@@ -19,7 +21,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { formatMinutesLabel } from '@/features/time-entries/time-entry-format'
+import { formatCostCents, formatMinutesLabel } from '@/features/time-entries/time-entry-format'
 import {
   TIME_ENTRY_ANOMALY_PILL_CLASSES,
   TIME_ENTRY_KPI_TONE_CLASSES,
@@ -92,7 +94,7 @@ export function TimeEntriesOverviewTiles({ overview, isLoading = false, classNam
         <CardTitle className="text-base">{t('timeEntries.kpi.title')}</CardTitle>
       </CardHeader>
       <CardContent className="px-3">
-        <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-4">
+        <div className={cn('grid gap-2 md:grid-cols-2', overview?.cost ? 'xl:grid-cols-3 2xl:grid-cols-5' : '2xl:grid-cols-4')}>
           {isLoading || !overview ? (
             <>
               <TileSkeleton />
@@ -169,6 +171,22 @@ export function TimeEntriesOverviewTiles({ overview, isLoading = false, classNam
                   </span>
                 }
               />
+
+              {overview.cost ? (
+                <KpiTile
+                  tone="sky"
+                  label={t('timeEntries.cost.periodLabel')}
+                  icon={Euro}
+                  value={formatCostCents(overview.cost.total_cents)}
+                  hint={
+                    overview.cost.unpriced_minutes > 0
+                      ? t('timeEntries.cost.unpricedMinutes', {
+                          duration: formatMinutesLabel(overview.cost.unpriced_minutes),
+                        })
+                      : t('timeEntries.cost.periodCaption')
+                  }
+                />
+              ) : null}
             </>
           )}
         </div>

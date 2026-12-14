@@ -38,6 +38,7 @@ final class TimeEntryStatsService
         private readonly TimeEntryDaySetBuilder $daySetBuilder,
         private readonly TimeEntryDayBuilder $dayBuilder,
         private readonly TimeEntryClusterCalculator $clusterCalculator,
+        private readonly TimeEntryCostCalculator $costCalculator,
     ) {}
 
     /**
@@ -68,7 +69,21 @@ final class TimeEntryStatsService
                 'over_target_days' => $this->countByStatus($filteredWorkingDays, TimeEntryDailyStatus::OverTarget),
                 'under_target_days' => $this->countByStatus($filteredWorkingDays, TimeEntryDailyStatus::UnderTarget),
             ],
+            ...($actor->can('time-entries.viewCost') ? ['cost' => $this->periodCost($filteredDays)] : []),
         ];
+    }
+
+    /**
+     * Spec 0460 D-3: the cost of the same voci `tracked_minutes` sums.
+     *
+     * @param  list<TimeEntryDaySummaryData>  $days
+     * @return array{total_cents: int, unpriced_minutes: int}
+     */
+    private function periodCost(array $days): array
+    {
+        $entries = collect($days)->flatMap(static fn (TimeEntryDaySummaryData $day) => $day->entries)->values();
+
+        return TimeEntryCostCalculator::summarize($entries, $this->costCalculator->forEntries($entries));
     }
 
     /**

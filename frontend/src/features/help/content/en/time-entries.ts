@@ -34,14 +34,15 @@ const guide: HelpGuide = {
             ['Title, Date, Type', 'Required (type: for example meeting or call).'],
             ['Schedule: From / To', 'Optional, but if you set one you need both.'],
             ['Schedule: Time', 'Minutes, from 1 to 1440; calculated from the times, editable by hand.'],
-            ['Notes', 'Optional.'],
+            ['Category', 'Optional: one of the task categories. With a task linked it is the task\'s own and cannot be chosen.'],
+            ['Notes', 'Required: describe what you did in at least 10 characters (leading and trailing spaces do not count).'],
             ['Links: Customer, Opportunity, Work order, Activity', 'Optional, all on a single row.'],
             ['Phase', 'Shown only with a Work order and no Task: one of the work order\'s open phases, or none.'],
           ],
         },
         {
           type: 'warning',
-          text: "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task. If you later change the task's customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
+          text: "If you link a task in the **Activity** field, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
         },
         {
           type: 'note',
@@ -56,6 +57,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: "You can also log time from the task's detail: the **Time tracking** tab, fill in **New interval** and press **Add time entry**.",
+        },
+        {
+          type: 'note',
+          text: "Here too, and when you log time while completing a task, the **note** is required (at least 10 characters). The entry's category is the task's own, carried over automatically.",
         },
       ],
     },
@@ -77,7 +82,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Expand a day to see its entries and add a note for the day. On every entry use **Open** (or click the title), **Delete** or Change type. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
+          text: "At the top of each day a band sums up status, date, tracked hours, utilization and absences; below it, the entries use the full width. Expand a day to see its entries and add a note for the day. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. Expanding a day slides the entries table open; the day note sits on the same row as **New time entry** and grows when you press it. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
         },
         {
           type: 'paragraph',
@@ -94,12 +99,34 @@ const guide: HelpGuide = {
           text: 'Managers can switch from **Personal view** to **My team** and view their collaborators\' data read-only. A collaborator who reports to several managers appears under each of them. Next to each collaborator you see their **Job roles** (separated by commas when there are several).',
         },
         {
+          type: 'paragraph',
+          text: 'In **My team** and in the **Full structure**, under each person you see how they filled in the timesheet over the period, counting every day (non-working ones too): tracked hours, days with entries, number of entries, how many have a work order and their percentage, and the **notes to complete** (entries with no note or fewer than 10 characters, highlighted when there are any).',
+        },
+        {
           type: 'note',
           text: 'With the **View all** permission you can open anyone\'s timesheet read-only, even if they do not report to you. To change it you still need to be that person or hold the full management permission.',
         },
         {
           type: 'note',
           text: 'A working day\'s target is the standard daily duration minus the daily break duration, set on the user profile; on non-working days the target is zero. If the user profile does not set them, a default target applies.',
+        },
+      ],
+    },
+    {
+      id: 'costs',
+      title: 'Cost of the activities',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day band and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see.",
+        },
+        {
+          type: 'list',
+          items: [
+            "An entry's cost is its time multiplied by the person's hourly cost, taken from the contract condition in force on the entry date (costs section of the user profile).",
+            'In the months with imported **Personnel costs**, the real cost of the month applies instead, spread over all the hours the person logged that month: the same calculation as management control.',
+            'When there is no hourly cost for that person and date, the entry shows a dash and the totals say how many hours are **without hourly cost**.',
+          ],
         },
       ],
     },

@@ -34,14 +34,15 @@ const guide: HelpGuide = {
             ['Titolo, Data, Tipo', 'Obbligatori (tipo: per esempio riunione o chiamata).'],
             ['Orario: Dalle ore / Alle ore', 'Facoltativi, ma se ne indichi uno servono entrambi.'],
             ['Orario: Tempo', 'Minuti, da 1 a 1440; calcolato dagli orari, correggibile a mano.'],
-            ['Note', 'Facoltative.'],
+            ['Categoria', 'Facoltativa: una delle categorie delle task. Con un task collegato è quella del task e non si sceglie.'],
+            ['Note', 'Obbligatorie: descrivi cosa hai fatto in almeno 10 caratteri (gli spazi iniziali e finali non contano).'],
             ['Collegamenti: Cliente, Opportunità, Commessa, Attività', 'Facoltativi, tutti in una sola riga.'],
             ['Fase', 'Compare solo con una Commessa e senza Attività: una delle fasi aperte della commessa, oppure nessuna.'],
           ],
         },
         {
           type: 'warning',
-          text: "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale).",
+          text: "Se colleghi un task nel campo **Attività**, titolo, categoria, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi categoria, cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale).",
         },
         {
           type: 'note',
@@ -56,6 +57,10 @@ const guide: HelpGuide = {
         {
           type: 'tip',
           text: 'Puoi registrare il tempo anche dal dettaglio del task: scheda **Segnatempo**, compila **Nuovo intervallo** e premi **Aggiungi segnatempo**.',
+        },
+        {
+          type: 'note',
+          text: 'Anche qui, e quando registri il tempo mentre completi un task, la **nota** è obbligatoria (almeno 10 caratteri). La categoria della voce è quella del task, riportata in automatico.',
         },
       ],
     },
@@ -77,7 +82,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
+          text: 'In cima a ogni giorno una fascia riassume stato, data, ore registrate, utilizzo e assenze; sotto, le voci usano tutta la larghezza. Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. Espandendo un giorno la tabella delle voci si apre scorrendo; la nota della giornata sta sulla stessa riga di **Nuovo segnatempo** e si allarga quando la premi. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
         },
         {
           type: 'paragraph',
@@ -94,12 +99,34 @@ const guide: HelpGuide = {
           text: 'I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. Accanto a ogni collaboratore compaiono le sue **Mansioni** (se ne ha più di una, separate da virgole).',
         },
         {
+          type: 'paragraph',
+          text: 'Nella vista **Il mio team** e nella **Struttura completa**, sotto ogni persona trovi come ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): ore registrate, giorni con registrazioni, numero di registrazioni, quante hanno una commessa e la loro percentuale, e le **note da completare** (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono).',
+        },
+        {
           type: 'note',
           text: 'Con il permesso **Visualizza tutti** puoi aprire in sola lettura il segnatempo di qualunque persona, anche se non fa capo a te. Per modificarlo serve comunque essere la persona stessa o avere il permesso di gestione completa.',
         },
         {
           type: 'note',
           text: 'Il target di una giornata lavorativa è la **Durata giornaliera standard** meno la **Durata pausa giornaliera**, impostate nella scheda utente; nei giorni non lavorativi il target è zero. Se la scheda utente non le indica, vale un target predefinito.',
+        },
+      ],
+    },
+    {
+      id: 'costs',
+      title: 'Costo delle attività',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nella fascia del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Il costo di una voce è il tempo per il costo orario della persona, preso dalla condizione contrattuale in vigore nella data della voce (sezione costi della scheda utente).',
+            'Nei mesi in cui sono stati importati i **Costi del personale**, vale invece il costo reale del mese, distribuito su tutte le ore registrate dalla persona in quel mese: è lo stesso calcolo del controllo di gestione.',
+            'Se per quella persona e data non c’è un costo orario, la voce mostra un trattino e i totali indicano quante ore sono **senza costo orario**.',
+          ],
         },
       ],
     },

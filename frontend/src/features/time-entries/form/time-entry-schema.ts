@@ -8,11 +8,10 @@
 import { z } from 'zod'
 import type { TFunction } from 'i18next'
 import { timeValueToMinutes } from '@/features/time-entries/time-entry-format'
+import { addNotesIssue, NOTES_MAX_LENGTH } from '@/features/time-entries/time-entry-notes'
 
 /** Backend `title` column limit (`string(191)`, data_contract). */
 const TITLE_MAX_LENGTH = 191
-/** `notes` column limit (data_contract). */
-const NOTES_MAX_LENGTH = 5000
 /** `minutes` bounds (D-6/AC-003): 1..1440. */
 const MIN_MINUTES = 1
 const MAX_MINUTES = 1440
@@ -30,6 +29,8 @@ function baseFields() {
     title: z.string().max(TITLE_MAX_LENGTH),
     date: z.string(),
     task_type_id: z.number().nullable(),
+    /** Spec 0460 D-7: optional; ignored server-side once `task_id` is set. */
+    task_category_id: z.number().nullable(),
     /** `HH:MM` or `null` — native `type="time"` inputs never emit a partial value. */
     start_time: z.string().nullable(),
     end_time: z.string().nullable(),
@@ -52,6 +53,7 @@ interface RefinedValues {
   start_time: string | null
   end_time: string | null
   minutes: number | null
+  notes: string | null
   task_id: number | null
 }
 
@@ -110,6 +112,7 @@ export function buildTimeEntrySchema(t: TFunction) {
     addTaskTypeIssue(values, ctx, t)
     addMinutesIssue(values, ctx, t)
     addTimeRangeIssue(values, ctx, t)
+    addNotesIssue(values.notes, ctx, t)
   })
 }
 

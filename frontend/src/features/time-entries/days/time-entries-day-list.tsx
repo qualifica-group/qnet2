@@ -34,6 +34,8 @@ interface TimeEntriesDayListProps {
   onSortChange: (sortBy: TimeEntriesSortBy, sortDirection: 'asc' | 'desc') => void
   /** `meta.can_write` of the loaded list (D-8): selected user is self, or the actor has `manageAll`. */
   canWrite: boolean
+  /** `meta.can_view_cost` (spec 0460 D-4). */
+  canViewCost: boolean
   /** The dashboard's selected user (D-8), forwarded to every day note's payload. */
   selectedUserId?: number
   onEditEntry: (entryId: number) => void
@@ -51,6 +53,7 @@ export function TimeEntriesDayList({
   sortDirection,
   onSortChange,
   canWrite,
+  canViewCost,
   selectedUserId,
   onEditEntry,
   onCreateForDate,
@@ -118,6 +121,7 @@ export function TimeEntriesDayList({
             const isToday = day.date === todayDateKey
             return (
               <TimeEntryDayCard
+                canViewCost={canViewCost}
                 canWrite={canWrite}
                 day={day}
                 isExpanded={isToday || expandedDates[day.date] === true}

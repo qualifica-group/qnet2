@@ -60,6 +60,7 @@ final class HrOfficeRoleCatalogue
         'time-entries.viewAll',
         'time-entries.exportMonthly',
         'time-entries.exportActiveUsers',
+        'time-entries.viewCost',
         'companies.viewAny',
         'companies.view',
     ];

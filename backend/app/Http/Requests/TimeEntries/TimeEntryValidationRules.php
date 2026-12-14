@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\TimeEntries;
 
+use App\Rules\TimeEntryNote;
 use Illuminate\Validation\Rule;
 
 /**
@@ -42,7 +43,19 @@ final class TimeEntryValidationRules
             $field('start_time') => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:'.$field('end_time')],
             $field('end_time') => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:'.$field('start_time'), 'after:'.$field('start_time')],
             $field('minutes') => ['required', 'integer', 'min:1', 'max:1440'],
-            $field('notes') => ['sometimes', 'nullable', 'string', 'max:'.self::NOTES_MAX],
+            $field('notes') => self::notes(),
         ];
+    }
+
+    /**
+     * Spec 0460, D-5: the note is required, at least TimeEntryNote::MIN_LENGTH
+     * characters once trimmed — on every write path of a voce, the generic
+     * POST/PUT included (Store/UpdateTimeEntryRequest reuse this).
+     *
+     * @return array<int, mixed>
+     */
+    public static function notes(): array
+    {
+        return ['required', 'string', 'max:'.self::NOTES_MAX, new TimeEntryNote];
     }
 }

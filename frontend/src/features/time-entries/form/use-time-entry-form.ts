@@ -76,6 +76,7 @@ function createDefaults(defaultDate: string | undefined): TimeEntryFormValues {
     title: '',
     date: defaultDate ?? getTodayDateKey(),
     task_type_id: null,
+    task_category_id: null,
     start_time: null,
     end_time: null,
     minutes: null,
@@ -93,6 +94,7 @@ function editDefaults(entry: TimeEntry): TimeEntryFormValues {
     title: entry.title,
     date: entry.date,
     task_type_id: entry.task_type.id,
+    task_category_id: entry.task_category?.id ?? null,
     start_time: entry.start_time,
     end_time: entry.end_time,
     minutes: entry.minutes,
@@ -112,7 +114,7 @@ function optionalTime(value: string | null): string | undefined {
 
 /**
  * Builds the wire payload from form values. With a task linked (D-5), the
- * title/links are OMITTED rather than sent stale: the server derives and
+ * title/links (and the category, spec 0460 D-7) are OMITTED rather than sent stale: the server derives and
  * imposes them from the task regardless, and the editor never even shows the
  * form's own values for those fields while locked (see `time-entry-fields`).
  */
@@ -123,10 +125,11 @@ function buildPayload(values: TimeEntryFormValues): UpdateTimeEntryPayload {
     date: values.date,
     title: isTaskLinked ? undefined : values.title.trim(),
     task_type_id: values.task_type_id as number,
+    task_category_id: isTaskLinked ? undefined : values.task_category_id,
     start_time: optionalTime(values.start_time),
     end_time: optionalTime(values.end_time),
     minutes: values.minutes as number,
-    notes: values.notes && values.notes.trim() !== '' ? values.notes : null,
+    notes: (values.notes ?? '').trim(),
     registry_id: isTaskLinked ? undefined : values.registry_id,
     opportunity_id: isTaskLinked ? undefined : values.opportunity_id,
     work_order_id: isTaskLinked ? undefined : values.work_order_id,
@@ -188,6 +191,7 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
     form.setValue('registry_id', linkedTask.registry_id, { shouldDirty: false })
     form.setValue('opportunity_id', linkedTask.opportunity_id, { shouldDirty: false })
     form.setValue('work_order_id', linkedTask.work_order_id, { shouldDirty: false })
+    form.setValue('task_category_id', linkedTask.task_category_id, { shouldDirty: false })
   }, [isTaskLinked, taskQuery.data, form])
 
   // D-5: choosing a Cliente clears both dependent links — it may no longer

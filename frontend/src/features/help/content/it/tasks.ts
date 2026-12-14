@@ -297,7 +297,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l\'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo.',
+          text: 'Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l\'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è obbligatoria (almeno 10 caratteri che descrivono cosa hai fatto) e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano.',
         },
         {
           type: 'note',

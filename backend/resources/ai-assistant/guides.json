@@ -17926,7 +17926,7 @@
               },
               {
                 "type": "note",
-                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo."
+                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è obbligatoria (almeno 10 caratteri che descrivono cosa hai fatto) e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano."
               },
               {
                 "type": "note",
@@ -18129,8 +18129,12 @@
                     "Minuti, da 1 a 1440; calcolato dagli orari, correggibile a mano."
                   ],
                   [
+                    "Categoria",
+                    "Facoltativa: una delle categorie delle task. Con un task collegato è quella del task e non si sceglie."
+                  ],
+                  [
                     "Note",
-                    "Facoltative."
+                    "Obbligatorie: descrivi cosa hai fatto in almeno 10 caratteri (gli spazi iniziali e finali non contano)."
                   ],
                   [
                     "Collegamenti: Cliente, Opportunità, Commessa, Attività",
@@ -18144,7 +18148,7 @@
               },
               {
                 "type": "warning",
-                "text": "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
+                "text": "Se colleghi un task nel campo **Attività**, titolo, categoria, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi categoria, cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
               },
               {
                 "type": "note",
@@ -18159,6 +18163,10 @@
               {
                 "type": "tip",
                 "text": "Puoi registrare il tempo anche dal dettaglio del task: scheda **Segnatempo**, compila **Nuovo intervallo** e premi **Aggiungi segnatempo**."
+              },
+              {
+                "type": "note",
+                "text": "Anche qui, e quando registri il tempo mentre completi un task, la **nota** è obbligatoria (almeno 10 caratteri). La categoria della voce è quella del task, riportata in automatico."
               }
             ]
           },
@@ -18180,7 +18188,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
+                "text": "In cima a ogni giorno una fascia riassume stato, data, ore registrate, utilizzo e assenze; sotto, le voci usano tutta la larghezza. Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. Espandendo un giorno la tabella delle voci si apre scorrendo; la nota della giornata sta sulla stessa riga di **Nuovo segnatempo** e si allarga quando la premi. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
               },
               {
                 "type": "paragraph",
@@ -18197,12 +18205,34 @@
                 "text": "I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. Accanto a ogni collaboratore compaiono le sue **Mansioni** (se ne ha più di una, separate da virgole)."
               },
               {
+                "type": "paragraph",
+                "text": "Nella vista **Il mio team** e nella **Struttura completa**, sotto ogni persona trovi come ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): ore registrate, giorni con registrazioni, numero di registrazioni, quante hanno una commessa e la loro percentuale, e le **note da completare** (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono)."
+              },
+              {
                 "type": "note",
                 "text": "Con il permesso **Visualizza tutti** puoi aprire in sola lettura il segnatempo di qualunque persona, anche se non fa capo a te. Per modificarlo serve comunque essere la persona stessa o avere il permesso di gestione completa."
               },
               {
                 "type": "note",
                 "text": "Il target di una giornata lavorativa è la **Durata giornaliera standard** meno la **Durata pausa giornaliera**, impostate nella scheda utente; nei giorni non lavorativi il target è zero. Se la scheda utente non le indica, vale un target predefinito."
+              }
+            ]
+          },
+          {
+            "id": "costs",
+            "title": "Costo delle attività",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nella fascia del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Il costo di una voce è il tempo per il costo orario della persona, preso dalla condizione contrattuale in vigore nella data della voce (sezione costi della scheda utente).",
+                  "Nei mesi in cui sono stati importati i **Costi del personale**, vale invece il costo reale del mese, distribuito su tutte le ore registrate dalla persona in quel mese: è lo stesso calcolo del controllo di gestione.",
+                  "Se per quella persona e data non c’è un costo orario, la voce mostra un trattino e i totali indicano quante ore sono **senza costo orario**."
+                ]
               }
             ]
           },
@@ -38358,7 +38388,7 @@
               },
               {
                 "type": "note",
-                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it."
+                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is required (at least 10 characters describing what you did) and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too."
               },
               {
                 "type": "note",
@@ -38561,8 +38591,12 @@
                     "Minutes, from 1 to 1440; calculated from the times, editable by hand."
                   ],
                   [
+                    "Category",
+                    "Optional: one of the task categories. With a task linked it is the task's own and cannot be chosen."
+                  ],
+                  [
                     "Notes",
-                    "Optional."
+                    "Required: describe what you did in at least 10 characters (leading and trailing spaces do not count)."
                   ],
                   [
                     "Links: Customer, Opportunity, Work order, Activity",
@@ -38576,7 +38610,7 @@
               },
               {
                 "type": "warning",
-                "text": "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task. If you later change the task's customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
+                "text": "If you link a task in the **Activity** field, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
               },
               {
                 "type": "note",
@@ -38591,6 +38625,10 @@
               {
                 "type": "tip",
                 "text": "You can also log time from the task's detail: the **Time tracking** tab, fill in **New interval** and press **Add time entry**."
+              },
+              {
+                "type": "note",
+                "text": "Here too, and when you log time while completing a task, the **note** is required (at least 10 characters). The entry's category is the task's own, carried over automatically."
               }
             ]
           },
@@ -38612,7 +38650,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Expand a day to see its entries and add a note for the day. On every entry use **Open** (or click the title), **Delete** or Change type. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
+                "text": "At the top of each day a band sums up status, date, tracked hours, utilization and absences; below it, the entries use the full width. Expand a day to see its entries and add a note for the day. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. Expanding a day slides the entries table open; the day note sits on the same row as **New time entry** and grows when you press it. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
               },
               {
                 "type": "paragraph",
@@ -38629,12 +38667,34 @@
                 "text": "Managers can switch from **Personal view** to **My team** and view their collaborators' data read-only. A collaborator who reports to several managers appears under each of them. Next to each collaborator you see their **Job roles** (separated by commas when there are several)."
               },
               {
+                "type": "paragraph",
+                "text": "In **My team** and in the **Full structure**, under each person you see how they filled in the timesheet over the period, counting every day (non-working ones too): tracked hours, days with entries, number of entries, how many have a work order and their percentage, and the **notes to complete** (entries with no note or fewer than 10 characters, highlighted when there are any)."
+              },
+              {
                 "type": "note",
                 "text": "With the **View all** permission you can open anyone's timesheet read-only, even if they do not report to you. To change it you still need to be that person or hold the full management permission."
               },
               {
                 "type": "note",
                 "text": "A working day's target is the standard daily duration minus the daily break duration, set on the user profile; on non-working days the target is zero. If the user profile does not set them, a default target applies."
+              }
+            ]
+          },
+          {
+            "id": "costs",
+            "title": "Cost of the activities",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day band and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "An entry's cost is its time multiplied by the person's hourly cost, taken from the contract condition in force on the entry date (costs section of the user profile).",
+                  "In the months with imported **Personnel costs**, the real cost of the month applies instead, spread over all the hours the person logged that month: the same calculation as management control.",
+                  "When there is no hourly cost for that person and date, the entry shows a dash and the totals say how many hours are **without hourly cost**."
+                ]
               }
             ]
           },

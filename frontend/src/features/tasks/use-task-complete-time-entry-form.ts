@@ -50,6 +50,7 @@ function createDefaults(defaultTaskTypeId: number | null): TaskTimeEntryFormValu
     title: '',
     date: getTodayDateKey(),
     task_type_id: defaultTaskTypeId,
+    task_category_id: null,
     start_time: null,
     end_time: null,
     minutes: null,
@@ -76,7 +77,7 @@ function buildPayload(values: TaskTimeEntryFormValues): CompleteTaskTimeEntryPay
     minutes: values.minutes as number,
     start_time: values.start_time,
     end_time: values.end_time,
-    notes: values.notes,
+    notes: (values.notes ?? '').trim(),
   }
 }
 

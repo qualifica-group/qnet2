@@ -31,10 +31,13 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     date: '2026-09-14',
     title: 'Chiamata cliente',
     task_type: { id: 3, name: 'Chiamata', color: 'blue', icon: 'phone' },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: '09:00',
     end_time: '09:30',
     minutes: 30,
-    notes: 'Nota',
+    // REQUIREMENT CHANGED (spec 0460): a voce must carry a note of >= 10 characters to be edited.
+    notes: 'Nota completa del lavoro',
     registry: { id: 5, name: 'ACME' },
     opportunity: null,
     work_order: { id: 9, code: 'WO-1', title: 'Commessa' },
@@ -73,7 +76,9 @@ describe('useTimeEntryRowMutations', () => {
       start_time: '09:00',
       end_time: '09:30',
       minutes: 30,
-      notes: 'Nota',
+      // REQUIREMENT CHANGED (spec 0460): the PUT now carries `task_category_id` (null here) and the trimmed note.
+      task_category_id: null,
+      notes: 'Nota completa del lavoro',
       registry_id: 5,
       opportunity_id: null,
       work_order_id: 9,
@@ -89,6 +94,18 @@ describe('useTimeEntryRowMutations', () => {
 
     expect(updateTimeEntryMock).not.toHaveBeenCalled()
   })
+
+  it.each([null, '', 'Nota', '         '])(
+    'does not call the API and toasts when the note %j is incomplete (spec 0460 AC-011)',
+    (notes) => {
+      const { result } = renderHook(() => useTimeEntryRowMutations(), { wrapper: wrapper() })
+
+      result.current.changeType(entry({ notes }), 4)
+
+      expect(updateTimeEntryMock).not.toHaveBeenCalled()
+      expect(toast.error).toHaveBeenCalledWith(i18n.t('timeEntries.table.noteRequiredToEdit', { count: 10 }))
+    },
+  )
 
   it('deletes an entry by id and toasts success', async () => {
     deleteTimeEntryMock.mockResolvedValue(undefined)

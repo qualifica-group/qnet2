@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
+// REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri: ogni PUT qui sotto la include.
+
 /*
 |--------------------------------------------------------------------------
 | Task-linked segnatempo follow the Task role matrix (spec 0126, D-3, AC-006/AC-007)
@@ -81,7 +83,7 @@ it('AC-006: the entry owner, an assignee, may PUT and DELETE their own entry', f
     // task_id is resubmitted (D-5's full-replace PUT): the entry stays a
     // Task-linked segnatempo through the update, so the DELETE right after
     // still exercises the D-3 matrix rather than the taskless fallback.
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertOk();
 
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertOk();
@@ -98,7 +100,7 @@ it('AC-006: the Task creator (mandate owner) may PUT and DELETE the assignee\'s 
 
     assertEntryPermissionsOnTaskList($this, $task, $entry, true, true);
 
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertOk();
 
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertOk();
@@ -120,7 +122,7 @@ it('AC-006 (spec 0153, D-9): a second assignee B (not the owner) may PUT and DEL
 
     assertEntryPermissionsOnTaskList($this, $task, $entry, true, true);
 
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'task_id' => $task->id, 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertOk();
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertOk();
     $this->assertDatabaseMissing('time_entries', ['id' => $entry->id]);
@@ -135,7 +137,7 @@ it('AC-006: a watcher, owner of their own entry on the Task, gets 403 on PUT/DEL
 
     assertEntryPermissionsOnTaskList($this, $task, $entry, false, false);
 
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertForbidden();
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertForbidden();
     $this->assertDatabaseHas('time_entries', ['id' => $entry->id]);
@@ -153,7 +155,7 @@ it('AC-006: time-entries.manageAll without any role on the Task gets 403 on PUT/
 
     assertEntryPermissionsOnTaskList($this, $task, $entry, false, false);
 
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertForbidden();
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertForbidden();
     $this->assertDatabaseHas('time_entries', ['id' => $entry->id]);
@@ -168,7 +170,7 @@ it('AC-007: without a Task, the owner may still PUT/DELETE their own entry', fun
     $entry = TimeEntry::factory()->forUser($owner)->create(['minutes' => 30]);
     Sanctum::actingAs($owner);
 
-    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entry->id}", ['date' => $entry->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entry->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertOk();
     $this->deleteJson("/api/time-entries/{$entry->id}")->assertOk();
 });
@@ -180,7 +182,7 @@ it('AC-007: without a Task, time-entries.manageAll may still PUT/DELETE someone 
     $entryForDelete = TimeEntry::factory()->forUser($owner)->create(['minutes' => 30]);
     Sanctum::actingAs($admin);
 
-    $this->putJson("/api/time-entries/{$entryForUpdate->id}", ['date' => $entryForUpdate->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entryForUpdate->task_type_id, 'minutes' => 45])
+    $this->putJson("/api/time-entries/{$entryForUpdate->id}", ['date' => $entryForUpdate->date->format('Y-m-d'), 'title' => 'X', 'task_type_id' => $entryForUpdate->task_type_id, 'minutes' => 45, 'notes' => 'Aggiornamento della voce'])
         ->assertOk();
     $this->deleteJson("/api/time-entries/{$entryForDelete->id}")->assertOk();
 });

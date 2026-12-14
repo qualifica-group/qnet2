@@ -30,6 +30,9 @@ namespace App\DataObjects\TimeEntries;
  * the payload, since the task-scoped POST/complete never solicit it in the
  * first place (D-1: "input ignorato" means there is nothing to ignore, not
  * that a submitted value would be accepted then discarded).
+ *
+ * `taskCategoryId` (spec 0460, D-7) follows the same split: an optional choice
+ * on a free voce, imposed from the Task by the resolver otherwise.
  */
 final readonly class TimeEntryData
 {
@@ -47,6 +50,7 @@ final readonly class TimeEntryData
         public ?int $taskId = null,
         public ?int $userId = null,
         public ?int $workOrderStageId = null,
+        public ?int $taskCategoryId = null,
     ) {}
 
     /**
@@ -68,6 +72,7 @@ final readonly class TimeEntryData
             taskId: self::nullableInt($data, 'task_id'),
             userId: self::nullableInt($data, 'user_id'),
             workOrderStageId: self::nullableInt($data, 'work_order_stage_id'),
+            taskCategoryId: self::nullableInt($data, 'task_category_id'),
         );
     }
 

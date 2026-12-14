@@ -13,6 +13,8 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number; date: string; 
     user: { id: 1, name: 'Utente' },
     title: 'Task',
     task_type: { id: 1, name: 'Attività', color: 'sky', icon: null },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: null,
     end_time: null,
     notes: null,

@@ -16,17 +16,18 @@ uses(RefreshDatabase::class);
 */
 
 // REQUIREMENT CHANGED (spec 0444, D-1): `exportActiveUsers` is the tenth.
-it('AC-027: permissions:sync creates exactly the 10 time-entries.* permissions of D-8 and spec 0444', function () {
+// REQUIREMENT CHANGED (spec 0460, D-4): `viewCost` is the eleventh.
+it('AC-027: permissions:sync creates exactly the 11 time-entries.* permissions of D-8, spec 0444 and spec 0460', function () {
     $this->artisan('permissions:sync')->assertSuccessful();
 
-    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'manageAll', 'viewAll'] as $ability) {
+    foreach (['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'manageAll', 'viewAll', 'viewCost'] as $ability) {
         expect(Permission::query()->where('name', "time-entries.{$ability}")->exists())
             ->toBeTrue("missing permission time-entries.{$ability}");
     }
 
     // No `import`/`viewActivity`: the module never uses either (BasePolicy's
     // abilities() override in TimeEntryPolicy).
-    expect(Permission::query()->where('name', 'like', 'time-entries.%')->count())->toBe(10);
+    expect(Permission::query()->where('name', 'like', 'time-entries.%')->count())->toBe(11);
 });
 
 it('AC-027: the time-entries navigation entry requires time-entries.viewAny', function () {
@@ -39,7 +40,7 @@ it('AC-027: the time-entries navigation entry requires time-entries.viewAny', fu
     expect(app(NavigationService::class)->permissions())->toContain('time-entries.viewAny');
 });
 
-it('offers the Segnatempo as its own area of the role form, with all 10 permissions', function () {
+it('offers the Segnatempo as its own area of the role form, with all 11 permissions', function () {
     $this->artisan('permissions:sync')->assertSuccessful();
     $actor = User::factory()->create();
     $actor->givePermissionTo('roles.viewAny');
@@ -52,6 +53,6 @@ it('offers the Segnatempo as its own area of the role form, with all 10 permissi
         ->and($area['label_key'])->toBe('navigation.timeEntries')
         ->and($area['resources'])->toHaveCount(1)
         ->and($area['resources'][0]['resource'])->toBe('time-entries')
-        ->and(collect($area['resources'][0]['permissions'])->pluck('name'))->toHaveCount(10)
-        ->toContain('time-entries.manageAll', 'time-entries.viewAll', 'time-entries.exportMonthly', 'time-entries.exportActiveUsers');
+        ->and(collect($area['resources'][0]['permissions'])->pluck('name'))->toHaveCount(11)
+        ->toContain('time-entries.manageAll', 'time-entries.viewAll', 'time-entries.exportMonthly', 'time-entries.exportActiveUsers', 'time-entries.viewCost');
 });

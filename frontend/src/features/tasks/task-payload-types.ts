@@ -25,7 +25,8 @@ export interface CompleteTaskTimeEntryPayload {
   minutes: number
   start_time?: string | null
   end_time?: string | null
-  notes?: string | null
+  /** Required, at least 10 characters once trimmed (spec 0460 D-5). */
+  notes: string
 }
 
 /**

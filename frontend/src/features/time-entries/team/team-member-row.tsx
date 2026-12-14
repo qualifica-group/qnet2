@@ -3,7 +3,8 @@
  * (`team-pulse/team-member-row.tsx`): tree guide lines, avatar, name,
  * business functions (crown when `is_manager`), roles, job description
  * ("Mansione"), operating site, coverage bar/pill, expand chevron for
- * subordinates. No Regione (out of scope, D-10).
+ * subordinates, and how the segnatempo was filled in (spec 0460 D-6). No
+ * Regione (out of scope, D-10).
  */
 
 import { Briefcase, Building2, ChevronDown, ChevronRight, Crown, Shield } from 'lucide-react'
@@ -12,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { UserAvatar } from '@/components/user-avatar'
 import { cn } from '@/lib/utils'
 import { resolveTeamCoverageColorToken } from '@/features/time-entries/time-entry-constants'
+import { TeamMemberActivity } from '@/features/time-entries/team/team-member-activity'
 import type { TeamTreeNode } from '@/features/time-entries/team/team-tree'
 
 interface TeamMemberRowProps {
@@ -216,6 +218,7 @@ export function TeamMemberRow({
               </span>
             </p>
           ) : null}
+          <TeamMemberActivity activity={member.activity} />
           <CoverageChip percentage={coveragePercentage} label={coverageLabel} />
         </div>
 

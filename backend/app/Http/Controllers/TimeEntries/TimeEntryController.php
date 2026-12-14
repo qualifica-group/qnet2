@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\TimeEntries;
 
+use App\DataObjects\TimeEntries\TimeEntryDaySummaryData;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\TimeEntries\ListTimeEntriesRequest;
 use App\Http\Requests\TimeEntries\StoreTimeEntryRequest;
@@ -61,7 +62,7 @@ class TimeEntryController extends BaseApiController
             $result = $this->listService->handle($query, $actor);
 
             return $this->paginatedResponse(
-                TimeEntryDaySummaryResource::collection($result['items']),
+                array_map(static fn (TimeEntryDaySummaryData $day): TimeEntryDaySummaryResource => (new TimeEntryDaySummaryResource($day))->withCosts($result['costs']), $result['items']),
                 $result['total'],
                 $result['offset'],
                 $query->perPage,

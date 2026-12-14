@@ -6,13 +6,17 @@ import type { ForSelectItem } from '@/features/for-select/types'
 import { useForSelectLabels } from '@/features/for-select/use-for-select'
 import { OPPORTUNITIES_FOR_SELECT_RESOURCE } from '@/features/opportunities/for-select-api'
 import { REGISTRIES_FOR_SELECT_RESOURCE } from '@/features/registries/for-select-api'
-import { TASKS_FOR_SELECT_RESOURCE, WORK_ORDERS_FOR_SELECT_RESOURCE } from '@/features/tasks/for-select-api'
+import {
+  TASK_CATEGORIES_FOR_SELECT_RESOURCE,
+  TASKS_FOR_SELECT_RESOURCE,
+  WORK_ORDERS_FOR_SELECT_RESOURCE,
+} from '@/features/tasks/for-select-api'
 import type { TaskDetailWithPermissions } from '@/features/tasks/types'
 import { workOrderRefOf } from '@/features/time-entries/form/time-entry-context-fields'
 import type { TimeEntryFormValues } from '@/features/time-entries/form/time-entry-schema'
 import { useTimeEntryTypeOptions } from '@/features/time-entries/form/time-entry-type-picker'
 import { useTimeEntryWorkOrderStageOptions } from '@/features/time-entries/form/use-time-entry-work-order-stage-options'
-import type { TimeEntry } from '@/features/time-entries/types'
+import type { TaskTypeRef, TimeEntry } from '@/features/time-entries/types'
 
 /** Shown while a label resolves: never the bare id. */
 const PENDING_LABEL = '…'
@@ -28,6 +32,8 @@ export interface TimeEntryRecordValues {
   title: string
   date: string
   task_type: { name: string; color: string; icon: string | null } | null
+  /** Spec 0460 D-7: the task's own category with a task linked. */
+  task_category: TaskTypeRef | null
   start_time: string | null
   end_time: string | null
   minutes: number | null
@@ -45,6 +51,7 @@ export function timeEntryRecordValues(entry: TimeEntry): TimeEntryRecordValues {
     title: entry.title,
     date: entry.date,
     task_type: entry.task_type,
+    task_category: entry.task_category,
     start_time: entry.start_time,
     end_time: entry.end_time,
     minutes: entry.minutes,
@@ -63,6 +70,15 @@ function idsOf(id: number | null | undefined): number[] {
 
 function refOf(labels: Map<number, ForSelectItem>, id: number | null | undefined): RelationFieldRef | null {
   return id != null ? { id, name: labels.get(id)?.label ?? PENDING_LABEL } : null
+}
+
+/** A picked category as its badge: label from the cached option, color/icon from its `meta`. */
+function categoryRefOf(labels: Map<number, ForSelectItem>, id: number | null | undefined): TaskTypeRef | null {
+  if (id == null) {
+    return null
+  }
+  const item = labels.get(id) as (ForSelectItem & { meta?: { color?: string; icon?: string | null } }) | undefined
+  return { id, name: item?.label ?? PENDING_LABEL, color: item?.meta?.color ?? '', icon: item?.meta?.icon ?? null }
 }
 
 /**
@@ -85,6 +101,10 @@ export function useTimeEntryDraftValues(
   })
   const workOrders = useForSelectLabels({ resource: WORK_ORDERS_FOR_SELECT_RESOURCE, ids: idsOf(draft.work_order_id) })
   const tasks = useForSelectLabels({ resource: TASKS_FOR_SELECT_RESOURCE, ids: idsOf(draft.task_id) })
+  const categories = useForSelectLabels({
+    resource: TASK_CATEGORIES_FOR_SELECT_RESOURCE,
+    ids: idsOf(draft.task_category_id),
+  })
   const { options: stageOptions } = useTimeEntryWorkOrderStageOptions(draft.work_order_id ?? null, null)
   const type = typeOptions.find((option) => option.id === draft.task_type_id)
   const stage = stageOptions.find((option) => option.id === draft.work_order_stage_id)
@@ -94,6 +114,9 @@ export function useTimeEntryDraftValues(
     title: isTaskLinked ? (linkedTask?.title ?? PENDING_LABEL) : (draft.title ?? ''),
     date: draft.date ?? '',
     task_type: type ? { name: type.label, color: type.meta.color, icon: type.meta.icon } : null,
+    task_category: isTaskLinked
+      ? (linkedTask?.task_category ?? null)
+      : categoryRefOf(categories, draft.task_category_id),
     start_time: draft.start_time ?? null,
     end_time: draft.end_time ?? null,
     minutes: draft.minutes ?? null,

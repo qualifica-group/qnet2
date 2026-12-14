@@ -137,6 +137,7 @@ export function TimeEntriesDashboard() {
             sortDirection={view.filters.filters.sortDirection}
             onSortChange={view.filters.setSort}
             canWrite={meta?.can_write ?? false}
+            canViewCost={meta?.can_view_cost ?? false}
             selectedUserId={view.effectiveUserId}
             onEditEntry={setEditEntryId}
             onCreateForDate={openCreateSheet}

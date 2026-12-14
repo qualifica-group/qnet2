@@ -36,6 +36,8 @@ const META: TimeEntriesListMeta = {
   can_export: true,
   can_export_monthly: true,
   can_export_active_users: false,
+  // REQUIREMENT CHANGED (spec 0460): the meta tells whether the cost is visible.
+  can_view_cost: false,
   team: { can_view: true, is_full_list: false, members_count: 3 },
 }
 

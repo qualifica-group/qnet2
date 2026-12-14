@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'date',
     'title',
     'task_type_id',
+    'task_category_id',
     'start_time',
     'end_time',
     'minutes',
@@ -79,6 +80,16 @@ class TimeEntry extends BaseModel
     public function taskType(): BelongsTo
     {
         return $this->belongsTo(TaskType::class);
+    }
+
+    /**
+     * Spec 0460 D-7: imposed from the linked Task, optional on a free voce.
+     *
+     * @return BelongsTo<TaskCategory, $this>
+     */
+    public function taskCategory(): BelongsTo
+    {
+        return $this->belongsTo(TaskCategory::class);
     }
 
     /**

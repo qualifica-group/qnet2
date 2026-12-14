@@ -1,11 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import i18n from '@/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TimeEntryDayEntriesTable } from '@/features/time-entries/days/time-entry-day-entries-table'
+import { dayEntryRowId, type DayEntryRow } from '@/features/time-entries/days/time-entry-note-rows'
 import { buildTimeEntryColumns } from '@/features/time-entries/days/time-entry-entries-columns'
 import type { TimeEntry } from '@/features/time-entries/types'
 
@@ -32,24 +33,45 @@ vi.mock('@/features/task-types/for-select-api', () => ({
 }))
 
 // AG Grid stands in as a plain semantic table that still invokes the real
-// `cellRenderer` of every colDef (same convention as
+// `cellRenderer` of every colDef (and the full-width note renderer; REQUIREMENT CHANGED, spec 0460: rows are `DayEntryRow`) (same convention as
 // `opportunity-quotes-detail-renderer.test.tsx`) — so AC-036's gating is
 // asserted against the actual title/actions cell renderers, not a stub.
 vi.mock('ag-grid-react', () => ({
-  AgGridReact: ({ columnDefs, rowData }: { columnDefs: ColDef<TimeEntry>[]; rowData: TimeEntry[] }) => (
+  AgGridReact: ({
+    columnDefs,
+    rowData,
+    fullWidthCellRenderer: NoteRow,
+  }: {
+    columnDefs: ColDef<DayEntryRow>[]
+    rowData: DayEntryRow[]
+    fullWidthCellRenderer: ComponentType<ICellRendererParams<DayEntryRow>>
+  }) => (
     <table>
+      <thead>
+        <tr>
+          {columnDefs.map((def) => (
+            <th key={def.colId}>{def.headerName}</th>
+          ))}
+        </tr>
+      </thead>
       <tbody>
         {rowData.map((row) => (
-          <tr key={row.id}>
-            {columnDefs.map((def) => (
-              <td key={def.colId}>
-                {def.cellRenderer
-                  ? (def.cellRenderer as (params: ICellRendererParams<TimeEntry>) => React.ReactNode)({
-                      data: row,
-                    } as ICellRendererParams<TimeEntry>)
-                  : null}
+          <tr key={dayEntryRowId(row)}>
+            {row.kind === 'note' ? (
+              <td colSpan={columnDefs.length}>
+                <NoteRow {...({ data: row } as ICellRendererParams<DayEntryRow>)} />
               </td>
-            ))}
+            ) : (
+              columnDefs.map((def) => (
+                <td key={def.colId}>
+                  {def.cellRenderer
+                    ? (def.cellRenderer as (params: ICellRendererParams<DayEntryRow>) => ReactNode)({
+                        data: row,
+                      } as ICellRendererParams<DayEntryRow>)
+                    : null}
+                </td>
+              ))
+            )}
           </tr>
         ))}
       </tbody>
@@ -73,6 +95,8 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     date: '2026-09-14',
     title: 'Chiamata cliente',
     task_type: { id: 3, name: 'Chiamata', color: 'blue', icon: 'phone' },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: '09:00',
     end_time: '09:30',
     minutes: 30,
@@ -105,7 +129,7 @@ beforeEach(() => {
 describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
   it('hides the row actions menu and disables the type-change button when canWrite is false', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canWrite={false} entries={[entry()]} onEditEntry={vi.fn()} />, {
+    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite={false} entries={[entry()]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -119,6 +143,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
     const Wrapper = wrapper()
     render(
       <TimeEntryDayEntriesTable
+        canViewCost={false}
         canWrite
         entries={[entry({ permissions: { update: false, delete: false } })]}
         onEditEntry={vi.fn()}
@@ -134,7 +159,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
   it('shows a working row actions menu (Open/Delete) when canWrite is true and the entry allows it', () => {
     const onEditEntry = vi.fn()
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canWrite entries={[entry()]} onEditEntry={onEditEntry} />, {
+    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={onEditEntry} />, {
       wrapper: Wrapper,
     })
 
@@ -150,7 +175,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
 
   it('enables the type-change dropdown, listing the task type options, when canWrite is true', async () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canWrite entries={[entry()]} onEditEntry={vi.fn()} />, {
+    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -170,6 +195,9 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
   it('lets every data column be resized and moved, keeping the actions column fixed and first', () => {
     const columns = buildTimeEntryColumns({
       canWrite: true,
+      canViewCost: false,
+      expandedNoteIds: new Set<number>(),
+      onToggleNote: vi.fn(),
       taskTypeOptions: [],
       onEditEntry: vi.fn(),
       onChangeType: vi.fn(),
@@ -181,6 +209,7 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
     expect(resizable).toEqual({
       actions: false,
       title: true,
+      category: true,
       duration: true,
       schedule: true,
       task: true,
@@ -189,7 +218,7 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
       registry: true,
     })
     const movable = columns.filter((column) => column.suppressMovable !== true).map((column) => column.colId)
-    expect(movable).toEqual(['title', 'duration', 'schedule', 'task', 'workOrder', 'opportunity', 'registry'])
+    expect(movable).toEqual(['title', 'category', 'duration', 'schedule', 'task', 'workOrder', 'opportunity', 'registry'])
     expect(columns[0]).toMatchObject({ colId: 'actions', lockPosition: 'left', pinned: 'left' })
     // `flex`/`width` would be re-pushed on a columnDefs rebuild and undo a drag.
     expect(columns.some((column) => column.flex !== undefined)).toBe(false)
@@ -199,12 +228,84 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
     const longTitle = 'Chiamata cliente per la revisione completa del preventivo trimestrale'
     const Wrapper = wrapper()
     render(
-      <TimeEntryDayEntriesTable canWrite={false} entries={[entry({ title: longTitle })]} onEditEntry={vi.fn()} />,
+      <TimeEntryDayEntriesTable canViewCost={false} canWrite={false} entries={[entry({ title: longTitle })]} onEditEntry={vi.fn()} />,
       { wrapper: Wrapper },
     )
 
     fireEvent.focus(screen.getByRole('button', { name: longTitle }).parentElement!)
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(longTitle)
+  })
+})
+
+describe('TimeEntryDayEntriesTable expandable notes (spec 0460 AC-012)', () => {
+  const NOTE = 'Verifica del preventivo con il cliente'
+
+  it('shows the note command only for entries that have a note', () => {
+    const Wrapper = wrapper()
+    render(
+      <TimeEntryDayEntriesTable
+        canViewCost={false}
+        canWrite
+        entries={[entry({ id: 1, title: 'Con nota', notes: NOTE }), entry({ id: 2, title: 'Senza nota' }), entry({ id: 3, title: 'Nota vuota', notes: '   ' })]}
+        onEditEntry={vi.fn()}
+      />,
+      { wrapper: Wrapper },
+    )
+
+    expect(screen.getAllByRole('button', { name: 'Show the note' })).toHaveLength(1)
+  })
+
+  it('opens the note in its own full-width row and closes it again', () => {
+    const Wrapper = wrapper()
+    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry({ notes: NOTE })]} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+    const toggle = screen.getByRole('button', { name: 'Show the note' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // Collapsed: the note only trails the title, there is no extra row.
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    fireEvent.click(toggle)
+
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'Hide the note' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByText(NOTE).length).toBeGreaterThan(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the note' }))
+
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Show the note' })).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('TimeEntryDayEntriesTable cost column (spec 0460 AC-013)', () => {
+  it('hides the Cost column without canViewCost', () => {
+    const Wrapper = wrapper()
+    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/30,00/)).not.toBeInTheDocument()
+  })
+
+  it('shows the Cost column with the formatted amount when canViewCost is true', () => {
+    const Wrapper = wrapper()
+    render(<TimeEntryDayEntriesTable canViewCost canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.getByRole('columnheader', { name: 'Cost' })).toBeInTheDocument()
+    expect(screen.getByText(/^30,00\s*€$/)).toBeInTheDocument()
+  })
+
+  it('shows a dash for an entry without hourly cost', () => {
+    const Wrapper = wrapper()
+    render(<TimeEntryDayEntriesTable canViewCost canWrite entries={[entry({ cost_cents: null })]} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
   })
 })

@@ -36,7 +36,7 @@ final class TimeEntryService
      *
      * @var array<int, string>
      */
-    public const array DETAIL_RELATIONS = ['user', 'taskType', 'registry', 'opportunity', 'workOrder', 'task', 'workOrderStage'];
+    public const array DETAIL_RELATIONS = ['user', 'taskType', 'taskCategory', 'registry', 'opportunity', 'workOrder', 'task', 'workOrderStage'];
 
     public function __construct(
         private readonly TimeEntryLinkResolver $linkResolver,
@@ -122,5 +122,6 @@ final class TimeEntryService
         $entry->work_order_id = $links->workOrderId;
         $entry->task_id = $links->taskId;
         $entry->work_order_stage_id = $links->workOrderStageId;
+        $entry->task_category_id = $links->taskCategoryId;
     }
 }

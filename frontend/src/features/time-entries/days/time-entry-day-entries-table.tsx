@@ -5,7 +5,8 @@
  * wrapper, since there is no `TableDefinition` for this frozen schema.
  */
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import type { ICellRendererParams, IsFullWidthRowParams, RowHeightParams } from 'ag-grid-community'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
@@ -24,6 +25,12 @@ import { buildDataTableTheme, estimateGridHeight } from '@/components/data-table
 import { useUiScale } from '@/features/appearance/ui-scale-context'
 import { cn } from '@/lib/utils'
 import { buildTimeEntryColumns } from '@/features/time-entries/days/time-entry-entries-columns'
+import {
+  buildDayEntryRows,
+  dayEntryRowId,
+  noteRowHeight,
+  type DayEntryRow,
+} from '@/features/time-entries/days/time-entry-note-rows'
 import { useTimeEntryRowMutations } from '@/features/time-entries/days/use-time-entry-row-mutations'
 import { useTimeEntryTaskTypeOptions } from '@/features/time-entries/days/use-time-entry-task-type-options'
 import type { TimeEntry } from '@/features/time-entries/types'
@@ -36,18 +43,50 @@ const MIN_VISIBLE_ROWS = 10
 /** Same framed surface as the shared `TableView` block, so this grid reads like every other module's table. */
 const GRID_FRAME_CLASS = 'overflow-hidden rounded-xl border border-border bg-card shadow-sm'
 
+const isNoteRow = (params: IsFullWidthRowParams<DayEntryRow>) => params.rowNode.data?.kind === 'note'
+
+/** The open note (spec 0460 D-2): read-only, full width, scrolling when long, named by its field label. */
+function NoteRow({ data }: ICellRendererParams<DayEntryRow>) {
+  const { t } = useTranslation()
+  return (
+    <div className="h-full overflow-y-auto border-l-2 border-primary/40 bg-muted/30 px-3 py-2 text-xs break-words whitespace-pre-wrap text-foreground">
+      <span className="mr-1.5 font-semibold text-muted-foreground">{t('timeEntries.table.noteRowLabel')}:</span>
+      {data?.entry.notes}
+    </div>
+  )
+}
+
 interface TimeEntryDayEntriesTableProps {
   entries: TimeEntry[]
   canWrite: boolean
+  /** Spec 0460 D-4: adds the Costo column. */
+  canViewCost: boolean
   onEditEntry: (entryId: number) => void
 }
 
-export function TimeEntryDayEntriesTable({ entries, canWrite, onEditEntry }: TimeEntryDayEntriesTableProps) {
+export function TimeEntryDayEntriesTable({ entries, canWrite, canViewCost, onEditEntry }: TimeEntryDayEntriesTableProps) {
   const { t, i18n } = useTranslation()
   const { factor } = useUiScale()
   const { options: taskTypeOptions } = useTimeEntryTaskTypeOptions(canWrite)
   const { changeType, deleteEntry, isDeleting } = useTimeEntryRowMutations()
   const [deletingEntry, setDeletingEntry] = useState<TimeEntry | null>(null)
+  const [expandedNoteIds, setExpandedNoteIds] = useState<ReadonlySet<number>>(() => new Set())
+
+  const toggleNote = useCallback((entryId: number) => {
+    setExpandedNoteIds((current) => {
+      const next = new Set(current)
+      if (!next.delete(entryId)) {
+        next.add(entryId)
+      }
+      return next
+    })
+  }, [])
+  const rows = useMemo(() => buildDayEntryRows(entries, expandedNoteIds), [entries, expandedNoteIds])
+  const getRowHeight = useCallback(
+    (params: RowHeightParams<DayEntryRow>) =>
+      params.data?.kind === 'note' ? noteRowHeight(params.data.entry.notes ?? '', factor) : undefined,
+    [factor],
+  )
 
   const theme = useMemo(() => buildDataTableTheme(factor), [factor])
   const localeText = useMemo(
@@ -58,16 +97,23 @@ export function TimeEntryDayEntriesTable({ entries, canWrite, onEditEntry }: Tim
     () =>
       buildTimeEntryColumns({
         canWrite,
+        canViewCost,
+        expandedNoteIds,
+        onToggleNote: toggleNote,
         taskTypeOptions,
         onEditEntry,
         onChangeType: changeType,
         onRequestDelete: setDeletingEntry,
         t,
       }),
-    [canWrite, changeType, onEditEntry, t, taskTypeOptions],
+    [canViewCost, canWrite, changeType, expandedNoteIds, onEditEntry, t, taskTypeOptions, toggleNote],
   )
 
-  const gridHeight = estimateGridHeight(Math.max(entries.length, MIN_VISIBLE_ROWS), factor)
+  const noteRowsHeight = rows.reduce(
+    (total, row) => total + (row.kind === 'note' ? noteRowHeight(row.entry.notes ?? '', factor) : 0),
+    0,
+  )
+  const gridHeight = estimateGridHeight(Math.max(entries.length, MIN_VISIBLE_ROWS), factor) + noteRowsHeight
 
   const confirmDelete = () => {
     if (!deletingEntry) {
@@ -91,14 +137,17 @@ export function TimeEntryDayEntriesTable({ entries, canWrite, onEditEntry }: Tim
   return (
     <>
       <div className={GRID_FRAME_CLASS} style={{ height: gridHeight }}>
-        <AgGridReact<TimeEntry>
+        <AgGridReact<DayEntryRow>
           columnDefs={columnDefs}
-          getRowId={(params) => String(params.data.id)}
+          fullWidthCellRenderer={NoteRow}
+          getRowHeight={getRowHeight}
+          getRowId={(params) => dayEntryRowId(params.data)}
+          isFullWidthRow={isNoteRow}
           localeText={localeText}
           // Keep a dragged column order across a `columnDefs` rebuild (task type options load, language change):
           // the AG Grid default re-reads the order from the array and would undo the move.
           maintainColumnOrder
-          rowData={entries}
+          rowData={rows}
           suppressCellFocus
           suppressContextMenu
           theme={theme}

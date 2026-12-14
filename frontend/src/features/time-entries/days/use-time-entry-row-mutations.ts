@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { deleteTimeEntry, updateTimeEntry } from '@/features/time-entries/api'
 import { timeEntryKeys } from '@/features/time-entries/query-keys'
+import { isTimeEntryNoteComplete, NOTES_MIN_LENGTH } from '@/features/time-entries/time-entry-notes'
 import type { TimeEntry, UpdateTimeEntryPayload } from '@/features/time-entries/types'
 
 /** Rebuilds the full `PUT` payload from the current entry, D-14's "change type" contract. */
@@ -18,10 +19,11 @@ function toUpdatePayload(entry: TimeEntry, taskTypeId: number): UpdateTimeEntryP
     date: entry.date,
     title: entry.title,
     task_type_id: taskTypeId,
+    task_category_id: entry.task ? undefined : (entry.task_category?.id ?? null),
     start_time: entry.start_time ?? undefined,
     end_time: entry.end_time ?? undefined,
     minutes: entry.minutes,
-    notes: entry.notes,
+    notes: (entry.notes ?? '').trim(),
     registry_id: entry.registry?.id ?? null,
     opportunity_id: entry.opportunity?.id ?? null,
     work_order_id: entry.work_order?.id ?? null,
@@ -69,6 +71,11 @@ export function useTimeEntryRowMutations(): UseTimeEntryRowMutationsResult {
     changeType: (entry, taskTypeId) => {
       // D-14: a no-op re-selection of the same type never hits the API.
       if (taskTypeId === entry.task_type.id) {
+        return
+      }
+      // Spec 0460 D-5: the PUT rewrites the whole voce, so an old one must get its note first.
+      if (!isTimeEntryNoteComplete(entry.notes)) {
+        toast.error(t('timeEntries.table.noteRequiredToEdit', { count: NOTES_MIN_LENGTH }))
         return
       }
       changeTypeMutation.mutate({ entry, taskTypeId })

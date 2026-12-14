@@ -52,6 +52,13 @@ function renderDialog(taskIds = [5], rows: TableRow[] = [taskRow(5, true)]) {
 
 const label = (key: string, options?: Record<string, unknown>) => i18n.t(key, options)
 
+// REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters).
+function fillNote() {
+  fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
+    target: { value: 'Lavoro svolto per il cliente' },
+  })
+}
+
 beforeAll(async () => {
   await i18n.changeLanguage('en')
 })
@@ -82,6 +89,7 @@ describe('TaskBulkCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.bulk.completeDialog.confirm') }))
 
     await waitFor(() =>
@@ -106,6 +114,7 @@ describe('TaskBulkCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '00:30' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.bulk.completeDialog.confirm') }))
 
     await waitFor(() => expect(bulkTaskAction).toHaveBeenCalled())
@@ -129,6 +138,7 @@ describe('TaskBulkCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '00:15' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.bulk.completeDialog.confirm') }))
 
     await waitFor(() =>
@@ -217,6 +227,7 @@ describe('TaskBulkCompleteDialog', () => {
         target: { value: '09:00' },
       })
       fireEvent.change(minutesField(), { target: { value: '03:00' } })
+      fillNote()
       expect(screen.getByText(label('tasks.bulk.shares.slot', { start: '09:00', end: '10:00' }))).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: label('tasks.bulk.completeDialog.confirm') }))
 

@@ -68,6 +68,15 @@ class TimeEntryPolicy extends BasePolicy
     }
 
     /**
+     * Spec 0460, D-4: sees the cost of the voci it can already see. Without
+     * it the server sends no cost field at all.
+     */
+    public function viewCost(User $user): bool
+    {
+        return $user->can($this->permission('viewCost'));
+    }
+
+    /**
      * Resource-level: reads and writes any user's segnatempo, and enables the
      * Utente filter (D-8). Consulted per-record by `isOwnedOrManaged()` above,
      * and directly by the endpoints implementing rule R (data_contract) for
@@ -92,7 +101,7 @@ class TimeEntryPolicy extends BasePolicy
      */
     public static function abilities(): array
     {
-        return ['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'manageAll', 'viewAll'];
+        return ['viewAny', 'view', 'create', 'update', 'delete', 'export', 'exportMonthly', 'exportActiveUsers', 'viewCost', 'manageAll', 'viewAll'];
     }
 
     private function withinWrite(User $user, Model $model, string $ability): Response

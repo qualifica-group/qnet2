@@ -45,12 +45,14 @@ beforeAll(async () => {
   await i18n.changeLanguage('en')
 })
 
+// REQUIREMENT CHANGED (spec 0460): the card takes `canViewCost` (false = the cost figures stay hidden).
 describe('TimeEntryDayCard (AC-035)', () => {
   it("renders today expanded, with no collapse control, and shows the entries table", () => {
     const Wrapper = wrapper()
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary()}
           isExpanded
@@ -73,6 +75,7 @@ describe('TimeEntryDayCard (AC-035)', () => {
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary({ date: '2026-09-13' })}
           isExpanded={false}
@@ -94,6 +97,7 @@ describe('TimeEntryDayCard (AC-035)', () => {
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary({ is_active: true, total_minutes: 90, utilization_percentage: 18.75 })}
           isExpanded={false}
@@ -115,6 +119,7 @@ describe('TimeEntryDayCard (AC-035)', () => {
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary({
             status: 'no_target',
@@ -140,6 +145,7 @@ describe('TimeEntryDayCard (AC-035)', () => {
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary({
             absences: [{ id: 2, absence_type_name: 'Permit', is_full_day: false, minutes: 120 }],
@@ -161,6 +167,7 @@ describe('TimeEntryDayCard (AC-035)', () => {
     render(
       <Wrapper>
         <TimeEntryDayCard
+          canViewCost={false}
           canWrite
           day={daySummary({
             status: 'no_target',
@@ -179,5 +186,46 @@ describe('TimeEntryDayCard (AC-035)', () => {
     )
 
     expect(screen.getByText('Company closure: Patron saint')).toBeInTheDocument()
+  })
+})
+
+describe('TimeEntryDayCard cost figure (spec 0460 AC-013)', () => {
+  function renderCard(day: DaySummary) {
+    const Wrapper = wrapper()
+    render(
+      <Wrapper>
+        <TimeEntryDayCard
+          canViewCost
+          canWrite
+          day={day}
+          isExpanded={false}
+          isToday={false}
+          onCreateForDate={vi.fn()}
+          onEditEntry={vi.fn()}
+          onToggle={vi.fn()}
+        />
+      </Wrapper>,
+    )
+  }
+
+  it('shows the cost of the day when the summary carries it', () => {
+    renderCard(daySummary({ cost: { total_cents: 12550, unpriced_minutes: 0 } }))
+
+    expect(screen.getByText('Cost')).toBeInTheDocument()
+    expect(screen.getByText(/^125,50\s*€$/)).toBeInTheDocument()
+    expect(screen.queryByText(/without hourly cost/)).not.toBeInTheDocument()
+  })
+
+  it('names the minutes without hourly cost instead of dropping them', () => {
+    renderCard(daySummary({ cost: { total_cents: 5000, unpriced_minutes: 90 } }))
+
+    expect(screen.getByText('1h 30m without hourly cost')).toBeInTheDocument()
+  })
+
+  it('shows no cost figure when the summary has none', () => {
+    renderCard(daySummary())
+
+    expect(screen.queryByText('Cost')).not.toBeInTheDocument()
+    expect(screen.queryByText(/€/)).not.toBeInTheDocument()
   })
 })

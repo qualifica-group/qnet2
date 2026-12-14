@@ -57,6 +57,8 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number }): TimeEntry {
     user: { id: 1, name: 'Mario Rossi' },
     title: 'Task Demo',
     task_type: { id: 1, name: 'Attività', color: 'blue', icon: 'clipboard-list' },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: null,
     end_time: null,
     minutes: 30,
@@ -183,12 +185,16 @@ describe('TaskTimeEntriesSection — create submits the task-scoped payload', ()
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '00:45' },
     })
+    // REQUIREMENT CHANGED (spec 0460): the note is mandatory (>= 10 characters) and goes in the payload.
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
+      target: { value: 'Verifica del lavoro svolto' },
+    })
     fireEvent.click(screen.getByRole('button', { name: label('timeEntries.task.addButton') }))
 
     await waitFor(() => expect(createTaskTimeEntryMock).toHaveBeenCalled())
     const [calledTaskId, payload] = createTaskTimeEntryMock.mock.calls[0] as [number, Record<string, unknown>]
     expect(calledTaskId).toBe(TASK_ID)
-    expect(payload).toMatchObject({ task_type_id: 1, minutes: 45 })
+    expect(payload).toMatchObject({ task_type_id: 1, minutes: 45, notes: 'Verifica del lavoro svolto' })
     expect(payload).not.toHaveProperty('title')
     expect(payload).not.toHaveProperty('registry_id')
 

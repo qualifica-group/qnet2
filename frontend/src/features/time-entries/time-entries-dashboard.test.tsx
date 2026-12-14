@@ -117,6 +117,8 @@ function selfMeta(overrides: Partial<TimeEntriesListMeta> = {}): TimeEntriesList
     can_export: false,
     can_export_monthly: false,
     can_export_active_users: false,
+    // REQUIREMENT CHANGED (spec 0460): the meta tells whether the cost is visible.
+    can_view_cost: false,
     team: { can_view: true, is_full_list: false, members_count: 2 },
     ...overrides,
   }
@@ -148,6 +150,8 @@ const TEAM: TeamPulse = {
       business_functions: [],
       operational_site: null,
       coverage: { percentage: 60, working_days: 5, tracked_days: 3 },
+      // REQUIREMENT CHANGED (spec 0460): every team member carries its activity figures.
+      activity: { tracked_minutes: 0, tracked_days: 0, entry_count: 0, work_order_entry_count: 0, work_order_entry_percentage: null, missing_note_count: 0 },
       primary_cluster: null,
     },
   ],

@@ -71,6 +71,14 @@ async function fillRequired(title = 'Rientro cliente') {
   openRow('timeEntries.form.scheduleRow')
   fireEvent.change(field('timeEntries.form.minutes'), { target: { value: '01:00' } })
   apply()
+  // REQUIREMENT CHANGED (spec 0460): a draft cannot be submitted without a note of >= 10 characters.
+  await fillNote()
+}
+
+async function fillNote(note = 'Intervento svolto presso il cliente') {
+  openRow('timeEntries.form.notes')
+  fireEvent.change(field('timeEntries.form.notes'), { target: { value: note } })
+  apply()
 }
 
 beforeAll(async () => {
@@ -222,6 +230,8 @@ describe('TimeEntryCreateForm — "Fase" (spec 0163 AC-008)', () => {
       opportunity: null,
       work_order_id: 30,
       work_order: { id: 30, code: 'COM-0001', title: '' },
+      // REQUIREMENT CHANGED (spec 0460): the form adopts the task's category, so the task answer carries it.
+      task_category_id: null,
     } as unknown as TaskDetailWithPermissions)
     renderCreate()
 
@@ -237,8 +247,9 @@ describe('TimeEntryCreateForm — "Fase" (spec 0163 AC-008)', () => {
     apply()
     openRow('timeEntries.form.scheduleRow')
     fireEvent.change(field('timeEntries.form.minutes'), { target: { value: '01:00' } })
+    apply()
+    await fillNote()
     submit()
-
     await waitFor(() => expect(createTimeEntryMock).toHaveBeenCalled())
     const [payload] = createTimeEntryMock.mock.calls[0] as [Record<string, unknown>]
     expect(payload.work_order_stage_id).toBeUndefined()

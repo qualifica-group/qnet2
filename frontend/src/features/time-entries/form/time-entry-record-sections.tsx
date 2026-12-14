@@ -1,6 +1,6 @@
 /**
  * The time entry's rows (spec 0226 D-2), shared by the detail (saved one at a
- * time) and the create draft (kept until Aggiungi): Titolo, Data, Tipo, one
+ * time) and the create draft (kept until Aggiungi): Titolo, Data, Tipo, Categoria, one
  * "Contesto segnatempo" row for the whole D-5 cascade, one "Orario" row for
  * Dalle/Alle/Tempo (the times drive the minutes), Note.
  */
@@ -26,6 +26,7 @@ import { DynamicIcon } from '@/features/custom-fields/dynamic-icon'
 import { badgeColorClass } from '@/features/table/cell-renderers'
 import { TimeEntryContextFields } from '@/features/time-entries/form/time-entry-context-fields'
 import {
+  TimeEntryCategoryField,
   TimeEntryDateField,
   TimeEntryNotesField,
   TimeEntryScheduleFields,
@@ -140,7 +141,7 @@ function SectionShell({ title, icon, children }: SectionShellProps) {
   )
 }
 
-/** "Dettagli": title, date, type, schedule and notes. */
+/** "Dettagli": title, date, type, category, schedule and notes. */
 function TimeEntryActivityRecordSection({ values, form, inline, controls, canEdit }: TimeEntryRecordSectionProps) {
   const { t } = useTranslation()
   // The rows' field controls are typed on the task-embedded shape (no fase), a subset of this form.
@@ -175,6 +176,22 @@ function TimeEntryActivityRecordSection({ values, form, inline, controls, canEdi
         editor={<TimeEntryTypeField control={control} />}
       >
         <TypeValue type={values.task_type} />
+      </RecordInlineField>
+      <RecordInlineField
+        field={TIME_ENTRY_ROW_FIELD.category}
+        label={t('timeEntries.form.category')}
+        inline={inline}
+        // Spec 0460 D-7: a linked task imposes its own category.
+        canEdit={canEdit && !controls.isTaskLinked}
+        editor={
+          <TimeEntryCategoryField
+            control={control}
+            selected={values.task_category}
+            isTaskLinked={controls.isTaskLinked}
+          />
+        }
+      >
+        <TypeValue type={values.task_category} />
       </RecordInlineField>
       <RecordInlineField
         field={TIME_ENTRY_ROW_FIELD.schedule}

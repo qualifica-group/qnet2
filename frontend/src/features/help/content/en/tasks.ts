@@ -294,7 +294,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it.",
+          text: "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is required (at least 10 characters describing what you did) and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too.",
         },
         {
           type: 'note',

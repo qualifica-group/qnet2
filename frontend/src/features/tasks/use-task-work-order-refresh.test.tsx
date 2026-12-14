@@ -27,7 +27,8 @@ vi.mock('@/features/work-orders/api', async () => {
 
 const WORK_ORDER_ID = 4
 const FRESH_DETAIL = { id: WORK_ORDER_ID, code: 'COM-0004' } as WorkOrderDetailWithPermissions
-const COMPLETE_PAYLOAD = { time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 30 } }
+// REQUIREMENT CHANGED (spec 0460): the completion time entry carries a mandatory note.
+const COMPLETE_PAYLOAD = { time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 30, notes: 'Lavoro svolto per il cliente' } }
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
