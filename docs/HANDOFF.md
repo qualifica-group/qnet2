@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## IP e collegamento MCP nel log degli errori del backend (2026-12-14) - COMMITTATO (`main`), non ancora in produzione
+
+- Contesto: indagine sui 403 di domenica 13/12 (utenti 104 e 91): le richieste venivano da ChatGPT tramite collegamenti MCP (`mcp_links` 14 e 4), e il log non diceva ne' l'IP ne' il collegamento. Richiesta utente: aggiungere l'IP di chi usa QNET nei log.
+- `App\Support\Logging\RequestOrigin::of()` -> `ip`, `mcp_link_id` (attributo `McpLink::REQUEST_ATTRIBUTE` messo da `EnforceMcpLinkLife`), `mcp_client` (una lettura per chiave, solo sul percorso d'errore); `facts()` -> righe Teams `IP` e `MCP link` ("<id> (<client>)", solo per una richiesta da collegamento). Usato in `BaseApiController::handleControllerException`, nel log `[BACKEND] API internal error` e nell'avviso Teams.
+- Limite noto: per le chiamate MCP l'IP e' quello del server del connettore (chiama `https://api-app.qualifica.cloud`), non della persona; le chiamate partono dai server del client AI. L'IP utile (browser che digita la password all'apertura del collegamento) lo vede solo il connettore (`ArexJrr/qnet2-mcp-connettore`, fuori da questo repo): da aggiungere li' all'evento `accesso` del registro di audit, oppure accendere l'access log nginx di `mcp.qualifica.cloud` (oggi `access_log off`, come api-app).
+- Test: `tests/Feature/McpLinks/McpLinkErrorOriginTest.php` (4 casi: log e Teams, con e senza collegamento). Manuale: nessun impatto (log interno).
+- Accesso a produzione: vedi la memoria `contabo-server-access` (sudo -n, registro audit del connettore via `connettore_read`).
+
 ## Sync automatico Formalab solo in produzione (2026-12-11) - COMMITTATO (`main`), attivo su staging/testing dal deploy
 
 - Decisione utente: su staging e testing l'automazione Formalab non deve esistere. Contesto (punto D della lentezza delle :00): testing faceva un sync completo da ~94 s ogni ora insieme a quello di produzione (~44 s); staging apriva un run ogni ora senza worker `formalab` (420 job fermi in coda, run chiusi come falliti dopo un'ora).
