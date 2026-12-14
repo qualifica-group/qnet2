@@ -71,6 +71,9 @@
     D-10 Confine vecchio/nuovo (spec 0372 D-6): una commessa modificata in qnet-2 non e' piu' stata riallineata dal
         legacy. Per ogni commessa valgono quindi le righe legacy fino alla sua prima voce nello storico qnet-2 e le
         righe recuperate da qnet-2 da li' in poi: il passo legacy del seeder (D-8) scarta le righe successive alla prima voce.
+        Rev. 2026-12-14 (decisione utente): scarta anche, per tutte le commesse, le righe legacy dalla fine dell'ultima
+        migrazione delle commesse in poi (max `updated_at` dei `migration_runs` `work-orders` completati, fedele alla
+        produzione): dopo, il legacy non e' piu' arrivato in qnet-2. Vale il primo dei due momenti.
     D-8 Recupero del legacy (consegna 3), passo 1 dello stesso seeder, `LegacyPhaseChangeImporter`, letto con `LegacyRealignClient::records` (only_ids, 100 per volta) come
         `QualificaWorkOrderAssignmentDateSeeder`; nessuna sorgente nella pagina Migrazioni. Il legacy espone
         `GET migration/work-order-phase-changes` con le righe gia' pronte (backend.md §9, `LegacyWorkOrderPhaseChanges`):
@@ -143,7 +146,7 @@
       provenienza IT/EN; guide in-app work-orders IT/EN aggiornate.</criterion>
     <criterion id="AC-008">(consegna 2) Il passo 1 del seeder crea le righe recovered secondo D-7, rieseguito non ne
       aggiunge.</criterion>
-    <criterion id="AC-009">(consegna 3) Il passo 2 del seeder scrive le righe legacy secondo D-8/D-10, rieseguito non ne
+    <criterion id="AC-009">(consegna 3) Il passo 1 del seeder scrive le righe legacy secondo D-8/D-10, rieseguito non ne
       aggiunge, e mostra i passaggi senza data; report di fine import con scelte e commesse senza data.</criterion>
   </acceptance>
 </spec>

@@ -21,9 +21,10 @@ use Throwable;
  * skipped: [reason] }`); each change is written insert-or-ignore on its `source_key`, so a
  * second run writes nothing.
  *
- * qnet-2 rules only: a change at or after the commessa's first qnet-2 activity is dropped
- * (from there the commessa was no longer realigned and its history is qnet-2's, D-10); an
- * invalid phase, origin or date is reported, never repaired. The legacy's own reasons for a
+ * qnet-2 rules only: a change at or after the last work-order migration is dropped (it never
+ * reached qnet-2), and so is one at or after the commessa's first qnet-2 activity (from there
+ * the commessa was no longer realigned and its history is qnet-2's, D-10); an invalid phase,
+ * origin or date is reported, never repaired. The legacy's own reasons for a
  * change it could not date are returned as warnings.
  */
 final class LegacyPhaseChangeImporter
@@ -32,9 +33,10 @@ final class LegacyPhaseChangeImporter
 
     /**
      * @param  array<string, mixed>  $record  one item of the legacy endpoint
+     * @param  CarbonImmutable|null  $migratedUntil  the end of the last work-order migration, null without one
      * @return array{written: int, warnings: list<string>}
      */
-    public function import(int $workOrderId, array $record): array
+    public function import(int $workOrderId, array $record, ?CarbonImmutable $migratedUntil): array
     {
         $externalId = $record['id'] ?? '?';
 
@@ -42,7 +44,7 @@ final class LegacyPhaseChangeImporter
         $warnings = array_values(array_map(static fn (mixed $reason): string => "Commessa legacy {$externalId}: ".$reason, (array) ($record['skipped'] ?? [])));
 
         // Step 2: each change through the qnet-2 rules
-        $touchedAt = $this->firstQnet2Activity($workOrderId);
+        $touchedAt = collect([$this->firstQnet2Activity($workOrderId), $migratedUntil])->filter()->min();
         $rows = [];
         foreach ((array) ($record['changes'] ?? []) as $change) {
             $row = $this->toRow($workOrderId, (array) $change, $touchedAt, $externalId, $warnings);
@@ -77,7 +79,7 @@ final class LegacyPhaseChangeImporter
             return null;
         }
 
-        // D-10: from the first qnet-2 activity on, the history is qnet-2's.
+        // D-10: from the last migration or the first qnet-2 activity on, the legacy did not reach qnet-2.
         if ($touchedAt !== null && $at->greaterThanOrEqualTo($touchedAt)) {
             return null;
         }

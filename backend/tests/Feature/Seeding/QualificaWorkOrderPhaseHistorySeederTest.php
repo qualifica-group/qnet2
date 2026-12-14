@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\MigrationStatus;
 use App\Enums\WorkOrderWorkPhase;
+use App\Models\MigrationRun;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderPhaseChange;
@@ -101,6 +103,20 @@ it('D-10: keeps the legacy changes before the first qnet-2 activity, then resume
 
     expect(array_column(phaseSeederRows($workOrder), 'key'))->toBe(['legacy-date:501:born', 'legacy-date:501:in_progress', "recovered:{$closed}"])
         ->and(WorkOrderPhaseChange::query()->where('source_key', "recovered:{$closed}")->value('from_phase'))->toBe(WorkOrderWorkPhase::InProgress);
+});
+
+it('D-10: drops the legacy changes made after the last work-order migration, which never reached qnet-2', function () {
+    $workOrder = phaseSeederWorkOrder(502);
+    $run = MigrationRun::query()->create(['source' => 'work-orders', 'user_id' => User::factory()->create()->id, 'status' => MigrationStatus::Completed->value]);
+    $run->forceFill(['updated_at' => '2026-11-10 14:19:05'])->saveQuietly();
+
+    runPhaseHistorySeeder([['id' => 502, 'skipped' => [], 'changes' => [
+        phaseSeederChange('legacy-date:502:born', null, 'to_plan', '2026-01-05 00:00:00', 'legacy_date'),
+        phaseSeederChange('legacy-log:903', 'to_plan', 'in_progress', '2026-11-10 14:19:04'),
+        phaseSeederChange('legacy-log:904', 'in_progress', 'completed', '2026-12-12 09:00:00'),
+    ]]]);
+
+    expect(array_column(phaseSeederRows($workOrder), 'key'))->toBe(['legacy-date:502:born', 'legacy-log:903']);
 });
 
 it('skips a commessa the legacy does not send, and reports the legacy reasons and the invalid changes, never repairing them', function () {
