@@ -5,6 +5,7 @@
  * `TimeEntryDayCard` owns the expand/collapse click on the wrapping block.
  */
 
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,8 @@ interface TimeEntryDayCompositionProps {
   isExpanded: boolean
   canCreate: boolean
   onCreateForDate: () => void
+  /** The day note, shown collapsed right before the "+" (user request 2026-12-14); expanded it has its own row. */
+  dayNote?: ReactNode
 }
 
 export function TimeEntryDayComposition({
@@ -27,16 +30,18 @@ export function TimeEntryDayComposition({
   isExpanded,
   canCreate,
   onCreateForDate,
+  dayNote,
 }: TimeEntryDayCompositionProps) {
   const { t } = useTranslation()
   const composition = buildDayComposition(day)
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-sm font-semibold text-foreground">
-          {t('timeEntries.dayCard.compositionTitle')}
-        </div>
+      <div className={cn('mb-3 flex items-center gap-3', isExpanded ? 'justify-between' : 'justify-end')}>
+        {/* The title only in an expanded card (user request 2026-12-14): collapsed, the bar speaks for itself. */}
+        {isExpanded ? (
+          <div className="text-sm font-semibold text-foreground">{t('timeEntries.dayCard.compositionTitle')}</div>
+        ) : null}
         <div className="text-sm font-semibold text-foreground">
           {t('timeEntries.dayCard.total')}: {formatMinutesLabel(day.total_minutes)}
           {day.target_minutes > 0 ? (
@@ -93,13 +98,15 @@ export function TimeEntryDayComposition({
           isExpanded ? '' : 'items-center justify-between gap-2',
         )}
       >
+        {/* Collapsed: the day note at the far left, the legend, the "+" at the far right (user request 2026-12-14). */}
+        {!isExpanded && dayNote ? <div className="min-w-48 max-w-xl flex-1">{dayNote}</div> : null}
         <TimeEntryDistributionLegend distribution={composition.distribution} />
         {!isExpanded && canCreate ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 aria-label={t('timeEntries.page.newTimeEntry')}
-                className="size-6 p-0"
+                className="ml-auto size-6 shrink-0 p-0"
                 onClick={(event) => {
                   event.stopPropagation()
                   onCreateForDate()

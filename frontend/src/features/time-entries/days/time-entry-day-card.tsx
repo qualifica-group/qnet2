@@ -100,6 +100,14 @@ export function TimeEntryDayCard({
     }
   }
 
+  const hasDayNoteSlot = canWrite || Boolean(day.day_note)
+  // Clicks inside the note never reach the card's own expand/collapse handlers.
+  const dayNote = (
+    <div onClick={(event) => event.stopPropagation()}>
+      <TimeEntryDayNote canWrite={canWrite} date={day.date} note={day.day_note} selectedUserId={selectedUserId} />
+    </div>
+  )
+
   return (
     <Card className="gap-0 overflow-hidden py-0" data-day-card>
       <CardContent className="p-0">
@@ -149,30 +157,29 @@ export function TimeEntryDayCard({
             <TimeEntryDayComposition
               canCreate={canWrite}
               day={day}
+              dayNote={hasDayNoteSlot ? dayNote : undefined}
               isExpanded={isExpanded}
               onCreateForDate={() => onCreateForDate(day.date)}
             />
           </div>
 
-          {/* One row (user request 2026-12-14): the day note on the left, growing into its editor on click,
-              "Nuovo segnatempo" on the right, both aligned on the top edge. */}
-          {canWrite || day.day_note ? (
-            <div className="mt-3 flex items-start gap-2">
-              <div className="min-w-0 flex-1" onClick={(event) => event.stopPropagation()}>
-                <TimeEntryDayNote canWrite={canWrite} date={day.date} note={day.day_note} selectedUserId={selectedUserId} />
-              </div>
-              {isExpanded && canWrite ? (
-                <Button className="shrink-0" onClick={() => onCreateForDate(day.date)} size="sm" type="button">
-                  <Plus aria-hidden="true" className="size-4" />
-                  {t('timeEntries.page.newTimeEntry')}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* The entries slide open and closed (user request 2026-12-14), same height animation as the form sections. */}
+          {/* The day note row and the entries slide open and closed (user requests 2026-12-14), same height
+              animation as the form sections. */}
           <Collapsible open={isExpanded}>
             <CollapsibleContent className="form-section-collapsible-content">
+              {/* The day note on the left, growing into its editor on click, "Nuovo segnatempo" on the right. */}
+              {hasDayNoteSlot ? (
+                <div className="mt-3 flex items-start gap-2">
+                  <div className="min-w-0 flex-1">{dayNote}</div>
+                  {canWrite ? (
+                    <Button className="shrink-0" onClick={() => onCreateForDate(day.date)} size="sm" type="button">
+                      <Plus aria-hidden="true" className="size-4" />
+                      {t('timeEntries.page.newTimeEntry')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="pt-2">
                 <TimeEntryDayEntriesTable
                   canViewCost={canViewCost}
@@ -194,16 +201,12 @@ export function TimeEntryDayCardSkeleton() {
   return (
     <Card className="gap-0 overflow-hidden py-0">
       <CardContent className="p-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/15 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-3 bg-muted/15 px-3 py-2">
           <Skeleton className="h-5 w-24 rounded-full" />
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-5 w-20 rounded-full" />
           <Skeleton className="h-6 w-20 rounded-md" />
           <Skeleton className="h-6 w-20 rounded-md" />
-        </div>
-        <div className="px-3 py-2">
-          <Skeleton className="mb-2 h-3 w-full" />
-          <Skeleton className="h-3 w-full rounded-full" />
         </div>
       </CardContent>
     </Card>
