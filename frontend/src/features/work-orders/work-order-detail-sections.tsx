@@ -16,6 +16,7 @@ import { WorkOrderClientInfoSection } from '@/features/work-orders/work-order-cl
 import { WorkOrderContractDataPanel } from '@/features/work-orders/work-order-detail-contract-data-panel'
 import { WorkOrderDescriptionSections } from '@/features/work-orders/work-order-record-description'
 import { WorkOrderDescriptionCalloutRow } from '@/features/work-orders/work-order-record-identity'
+import { WorkOrderPhaseHistorySection } from '@/features/work-orders/work-order-phase-history-section'
 import { WorkOrderProgressSection } from '@/features/work-orders/work-order-progress-section'
 import { WorkOrderForceCloseReasonRow, WorkOrderStartDateRow } from '@/features/work-orders/work-order-record-rows'
 import {
@@ -104,7 +105,7 @@ function WorkOrderCompanySection({ workOrder }: { workOrder: WorkOrderDetailWith
  * each product with its payment fields (spec 0403) and the totals; no title
  * and no commessa-wide payment status, user directive 2026-11-16; no Importo,
  * user directive 2026-11-27),
- * "Avanzamento commessa" (the "Stato lavorazione" moved to the header, user
+ * "Avanzamento commessa", "Storico stati" (spec 0459) (the "Stato lavorazione" moved to the header, user
  * directive 2026-11-27). The Team block is the "Responsabili e Partecipanti"
  * action of the "..." menu (user directive 2026-11-27). Right: the "Descrizione" callout (user
  * decision 2026-11-27), "Riferimenti società", "Data richiamo", "Descrizione
@@ -157,6 +158,7 @@ export function WorkOrderDetailSections({ workOrder, editor, onChanged }: Detail
           <WorkOrderForceCloseReasonRow reason={workOrder.is_force_closed ? workOrder.force_close_reason : null} />
         </WorkOrderContractDataPanel>
         <WorkOrderProgressSection workOrder={workOrder} onChanged={onChanged} />
+        <WorkOrderPhaseHistorySection workOrderId={workOrder.id} currentPhase={workOrder.status.value} />
       </div>
       <div className={RECORD_COLUMN_CLASS}>
         {/* User decision 2026-11-27: the description (the yellow callout) heads the right column. */}

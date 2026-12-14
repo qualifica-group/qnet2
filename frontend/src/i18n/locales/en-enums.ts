@@ -213,6 +213,13 @@ export const enums = {
     cancelled: 'Cancelled',
     terminated: 'Terminated',
   },
+  // Where a work order phase change comes from (spec 0459 D-2), shown in the "Status history" and in the domain filter.
+  work_order_phase_change_origin: {
+    app: 'Recorded by QNet',
+    recovered: 'Recovered from the change log',
+    legacy_log: 'Previous QNet history',
+    legacy_date: 'Previous QNet date',
+  },
   // Work order proforma state (spec 0407), filter values of the "€" column.
   work_order_proforma_status: {
     none: 'Not requested',

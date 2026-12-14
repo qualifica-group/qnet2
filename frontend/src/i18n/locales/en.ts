@@ -86,6 +86,7 @@ import { fieldChangeRequests } from './en-field-change-requests'
 import { documentLayouts } from './en-document-layouts'
 import { dashboard } from './en-dashboard'
 import { workOrderPage } from './en-work-order-page'
+import { workOrderPhaseChanges } from './en-work-order-phase-changes'
 import { navigation } from './en-navigation'
 import { settings } from './en-settings'
 import { agentSalesReport } from './en-agent-sales-report'
@@ -509,6 +510,7 @@ export const en = {
   documentLayouts,
   dashboard,
   workOrderPage,
+  workOrderPhaseChanges,
   help,
   apiIntegrations,
   apiClients,

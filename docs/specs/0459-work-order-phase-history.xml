@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0459-work-order-phase-history" status="approved" owner="utente" date="2026-12-14">
+
+  <goal>
+    Richiesta utente 2026-12-14 (report serale dei coordinatori): ogni commessa ha lo storico dei cambi di stato
+    (fase: da pianificare, in lavorazione, completata, annullata, disdetta) con data, utente e provenienza del dato,
+    leggibile nel dettaglio e, per tutte le commesse in una volta, dall'API. Il nuovo registra ogni cambio da ora;
+    le date dei cambi gia' avvenuti si recuperano dallo storico modifiche di qnet-2 e dal QNet legacy.
+  </goal>
+
+  <context>
+    - La fase e' `work_orders.work_phase` (spec 0395), mossa solo da WorkOrderWorkPhaseTracker e dall'import legacy.
+      Non e' #[Fillable], quindi non entra nello storico modifiche; annullamento/disdetta/riattivazione del contratto
+      la aggiornano in blocco (query builder), senza eventi.
+    - Storico qnet-2 utilizzabile per il recupero (dal 2026-11-09): cambi di `is_force_closed` con data e utente (anche
+      quelli fatti dalla chiusura del contratto, che salva ogni commessa), voce "People and request fields change"
+      con i Responsabili aggiunti, cambi di `contract_status_id` dei contratti.
+    - Legacy: `orders.status` 1..5 = to_plan, in_progress, completed, cancelled, terminated. Storico `activity_log`
+      (subject App\Models\Order, `properties.old.status` -> `properties.attributes.status`) da 2022-03: 4.217 cambi
+      (1->2 2.739, 2->3 1.416, 3->2 61, 1->3 1). Annullamenti (ConfirmDelete) e disdette (DisdettaCommesseService)
+      sono update in blocco, mai nello storico. Ripieghi: `orders.dateend` (scritto quando si chiude l'ultimo servizio,
+      non da "Forza chiusura"), `orderisos.data_inizio_lavorazione`, `quotations.declined_data`, `orders.created_at`.
+    - In qnet-2 la `dateend` legacy e' finita solo come testo "Data fine (legacy): ..." nella descrizione.
+    - Precedenti: spec 0365 (QuoteAcceptedDatesSource, recupero di date dal legacy), WorkOrderLastNoteColumns (colonne
+      data derivate dell'elenco commesse), backend.md §9 (il legacy manda i dati pronti).
+  </context>
+
+  <decisions>
+    D-1 Tabella `work_order_phase_changes` (model WorkOrderPhaseChange): una riga per cambio di fase. Non si modifica ne'
+        si cancella dall'interfaccia; segue la commessa (cascadeOnDelete).
+    D-2 Provenienza (`origin`, enum WorkOrderPhaseChangeOrigin, form enum `work_order_phase_change_origin`):
+        `app` registrato da qnet-2 nel momento del cambio; `recovered` ricostruito dallo storico modifiche di qnet-2;
+        `legacy_log` dallo storico modifiche del legacy; `legacy_date` da un campo data del legacy (giorno senza ora).
+    D-3 Il nuovo registra (origin `app`, utente = chi agisce, null senza utente): la nascita della commessa (null ->
+        fase iniziale), ogni cambio di `follow()` (Responsabile aggiunto, chiusura forzata, riapertura), annullamento,
+        disdetta e riattivazione del contratto (una riga per ogni commessa la cui fase cambia). Solo cambi reali
+        (from != to). L'import legacy e il riallineamento NON registrano: le date vere arrivano dal recupero (D-8).
+    D-4 Lettura nel dettaglio: sezione "Storico stati" nella tab Info (colonna sinistra, dopo "Avanzamento
+        commessa"), elenco cronologico dal piu' recente: data e ora (solo data per `legacy_date`), fase di partenza ->
+        fase di arrivo (badge), utente, provenienza se diversa da `app`. Vuota: "Nessun cambio di stato registrato".
+    D-5 Lettura in blocco: dominio tabellare di sola lettura `work-order-phase-changes` (POST tables/.../rows), senza
+        pagina di menu. Righe limitate alle commesse che l'utente vede (WorkOrderVisibilityScope +
+        WorkOrderTypeAccess), autorizzazione `viewAny` delle commesse.
+    D-6 Elenco commesse: tre colonne data, nascoste di default, filtrabili e ordinabili:
+        `planned_at` ultima entrata in `in_progress`, vuota se la commessa e' ora `to_plan`;
+        `closed_at` ultima entrata in `completed`/`cancelled`, solo se la commessa e' ora completata o annullata;
+        `terminated_at` ultima entrata in `terminated`, solo se la commessa e' ora disdetta.
+    D-7 Recupero del nuovo (consegna 2), passo 2 del seeder una tantum `QualificaWorkOrderPhaseHistorySeeder`
+        (richiesta utente 2026-12-14: "seeder one shot per sistemare queste date"; sostituisce il comando previsto),
+        servizio `WorkOrderPhaseRecovery`, rieseguibile senza doppioni (`source_key` = `recovered:<activity id>[:<suffisso>]`, insert-or-ignore), origin `recovered`, utente
+        = causer della voce, data = data della voce. Legge solo le voci PRIMA della prima riga `app` (da li' registra
+        il nuovo). Le stesse regole del tracker riapplicate allo storico qnet-2 (rev. 2026-12-14):
+        - nascita (voce `created`) solo per le commesse nate in qnet-2 (`old_id` null): null -> to_plan, poi
+          -> chiusura se nata chiusa, altrimenti -> in_progress se aveva Responsabili alla nascita;
+        - Responsabile aggiunto ("People and request fields change") -> in_progress se la fase era to_plan; con fase
+          ignota (commessa del legacy) solo se prima non aveva Responsabili e non era chiusa;
+        - chiusura forzata false->true: motivo "Contratto disdetto"/"Contract terminated" -> terminated, motivo
+          "Contratto annullato"/"Contract cancelled" -> cancelled; l'ultima chiusura di una commessa ancora chiusa
+          -> la sua fase attuale (il riempimento del 12/10 l'ha scelta dallo stato lavorazione finale); altrimenti
+          completed se lo stato lavorazione dopo la chiusura (voce "Work order working status change" entro 10 s,
+          o lo stato a quel momento) e' del gruppo completed, cancelled se no;
+        - chiusura forzata true->false: motivo precedente "Contratto disdetto" -> la fase prima della disdetta
+          (to_plan se ignota), altrimenti in_progress con Responsabili a quel momento, to_plan senza;
+        - contratto annullato (voce contracts verso lo stato di system_key cancelled): le commesse del contratto gia'
+          chiuse (nessuna chiusura forzata registrata in quel momento) e completate a quel momento -> cancelled.
+        Responsabili, chiusura e stato "a quel momento" si leggono dalle voci vicine (l'ultima prima: valore nuovo;
+        altrimenti la prima dopo: valore vecchio; altrimenti il valore attuale). `from_phase` = la fase ricostruita,
+        oppure, se ignota, quella che la regola presuppone. Rev. 2026-12-14 (analisi sui dati reali: 31 salti nella catena):
+        una commessa migrata riparte dall'ultima fase che le sue righe legacy hanno raggiunto prima del primo evento
+        qnet-2, quindi questo passo gira DOPO quello legacy; ignota solo senza righe legacy.
+    D-10 Confine vecchio/nuovo (spec 0372 D-6): una commessa modificata in qnet-2 non e' piu' stata riallineata dal
+        legacy. Per ogni commessa valgono quindi le righe legacy fino alla sua prima voce nello storico qnet-2 e le
+        righe recuperate da qnet-2 da li' in poi: il passo legacy del seeder (D-8) scarta le righe successive alla prima voce.
+    D-8 Recupero del legacy (consegna 3), passo 1 dello stesso seeder, `LegacyPhaseChangeImporter`, letto con `LegacyRealignClient::records` (only_ids, 100 per volta) come
+        `QualificaWorkOrderAssignmentDateSeeder`; nessuna sorgente nella pagina Migrazioni. Il legacy espone
+        `GET migration/work-order-phase-changes` con le righe gia' pronte (backend.md §9, `LegacyWorkOrderPhaseChanges`):
+        nascita = giorno di `orders.created_at` (legacy_date); storico `activity_log` dei cambi di `orders.status`
+        (legacy_log, ora convertita da Europe/Rome a UTC, utente se esiste); dove lo storico manca (legacy_date, giorno):
+        `orderisos.data_inizio_lavorazione` (con le 4 correzioni d'anno) -> in_progress, `orders.dateend` -> completed
+        (anche per un'annullata: su un'annullata e' la data della chiusura precedente, verificato 773/773),
+        `quotations.declined_data` -> cancelled. La disdetta non ha date nel legacy: nessuna riga. Nessuna data
+        inventata; date prima della creazione, dopo la chiusura o nel futuro scartate; ogni passaggio senza data va in
+        `skipped` con il motivo, mostrato dal seeder e nel report ~/Downloads/esiti dagli import/. qnet-2 fa solo lookup
+        old_id + insert-or-ignore su `source_key`. Nessuno scarto "stesso stato stesso giorno": con D-10 le righe legacy
+        stanno prima della prima attivita' qnet-2 e quelle recuperate dopo, non si sovrappongono. Se lo stesso
+        passaggio (commessa, fase di arrivo, giorno) esiste gia' con origin app o recovered, la riga legacy si scarta.
+    D-9 Fuori: lo "Stato lavorazione" (work_order_workflow_status), gia' nello storico modifiche di ogni commessa.
+  </decisions>
+
+  <data_model>
+    <table name="work_order_phase_changes">
+      <column name="id" type="bigint pk"/>
+      <column name="work_order_id" type="foreignId work_orders cascadeOnDelete"/>
+      <column name="from_phase" type="string(20) nullable" note="null = nascita della commessa"/>
+      <column name="to_phase" type="string(20)"/>
+      <column name="changed_at" type="datetime" note="UTC; per legacy_date mezzanotte del giorno"/>
+      <column name="changed_by" type="foreignId users nullable nullOnDelete"/>
+      <column name="origin" type="string(20)" note="WorkOrderPhaseChangeOrigin"/>
+      <column name="source_key" type="string(64) nullable unique" note="chiave di idempotenza dei recuperi; null per app"/>
+      <column name="timestamps"/>
+      <index columns="work_order_id, changed_at"/>
+      <index columns="to_phase, changed_at"/>
+    </table>
+  </data_model>
+
+  <data_contract>
+    <shape name="WorkOrderPhaseChangeResource">
+      { id: int, work_order_id: int, from_phase: string|null, to_phase: string, changed_at: ISO8601,
+        changed_by: { id: int, name: string }|null, origin: "app"|"recovered"|"legacy_log"|"legacy_date" }
+    </shape>
+    <endpoint method="GET" path="/api/work-orders/{workOrder}/phase-changes">
+      <response status="200">{ success: true, data: WorkOrderPhaseChangeResource[] } ordinate per changed_at desc, id desc</response>
+      <errors>401; 403 senza WorkOrderPolicy view; 404</errors>
+    </endpoint>
+    <shape name="SSRM work-order-phase-changes">
+      colonne: work_order_id (number, nascosta), work_order_code (text, filtro text), work_order_title (text, filtro
+      text), from_phase (badge, set, enumKey work_order_work_phase), to_phase (badge, set, enumKey
+      work_order_work_phase), changed_at (datetime, filtro date), changed_by (text, filtro text), origin (badge, set,
+      enumKey work_order_phase_change_origin). Ordinamento di default changed_at desc. Nessuna azione.
+    </shape>
+    <shape name="SSRM work-orders">aggiunge `planned_at`, `closed_at`, `terminated_at` (type date, filterType date,
+      visible false, sortable, filterable).</shape>
+    <shape name="GET migration/work-order-phase-changes (legacy, consegna 3)">
+      { items: [ { id: orders.id, changes: [ { source_key: string, from_phase: string|null, to_phase: string,
+        changed_at: "Y-m-d H:i:s" (UTC), causer_old_id: int|null, origin: "legacy_log"|"legacy_date" } ],
+        skipped: [motivo] } ], pagination } paginato per commessa, con only_ids/updated_since/search come le altre
+    </shape>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Creare una commessa registra null -> to_plan (e, se nasce con un Responsabile o chiusa, il
+      passaggio successivo) con l'utente; aggiungere il primo Responsabile registra to_plan -> in_progress; chiusura
+      forzata e riapertura registrano il cambio; un salvataggio che non cambia fase non registra nulla.</criterion>
+    <criterion id="AC-002">Annullare, disdire e riattivare un contratto registra una riga per ogni sua commessa la
+      cui fase cambia (le commesse gia' chiuse non disdette restano senza riga).</criterion>
+    <criterion id="AC-003">L'import legacy di una commessa non registra righe.</criterion>
+    <criterion id="AC-004">GET phase-changes: 200 con le righe in ordine, 403 senza permesso di vista, 404 su
+      commessa inesistente.</criterion>
+    <criterion id="AC-005">Dominio work-order-phase-changes: righe solo delle commesse visibili all'utente, filtri per
+      fase, data e provenienza; 403 senza viewAny delle commesse.</criterion>
+    <criterion id="AC-006">Colonne planned_at/closed_at/terminated_at: valore, filtro e ordinamento secondo D-6.</criterion>
+    <criterion id="AC-007">FE: sezione "Storico stati" nel dettaglio commessa; etichette delle colonne e della
+      provenienza IT/EN; guide in-app work-orders IT/EN aggiornate.</criterion>
+    <criterion id="AC-008">(consegna 2) Il passo 1 del seeder crea le righe recovered secondo D-7, rieseguito non ne
+      aggiunge.</criterion>
+    <criterion id="AC-009">(consegna 3) Il passo 2 del seeder scrive le righe legacy secondo D-8/D-10, rieseguito non ne
+      aggiunge, e mostra i passaggi senza data; report di fine import con scelte e commesse senza data.</criterion>
+  </acceptance>
+</spec>

@@ -19,6 +19,7 @@ use App\Enums\SupplierCommissionDirection;
 use App\Enums\TaskAssignmentScope;
 use App\Enums\TaskDueWindow;
 use App\Enums\TaskListStatus;
+use App\Enums\WorkOrderPhaseChangeOrigin;
 use App\Enums\WorkOrderType;
 use App\Enums\WorkOrderWorkPhase;
 
@@ -92,6 +93,8 @@ return [
         'task_assignment_scope' => TaskAssignmentScope::class,
         // The status of a commessa (spec 0395): grid `status` badge and the Commesse tabs.
         'work_order_work_phase' => WorkOrderWorkPhase::class,
+        // Where a phase-history date comes from (spec 0459): `origin` badge of work-order-phase-changes.
+        'work_order_phase_change_origin' => WorkOrderPhaseChangeOrigin::class,
         // Product typology Supplier commission direction (spec 0202): the
         // typology form's Received/Paid select and the grid's badge column.
         'supplier_commission_direction' => SupplierCommissionDirection::class,

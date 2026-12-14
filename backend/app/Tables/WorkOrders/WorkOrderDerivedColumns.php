@@ -77,6 +77,7 @@ final class WorkOrderDerivedColumns
         private readonly WorkOrderLinePaymentStatusColumn $linePaymentStatusColumn,
         private readonly WorkOrderAmountColumns $amountColumns,
         private readonly WorkOrderLastNoteColumns $lastNoteColumns,
+        private readonly WorkOrderPhaseDateColumns $phaseDateColumns,
     ) {}
 
     /**
@@ -112,6 +113,12 @@ final class WorkOrderDerivedColumns
 
         if (WorkOrderLastNoteColumns::handles($columnId)) {
             $this->lastNoteColumns->applyFilter($query, $columnId, $columnConfig, $filter);
+
+            return true;
+        }
+
+        if (WorkOrderPhaseDateColumns::handles($columnId)) {
+            $this->phaseDateColumns->applyFilter($query, $columnId, $columnConfig, $filter);
 
             return true;
         }
@@ -235,6 +242,12 @@ final class WorkOrderDerivedColumns
 
         if (WorkOrderLastNoteColumns::handles($columnId)) {
             $this->lastNoteColumns->applySort($query, $columnId, $direction);
+
+            return true;
+        }
+
+        if (WorkOrderPhaseDateColumns::handles($columnId)) {
+            $this->phaseDateColumns->applySort($query, $columnId, $direction);
 
             return true;
         }

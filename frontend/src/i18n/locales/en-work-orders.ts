@@ -33,6 +33,13 @@ export const workOrders = {
     initial: 'Initial',
     renewal: 'Renewal {{number}}',
   },
+  // Spec 0459: "Phase history" in the Info tab of the detail.
+  phaseHistory: {
+    title: 'Status history',
+    empty: 'No status change recorded',
+    created: 'Created',
+    loadError: 'Could not load the status history. Try again.',
+  },
   progress: {
     title: 'Work order progress list no. {{code}}',
     action: 'Work order progress',
@@ -89,6 +96,9 @@ export const workOrders = {
     line_payment_statuses: 'Payment status',
     consultancy_amount: 'Consultancy amount',
     total_revenue: 'Total revenue',
+    planned_at: 'Planning date',
+    closed_at: 'Closing date',
+    terminated_at: 'Termination date',
     last_note_at: 'Last note date',
     supervisor_last_note_at: 'Last supervisor note',
     created_at: 'Created at',

@@ -157,7 +157,8 @@ describe('WorkOrderDetailView — record skeleton layout (spec 0331)', () => {
     const rightColumn = columnOf(/company references/i)
     expect(rightColumn).not.toBe(leftColumn)
     expect(rightColumn?.parentElement).toBe(leftColumn?.parentElement)
-    expect(columnTitles(leftColumn)).toEqual(['client info', 'work order contract data', 'work order progress'])
+    // REQUIREMENT CHANGED (spec 0459 D-4): "Storico stati" follows "Avanzamento commessa".
+    expect(columnTitles(leftColumn)).toEqual(['client info', 'work order contract data', 'work order progress', 'status history'])
     // REQUIREMENT CHANGED (user decision 2026-11-27): the description callout heads the right column.
     expect(columnTitles(rightColumn).slice(0, 5)).toEqual([
       'description',
