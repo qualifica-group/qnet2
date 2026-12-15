@@ -19,8 +19,8 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\QualificaCatalog\ReporterCommissionCatalogue as Catalogue;
 use Database\Seeders\QualificaCatalog\ReporterCommissionRules;
 use Database\Seeders\QualificaCatalog\ReporterCommissionTargets;
+use Database\Seeders\Support\ReferentNameIndex;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 /**
  * The client's reporters and their personal commission rules (user directives
@@ -39,9 +39,6 @@ use Illuminate\Support\Str;
  */
 class QualificaReporterCommissionSeeder extends Seeder
 {
-    /** @var array<string, list<int>>|null */
-    private ?array $referentIdsByName = null;
-
     /** @var array<string, true> */
     private array $warnings = [];
 
@@ -49,6 +46,7 @@ class QualificaReporterCommissionSeeder extends Seeder
         private readonly ReferentService $referents,
         private readonly ReporterCommissionTargets $targets,
         private readonly ReporterCommissionRules $rules,
+        private readonly ReferentNameIndex $names,
     ) {}
 
     public function run(): void
@@ -109,7 +107,7 @@ class QualificaReporterCommissionSeeder extends Seeder
             ? new CreatePersonalData(type: PersonalDataTypeEnum::Company, companyName: $reporter['company_name'])
             : new CreatePersonalData(type: PersonalDataTypeEnum::Individual, firstName: $reporter['first_name'], lastName: $reporter['last_name']);
 
-        $matches = $this->referentIdsByName()[$this->nameKey($card->displayName())] ?? [];
+        $matches = $this->names->find($card->displayName());
 
         if (count($matches) > 1) {
             $this->warn(sprintf('Row %d: %d referents named "%s", skipped.', $reporter['row'], count($matches), $card->displayName()));
@@ -188,32 +186,6 @@ class QualificaReporterCommissionSeeder extends Seeder
         }
 
         return $contacts;
-    }
-
-    /**
-     * Every referent id by normalised name, read once.
-     *
-     * @return array<string, list<int>>
-     */
-    private function referentIdsByName(): array
-    {
-        if ($this->referentIdsByName === null) {
-            $this->referentIdsByName = [];
-
-            foreach (Referent::query()->toBase()->get(['id', 'name']) as $row) {
-                $this->referentIdsByName[$this->nameKey((string) $row->name)][] = (int) $row->id;
-            }
-        }
-
-        return $this->referentIdsByName;
-    }
-
-    private function nameKey(string $name): string
-    {
-        $words = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii($name)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        sort($words);
-
-        return implode(' ', $words);
     }
 
     private function warn(string $message): void

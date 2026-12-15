@@ -3,6 +3,23 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Segnalatori dei discenti GOL dal legacy (richiesta utente 2026-12-15, seguito di spec 0427 D-8) - VERDE MIRATO, NON COMMITTATO, SEEDER NON ESEGUITO
+
+- One-shot `QualificaLegacyReporterSeeder`: il segnalatore scritto a mano nel legacy (`pre_info_formaziones.segnalatore`) -> `quotes.reporter_id` delle offerte dell'opportunita', solo dove vuoto (toBase: niente `updated_at` ne' activity). Regola utente: nessun controllo G.A.3, "se esiste abbinarlo o crearlo".
+- Asset `assets/legacy-opportunity-reporters.json` (estratto dal DB legacy il 2026-12-15): nome legacy -> `{referent, opportunities}`; `referent` = referente indicato nel file collaboratori (foglio "Segnalatori univoci", Abbinabile = Si), altrimenti null.
+- Risoluzione: referente del file -> referente con lo stesso nome (`Support/ReferentNameIndex`, chiave = parole minuscole senza accenti/punteggiatura, ordinate; estratta da `QualificaReporterCommissionSeeder`, che ora la usa) -> se piu' omonimi quello piu' usato come segnalatore, poi id piu' basso -> altrimenti nuovo referente esterno tipo "Segnalatore" con il testo legacy come nome. Decisione utente: anche i canali ("Social", "Sito web", "Passaparola"...) diventano referenti segnalatori. Grafie diverse dello stesso nome = un solo referente.
+- Simulazione su qnet2 (transazione annullata): 6.628 offerte assegnate, 0 con segnalatore gia' presente, 58 opportunita' legacy non migrate; referenti: 128 dal file, 46 per nome, 461 creati. Nessuna regola provvigionale da segnalatore copre la Formazione.
+- Eseguire: `php artisan db:seed --class=QualificaLegacyReporterSeeder --force`. Test `QualificaLegacyReporterSeederTest` 4/4, `--filter=ReporterCommission` 17/17, Pint pulito. Manuale: nessun impatto (recupero dati).
+
+## Unione dei prodotti di costo nuovi nei legacy FOR_* (richiesta utente 2026-12-15, senza spec) - VERDE MIRATO, NON COMMITTATO, SEEDER NON ESEGUITO
+
+- One-shot `QualificaCostProductMergeSeeder` (modello `SourcesDeduplicationSeeder`): 983 Docenti formazione -> 2457 FOR_Docenti, 3013 Discenti formazione -> 2460 FOR_Discenti, 985 Piattaforma formazione -> 2459 FOR_Piattaforma, 984 Commissione d'esame -> 2458 FOR_Commissione, 982 Spese varie -> 2455 "[OLD] Spese varie", 988 Alloggi -> 2446 "[OLD] Alloggi". Id + nome verificati (nome diverso = eccezione + rollback); nuovo gia' sparito = salta (rerun innocuo).
+- Sposta ogni FK verso `products` (lette dallo schema: quote_lines, work_order_costs, purchase_*_lines, ...), poi elimina il nuovo. Il legacy tiene il nome legacy senza "[OLD] ", diventa attivo e passa nella categoria del nuovo (Costi > Note spese / Articoli, ramo attivo): il suo ramo "Costi" legacy (346) ha la radice spenta, quindi li' non era selezionabile nelle offerte.
+- Locale (copia prod): 126 commesse e 60 offerte toccate. Eseguire: `php artisan db:seed --class=QualificaCostProductMergeSeeder --force`.
+- `CostCatalogue`: tolti Docenti formazione, Commissione d'esame, Piattaforma formazione (REQUIREMENT CHANGED in `QualificaCostProductSeederTest` 10->7 e `QualificaProductionDataSeederTest` 1000->997). Spese varie e Alloggi restano: il seeder li ritrova per (nome, categoria) dopo l'unione.
+- Guida formalab IT/EN (esempio colonne) + `guides.json` + manuale Claude Docs (paragrafo categoria Costi, riga Riepilogo corsi) aggiornati.
+- Fuori scope, segnalato: FOR_Commissioni_Partner e gli altri prodotti della vecchia "Note spese" (356) restano non selezionabili (radice 346 spenta). Errori preesistenti nei test `QualificaSeniorSalesSeederTest`/`QualificaCommercialBackOfficeSeederTest` (permesso `project-work-orders.update` mancante), non legati a questa modifica.
+
 ## Partner commerciale e provvigioni dei discenti GOL dal legacy + file collaboratori (spec 0427 D-8 revised, 2026-12-15) - VERDE MIRATO, COMMITTATO (`main`)
 
 - Prima versione (solo file collaboratori) eseguita dall'utente su qnet2 (dump fedele a prod rimesso il 2026-12-15): 6.320 offerte con partner, 5 referenti creati.
