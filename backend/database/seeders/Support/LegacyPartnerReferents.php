@@ -119,14 +119,15 @@ final class LegacyPartnerReferents
     /**
      * The internal referent with the catalogue's name, created once when missing.
      *
-     * @param  array{first_name: string, last_name: string, type: string}  $entry
+     * @param  array{first_name: string, last_name: ?string, type: string}  $entry
      */
     private function named(array $entry, User $actor): int
     {
-        $key = 'named:'.$entry['first_name'].' '.$entry['last_name'];
+        $name = trim($entry['first_name'].' '.$entry['last_name']);
+        $key = 'named:'.$name;
 
         return $this->resolved[$key] ??= (int) (Referent::query()
-            ->where('name', $entry['first_name'].' '.$entry['last_name'])
+            ->where('name', $name)
             ->where('contact_scope', ReferentContactScopeEnum::Internal)
             ->value('id')
             ?? $this->createInternal($actor, $entry['first_name'], $entry['last_name'], typeId: ReferentType::query()->where('name', $entry['type'])->value('id')));

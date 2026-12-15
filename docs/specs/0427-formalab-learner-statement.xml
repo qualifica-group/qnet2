@@ -94,6 +94,12 @@
       referente in qnet-2 (richiesta utente 2026-12-15 "se non esistono su qnet2 creali"): Anna Vitale e
       Arianna = referente collegato al loro account (utenti #424, #209), CAF Gianluca Casoria = nuovo referente
       interno di tipo Commerciale (`NEW_REFERENTS`, creato una volta).
+      (b2) [2026-12-15, richiesta utente "voglio tutti i referenti che mancano, o li associ o li ricrei"]
+      Le offerte non presenti nel file (avevano un segnalatore) prendono il partner dal nome scritto nel legacy
+      sulla scheda del discente (`database/seeders/assets/legacy-opportunity-partners.json`, nome -> id
+      opportunita' legacy), con lo stesso catalogo; nuovi nomi: refusi -> referente ovvio, Anna Formisano ->
+      #241, Nicoletta -> referente dell'utente #122, Benevento -> nuovo referente interno Commerciale. Il
+      referente si risolve solo se c'e' un'offerta ancora vuota.
       (c) Provvigioni: % / importo / fornitore della riga che il prospetto legacy legge (la prima per CF),
       copiati esattamente in `formalab_learner_commissions` (anche l'importo negativo che il legacy calcola su
       una classe in perdita; % fuori 0-100 scartata con avviso), fornitore per `old_id`; un CF che ha gia' una

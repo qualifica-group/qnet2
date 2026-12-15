@@ -237,3 +237,21 @@ it('puts the legacy tax code on the learner registry card without one, also an i
         ->and($cards['invalid']->refresh()->tax_code)->toBe('SCHNTN72M57F839V')
         ->and($cards['taken']->refresh()->tax_code)->toBe('VRDLGU75C12F205G');
 });
+
+it('gives the offers left out of the file the partner name the legacy wrote, matched or created once', function () {
+    ReferentType::factory()->create(['name' => 'Commerciale']);
+    $names = json_decode((string) file_get_contents(QualificaLegacyCommercialPartnerSeeder::LEGACY_NAMES_FILE), true);
+    $marilisa = Referent::factory()->create(['id' => 496]);
+    $typo = legacyPartnerQuote(opportunityOldId: $names['TAGLIALATELA SCAFAT MARILISA'][0]);
+    $place = legacyPartnerQuote(opportunityOldId: $names['Benevento'][0]);
+    $set = legacyPartnerQuote(partnerId: $marilisa->id, opportunityOldId: $names['Anna Formisano'][0]);
+
+    $this->seed(QualificaLegacyCommercialPartnerSeeder::class);
+    $this->seed(QualificaLegacyCommercialPartnerSeeder::class);
+
+    $benevento = Referent::query()->where('name', 'Benevento')->sole();
+    expect($typo->refresh()->commercial_partner_id)->toBe($marilisa->id)
+        ->and($benevento->referentType->name)->toBe('Commerciale')
+        ->and($place->refresh()->commercial_partner_id)->toBe($benevento->id)
+        ->and($set->refresh()->commercial_partner_id)->toBe($marilisa->id);
+});

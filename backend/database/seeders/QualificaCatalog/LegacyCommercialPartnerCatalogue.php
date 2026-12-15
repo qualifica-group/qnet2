@@ -70,6 +70,13 @@ final class LegacyCommercialPartnerCatalogue
         'Lea Pellegrino' => 10732, 'LEA PELLEGRINO' => 10732,
         'Caf Elena Sbarra/Romano' => 11738,
         'Emilianna Credentino' => 4432,
+        // Legacy spellings outside the file (offers that had a reporter), user request 2026-12-15
+        // "o li associ o li ricrei": obvious variants and an existing internal referent.
+        'TAGLIALATELA SCAFAT MARILISA' => 496, 'TAGLIALATELA SCAFARI MARILISA' => 496, 'TAFLIALATELA SCAFATI MARILISA' => 496,
+        'DIRETTO RAFFAELE (VILLARICCA)' => 231, 'DIRETTO RAFFAELE' => 231,
+        'ANGELO FERRARO' => 6403,
+        'FERNANDO ANNUNZIATA' => 1418,
+        'Anna Formisano' => 241,
     ];
 
     /** Legacy partner name => id of the user without a referent: an internal referent linked to it is created. */
@@ -82,6 +89,7 @@ final class LegacyCommercialPartnerCatalogue
         // Asked by the user on 2026-12-15 ("se non esistono su qnet2 creali"): the legacy G.A.3 accounts.
         'Anna Vitale' => 424,
         'Arianna' => 209,
+        'Nicoletta' => 122, // Nicoletta Esposito, the only colleague with that name
     ];
 
     /**
@@ -90,6 +98,7 @@ final class LegacyCommercialPartnerCatalogue
      */
     public const array NEW_REFERENTS = [
         'CAF Gianluca Casoria' => ['first_name' => 'CAF Gianluca', 'last_name' => 'Casoria', 'type' => 'Commerciale'],
+        'Benevento' => ['first_name' => 'Benevento', 'last_name' => null, 'type' => 'Commerciale'],
     ];
 
     /**
