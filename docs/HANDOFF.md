@@ -20,6 +20,15 @@
 - Manuale: guide IT/EN `formalab` (sezione `learner-statements-export`) e parte export Commesse + `guides.json`; manuale Claude Docs aggiornato (vedi riepilogo sessione).
 - NB: HANDOFF oltre 130 KB, da archiviare in `docs/handoff-archive/`.
 
+## Discenti GOL creati nel legacy dopo l'ultima importazione (richiesta utente 2026-12-15, seguito di spec 0427 D-8) - COMMITTATO (`main`), ESEGUITO SUL LOCALE
+
+- One-shot `QualificaLegacyLearnerOpportunitySeeder`: le 96 opportunita' "Richiesta corso di formazione" con scheda discente create nel legacy dopo il 10/11/2026 (molte dal pulsante legacy "Importa discenti da Formalab" del 27/11) non erano in qnet-2, quindi il prospetto non trovava anagrafica col CF (31 discenti senza partner nel confronto). Asset `assets/legacy-learner-opportunities.json` (id legacy di registries/opportunities/quotes, estratto dal DB legacy locale).
+- Riusa le sorgenti di migrazione: nuovo `AbstractMigrationSource::importRecords()` (stessa `importRow` per riga, senza `afterImport`), record letti con `LegacyRealignClient::records()` (`only_ids`), un `MigrationRun` vero per sorgente. Poi `$this->call` di partner e segnalatori (scelta utente "un comando solo").
+- Simulazione sul locale: anagrafiche 68 create + 28 gia' presenti, 96 opportunita', 96 offerte (codice QUO legacy gia' usato in qnet-2 -> codice sequenziale nuovo, regola della migrazione); partner 7.591/7.591, segnalatori 6.686/6.686; nessun CF doppione. Immacolata Cioffi (COM-12383, due omonime sul cliente legacy 21093) lasciata com'e' per scelta utente.
+- Report `~/Downloads/esiti dagli import/Import_discenti_legacy_dopo_migrazione_2026-12-15.xlsx`. Test `QualificaLegacyLearnerOpportunitySeederTest` 2/2, `tests/Feature/Migration` 943/943. Manuale: nessun impatto (recupero dati).
+- Eseguito dall'utente sul locale (14:17): migration run 465-467 senza righe fallite; partner 7.591/7.591, segnalatori 6.686/6.686. Dato sbagliato gia' nel legacy: anagrafica #33407 MARIA GALDO PORPORA con codice fiscale "GALDO PORPORA" (da correggere a mano). Le differenze di utile col legacy dopo le 14:30 vengono da D-10 (costi effettivi), accettate dall'utente.
+- Eseguire: `php artisan db:seed --class=QualificaLegacyLearnerOpportunitySeeder --force` (serve l'API del legacy raggiungibile).
+
 ## Segnalatori dei discenti GOL dal legacy (richiesta utente 2026-12-15, seguito di spec 0427 D-8) - VERDE MIRATO, NON COMMITTATO, SEEDER NON ESEGUITO
 
 - One-shot `QualificaLegacyReporterSeeder`: il segnalatore scritto a mano nel legacy (`pre_info_formaziones.segnalatore`) -> `quotes.reporter_id` delle offerte dell'opportunita', solo dove vuoto (toBase: niente `updated_at` ne' activity). Regola utente: nessun controllo G.A.3, "se esiste abbinarlo o crearlo".

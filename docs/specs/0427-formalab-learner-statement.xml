@@ -100,6 +100,11 @@
       opportunita' legacy), con lo stesso catalogo; nuovi nomi: refusi -> referente ovvio, Anna Formisano ->
       #241, Nicoletta -> referente dell'utente #122, Benevento -> nuovo referente interno Commerciale. Il
       referente si risolve solo se c'e' un'offerta ancora vuota.
+      (b3) [2026-12-15, richiesta utente] I discenti la cui scheda (cliente, opportunita', offerta) il legacy ha creato
+      dopo l'ultima importazione si importano con `QualificaLegacyLearnerOpportunitySeeder` (id in
+      `assets/legacy-learner-opportunities.json`, letti per `only_ids` e passati alle sorgenti di migrazione), che poi
+      rilancia i seeder di partner e segnalatori. Immacolata Cioffi (due omonime sullo stesso cliente legacy) resta
+      senza abbinamento per scelta utente.
       (c) Provvigioni: % / importo / fornitore della riga che il prospetto legacy legge (la prima per CF),
       copiati esattamente in `formalab_learner_commissions` (anche l'importo negativo che il legacy calcola su
       una classe in perdita; % fuori 0-100 scartata con avviso), fornitore per `old_id`; un CF che ha gia' una
