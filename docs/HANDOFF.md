@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Guide di QNet pubbliche per un'IA (spec 0461, richiesta utente 2026-12-15) - VERDE, COMMITTATO
+
+- Endpoint pubblici (no auth, no throttle) in `routes/api/public-docs.php` (registrato in `bootstrap/app.php`): `GET /api/docs/llms.txt` (indice llms.txt), `/api/docs/llms-full.txt` (tutte le guide, ~860 KB IT), `/api/docs/{key}.md` (una guida); `?lang=it|en` (default it, 422 altrimenti); ETag + `Cache-Control: public, max-age=300`, 304 su If-None-Match. Testo/Markdown, non envelope JSON.
+- Fonte unica `guides.json` via `GuideBundleReader`: nessuna copia, si aggiorna col deploy come il "?". `PublicGuideCatalogue`: `general`, poi le voci di menu in ordine (`config('navigation.items')`, saltando gli item con `feature` spento: `NavigationService::featureEnabled` ora `public static`), poi i footer `notifications`/`settings`. `GuideMarkdownRenderer` blocchi -> Markdown (callout con etichette da `lang/*/public_docs.php`). `PublicDocsBuilder` compone i tre documenti.
+- `docs` aggiunto a `external-api.docs.excluded_prefixes`: fuori dall'OpenAPI per integratori.
+- Guida api-docs IT/EN: nuova sezione `ai-readable-guides` + guides.json rigenerato.
+- Test: `tests/Feature/PublicDocs` 8/8. Pre-esistenti NON legati: `GuideCoverageTest` fallisce con FORMALAB_ENABLED attivo in locale (`formalab-classes` senza guida); `ApiDocsDescriptionsTest` elenca 21 operazioni di altri moduli senza descrizione.
+- Manuale Claude Docs: aggiunta la sezione "Guide di QNet per un'IA esterna" (Develop, prima di Importa richieste). Fuori scope: `/llms.txt` alla radice del dominio.
+
 ## Prospetto discenti: costi dai costi effettivi della commessa (spec 0427 D-10, richiesta utente 2026-12-15) - VERDE, NON COMMITTATO
 
 - Il prospetto (pagina + Excel completo/per partner + export massivo 0460) legge i COSTI da `work_order_costs` (nuova `CostFigures`: costo discenti, altri costi con nota, totale, ODA del discente con data `incurred_on`, importi = `net_amount`), non piu' dalle righe COST del preventivo. `QuoteFigures` resta solo per i ricavi (righe REVENUE). Matching prodotti legacy estratto in `StatementProduct::is()`. Rimosso `learnerCostsRounded()` (gli imponibili sono gia' a 2 decimali).

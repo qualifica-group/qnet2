@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0461-public-guides-for-ai" status="approved" owner="utente" date="2026-12-15">
+
+  <goal>
+    Pubblicare senza login le guide in-app di QNet (le stesse del "?") in formato llms.txt / Markdown,
+    cosi' che un'IA esterna possa leggerle e prenderne spunto. Il contenuto resta sempre allineato alle guide.
+  </goal>
+
+  <context>
+    - Fonte unica: backend/resources/ai-assistant/guides.json (spec 0456), generato da
+      frontend/src/features/help/content/{it,en}/*.ts dall'hook post-edit.sh e dal prebuild del frontend,
+      con test di freschezza (guide-bundle.test.ts). Letto da GuideBundleReader.
+    - Ordine e visibilita' come il menu: config('navigation.items'); un item con `feature` spento non si pubblica
+      (NavigationService::featureEnabled); Formalab registra le sue voci solo se attivo.
+    - Pagine fuori dal menu con guida: general (prima), notifications e settings (piede del menu laterale,
+      help-footer-guides.ts).
+    - Percorso libero: nessuna rotta esistente sotto api/docs. Escluso dalla documentazione API per integratori
+      (external-api.docs.excluded_prefixes).
+  </context>
+
+  <scope>
+    <in>
+      <item>GET /api/docs/llms.txt: indice llms.txt (titolo, descrizione, elenco guide con link e riassunto)</item>
+      <item>GET /api/docs/llms-full.txt: tutte le guide pubblicate in un unico Markdown</item>
+      <item>GET /api/docs/{key}.md: una guida in Markdown</item>
+      <item>Parametro opzionale lang=it|en (default it)</item>
+      <item>ETag + Cache-Control public, risposta 304 su If-None-Match</item>
+      <item>Sezione "Documentazione per IA" nella guida api-docs IT/EN</item>
+    </in>
+    <out>
+      <item>/llms.txt alla radice del dominio (il backend ha solo rotte /api)</item>
+      <item>Pubblicazione sul dominio del frontend; link dal pannello "?"</item>
+      <item>Documentazione OpenAPI per integratori (gia' esistente, spec 0209)</item>
+      <item>Rate limiting (decisione utente 2026-07-15: solo endpoint di credenziali)</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/docs/llms.txt">
+      <request>query lang?: "it" | "en"</request>
+      <response status="200">
+        text/plain; charset=UTF-8. Markdown llms.txt:
+        "# QNet" / "> descrizione" / paragrafo d'uso con link a llms-full.txt e alla versione nell'altra lingua /
+        "## Guide" (en: "## Guides") / una riga per guida "- [Titolo](URL assoluto .md?lang=xx): riassunto".
+      </response>
+      <errors>422 lang non valida (envelope JSON)</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/docs/llms-full.txt">
+      <request>query lang?: "it" | "en"</request>
+      <response status="200">
+        text/plain; charset=UTF-8. "# QNet" + "> descrizione", poi ogni guida resa come in /{key}.md
+        con i titoli abbassati di un livello (guida "## ", sezioni "### "), separate da "---".
+      </response>
+      <errors>422 lang non valida</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/docs/{key}.md">
+      <request>key: kebab-case; query lang?: "it" | "en"</request>
+      <response status="200">
+        text/markdown; charset=UTF-8. "# Titolo" / "> riassunto" / per sezione "## Titolo sezione" e i blocchi:
+        paragraph = testo; steps = "1. ..."; list = "- ..."; table = tabella Markdown (| escapato);
+        tip/warning/note = "> **Suggerimento|Attenzione|Nota:** testo" (en: Tip|Warning|Note).
+        Il grassetto **...** delle guide resta invariato.
+      </response>
+      <errors>404 guida inesistente o non pubblicata (modulo spento); 422 lang non valida</errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un visitatore senza token, quando chiede /api/docs/llms.txt, allora riceve 200 text/plain con "# QNet" e una riga link per ogni guida pubblicata, general per prima, poi ordine menu, poi notifications e settings.</criterion>
+    <criterion id="AC-002">Dato lang=en, allora titoli, riassunti e link sono quelli inglesi (link con lang=en).</criterion>
+    <criterion id="AC-003">Quando chiede /api/docs/{key}.md di una guida esistente, allora riceve 200 text/markdown con titolo, riassunto, sezioni e ogni tipo di blocco reso come da contratto.</criterion>
+    <criterion id="AC-004">Quando chiede una chiave inesistente, allora 404.</criterion>
+    <criterion id="AC-005">Dato un item di menu con feature spenta, allora la sua guida non e' nell'indice, non e' nel full e /{key}.md risponde 404.</criterion>
+    <criterion id="AC-006">Quando chiede /api/docs/llms-full.txt, allora contiene tutte le guide pubblicate con titoli di guida "## " e sezioni "### ".</criterion>
+    <criterion id="AC-007">Dato lang non ammessa, allora 422.</criterion>
+    <criterion id="AC-008">Dato If-None-Match uguale all'ETag ricevuto, allora 304.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna nuova dipendenza. Nessuna copia del contenuto: si legge solo guides.json.
+    - Endpoint pubblici in sola lettura: espongono solo testo delle guide, nessun dato.
+    - Rotte in routes/api/public-docs.php (routes/api.php al limite di righe).
+  </constraints>
+</spec>

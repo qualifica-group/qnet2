@@ -86,6 +86,33 @@ const guide: HelpGuide = {
         },
       ],
     },
+    {
+      id: 'ai-readable-guides',
+      title: 'Guide di QNet per un\'IA esterna',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Le guide d\'uso di QNet, le stesse del pulsante **?**, sono pubbliche anche come testo per un assistente AI, **senza accesso**. Sono sull\'indirizzo delle API di QNet, lo stesso usato dai client API:',
+        },
+        {
+          type: 'table',
+          headers: ['Percorso', 'Contenuto'],
+          rows: [
+            ['**/api/docs/llms.txt**', 'L\'indice: cos\'è QNet e l\'elenco delle guide, nell\'ordine del menu, con il link a ciascuna.'],
+            ['**/api/docs/llms-full.txt**', 'Tutte le guide in un unico testo, da dare per intero a un assistente AI.'],
+            ['**/api/docs/<chiave>.md**', 'Una sola guida, per esempio **/api/docs/invoices.md**.'],
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'Il testo è in italiano; aggiungi **?lang=en** all\'indirizzo per la versione inglese. Le guide dei moduli non attivi non sono pubblicate.',
+        },
+        {
+          type: 'note',
+          text: 'Il contenuto si aggiorna da solo: ogni nuova versione di QNet pubblica le guide aggiornate. Le guide descrivono il funzionamento dell\'applicazione e non contengono dati aziendali.',
+        },
+      ],
+    },
   ],
 }
 
