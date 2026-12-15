@@ -5,6 +5,7 @@ use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\Referent;
 use App\Models\ReferentType;
+use Database\Seeders\QualificaCatalog\LegacyCommercialPartnerCatalogue;
 use Database\Seeders\QualificaLegacyReporterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
@@ -62,15 +63,32 @@ it('links the referent the file indicates, then an existing one with the same na
         ->and(Referent::query()->count())->toBe($referents);
 });
 
-it('picks the namesake most used as reporter when several share the name', function (): void {
-    [$unused, $used] = Referent::factory()->count(2)->create(['name' => 'Angelo Ferraro']);
-    Quote::factory()->create(['reporter_id' => $used->id]);
-    $quote = legacyReporterQuote(legacyReporterOpportunity('Angelo Ferraro'));
+// REQUIREMENT CHANGED 2026-12-15 (user: "non deve essere abbinato al primo, crealo nuovo"):
+// namesakes are no longer resolved to the one most used as reporter.
+it('creates a new Segnalatore when several referents share the name, and fixes the earlier pick', function (): void {
+    [$first, $second] = Referent::factory()->count(2)->create(['name' => 'ROSARIO']);
+    Quote::factory()->create(['reporter_id' => $second->id]);
+    $empty = legacyReporterQuote(legacyReporterOpportunity('ROSARIO'));
+    $picked = legacyReporterQuote(legacyReporterOpportunity('ROSARIO', 1), $first->id);
+
+    $this->seed(QualificaLegacyReporterSeeder::class);
+    $referents = Referent::query()->count();
+    $this->seed(QualificaLegacyReporterSeeder::class);
+
+    $created = Referent::query()->where('name', 'ROSARIO')->where('referent_type_id', $this->reporterType->id)->sole();
+    expect($empty->fresh()->reporter_id)->toBe($created->id)
+        ->and($picked->fresh()->reporter_id)->toBe($created->id)
+        ->and(Referent::query()->count())->toBe($referents);
+});
+
+it('takes the referent chosen as commercial partner when namesakes share the name', function (): void {
+    $other = Referent::factory()->create(['name' => 'Angelo Ferraro']);
+    $partner = Referent::factory()->create(['id' => LegacyCommercialPartnerCatalogue::REFERENTS['Angelo Ferraro'], 'name' => 'Angelo Ferraro']);
+    $quote = legacyReporterQuote(legacyReporterOpportunity('Angelo Ferraro'), $other->id);
 
     $this->seed(QualificaLegacyReporterSeeder::class);
 
-    expect($quote->fresh()->reporter_id)->toBe($used->id)
-        ->and($unused->id)->toBeLessThan($used->id);
+    expect($quote->fresh()->reporter_id)->toBe($partner->id);
 });
 
 it('keeps a reporter already set, writes no activity, and changes nothing on a second run', function (): void {

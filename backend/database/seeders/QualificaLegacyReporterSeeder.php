@@ -16,6 +16,7 @@ use App\Models\ReferentType;
 use App\Models\User;
 use App\Services\ReferentService;
 use App\Services\UserService;
+use Database\Seeders\QualificaCatalog\LegacyCommercialPartnerCatalogue;
 use Database\Seeders\Support\ReferentNameIndex;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -31,13 +32,16 @@ use Illuminate\Support\Facades\DB;
  * opportunity ids and the referent the client's staff indicated in
  * qnet2-partner-segnalatore-commesse-2026-12-03.xlsx ("Segnalatori univoci",
  * Abbinabile = Si), when any. The referent is that one; otherwise the referent with
- * the same name (case, accents, punctuation and word order ignored), the one most
- * used as reporter when several share it; otherwise a new external "Segnalatore"
- * referent with the legacy text as name, channels ("Social", "Sito web") included
- * (user decision 2026-12-15). Spellings of one name share one referent. Only an offer
- * without a reporter is written, without `updated_at` nor activity log, like the
- * import; no reporter commission rule covers the training offers. A second run
- * changes nothing.
+ * the same name (case, accents, punctuation and word order ignored); otherwise a new
+ * external "Segnalatore" referent with the legacy text as name, channels ("Social",
+ * "Sito web") included (user decision 2026-12-15). When several referents share the
+ * name none is picked (user rule 2026-12-15, "non deve essere abbinato al primo"): the
+ * one the user chose for the same name as commercial partner, else the Segnalatore
+ * referent this seeder created, else a new one. Spellings of one name share one
+ * referent. An offer without a reporter is written, and one holding another namesake
+ * of the name (the earlier "most used" pick) is corrected; without `updated_at` nor
+ * activity log, like the import. No reporter commission rule covers the training
+ * offers. A second run changes nothing.
  */
 final class QualificaLegacyReporterSeeder extends Seeder
 {
@@ -48,10 +52,13 @@ final class QualificaLegacyReporterSeeder extends Seeder
     private const int CHUNK = 500;
 
     /** @var array<string, int> */
-    private array $totals = ['assigned' => 0, 'kept' => 0, 'not_migrated' => 0, 'file' => 0, 'matched' => 0, 'created' => 0];
+    private array $totals = ['assigned' => 0, 'replaced' => 0, 'kept' => 0, 'not_migrated' => 0, 'file' => 0, 'matched' => 0, 'created' => 0];
 
     /** @var array<string, int> name key => referent id */
     private array $resolved = [];
+
+    /** @var array<string, int>|null */
+    private ?array $partnerChoices = null;
 
     public function __construct(
         private readonly ReferentService $referents,
@@ -78,12 +85,12 @@ final class QualificaLegacyReporterSeeder extends Seeder
 
         DB::transaction(function () use ($entries, $actor, $typeId): void {
             foreach ($entries as $name => $entry) {
-                // Step 1: the offers of the name's opportunities still without a reporter
-                $opportunityIds = $this->opportunityIds($entry['opportunities']);
-                $empty = Quote::query()->whereIn('opportunity_id', $opportunityIds)->whereNull('reporter_id');
-                $this->totals['kept'] += Quote::query()->whereIn('opportunity_id', $opportunityIds)->whereNotNull('reporter_id')->count();
+                // Step 1: the offers without a reporter or holding a namesake of the name
+                $offers = Quote::query()->whereIn('opportunity_id', $this->opportunityIds($entry['opportunities']));
+                $namesakes = $this->namesakes((string) $name, $entry['referent']);
+                $this->totals['kept'] += (clone $offers)->whereNotNull('reporter_id')->count();
 
-                if (! (clone $empty)->exists()) {
+                if (! (clone $offers)->where(fn ($query) => $query->whereNull('reporter_id')->orWhereIn('reporter_id', $namesakes))->exists()) {
                     continue;
                 }
 
@@ -91,13 +98,16 @@ final class QualificaLegacyReporterSeeder extends Seeder
                 $referentId = $this->referent((string) $name, $entry['referent'], $actor, $typeId);
 
                 // Step 3: toBase(): no `updated_at`, no model events, so no activity log entry
-                $this->totals['assigned'] += $empty->toBase()->update(['reporter_id' => $referentId]);
+                $this->totals['assigned'] += (clone $offers)->whereNull('reporter_id')->toBase()->update(['reporter_id' => $referentId]);
+                $replaced = (clone $offers)->whereIn('reporter_id', array_diff($namesakes, [$referentId]))->toBase()->update(['reporter_id' => $referentId]);
+                $this->totals['replaced'] += $replaced;
+                $this->totals['kept'] -= $replaced;
             }
         });
 
         $this->command?->info(sprintf(
-            'Segnalatori: %d offerte assegnate, %d gia\' con un segnalatore tenute, %d opportunita\' legacy non migrate. Referenti: %d indicati nel file, %d trovati per nome, %d creati.',
-            $this->totals['assigned'], $this->totals['kept'], $this->totals['not_migrated'],
+            'Segnalatori: %d offerte assegnate, %d corrette (omonimo scelto prima), %d gia\' con un segnalatore tenute, %d opportunita\' legacy non migrate. Referenti: %d indicati nel file, %d trovati per nome, %d creati.',
+            $this->totals['assigned'], $this->totals['replaced'], $this->totals['kept'], $this->totals['not_migrated'],
             $this->totals['file'], $this->totals['matched'], $this->totals['created'],
         ));
     }
@@ -134,11 +144,12 @@ final class QualificaLegacyReporterSeeder extends Seeder
         }
 
         $matches = $this->names->find($name);
+        $found = count($matches) === 1 ? $matches[0] : $this->decidedNamesake($key, $matches, $typeId);
 
-        if ($matches !== []) {
+        if ($found !== null) {
             $this->totals['matched']++;
 
-            return $this->resolved[$key] = $this->mostUsedAsReporter($matches);
+            return $this->resolved[$key] = $found;
         }
 
         $this->totals['created']++;
@@ -153,15 +164,51 @@ final class QualificaLegacyReporterSeeder extends Seeder
     }
 
     /**
-     * @param  list<int>  $referentIds
+     * The referents sharing a name without a file indication: an offer holding one of
+     * them got it from the earlier "most used" pick and is corrected.
+     *
+     * @return list<int>
      */
-    private function mostUsedAsReporter(array $referentIds): int
+    private function namesakes(string $name, ?int $indicatedId): array
     {
-        $uses = Quote::query()->whereIn('reporter_id', $referentIds)
-            ->groupBy('reporter_id')->toBase()->pluck(DB::raw('count(*)'), 'reporter_id');
+        $matches = $this->names->find($name);
 
-        usort($referentIds, static fn (int $a, int $b): int => [(int) ($uses[$b] ?? 0), $a] <=> [(int) ($uses[$a] ?? 0), $b]);
+        return $indicatedId === null && count($matches) > 1 ? $matches : [];
+    }
 
-        return $referentIds[0];
+    /**
+     * Among namesakes only a decided one: the commercial partner the user chose for
+     * the same name, else the single Segnalatore referent (the one this seeder created).
+     *
+     * @param  list<int>  $matches
+     */
+    private function decidedNamesake(string $key, array $matches, ?int $typeId): ?int
+    {
+        $partner = $this->partnerChoices()[$key] ?? null;
+
+        if ($partner !== null && in_array($partner, $matches, true)) {
+            return $partner;
+        }
+
+        $reporters = $typeId === null ? [] : Referent::query()->whereKey($matches)
+            ->where('referent_type_id', $typeId)->pluck('id')->all();
+
+        return count($reporters) === 1 ? $reporters[0] : null;
+    }
+
+    /**
+     * @return array<string, int> name key => referent the user chose as commercial partner
+     */
+    private function partnerChoices(): array
+    {
+        if ($this->partnerChoices === null) {
+            $this->partnerChoices = [];
+
+            foreach (LegacyCommercialPartnerCatalogue::REFERENTS as $name => $referentId) {
+                $this->partnerChoices[ReferentNameIndex::key((string) $name)] = $referentId;
+            }
+        }
+
+        return $this->partnerChoices;
     }
 }
