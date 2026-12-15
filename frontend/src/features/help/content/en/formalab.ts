@@ -177,7 +177,7 @@ const guide: HelpGuide = {
             '**Work order number and title**.',
             '**Class code**, **Edition** (the class code up to "_ED n"), **Course name** and **Site**: from the Formalab class linked to the work order; empty when the work order has no class.',
             '**Advance** and **Balance**: the work order fields **€ Anticipo Incassato** and **€ Saldo Incassato**.',
-            '**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.',
+            '**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.',
             '**TOTAL COSTS**: the sum of the row cost items.',
           ],
         },

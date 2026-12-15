@@ -177,7 +177,7 @@ const guide: HelpGuide = {
             '**Numero e Titolo Commessa**.',
             '**Codice Classe**, **Edizione** (il codice classe fino a "_ED n"), **Nome Corso** e **Sede**: dalla classe Formalab collegata alla commessa; vuote se la commessa non ha una classe.',
             '**Anticipo** e **Saldo**: i campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.',
-            '**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): l\'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.',
+            '**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): l\'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.',
             '**TOTALE COSTI**: la somma delle voci di costo della riga.',
           ],
         },
