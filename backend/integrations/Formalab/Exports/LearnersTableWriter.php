@@ -36,6 +36,9 @@ final class LearnersTableWriter
 
     private const int COMMISSION_WIDTH = 15;
 
+    /** The legacy prints the stored decimal(6,2) percentage as is, e.g. "50.00%". */
+    private const int PERCENT_DECIMALS = 2;
+
     /**
      * @param  list<StatementLearner>  $learners
      * @return array{end_row: int, last_column: string}
@@ -61,7 +64,7 @@ final class LearnersTableWriter
         // Step 2: one row per learner
         $row = $start + 2;
         $totals = ['commissions' => [], 'cost' => 0.0, 'revenue' => 0.0];
-        $orders = $statement->quote->learnerOrdersBySupplier();
+        $orders = $statement->costs->learnerOrdersBySupplier();
         $percentColumn = array_search('% Provv.', $headers, true);
         foreach (array_values($learners) as $number => $learner) {
             $values = $this->rowValues($statement, $learner, $partner === null, $orders, $number + 1, $totals);
@@ -71,7 +74,7 @@ final class LearnersTableWriter
 
         // Step 3: totals row
         $this->writeTotals($sheet, $row, $headers, $lastColumn, $partner === null
-            ? ['Importo Oda' => $statement->quote->learnerCostsRounded(), 'R_€ Tot.' => $calc->learnerRevenue()] + $totals['commissions']
+            ? ['Importo Oda' => $statement->costs->learnerCosts(), 'R_€ Tot.' => $calc->learnerRevenue()] + $totals['commissions']
             : ['Importo Oda' => $totals['cost'], 'R_€ Tot.' => $totals['revenue']] + $totals['commissions']);
 
         $sheet->getColumnDimension('A')->setWidth(42);
@@ -91,7 +94,7 @@ final class LearnersTableWriter
         if ($withPartner) {
             $headers[] = 'Partner Comm.';
         }
-        array_push($headers, 'Segnalatore', '% Provv.', '€ Provv. Previsto');
+        array_push($headers, '% Provv.', '€ Provv. Previsto');
         if ($calc->isAdvanceOnly() || $calc->isAdvanceAndBalance()) {
             $headers[] = '€ Provv. Acconto';
         }
@@ -100,7 +103,8 @@ final class LearnersTableWriter
         } elseif ($calc->isBalanceOnly() || $calc->isAdvanceAndBalance()) {
             $headers[] = '€ Provv. Saldo';
         }
-        $headers[] = 'ODA';
+        // After the commissions, as the legacy since 2026-12-01 (spec 0460 D-9).
+        array_push($headers, 'Segnalatore', 'ODA');
 
         return $headers;
     }
@@ -133,8 +137,7 @@ final class LearnersTableWriter
         if ($whole) {
             $values[] = [$learner->partner ?? '-', null];
         }
-        $values[] = [$learner->reporter ?? '-', null];
-        $values[] = [$learner->percentage > 0 ? $learner->percentage.'%' : '-', 'center'];
+        $values[] = [$learner->percentage > 0 ? number_format($learner->percentage, self::PERCENT_DECIMALS, '.', '').'%' : '-', 'center'];
 
         if ($passed) {
             $totals['cost'] += $learner->cost;
@@ -147,6 +150,8 @@ final class LearnersTableWriter
             $values[] = [$show ? $amount : '-', $show ? 'money:'.$color : 'right'];
             $totals['commissions'][$header] = ($totals['commissions'][$header] ?? 0.0) + ($show ? $amount : 0.0);
         }
+
+        $values[] = [$learner->reporter ?? '-', null];
 
         $order = null;
         foreach ($statement->book->registryIdsOf($learner->taxCode) as $registryId) {

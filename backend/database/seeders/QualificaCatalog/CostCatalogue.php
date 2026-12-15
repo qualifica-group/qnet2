@@ -15,7 +15,10 @@ namespace Database\Seeders\QualificaCatalog;
  * vehicles and equipment, three expense reports ("Pagamento Fornitore",
  * "FOR_Discenti", "FOR_Commissioni_Partner") and the legacy test rows
  * ("Alpha", "oust"). Names are cleaned up (no "FOR_" prefix), amounts are the
- * legacy ones.
+ * legacy ones. The training items ("Docenti formazione", "Commissione d'esame",
+ * "Piattaforma formazione") were merged into the legacy FOR_* products the
+ * offers already use (QualificaCostProductMergeSeeder, user request
+ * 2026-12-15), so they are no longer created here.
  *
  * The root carries NO business function: without one a category never pairs
  * into a product line, so a cost item never becomes a REVENUE row (same choice
@@ -36,9 +39,6 @@ final class CostCatalogue
             ['name' => 'Pedaggi', 'cost' => 0.0, 'plus_vat' => true, 'description' => null],
             ['name' => 'Spese di cancelleria', 'cost' => 0.0, 'plus_vat' => true, 'description' => null],
             ['name' => 'Spese varie', 'cost' => 0.0, 'plus_vat' => true, 'description' => null],
-            ['name' => 'Docenti formazione', 'cost' => 20.0, 'plus_vat' => false, 'description' => 'Costo dei docenti della formazione'],
-            ['name' => "Commissione d'esame", 'cost' => 400.0, 'plus_vat' => false, 'description' => null],
-            ['name' => 'Piattaforma formazione', 'cost' => 150.0, 'plus_vat' => false, 'description' => null],
         ],
         'Articoli' => [
             ['name' => 'Biglietti aerei', 'cost' => 0.0, 'plus_vat' => true, 'description' => null],

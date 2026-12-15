@@ -89,6 +89,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       getBulkActions,
       onRowGroupColumnsChange,
       disableBuiltinDelete,
+      enableRowSelection,
       masterDetail,
       detailCellRenderer,
       detailRowAutoHeight,
@@ -144,6 +145,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
         resolveActionHref,
         getBulkActions,
         disableBuiltinDelete,
+        enableRowSelection,
         advancedFiltersOverride,
         onAdvancedFiltersOverrideCleared,
         hiddenAdvancedFilters,
@@ -258,6 +260,7 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       referentId,
       workOrderType,
       productCategoryBranchId,
+      selection: view.selection,
       exportMenu,
     })
 

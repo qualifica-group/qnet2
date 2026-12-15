@@ -9,6 +9,7 @@ import { RuleBuilderDialog } from '@/features/table/custom-filters/rule-builder-
 import type { UseTableCustomFiltersResult } from '@/features/table/custom-filters/use-table-custom-filters'
 import type { UseAdvancedFiltersResult } from '@/features/table/advanced-filters/use-advanced-filters'
 import type { TableExportMenuContext } from '@/features/table/table-view-props'
+import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
 import type { TableColumn, TableConfig, TableRow, WorkOrderTypeScope } from '@/features/table/types'
 
 const NO_COLUMNS: TableColumn[] = []
@@ -34,6 +35,8 @@ interface TableViewSlotsArgs {
   workOrderType?: WorkOrderTypeScope
   /** The parent category of a menu page (spec 0439), carried into the export. */
   productCategoryBranchId?: number
+  /** The grid's current selection, handed to the domain's export menu (spec 0460). */
+  selection: TableSelection
   exportMenu?: (context: TableExportMenuContext) => ReactNode
 }
 
@@ -70,6 +73,7 @@ export function buildTableViewSlots({
   referentId,
   workOrderType,
   productCategoryBranchId,
+  selection,
   exportMenu,
 }: TableViewSlotsArgs): TableViewSlots {
   const savedViewsSlot = (
@@ -107,6 +111,7 @@ export function buildTableViewSlots({
         search: getSearchTerm(),
         advancedFilters: advancedFilters.requestValues,
         customFilterRules: customFilters.active.state?.rules ?? null,
+        selection,
         openGenericExport: onExportOpen,
         genericExportItem,
       })

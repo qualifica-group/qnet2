@@ -9,6 +9,7 @@ use App\Models\QuoteLine;
 use App\Models\Referent;
 use App\Models\Registry;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderCost;
 use App\Models\WorkOrderProgressEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Integrations\Formalab\Models\FormalabLearnerCommission;
@@ -99,9 +100,9 @@ function lsLearnerOffer(int $index, ?string $partner, ?Registry $registry = null
 }
 
 /**
- * The work order of order 12574: eligible, class 926 chosen, the quote lines
- * of quotation 23272, the learners' offers with their partner, the stored
- * commissions.
+ * The work order of order 12574: eligible, class 926 chosen, the revenue lines
+ * of quotation 23272, its cost lines as the work order's actual costs (spec
+ * 0427 D-10), the learners' offers with their partner, the stored commissions.
  *
  * @param  array<string, mixed>  $values
  */
@@ -122,11 +123,8 @@ function lsWorkOrder(array $values = [], bool $linkCategory = true): WorkOrder
         [lsProduct('expense_reports', 6), 1, 460.20, $classLine->id, null],
         [lsProduct('expense_reports', 9), 1, 999, $classLine->id, null],
     ];
-    foreach ($costs as [$product, $quantity, $price, $offerLineId, $note]) {
-        QuoteLine::factory()->cost()->create([
-            'quote_id' => $workOrder->quote_id, 'product_id' => $product->id, 'quantity' => $quantity, 'unit_price' => $price,
-            'offer_line_id' => $offerLineId, 'additional_description' => $note,
-        ]);
+    foreach ($costs as [$product, $quantity, $price, $quoteLineId, $note]) {
+        lsActualCost($workOrder, $product, $quantity, $price, $quoteLineId, $note);
     }
 
     foreach (LS_LEARNERS as $index => [, , , , , $partner, $percentage, $amount]) {
@@ -137,6 +135,18 @@ function lsWorkOrder(array $values = [], bool $linkCategory = true): WorkOrder
     }
 
     return $workOrder;
+}
+
+/** One actual cost of the work order, attributed to a quote revenue line. */
+function lsActualCost(WorkOrder $workOrder, Product $product, float $quantity, float $price, ?int $quoteLineId, ?string $note): WorkOrderCost
+{
+    $net = round($quantity * $price, 2);
+
+    return WorkOrderCost::factory()->create([
+        'work_order_id' => $workOrder->id, 'product_id' => $product->id, 'quote_line_id' => $quoteLineId,
+        'quantity' => $quantity, 'unit_price' => $price, 'net_amount' => $net, 'total_amount' => $net,
+        'additional_description' => $note,
+    ]);
 }
 
 function lsActor(array $costAbilities = ['viewCosts']): void
@@ -191,6 +201,26 @@ it('computes the forecast like the legacy prospetto: costs, revenue, learners, p
     expect(array_column($partners, 'name'))->toBe(['Partner A', 'Partner C', 'Partner D', 'Partner E', 'Partner F'])
         ->and(array_column($partners, 'total'))->toEqualWithDelta([4028.34, 0, 0, 2014.17, 0], LS_DELTA)
         ->and($partners[0]['learners_count'])->toBe(2);
+});
+
+// Spec 0427 D-10: the costs are the work order's actual costs, not the quote's cost lines.
+it('reads the costs from the work order actual costs and ignores the quote cost lines', function () {
+    $workOrder = lsSetup();
+    $classLineId = QuoteLine::query()->where('quote_id', $workOrder->quote_id)->where('quantity', 400)->where('unit_price', 122.90)->value('id');
+    QuoteLine::factory()->cost()->create([
+        'quote_id' => $workOrder->quote_id, 'product_id' => Product::query()->where('old_source', 'expense_reports')->where('old_id', 5)->value('id'), 'quantity' => 50, 'unit_price' => 20,
+        'offer_line_id' => $classLineId, 'additional_description' => 'LOSCO',
+    ]);
+    WorkOrderCost::query()->where('work_order_id', $workOrder->id)->where('additional_description', 'Docente due')->update(['additional_description' => 'Isco Simona']);
+    // The learner cost paid to the first learner's registry is that learner's ODA.
+    $learnerCost = WorkOrderCost::query()->where('work_order_id', $workOrder->id)->where('unit_price', 15)->sole();
+    $learnerCost->update(['supplier_id' => PersonalData::query()->where('tax_code', lsTaxCode(0))->value('personable_id'), 'incurred_on' => '2026-04-27']);
+
+    $data = $this->getJson(lsUrl($workOrder))->assertOk()->json('data');
+
+    expect($data['costs']['total'])->toEqualWithDelta(12240.2, LS_DELTA)
+        ->and(array_column($data['costs']['other_lines'], 'note'))->toBe(['Docente uno', 'Isco Simona', '', ''])
+        ->and($data['learners'][0]['learner_order'])->toBe(['id' => $learnerCost->id, 'date' => '2026-04-27']);
 });
 
 // AC-005 state A: advance only
@@ -388,6 +418,21 @@ it('exports the whole statement and one sheet per partner', function () {
     $book = IOFactory::load($perPartner->baseResponse->getFile()->getPathname());
     expect($book->getSheetNames())->toBe(['Partner A', 'Partner B', 'Partner C', 'Partner D', 'Partner E', 'Partner F'])
         ->and(collect($book->getSheet(0)->toArray())->contains(fn (array $row): bool => str_starts_with((string) $row[0], 'MOL')))->toBeFalse();
+});
+
+// Spec 0460 D-9: the learners table as the legacy prints it since 2026-12-01.
+it('puts the reporter after the commissions, prints the percentage with two decimals and the zero commission totals', function () {
+    $workOrder = lsSetup();
+
+    $rows = IOFactory::load($this->get(lsUrl($workOrder, '/export'))->assertOk()->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+    $header = array_values(array_filter($rows[5], static fn ($cell): bool => $cell !== null));
+
+    expect(array_slice($header, -4))->toBe(['% Provv.', '€ Provv. Previsto', 'Segnalatore', 'ODA'])
+        ->and(collect($rows)->flatten()->contains('50.00%'))->toBeTrue();
+
+    // A partner whose learners earn nothing still shows its 0.00 total, as in the legacy.
+    $partnerC = collect($rows)->first(fn (array $row): bool => $row[3] === 'Partner C');
+    expect($partnerC[5])->not->toBeNull();
 });
 
 it('refuses the partner export when no learner has a partner', function () {

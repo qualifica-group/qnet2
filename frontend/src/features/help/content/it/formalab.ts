@@ -140,13 +140,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Sulle commesse di una categoria collegata a Formalab, con la classe scelta, la scheda **Amministrazione** > **Costi** mostra il pulsante **Prospetto contabile discenti** (serve il permesso di vedere i costi della commessa). Il prospetto legge i discenti della classe da Formalab, con le loro ore di presenza e l\'esito, e li incrocia con il preventivo della commessa, come nel QNet precedente.',
+          text: 'Sulle commesse di una categoria collegata a Formalab, con la classe scelta, la scheda **Amministrazione** > **Costi** mostra il pulsante **Prospetto contabile discenti** (serve il permesso di vedere i costi della commessa). Il prospetto legge i discenti della classe da Formalab, con le loro ore di presenza e l\'esito, e li incrocia con i ricavi del preventivo e con i **costi effettivi** della commessa (scheda **Costi effettivi**). A differenza del QNet precedente, che leggeva i costi del preventivo, una correzione ai costi effettivi (per esempio il nome di un docente o un importo) si vede subito nel prospetto.',
         },
         {
           type: 'list',
           items: [
             '**Costo del discente**: ore di presenza intere × 1 €/h; **ricavo**: ore arrotondate al quarto d\'ora per difetto × 0,85 €/h. Le ore non superano il totale ore del corso.',
-            '**Riepilogo Costi e Ricavi**: costo discenti, altri costi del preventivo (escluse le provvigioni partner), ricavi formazione, utile, **MOL Qualifica** e **utile a discente** (diviso per i discenti che hanno superato il corso).',
+            '**Riepilogo Costi e Ricavi**: costo discenti, altri costi effettivi della commessa con la loro descrizione (escluse le provvigioni partner; ordini fornitore e fatture passive non sono inclusi), ricavi formazione, utile, **MOL Qualifica** e **utile a discente** (diviso per i discenti che hanno superato il corso).',
             '**Scenari**: con solo l\'anticipo incassato compaiono acconto reale, saldo previsto e totale economico previsionale; con solo il saldo il pagamento unico; con anticipo e saldo le due tranche e il totale finanziario reale. Anticipo e saldo vengono dai campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.',
             '**Provvigioni partner**: il partner del discente è il **Partner commerciale** della sua offerta (se il discente ha più offerte, la più recente che ne ha uno); per cambiarlo si modifica l\'offerta. Accanto al partner compare il **Segnalatore**, preso allo stesso modo dal Segnalatore dell\'offerta del discente (solo informativo, anche nell\'export Excel). Per ogni discente con partner si indica una **percentuale** (applicata all\'utile a discente) oppure un **importo fisso**; le modifiche si salvano uscendo dal campo. Lo scenario **Economico** usa l\'utile previsto, il **Finanziario** quello incassato ed è disponibile solo con il saldo registrato.',
             '**Fornitore del partner**: nel riepilogo per partner si sceglie il fornitore con cui il partner viene pagato; vale per tutti i suoi discenti della classe. Accanto compare l\'ordine fornitore del partner sulla commessa, se esiste.',
@@ -177,13 +177,35 @@ const guide: HelpGuide = {
             '**Numero e Titolo Commessa**.',
             '**Codice Classe**, **Edizione** (il codice classe fino a "_ED n"), **Nome Corso** e **Sede**: dalla classe Formalab collegata alla commessa; vuote se la commessa non ha una classe.',
             '**Anticipo** e **Saldo**: i campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.',
-            '**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): l\'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.',
+            '**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): l\'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.',
             '**TOTALE COSTI**: la somma delle voci di costo della riga.',
           ],
         },
         {
           type: 'note',
           text: 'Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c\'è solo quando l\'integrazione Formalab è attiva e solo nelle pagine delle categorie madri collegate a Formalab (oggi **Formazione**): non compare su **Tutte** né sulle altre categorie.',
+        },
+      ],
+    },
+    {
+      id: 'learner-statements-export',
+      title: 'Prospetto contabilità discenti delle commesse selezionate',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo**: una riga per ogni commessa selezionata, in ordine di codice, con **Commessa**, **Titolo**, **Classe Formalab** (ID edizione), **Foglio** ed **Esito**.',
+            '**Un foglio per ogni commessa con il prospetto**, chiamato "codice commessa + codice classe": è lo stesso foglio di **Esporta Excel** del prospetto della commessa.',
+            'Le commesse senza prospetto restano nel Riepilogo, senza foglio, con il motivo: "Commessa non di formazione", "Nessuna classe Formalab collegata", "Classe non disponibile in Formalab" (Formalab non ha risposto), "Nessun discente in Formalab", oppure "Errore" con la spiegazione. Un errore su una commessa non blocca le altre.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina.',
         },
       ],
     },

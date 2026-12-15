@@ -36,6 +36,8 @@ export interface TableViewControllerArgs extends RowActionsOptions {
   onAction: RowActionHandler
   getBulkActions?: (selection: TableSelection) => BulkAction[]
   disableBuiltinDelete?: boolean
+  /** See `TableViewProps.enableRowSelection`. */
+  enableRowSelection?: boolean
   advancedFiltersOverride?: AdvancedFilterValues | null
   onAdvancedFiltersOverrideCleared?: () => void
   hiddenAdvancedFilters?: readonly string[]
@@ -63,6 +65,7 @@ export interface TableViewControllerResult {
   toolbar: TableToolbarState
   bulkActionsSlot: ReturnType<typeof useBulkActionsSlot>['bulkActionsSlot']
   enableSelection: boolean
+  selection: TableSelection
   handleSelectionChanged: (selection: TableSelection) => void
   handleRowCountChanged: (count: number) => void
   advancedFilterDescriptors: AdvancedFilterDescriptor[]
@@ -124,6 +127,7 @@ export function useTableViewController(
     resolveActionHref,
     getBulkActions,
     disableBuiltinDelete,
+    enableRowSelection,
     advancedFiltersOverride,
     onAdvancedFiltersOverrideCleared,
     hiddenAdvancedFilters,
@@ -153,6 +157,7 @@ export function useTableViewController(
       onRowCountChanged,
       getBulkActions,
       disableBuiltinDelete,
+      enableRowSelection,
       advancedFiltersOverride,
       onAdvancedFiltersOverrideCleared,
       hiddenAdvancedFilters,
@@ -204,6 +209,7 @@ export function useTableViewController(
     toolbar: grid.toolbar,
     bulkActionsSlot: grid.bulkActionsSlot,
     enableSelection: grid.enableSelection,
+    selection: grid.selection,
     handleSelectionChanged: grid.handleSelectionChanged,
     handleRowCountChanged: grid.handleRowCountChanged,
     advancedFilterDescriptors: grid.advancedFilterDescriptors,

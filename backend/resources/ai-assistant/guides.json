@@ -1997,6 +1997,45 @@
                 "text": "Il pulsante **Aggiorna** è visibile a chi può modificare i client API. Se la documentazione non è mai stata generata la pagina lo segnala e i download restano disattivati fino alla prima generazione."
               }
             ]
+          },
+          {
+            "id": "ai-readable-guides",
+            "title": "Guide di QNet per un'IA esterna",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Le guide d'uso di QNet, le stesse del pulsante **?**, sono pubbliche anche come testo per un assistente AI, **senza accesso**. Sono sull'indirizzo delle API di QNet, lo stesso usato dai client API:"
+              },
+              {
+                "type": "table",
+                "headers": [
+                  "Percorso",
+                  "Contenuto"
+                ],
+                "rows": [
+                  [
+                    "**/api/docs/llms.txt**",
+                    "L'indice: cos'è QNet e l'elenco delle guide, nell'ordine del menu, con il link a ciascuna."
+                  ],
+                  [
+                    "**/api/docs/llms-full.txt**",
+                    "Tutte le guide in un unico testo, da dare per intero a un assistente AI."
+                  ],
+                  [
+                    "**/api/docs/<chiave>.md**",
+                    "Una sola guida, per esempio **/api/docs/invoices.md**."
+                  ]
+                ]
+              },
+              {
+                "type": "paragraph",
+                "text": "Il testo è in italiano; aggiungi **?lang=en** all'indirizzo per la versione inglese. Le guide dei moduli non attivi non sono pubblicate."
+              },
+              {
+                "type": "note",
+                "text": "Il contenuto si aggiorna da solo: ogni nuova versione di QNet pubblica le guide aggiornate. Le guide descrivono il funzionamento dell'applicazione e non contengono dati aziendali."
+              }
+            ]
           }
         ]
       },
@@ -5503,13 +5542,13 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Sulle commesse di una categoria collegata a Formalab, con la classe scelta, la scheda **Amministrazione** > **Costi** mostra il pulsante **Prospetto contabile discenti** (serve il permesso di vedere i costi della commessa). Il prospetto legge i discenti della classe da Formalab, con le loro ore di presenza e l'esito, e li incrocia con il preventivo della commessa, come nel QNet precedente."
+                "text": "Sulle commesse di una categoria collegata a Formalab, con la classe scelta, la scheda **Amministrazione** > **Costi** mostra il pulsante **Prospetto contabile discenti** (serve il permesso di vedere i costi della commessa). Il prospetto legge i discenti della classe da Formalab, con le loro ore di presenza e l'esito, e li incrocia con i ricavi del preventivo e con i **costi effettivi** della commessa (scheda **Costi effettivi**). A differenza del QNet precedente, che leggeva i costi del preventivo, una correzione ai costi effettivi (per esempio il nome di un docente o un importo) si vede subito nel prospetto."
               },
               {
                 "type": "list",
                 "items": [
                   "**Costo del discente**: ore di presenza intere × 1 €/h; **ricavo**: ore arrotondate al quarto d'ora per difetto × 0,85 €/h. Le ore non superano il totale ore del corso.",
-                  "**Riepilogo Costi e Ricavi**: costo discenti, altri costi del preventivo (escluse le provvigioni partner), ricavi formazione, utile, **MOL Qualifica** e **utile a discente** (diviso per i discenti che hanno superato il corso).",
+                  "**Riepilogo Costi e Ricavi**: costo discenti, altri costi effettivi della commessa con la loro descrizione (escluse le provvigioni partner; ordini fornitore e fatture passive non sono inclusi), ricavi formazione, utile, **MOL Qualifica** e **utile a discente** (diviso per i discenti che hanno superato il corso).",
                   "**Scenari**: con solo l'anticipo incassato compaiono acconto reale, saldo previsto e totale economico previsionale; con solo il saldo il pagamento unico; con anticipo e saldo le due tranche e il totale finanziario reale. Anticipo e saldo vengono dai campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.",
                   "**Provvigioni partner**: il partner del discente è il **Partner commerciale** della sua offerta (se il discente ha più offerte, la più recente che ne ha uno); per cambiarlo si modifica l'offerta. Accanto al partner compare il **Segnalatore**, preso allo stesso modo dal Segnalatore dell'offerta del discente (solo informativo, anche nell'export Excel). Per ogni discente con partner si indica una **percentuale** (applicata all'utile a discente) oppure un **importo fisso**; le modifiche si salvano uscendo dal campo. Lo scenario **Economico** usa l'utile previsto, il **Finanziario** quello incassato ed è disponibile solo con il saldo registrato.",
                   "**Fornitore del partner**: nel riepilogo per partner si sceglie il fornitore con cui il partner viene pagato; vale per tutti i suoi discenti della classe. Accanto compare l'ordine fornitore del partner sulla commessa, se esiste.",
@@ -5540,13 +5579,35 @@
                   "**Numero e Titolo Commessa**.",
                   "**Codice Classe**, **Edizione** (il codice classe fino a \"_ED n\"), **Nome Corso** e **Sede**: dalla classe Formalab collegata alla commessa; vuote se la commessa non ha una classe.",
                   "**Anticipo** e **Saldo**: i campi **€ Anticipo Incassato** e **€ Saldo Incassato** della commessa.",
-                  "**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): l'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.",
+                  "**Una colonna per ogni voce di costo** (per esempio FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): l'imponibile dei **costi effettivi** della commessa (Amministrazione > Costi) sommato per prodotto. Compaiono solo le voci usate dalle commesse esportate, in ordine alfabetico. Ordini fornitore e fatture passive non sono inclusi.",
                   "**TOTALE COSTI**: la somma delle voci di costo della riga."
                 ]
               },
               {
                 "type": "note",
                 "text": "Serve il permesso di esportare le commesse e quello di vedere i costi. Nel file ci sono solo le commesse che puoi vedere. La voce c'è solo quando l'integrazione Formalab è attiva e solo nelle pagine delle categorie madri collegate a Formalab (oggi **Formazione**): non compare su **Tutte** né sulle altre categorie."
+              }
+            ]
+          },
+          {
+            "id": "learner-statements-export",
+            "title": "Prospetto contabilità discenti delle commesse selezionate",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Riepilogo**: una riga per ogni commessa selezionata, in ordine di codice, con **Commessa**, **Titolo**, **Classe Formalab** (ID edizione), **Foglio** ed **Esito**.",
+                  "**Un foglio per ogni commessa con il prospetto**, chiamato \"codice commessa + codice classe\": è lo stesso foglio di **Esporta Excel** del prospetto della commessa.",
+                  "Le commesse senza prospetto restano nel Riepilogo, senza foglio, con il motivo: \"Commessa non di formazione\", \"Nessuna classe Formalab collegata\", \"Classe non disponibile in Formalab\" (Formalab non ha risposto), \"Nessun discente in Formalab\", oppure \"Errore\" con la spiegazione. Un errore su una commessa non blocca le altre."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina."
               }
             ]
           },
@@ -19611,6 +19672,16 @@
             ]
           },
           {
+            "id": "learner-statements-export",
+            "title": "Prospetto contabilità discenti delle commesse selezionate",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+              }
+            ]
+          },
+          {
             "id": "phase-history",
             "title": "Storico stati",
             "blocks": [
@@ -22457,6 +22528,45 @@
               {
                 "type": "note",
                 "text": "The **Refresh** button is visible to those allowed to edit API clients. If the documentation was never generated the page says so and the downloads stay disabled until the first generation."
+              }
+            ]
+          },
+          {
+            "id": "ai-readable-guides",
+            "title": "QNet guides for an external AI",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The QNet user guides, the same as the **?** button, are also public as text for an AI assistant, **with no sign-in**. They are on the QNet API address, the same one the API clients use:"
+              },
+              {
+                "type": "table",
+                "headers": [
+                  "Path",
+                  "Content"
+                ],
+                "rows": [
+                  [
+                    "**/api/docs/llms.txt**",
+                    "The index: what QNet is and the list of guides, in menu order, with a link to each one."
+                  ],
+                  [
+                    "**/api/docs/llms-full.txt**",
+                    "All guides in a single text, to hand whole to an AI assistant."
+                  ],
+                  [
+                    "**/api/docs/<key>.md**",
+                    "A single guide, for example **/api/docs/invoices.md**."
+                  ]
+                ]
+              },
+              {
+                "type": "paragraph",
+                "text": "The text is in Italian; add **?lang=en** to the address for the English version. The guides of modules that are not active are not published."
+              },
+              {
+                "type": "note",
+                "text": "The content updates itself: every new QNet version publishes the updated guides. The guides describe how the application works and hold no company data."
               }
             ]
           }
@@ -25965,13 +26075,13 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the work order quote, as in the previous QNet."
+                "text": "On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the quote revenue and the work order **actual costs** (**Actual costs** tab). Unlike the previous QNet, which read the quote costs, a correction to the actual costs (for example a teacher name or an amount) shows in the statement right away."
               },
               {
                 "type": "list",
                 "items": [
                   "**Learner cost**: whole attendance hours × 1 €/h; **revenue**: hours rounded down to the quarter × 0.85 €/h. Hours never exceed the course total hours.",
-                  "**Costs and Revenue Summary**: learner cost, other quote costs (partner commissions excluded), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).",
+                  "**Costs and Revenue Summary**: learner cost, the other actual costs of the work order with their description (partner commissions excluded; supplier orders and payable documents are not included), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).",
                   "**Scenarios**: with only the advance collected, actual advance, forecast balance and forecast economic total appear; with only the balance, the single payment; with both, the two tranches and the actual financial total. Advance and balance come from the **€ Anticipo Incassato** and **€ Saldo Incassato** fields of the work order.",
                   "**Partner commissions**: the learner's partner is the **Commercial partner** of the learner's offer (with more offers, the most recent one that has it); to change it, edit the offer. Next to the partner the **Reporter** is shown, taken the same way from the Reporter of the learner's offer (for information only, also in the Excel export). Each learner with a partner gets a **percentage** (applied to the profit per learner) or a **fixed amount**; changes are saved when leaving the field. The **Economic** scenario uses the forecast profit, the **Financial** one the collected profit and is available only once the balance is recorded.",
                   "**Partner supplier**: in the summary by partner you pick the supplier the partner is paid through; it applies to all the partner learners of the class. Next to it, the partner purchase order on the work order, if any.",
@@ -26002,13 +26112,35 @@
                   "**Work order number and title**.",
                   "**Class code**, **Edition** (the class code up to \"_ED n\"), **Course name** and **Site**: from the Formalab class linked to the work order; empty when the work order has no class.",
                   "**Advance** and **Balance**: the work order fields **€ Anticipo Incassato** and **€ Saldo Incassato**.",
-                  "**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.",
+                  "**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.",
                   "**TOTAL COSTS**: the sum of the row cost items."
                 ]
               },
               {
                 "type": "note",
                 "text": "It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active, and only on the pages of the parent categories linked to Formalab (today **Formazione**): not on **All** nor on the other categories."
+              }
+            ]
+          },
+          {
+            "id": "learner-statements-export",
+            "title": "Learners' accounting statement of the selected work orders",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Riepilogo**: one row per selected work order, in code order, with **Commessa**, **Titolo**, **Classe Formalab** (edition ID), **Foglio** and **Esito**.",
+                  "**One sheet per work order with the statement**, named \"work order code + class code\": it is the same sheet as the statement's **Export Excel**.",
+                  "The work orders without a statement stay in the Riepilogo, without a sheet, with the reason: \"Commessa non di formazione\" (not a training work order), \"Nessuna classe Formalab collegata\" (no class linked), \"Classe non disponibile in Formalab\" (Formalab did not answer), \"Nessun discente in Formalab\" (no learners), or \"Errore\" with the explanation. An error on one work order does not stop the others."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page."
               }
             ]
           },
@@ -40069,6 +40201,16 @@
               {
                 "type": "paragraph",
                 "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+              }
+            ]
+          },
+          {
+            "id": "learner-statements-export",
+            "title": "Learners' accounting statement of the selected work orders",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement. It also needs the permission to view costs. Details in the **Formalab** guide."
               }
             ]
           },

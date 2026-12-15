@@ -31,6 +31,26 @@ return [
             'total' => 'TOTAL COSTS',
         ],
     ],
+    'learner_statements' => [
+        'too_many' => 'Too many work orders selected for the learners\' accounting statement (at most :max).',
+        'none_eligible' => 'None of the selected work orders has a learners\' accounting statement (training category with the Formalab class chosen).',
+        'unexpected_error' => 'unexpected error, details in the log',
+        'columns' => [
+            'code' => 'Work order',
+            'title' => 'Title',
+            'edition' => 'Formalab class',
+            'sheet' => 'Sheet',
+            'outcome' => 'Outcome',
+        ],
+        'outcomes' => [
+            'ok' => 'OK',
+            'not_training' => 'Not a training work order: skipped',
+            'no_class' => 'No Formalab class linked: skipped',
+            'class_unavailable' => 'Class not available in Formalab: skipped',
+            'no_learners' => 'No learners in Formalab: skipped',
+            'error' => 'Error: :message',
+        ],
+    ],
     'category' => [
         'enabled_inherited' => 'The Formalab link is decided on the root category: this category inherits it.',
         'attribute_not_in_category' => 'This field is not a work order attribute of the category.',

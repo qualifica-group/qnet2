@@ -95,6 +95,7 @@ function WorkOrdersGrid({
         resolveActionHref={resolveActionHref}
         iconMap={iconMap}
         exportMenu={exportMenu}
+        enableRowSelection={exportMenu !== undefined}
       />
 
       {sheet}

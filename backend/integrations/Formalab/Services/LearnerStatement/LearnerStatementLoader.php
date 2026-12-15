@@ -12,7 +12,7 @@ use Integrations\Formalab\Services\CourseFieldWriter;
 /**
  * Gathers the inputs of a work order's prospetto (spec 0427): the edition
  * chosen in the class select (else the link's), the class read from
- * Formalab, the quote figures, the advance/balance collected (work order
+ * Formalab, the quote's revenue, the work order's actual costs, the advance/balance collected (work order
  * attributes, legacy `orderformaziones`) and the learners' partner data.
  */
 final class LearnerStatementLoader
@@ -34,8 +34,9 @@ final class LearnerStatementLoader
         $class = $this->roster->get($editionId, $refresh);
         $rates = LearnerFigures::fromConfig($this->totalHours($class));
 
-        // Step 3: quote figures and the learners with their partner data
+        // Step 3: quote revenue, actual costs and the learners with their partner data
         $quote = QuoteFigures::of($workOrder);
+        $costs = CostFigures::of($workOrder);
         $payloads = is_array($class['discenti'] ?? null) ? $class['discenti'] : [];
         $book = CommissionBook::for(array_map(static fn (array $p): string => (string) ($p['fiscalcode'] ?? ''), $payloads));
         $learners = array_map(fn (array $payload): StatementLearner => $this->learner($payload, $rates, $book), $payloads);
@@ -43,31 +44,40 @@ final class LearnerStatementLoader
         // Step 4: the calculator with the collected advance and balance
         $calculator = new StatementCalculator(
             $learners,
-            $quote->learnerCosts(),
-            $quote->totalCosts(),
+            $costs->learnerCosts(),
+            $costs->totalCosts(),
             $quote->trainingRevenue(),
             $this->attributeAmount($workOrder, 'advance_attribute'),
             $this->attributeAmount($workOrder, 'balance_attribute'),
             $scenario,
         );
 
-        return new LearnerStatement($workOrder, $editionId, $class, $quote, $book, $rates, $calculator);
+        return new LearnerStatement($workOrder, $editionId, $class, $quote, $costs, $book, $rates, $calculator);
+    }
+
+    /** Whether the work order's category is linked to Formalab with the class mapped. */
+    public function isEligible(WorkOrder $workOrder): bool
+    {
+        return $this->courseWriter->isEligible($workOrder);
+    }
+
+    /** The edition chosen in the class select, else the link's; null without a class (eligibility not checked). */
+    public function chosenEditionId(WorkOrder $workOrder): ?int
+    {
+        $editionId = $this->courseWriter->editionIdOf($workOrder)
+            ?? FormalabWorkOrderLink::query()->where('work_order_id', $workOrder->id)->value('edition_id');
+
+        return $editionId === null ? null : (int) $editionId;
     }
 
     private function editionIdOf(WorkOrder $workOrder): int
     {
-        if (! $this->courseWriter->isEligible($workOrder)) {
+        if (! $this->isEligible($workOrder)) {
             throw ValidationException::withMessages(['work_order' => __('formalab::messages.not_eligible')]);
         }
 
-        $editionId = $this->courseWriter->editionIdOf($workOrder)
-            ?? FormalabWorkOrderLink::query()->where('work_order_id', $workOrder->id)->value('edition_id');
-
-        if ($editionId === null) {
-            throw ValidationException::withMessages(['work_order' => __('formalab::messages.course_name_missing')]);
-        }
-
-        return (int) $editionId;
+        return $this->chosenEditionId($workOrder)
+            ?? throw ValidationException::withMessages(['work_order' => __('formalab::messages.course_name_missing')]);
     }
 
     /**

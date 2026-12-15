@@ -6,6 +6,10 @@ export const formalabEn = {
     action: 'Training courses summary',
     error: 'Could not download the courses summary.',
   },
+  learnerStatementsExport: {
+    action: 'Learners\' accounting statement',
+    error: 'Could not download the learners\' accounting statement.',
+  },
   nav: { label: 'Formalab', status: 'Status and settings', classes: 'Classes' },
   classes: {
     entity: 'Formalab classes',

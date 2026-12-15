@@ -12,4 +12,14 @@ export const exportSections: HelpSection[] = [
       },
     ],
   },
+  {
+    id: 'learner-statements-export',
+    title: 'Learners\' accounting statement of the selected work orders',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners\' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners\' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement. It also needs the permission to view costs. Details in the **Formalab** guide.',
+      },
+    ],
+  },
 ]

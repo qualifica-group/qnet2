@@ -6,7 +6,8 @@ namespace Integrations\Formalab\Services\LearnerStatement;
 
 /**
  * Every figure of the legacy prospetto (spec 0427 D-1), method by method:
- * the forecast ("economico") from the quote and the learners, the actual
+ * the forecast ("economico") from the quote revenue, the work order's actual
+ * costs (D-10) and the learners, the actual
  * ("finanziario") from the advance and balance collected, the tranche
  * weights, and the partner commissions on the profit per learner of the
  * chosen scenario. Plain PHP floats, rounded where the legacy rounds.

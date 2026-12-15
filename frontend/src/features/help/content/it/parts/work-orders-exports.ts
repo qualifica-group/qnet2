@@ -12,4 +12,14 @@ export const exportSections: HelpSection[] = [
       },
     ],
   },
+  {
+    id: 'learner-statements-export',
+    title: 'Prospetto contabilità discenti delle commesse selezionate',
+    blocks: [
+      {
+        type: 'paragraph',
+        text: 'Con l\'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**.',
+      },
+    ],
+  },
 ]

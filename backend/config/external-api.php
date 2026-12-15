@@ -91,6 +91,8 @@ return [
             'broadcasting',
             // MCP link module: reachable only with the connector's client key, not part of the integrator API.
             'mcp',
+            // Spec 0461: the public in-app guides are documents for AI readers, not integrator endpoints.
+            'docs',
         ],
     ],
 ];

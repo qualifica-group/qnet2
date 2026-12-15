@@ -126,10 +126,11 @@ class NavigationService
 
     /**
      * A `feature` is a config key, or `[class, method]` of a service that answers from saved settings.
+     * Public: the public guides (spec 0461) hide the guides of switched-off items the same way.
      *
      * @param  string|array{0: class-string, 1: string}  $feature
      */
-    private function featureEnabled(string|array $feature): bool
+    public static function featureEnabled(string|array $feature): bool
     {
         return is_array($feature) ? (bool) app($feature[0])->{$feature[1]}() : (bool) config($feature);
     }
@@ -144,7 +145,7 @@ class NavigationService
      */
     private function isAllowed(array $item, User $user): bool
     {
-        if (isset($item['feature']) && ! $this->featureEnabled($item['feature'])) {
+        if (isset($item['feature']) && ! self::featureEnabled($item['feature'])) {
             return false;
         }
 
