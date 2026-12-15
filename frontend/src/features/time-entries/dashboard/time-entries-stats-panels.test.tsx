@@ -103,6 +103,24 @@ describe('TimeEntriesStatsPanels (AC-034)', () => {
     expect(screen.queryByText(/tracked days$/)).not.toBeInTheDocument()
   })
 
+  it('adds the Period cost tile with the unpriced hours when the overview carries a cost', async () => {
+    fetchOverviewMock.mockResolvedValue({ ...OVERVIEW, cost: { total_cents: 12550, unpriced_minutes: 90 } })
+    renderPanels()
+
+    expect(await screen.findByText('Period cost')).toBeInTheDocument()
+    expect(screen.getByText(/^125,50\s*€$/)).toBeInTheDocument()
+    expect(screen.getByText('1h 30m without hourly cost')).toBeInTheDocument()
+  })
+
+  it('shows the primary cluster caption instead of the popover when there are no other clusters', async () => {
+    fetchPulseMock.mockResolvedValue({ ...PULSE, other_clusters: [] })
+    renderPanels()
+
+    expect(await screen.findByText('Riunione')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Other clusters/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Most recurring activity type in this result set')).toBeInTheDocument()
+  })
+
   it('renders the tile skeletons while loading', () => {
     fetchOverviewMock.mockReturnValue(new Promise(() => {}))
     fetchPulseMock.mockReturnValue(new Promise(() => {}))

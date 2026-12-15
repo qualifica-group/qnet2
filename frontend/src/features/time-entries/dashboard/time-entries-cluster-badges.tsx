@@ -19,10 +19,10 @@ export function TimeEntriesClusterBadges({
   minutes,
   size = 'md',
 }: TimeEntriesClusterBadgesProps) {
-  const sizeClass = size === 'sm' ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'
+  const sizeClass = size === 'sm' ? 'px-1.5 text-[10px]' : 'px-1.5 text-[11px]'
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       <span
         className={cn(
           'inline-flex items-center gap-1 rounded-full bg-muted font-semibold text-foreground',

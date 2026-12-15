@@ -18181,14 +18181,14 @@
               {
                 "type": "list",
                 "items": [
-                  "**Panoramica**: target del periodo, tempo tracciato, focus medio e anomalie.",
-                  "**Polso operativo**: copertura e tipologie di attività più frequenti.",
-                  "L'elenco dei giorni, ognuno In target, Sotto target, Oltre target o Nessun target."
+                  "**Panoramica**: target del periodo, tempo tracciato (con una barra sottile che mostra quanta parte del target è già registrata), focus medio e anomalie.",
+                  "**Polso operativo**: copertura (con la stessa barra sottile) e tipologia di attività più frequente; il pulsante **Altri cluster** apre le altre tipologie.",
+                  "Una tabella unica con tutti i segnatempo del periodo, raggruppati per giorno; ogni giorno è In target, Sotto target, Oltre target o Nessun target."
                 ]
               },
               {
                 "type": "paragraph",
-                "text": "In cima a ogni giorno una fascia riassume stato, data, ore registrate, utilizzo e assenze; sotto, le voci usano tutta la larghezza. Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. In un giorno chiuso, sotto la barra del carico, la nota della giornata sta a sinistra e il **+** per un nuovo segnatempo a destra. Espandendo un giorno la tabella delle voci si apre scorrendo; la nota della giornata passa sulla stessa riga di **Nuovo segnatempo** e si allarga quando la premi. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
+                "text": "Le intestazioni delle colonne stanno una volta sola in cima alla tabella. Ogni giorno si apre con una riga di intestazione, con un bordo colorato a sinistra secondo lo stato. Sulla prima riga trovi la data (premila per nascondere o mostrare le voci del giorno; all’apertura tutti i giorni sono aperti), le etichette Oggi, Festivo o Non lavorativo, lo stato, le assenze, la barra del carico di lavoro (passa il mouse su un colore per leggere tipologia e ore, sulla linea verticale per il target), le ore registrate sul target con la percentuale e quanto manca (o quanto sei oltre), il costo e il numero di voci (passa il mouse per leggerne la descrizione), il pulsante della nota della giornata e il **+** per un nuovo segnatempo in quel giorno. Il pulsante della nota ha il bordo tratteggiato finché la nota è vuota (il suggerimento dice «Aggiungi una nota per questa giornata») e diventa giallo, con l’icona di un foglio scritto, quando la nota c’è: passa il mouse per leggerla, premilo per scriverla o modificarla (si salva quando lo chiudi). Seguono le voci del giorno. **Comprimi tutto**, accanto a **Ordinamento**, nasconde le voci di tutti i giorni e lascia le sole intestazioni; **Espandi tutto** le riapre. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima): la modifica vale per tutti i giorni. Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
               },
               {
                 "type": "paragraph",
@@ -18224,7 +18224,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nella fascia del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo."
+                "text": "Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nell’intestazione del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo."
               },
               {
                 "type": "list",
@@ -18242,11 +18242,11 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. La card del giorno mostra il tipo di assenza e le ore."
+                "text": "Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. L’intestazione del giorno mostra il tipo di assenza e le ore."
               },
               {
                 "type": "paragraph",
-                "text": "Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e la card del giorno mostra \"Chiusura aziendale\" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra."
+                "text": "Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e l’intestazione del giorno mostra \"Chiusura aziendale\" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra."
               },
               {
                 "type": "note",
@@ -38643,14 +38643,14 @@
               {
                 "type": "list",
                 "items": [
-                  "**Overview**: period target, tracked time, average focus and anomalies.",
-                  "**Operational pulse**: coverage and the most frequent activity types.",
-                  "The list of days, each On target, Under target, Over target or No target."
+                  "**Overview**: period target, tracked time (with a slim bar showing how much of the target is already tracked), average focus and anomalies.",
+                  "**Operational pulse**: coverage (with the same slim bar) and the most frequent activity type; the **Other clusters** button opens the other types.",
+                  "A single table with all the time entries of the period, grouped by day; each day is On target, Under target, Over target or No target."
                 ]
               },
               {
                 "type": "paragraph",
-                "text": "At the top of each day a band sums up status, date, tracked hours, utilization and absences; below it, the entries use the full width. Expand a day to see its entries and add a note for the day. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. In a collapsed day, under the workload bar, the day note sits on the left and the **+** for a new time entry on the right. Expanding a day slides the entries table open; the day note moves to the same row as **New time entry** and grows when you press it. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
+                "text": "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
               },
               {
                 "type": "paragraph",
@@ -38686,7 +38686,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day band and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see."
+                "text": "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day header and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see."
               },
               {
                 "type": "list",
@@ -38704,11 +38704,11 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Approved absences (see the **Absences** guide) change the day's target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day card shows the absence type and hours."
+                "text": "Approved absences (see the **Absences** guide) change the day's target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day header shows the absence type and hours."
               },
               {
                 "type": "paragraph",
-                "text": "A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day card shows \"Company closure\" with its name. Collective leave instead is an approved absence and works as above."
+                "text": "A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day header shows \"Company closure\" with its name. Collective leave instead is an approved absence and works as above."
               },
               {
                 "type": "note",

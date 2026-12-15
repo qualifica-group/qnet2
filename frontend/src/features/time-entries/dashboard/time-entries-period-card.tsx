@@ -4,8 +4,9 @@
  * navigation, and an optional footer slot (the view switch, D-10). Entirely
  * driven by the `useTimeEntriesFilters` result passed in via `filters` and
  * the list request's `meta` — no state of its own besides the drawer's own
- * open flag. Mirrors q-net's `WorkActivitiesPeriodSelector` (structure/
- * density/colors, D-2).
+ * open flag. Compact shell shared with Panoramica/Polso (user request
+ * 2026-12-15): title row with filters/export, one navigation row, chips, the
+ * view switch in the tinted footer.
  */
 
 import { useMemo, useState, type ReactNode } from 'react'
@@ -13,13 +14,12 @@ import { useTranslation } from 'react-i18next'
 import { Filter } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import { TimeEntriesExportMenu } from '@/features/time-entries/dashboard/time-entries-export-menu'
 import { TimeEntriesFilterChipsBar } from '@/features/time-entries/dashboard/time-entries-filter-chips-bar'
 import { TimeEntriesFiltersDrawer } from '@/features/time-entries/dashboard/time-entries-filters-drawer'
 import { TimeEntriesPeriodNav } from '@/features/time-entries/dashboard/time-entries-period-nav'
+import { TimeEntryPanelCard } from '@/features/time-entries/dashboard/time-entry-panel-card'
 import { buildTimeEntriesFilterParams, countActiveTimeEntriesFilters } from '@/features/time-entries/time-entries-filters'
 import type { UseTimeEntriesFiltersResult } from '@/features/time-entries/use-time-entries-filters'
 import type { TimeEntriesListMeta } from '@/features/time-entries/types'
@@ -39,101 +39,77 @@ export function TimeEntriesPeriodCard({ filters, meta, isLoading = false, footer
   const filterParams = useMemo(() => buildTimeEntriesFilterParams(filters.filters), [filters.filters])
   const activeFiltersCount = countActiveTimeEntriesFilters(filters.filters)
 
-  if (isLoading) {
-    return (
-      <Card className={cn('gap-2 py-3 shadow-sm', className)}>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1.5">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-3 w-72 max-w-full" />
-            </div>
-            <div className="flex items-center gap-2">
-              <Skeleton className="size-9 rounded-md" />
-              <Skeleton className="size-9 rounded-md" />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className="h-10 w-20 rounded-md" />
-              <Skeleton className="h-10 w-56 rounded-md" />
-              <Skeleton className="h-10 w-20 rounded-md" />
-            </div>
-            <Skeleton className="h-10 w-80 rounded-md" />
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
+  const actions = isLoading ? (
+    <>
+      <Skeleton className="size-7 rounded-md" />
+      <Skeleton className="size-7 rounded-md" />
+    </>
+  ) : (
+    <>
+      <Button
+        aria-label={t('timeEntries.filters.title')}
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        className="relative size-7 bg-card"
+        onClick={() => setDrawerOpen(true)}
+      >
+        <Filter className="size-3.5" aria-hidden="true" />
+        {activeFiltersCount > 0 ? (
+          <Badge
+            variant="default"
+            className="absolute -top-1.5 -right-1.5 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]"
+          >
+            {activeFiltersCount}
+          </Badge>
+        ) : null}
+      </Button>
+      <TimeEntriesExportMenu
+        canExport={meta?.can_export ?? false}
+        canExportMonthly={meta?.can_export_monthly ?? false}
+        canExportActiveUsers={meta?.can_export_active_users ?? false}
+        filteredParams={filterParams}
+        defaultUserId={meta?.selected_user?.id ?? null}
+        anchorDate={filters.anchorDate}
+      />
+    </>
+  )
 
   return (
-    <Card className={cn('gap-2 py-3 shadow-sm', className)}>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <CardTitle className="text-base">{t('timeEntries.period.cardTitle')}</CardTitle>
-            <CardDescription className="text-xs">{t('timeEntries.period.cardDescription')}</CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              aria-label={t('timeEntries.filters.title')}
-              type="button"
-              variant="outline"
-              size="icon"
-              className="relative"
-              onClick={() => setDrawerOpen(true)}
-            >
-              <Filter className="size-4" aria-hidden="true" />
-              {activeFiltersCount > 0 ? (
-                <Badge
-                  variant="default"
-                  className="absolute -top-1.5 -right-1.5 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]"
-                >
-                  {activeFiltersCount}
-                </Badge>
-              ) : null}
-            </Button>
-            <TimeEntriesExportMenu
-              canExport={meta?.can_export ?? false}
-              canExportMonthly={meta?.can_export_monthly ?? false}
-              canExportActiveUsers={meta?.can_export_active_users ?? false}
-              filteredParams={filterParams}
-              defaultUserId={meta?.selected_user?.id ?? null}
-              anchorDate={filters.anchorDate}
-            />
-          </div>
+    <TimeEntryPanelCard
+      actions={actions}
+      className={className}
+      footer={isLoading ? null : footerSlot}
+      subtitle={t('timeEntries.period.cardDescription')}
+      title={t('timeEntries.period.cardTitle')}
+    >
+      {isLoading ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-7 w-16 rounded-md" />
+          <Skeleton className="h-7 w-52 rounded-md" />
+          <Skeleton className="h-7 w-16 rounded-md" />
+          <Skeleton className="ml-auto h-7 w-72 rounded-md" />
         </div>
-        <div className="mt-1 w-full">
+      ) : (
+        <div className="space-y-2">
+          <TimeEntriesPeriodNav
+            navigationUnit={filters.navigationUnit}
+            anchorDate={filters.anchorDate}
+            dateFrom={filterParams.date_from}
+            dateTo={filterParams.date_to}
+            onSelectPreset={filters.selectPeriodPreset}
+            onNavigatePrevious={filters.goToPreviousPeriod}
+            onNavigateNext={filters.goToNextPeriod}
+            onNavigateToday={filters.goToToday}
+            onCustomDateRangeChange={({ from, to }) => filters.setCustomDateRange(from, to)}
+          />
           <TimeEntriesFilterChipsBar
             filters={filters.filters}
             onRemoveChip={filters.removeFilterChip}
             onReset={filters.resetFilters}
           />
         </div>
-      </CardHeader>
-
-      <CardContent>
-        <TimeEntriesPeriodNav
-          navigationUnit={filters.navigationUnit}
-          anchorDate={filters.anchorDate}
-          dateFrom={filterParams.date_from}
-          dateTo={filterParams.date_to}
-          onSelectPreset={filters.selectPeriodPreset}
-          onNavigatePrevious={filters.goToPreviousPeriod}
-          onNavigateNext={filters.goToNextPeriod}
-          onNavigateToday={filters.goToToday}
-          onCustomDateRangeChange={({ from, to }) => filters.setCustomDateRange(from, to)}
-        />
-      </CardContent>
-
-      {footerSlot ? (
-        <div className="relative -mb-3 overflow-hidden rounded-b-xl">
-          <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
-          <div className="bg-gradient-to-b from-muted/30 to-muted/10 px-4 py-3">{footerSlot}</div>
-        </div>
-      ) : null}
+      )}
 
       <TimeEntriesFiltersDrawer
         open={drawerOpen}
@@ -143,6 +119,6 @@ export function TimeEntriesPeriodCard({ filters, meta, isLoading = false, footer
         onReset={filters.resetFilters}
         canFilterUsers={meta?.can_filter_users ?? false}
       />
-    </Card>
+    </TimeEntryPanelCard>
   )
 }

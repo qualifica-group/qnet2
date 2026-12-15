@@ -1,126 +1,101 @@
 /**
- * Workload composition block of a day card (spec 0122 AC-035): hour scale,
- * target line, one bar segment per `task_type`, and the legend. Purely
- * presentational — `time-entry-day-view-model.ts` does the math, the parent
- * `TimeEntryDayCard` owns the expand/collapse click on the wrapping block.
+ * Workload bar of a day header (spec 0122 AC-035, redesigned on user request
+ * 2026-12-14): one slim bar with a segment per `task_type` (its own tooltip),
+ * the target marker, then tracked / target, the percentage and the gap to the
+ * target. Purely presentational — `time-entry-day-view-model.ts` does the math.
  */
 
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { buildDayComposition } from '@/features/time-entries/days/time-entry-day-view-model'
-import { TimeEntryDistributionLegend } from '@/features/time-entries/days/time-entry-distribution-legend'
+import { badgeColorClass } from '@/features/table/cell-renderers'
+import type { DayComposition } from '@/features/time-entries/days/time-entry-day-view-model'
 import { formatMinutesLabel } from '@/features/time-entries/time-entry-format'
 import type { DaySummary } from '@/features/time-entries/types'
 
 interface TimeEntryDayCompositionProps {
   day: DaySummary
-  isExpanded: boolean
-  canCreate: boolean
-  onCreateForDate: () => void
-  /** The day note, shown collapsed right before the "+" (user request 2026-12-14); expanded it has its own row. */
-  dayNote?: ReactNode
+  composition: DayComposition
 }
 
-export function TimeEntryDayComposition({
-  day,
-  isExpanded,
-  canCreate,
-  onCreateForDate,
-  dayNote,
-}: TimeEntryDayCompositionProps) {
+/** "mancano 30m" while under the target, "+45m oltre" past it; nothing on the target or without one. */
+function TargetGap({ deltaMinutes }: { deltaMinutes: number | null }) {
   const { t } = useTranslation()
-  const composition = buildDayComposition(day)
+  if (deltaMinutes === null || deltaMinutes === 0) {
+    return null
+  }
+  const isOver = deltaMinutes > 0
+  const duration = formatMinutesLabel(Math.abs(deltaMinutes))
 
   return (
-    <div>
-      <div className={cn('mb-3 flex items-center gap-3', isExpanded ? 'justify-between' : 'justify-end')}>
-        {/* The title only in an expanded card (user request 2026-12-14): collapsed, the bar speaks for itself. */}
-        {isExpanded ? (
-          <div className="text-sm font-semibold text-foreground">{t('timeEntries.dayCard.compositionTitle')}</div>
-        ) : null}
-        <div className="text-sm font-semibold text-foreground">
-          {t('timeEntries.dayCard.total')}: {formatMinutesLabel(day.total_minutes)}
-          {day.target_minutes > 0 ? (
-            <>
-              {' '}
-              / {formatMinutesLabel(day.target_minutes)}
-              <span className="ml-1 text-xs font-medium text-muted-foreground">
-                ({composition.totalOverTargetPercent}%)
-              </span>
-            </>
-          ) : null}
-        </div>
-      </div>
+    <Badge className={cn('shrink-0 px-1.5 py-0 text-[11px]', badgeColorClass(isOver ? 'red' : 'amber'))} variant="outline">
+      {isOver ? t('timeEntries.dayCard.overtime', { duration }) : t('timeEntries.dayCard.remaining', { duration })}
+    </Badge>
+  )
+}
 
-      <div className="relative mb-3 h-4 text-[11px] text-muted-foreground">
-        {composition.hourMarks.map((mark) => (
-          <span
-            className="absolute top-0 -translate-x-1/2"
-            key={mark.label}
-            style={{ left: `${mark.leftPercent}%` }}
-          >
-            {mark.label}
-          </span>
-        ))}
-      </div>
+export function TimeEntryDayComposition({ day, composition }: TimeEntryDayCompositionProps) {
+  const { t } = useTranslation()
+  const summary = composition.distribution
+    .map((entry) => `${entry.label} ${formatMinutesLabel(entry.minutes)}`)
+    .join(', ')
 
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
       <div
-        className={cn(
-          'relative overflow-hidden rounded-full bg-muted/30',
-          isExpanded ? 'border border-border' : 'border-0',
-        )}
+        aria-label={`${t('timeEntries.dayCard.workloadLabel')}: ${summary || t('timeEntries.dayCard.noEntries')}`}
+        className="relative min-w-24 flex-1 py-1"
+        role="img"
       >
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/70">
+          {composition.segments.map((segment, index) => {
+            const entry = composition.distribution[index]
+            return (
+              <Tooltip key={segment.taskTypeId}>
+                <TooltipTrigger asChild>
+                  <div
+                    className={cn('h-full transition-[filter] hover:brightness-110', segment.barClassName)}
+                    style={{ width: `${segment.widthPercent}%` }}
+                  />
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  {t('timeEntries.dayCard.segment', {
+                    label: segment.label,
+                    duration: formatMinutesLabel(entry?.minutes ?? 0),
+                    percentage: entry?.percentage ?? 0,
+                  })}
+                </TooltipContent>
+              </Tooltip>
+            )
+          })}
+        </div>
         {composition.targetOffsetPercent !== null ? (
-          <div
-            className="absolute inset-y-0 z-10 w-px bg-foreground/30"
-            style={{ left: `${composition.targetOffsetPercent}%` }}
-          />
-        ) : null}
-        <div className="flex h-4 w-full">
-          {composition.segments.map((segment) => (
-            <div
-              className={segment.barClassName}
-              key={segment.taskTypeId}
-              style={{ width: `${segment.widthPercent}%` }}
-            />
-          ))}
-          <div className="flex-1 bg-muted/60" />
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          'mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground',
-          isExpanded ? '' : 'items-center justify-between gap-2',
-        )}
-      >
-        {/* Collapsed: the day note at the far left, the legend, the "+" at the far right (user request 2026-12-14). */}
-        {!isExpanded && dayNote ? <div className="min-w-48 max-w-xl flex-1">{dayNote}</div> : null}
-        <TimeEntryDistributionLegend distribution={composition.distribution} />
-        {!isExpanded && canCreate ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
-                aria-label={t('timeEntries.page.newTimeEntry')}
-                className="ml-auto size-6 shrink-0 p-0"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onCreateForDate()
-                }}
-                type="button"
-                variant="default"
-              >
-                <Plus className="size-3" aria-hidden="true" />
-              </Button>
+              <div
+                className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-foreground/70"
+                style={{ left: `${composition.targetOffsetPercent}%` }}
+              />
             </TooltipTrigger>
-            <TooltipContent side="top">{t('timeEntries.page.newTimeEntry')}</TooltipContent>
+            <TooltipContent side="top">
+              {t('timeEntries.dayCard.targetMarker', { duration: formatMinutesLabel(day.target_minutes) })}
+            </TooltipContent>
           </Tooltip>
         ) : null}
       </div>
+
+      <div className="shrink-0 text-xs whitespace-nowrap tabular-nums">
+        <span className="font-semibold text-foreground">{formatMinutesLabel(day.total_minutes)}</span>
+        {day.target_minutes > 0 ? (
+          <span className="text-muted-foreground">
+            {' / '}
+            {formatMinutesLabel(day.target_minutes)}
+            <span className="ml-1.5">{composition.totalOverTargetPercent}%</span>
+          </span>
+        ) : null}
+      </div>
+      <TargetGap deltaMinutes={composition.targetDeltaMinutes} />
     </div>
   )
 }

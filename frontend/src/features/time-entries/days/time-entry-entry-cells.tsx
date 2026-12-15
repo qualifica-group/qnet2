@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { badgeColorClass } from '@/features/table/cell-renderers'
 import { cn } from '@/lib/utils'
 import { resolveTaskTypeIcon } from '@/features/time-entries/days/time-entry-day-view-model'
-import { hasNote } from '@/features/time-entries/days/time-entry-note-rows'
+import { hasNote } from '@/features/time-entries/days/time-entry-period-rows'
 import type { TaskTypeForSelectItem } from '@/features/task-types/for-select-api'
 import type { TimeEntry } from '@/features/time-entries/types'
 

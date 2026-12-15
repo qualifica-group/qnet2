@@ -51,6 +51,35 @@
         le voci gia' legate a una task prendono la categoria attuale della task; le voci libere restano senza.
     D-8 La guardia di eliminazione delle categorie resta sulle sole task: eliminando una categoria le registrazioni
         la perdono (null on delete).
+    D-9 Tabella unica del periodo (richiesta utente 2026-12-14, supera la card per giorno di D-1): una sola AG Grid
+        per tutti i giorni caricati, intestazione delle colonne una volta. Ogni giorno apre con una riga a tutta
+        larghezza (stato, data, cifre, assenze, barra del carico con totale sul target, nota della giornata a
+        sinistra, legenda e "+" a destra; altezza misurata dal contenuto), seguita dalle sue voci e dalle note
+        aperte (D-2). La freccia dell'intestazione nasconde/mostra le voci del giorno; all'apertura tutti i giorni
+        sono aperti (non c'e' piu' il caso speciale di oggi). Paginazione infinita e ordinamento dei giorni
+        invariati. Nessun cambio di contratto.
+    D-10 Intestazione del giorno ridisegnata (richiesta utente 2026-12-14, riferimento ai migliori time tracker):
+        bordo sinistro colorato per stato; prima riga con data a calendario (che e' anche il comando apri/chiudi),
+        Oggi / Festivo / Non lavorativo, stato, assenze, barra sottile del carico con tooltip per tipologia e per il
+        target, ore registrate / target, percentuale, scarto dal target ("mancano 30m" / "+45m oltre"), costo,
+        numero di voci, "+"; seconda riga con nota della giornata e tipologie come chip con le ore. Tolti la scala
+        oraria della barra e il badge Attivo (sostituito dal numero di voci).
+    D-11 Intestazione su una riga (richieste utente 2026-12-14): tolte le chip delle tipologie (restano tooltip e
+        nome accessibile della barra); costo e numero di voci come riquadri compatti alti quanto i pulsanti (icona +
+        valore, etichetta in tooltip); nota della giornata come pulsante icona prima del "+" che apre un popover
+        (salva alla chiusura se il testo cambia): vuota = bordo tratteggiato e tooltip "Aggiungi una nota per questa
+        giornata", scritta = giallo con bordo e icona di foglio scritto, tooltip con il testo. Pulsante
+        "Comprimi tutto" / "Espandi tutto" accanto a Ordinamento (`useDayCollapse`: default per tutti i giorni, anche
+        quelli caricati dopo, piu' le inversioni del singolo giorno).
+    D-12 Panoramica e Polso operativo nello stile dell'intestazione (richiesta utente 2026-12-15): card con riga di
+        titolo sottile (`TimeEntryStatsCard`), riquadri compatti con striscia colorata a sinistra, icona piccola,
+        valore, suggerimento (`TimeEntryStatTile`, `dashboard/time-entry-stat-tile.tsx`); barra sottile della quota
+        del target registrata (Tracciato) e della copertura; il cluster principale prende il colore della tipologia;
+        Costo del periodo in tinta ambra con icona Coins come nell'intestazione. Tolti sfumature, bagliore e
+        sollevamento al passaggio del mouse. Le due card stanno affiancate solo da `xl`. Nessun cambio di dati.
+        Anche la card Periodo usa lo stesso guscio (`TimeEntryPanelCard`, `dashboard/time-entry-panel-card.tsx`):
+        titolo e descrizione sulla riga sottile con filtri ed esportazione compatti (28px) a destra, controlli
+        del periodo alti 28px, chip dei filtri sotto la navigazione, selettore della vista nel piede, solo le due scelte (tolta la frase "Scegli la prospettiva da visualizzare" e la chiave `view.chooseHint`).
   </decisions>
 
   <data_contract>

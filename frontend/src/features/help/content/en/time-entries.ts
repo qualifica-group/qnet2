@@ -75,14 +75,14 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Overview**: period target, tracked time, average focus and anomalies.',
-            '**Operational pulse**: coverage and the most frequent activity types.',
-            'The list of days, each On target, Under target, Over target or No target.',
+            '**Overview**: period target, tracked time (with a slim bar showing how much of the target is already tracked), average focus and anomalies.',
+            '**Operational pulse**: coverage (with the same slim bar) and the most frequent activity type; the **Other clusters** button opens the other types.',
+            'A single table with all the time entries of the period, grouped by day; each day is On target, Under target, Over target or No target.',
           ],
         },
         {
           type: 'paragraph',
-          text: "At the top of each day a band sums up status, date, tracked hours, utilization and absences; below it, the entries use the full width. Expand a day to see its entries and add a note for the day. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. In a collapsed day, under the workload bar, the day note sits on the left and the **+** for a new time entry on the right. Expanding a day slides the entries table open; the day note moves to the same row as **New time entry** and grows when you press it. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
+          text: "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
         },
         {
           type: 'paragraph',
@@ -118,7 +118,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day band and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see.",
+          text: "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day header and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see.",
         },
         {
           type: 'list',
@@ -136,11 +136,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Approved absences (see the **Absences** guide) change the day\'s target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day card shows the absence type and hours.',
+          text: 'Approved absences (see the **Absences** guide) change the day\'s target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day header shows the absence type and hours.',
         },
         {
           type: 'paragraph',
-          text: 'A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day card shows "Company closure" with its name. Collective leave instead is an approved absence and works as above.',
+          text: 'A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day header shows "Company closure" with its name. Collective leave instead is an approved absence and works as above.',
         },
         {
           type: 'note',

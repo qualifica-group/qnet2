@@ -1,20 +1,22 @@
 /**
- * Inline day note (spec 0122 D-13/AC-036), replicating q-net's
- * `WorkActivityDayNoteInline` flow with a plain `Textarea` (D-2: no rich
- * text). Read-only when `canWrite` is false — hidden entirely when also
- * empty. Editable: click-to-edit, save on blur only if the trimmed value
- * changed (`useTimeEntryDayNote`).
+ * The day note (spec 0122 D-13/AC-036) as a compact icon button in the day
+ * header (user request 2026-12-14): its tooltip says "Aggiungi una nota per
+ * questa giornata" or shows the note, a click opens it in a popover. Plain
+ * `Textarea` (D-2: no rich text), saved when the popover closes only if the
+ * trimmed value changed (`useTimeEntryDayNote`). Read-only when `canWrite` is
+ * false, hidden entirely when also empty.
  */
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronUp, Pencil, StickyNote } from 'lucide-react'
+import { NotepadText, StickyNote } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { badgeColorClass } from '@/features/table/cell-renderers'
 import { useTimeEntryDayNote } from '@/features/time-entries/days/use-time-entry-day-note'
-
-/** Collapsed note height (px), mirroring q-net's `COLLAPSED_MAX_HEIGHT`. */
-const COLLAPSED_MAX_HEIGHT = 60
 
 interface TimeEntryDayNoteProps {
   date: string
@@ -24,131 +26,78 @@ interface TimeEntryDayNoteProps {
   selectedUserId?: number
 }
 
-/** Expand/collapse toggle shared by the read-only and editable branches. */
-function ExpandToggle({
-  isExpanded,
-  onToggle,
-}: {
-  isExpanded: boolean
-  onToggle: (event: React.MouseEvent<HTMLButtonElement>) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <button
-      className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
-      onClick={onToggle}
-      type="button"
-    >
-      {isExpanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-      {isExpanded ? t('timeEntries.dayCard.collapse') : t('timeEntries.dayCard.expand')}
-    </button>
-  )
-}
-
 export function TimeEntryDayNote({ date, note, canWrite, selectedUserId }: TimeEntryDayNoteProps) {
   const { t } = useTranslation()
   const value = note ?? ''
+  const hasNote = value.trim() !== ''
   const { save, isSaving } = useTimeEntryDayNote({ date, note: value, selectedUserId })
-
+  const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState(value)
-  const [isEditing, setIsEditing] = useState(false)
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [isOverflowing, setIsOverflowing] = useState(false)
-  const contentRef = useRef<HTMLParagraphElement>(null)
 
-  useLayoutEffect(() => {
-    const node = contentRef.current
-    setIsOverflowing(Boolean(node && node.scrollHeight > COLLAPSED_MAX_HEIGHT + 1))
-  }, [value, isEditing])
-
-  if (!canWrite && !value) {
+  if (!canWrite && !hasNote) {
     return null
   }
 
-  const clampStyle = { maxHeight: isExpanded ? undefined : COLLAPSED_MAX_HEIGHT }
-
-  if (!canWrite) {
-    return (
-      <div className="flex items-start gap-2">
-        <StickyNote className="mt-1.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p
-            className="overflow-hidden whitespace-pre-wrap text-xs leading-5 text-foreground transition-[max-height] duration-300"
-            ref={contentRef}
-            style={clampStyle}
-          >
-            {value}
-          </p>
-          {isOverflowing ? (
-            <ExpandToggle isExpanded={isExpanded} onToggle={() => setIsExpanded((prev) => !prev)} />
-          ) : null}
-        </div>
-      </div>
-    )
+  const handleOpenChange = (open: boolean) => {
+    if (open) {
+      // Seeds the draft right as the popover opens (not via an effect, react-hooks.md).
+      setDraft(value)
+    } else if (canWrite) {
+      save(draft)
+    }
+    setIsOpen(open)
   }
+  const label = hasNote ? t('timeEntries.dayCard.noteTitle') : t('timeEntries.dayCard.notePlaceholder')
 
   return (
-    <div className="flex items-start gap-2">
-      <StickyNote className="mt-2 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        {isEditing ? (
+    <Popover onOpenChange={handleOpenChange} open={isOpen}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            {/* User requests 2026-12-14: a written note reads as a filled, framed sticky note with a written-page
+                icon; an empty one stays a dashed outline. The label tells them apart too, not the colour alone. */}
+            <Button
+              aria-label={label}
+              className={cn(
+                'size-6 shrink-0 p-0',
+                hasNote
+                  ? cn(badgeColorClass('amber'), 'border-amber-500 hover:bg-amber-200 dark:border-amber-400 dark:hover:bg-amber-900/60')
+                  : 'border-dashed text-muted-foreground',
+              )}
+              disabled={isSaving}
+              type="button"
+              variant="outline"
+            >
+              {hasNote ? (
+                <NotepadText aria-hidden="true" className="size-3.5" />
+              ) : (
+                <StickyNote aria-hidden="true" className="size-3.5" />
+              )}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs whitespace-pre-wrap" side="top">
+          {hasNote ? <span className="line-clamp-6">{value}</span> : label}
+        </TooltipContent>
+      </Tooltip>
+      <PopoverContent align="end" className="w-80 space-y-2 p-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+          <StickyNote aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          {t('timeEntries.dayCard.noteTitle')}
+        </div>
+        {canWrite ? (
           <Textarea
+            aria-label={t('timeEntries.dayCard.noteTitle')}
             autoFocus
-            className="min-h-16 text-xs"
-            disabled={isSaving}
-            onBlur={() => {
-              setIsEditing(false)
-              save(draft)
-            }}
+            className="min-h-24 text-xs"
             onChange={(event) => setDraft(event.target.value)}
             placeholder={t('timeEntries.dayCard.notePlaceholder')}
             value={draft}
           />
         ) : (
-          <button
-            className={cn(
-              'group flex min-h-8 w-full items-start gap-1.5 rounded-md px-2 py-1.5 text-left',
-              isSaving ? 'cursor-not-allowed opacity-60' : 'hover:bg-muted/40',
-            )}
-            disabled={isSaving}
-            onClick={() => {
-              // Seeds the draft from the current value right as editing starts
-              // (not via an effect, react-hooks.md): avoids syncing state that
-              // only ever needs to track the prop at one specific moment.
-              setDraft(value)
-              setIsEditing(true)
-            }}
-            type="button"
-          >
-            {value ? (
-              <p
-                className="min-w-0 flex-1 overflow-hidden whitespace-pre-wrap text-xs leading-5 text-foreground"
-                ref={contentRef}
-                style={clampStyle}
-              >
-                {value}
-              </p>
-            ) : (
-              <span className="min-w-0 flex-1 text-xs italic text-muted-foreground">
-                {t('timeEntries.dayCard.notePlaceholder')}
-              </span>
-            )}
-            <Pencil
-              aria-hidden="true"
-              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-            />
-          </button>
+          <p className="max-h-60 overflow-y-auto text-xs leading-5 whitespace-pre-wrap text-foreground">{value}</p>
         )}
-        {!isEditing && value && isOverflowing ? (
-          <ExpandToggle
-            isExpanded={isExpanded}
-            onToggle={(event) => {
-              event.stopPropagation()
-              setIsExpanded((prev) => !prev)
-            }}
-          />
-        ) : null}
-      </div>
-    </div>
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -75,14 +75,14 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            '**Panoramica**: target del periodo, tempo tracciato, focus medio e anomalie.',
-            '**Polso operativo**: copertura e tipologie di attività più frequenti.',
-            "L'elenco dei giorni, ognuno In target, Sotto target, Oltre target o Nessun target.",
+            '**Panoramica**: target del periodo, tempo tracciato (con una barra sottile che mostra quanta parte del target è già registrata), focus medio e anomalie.',
+            '**Polso operativo**: copertura (con la stessa barra sottile) e tipologia di attività più frequente; il pulsante **Altri cluster** apre le altre tipologie.',
+            'Una tabella unica con tutti i segnatempo del periodo, raggruppati per giorno; ogni giorno è In target, Sotto target, Oltre target o Nessun target.',
           ],
         },
         {
           type: 'paragraph',
-          text: 'In cima a ogni giorno una fascia riassume stato, data, ore registrate, utilizzo e assenze; sotto, le voci usano tutta la larghezza. Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. In un giorno chiuso, sotto la barra del carico, la nota della giornata sta a sinistra e il **+** per un nuovo segnatempo a destra. Espandendo un giorno la tabella delle voci si apre scorrendo; la nota della giornata passa sulla stessa riga di **Nuovo segnatempo** e si allarga quando la premi. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
+          text: 'Le intestazioni delle colonne stanno una volta sola in cima alla tabella. Ogni giorno si apre con una riga di intestazione, con un bordo colorato a sinistra secondo lo stato. Sulla prima riga trovi la data (premila per nascondere o mostrare le voci del giorno; all’apertura tutti i giorni sono aperti), le etichette Oggi, Festivo o Non lavorativo, lo stato, le assenze, la barra del carico di lavoro (passa il mouse su un colore per leggere tipologia e ore, sulla linea verticale per il target), le ore registrate sul target con la percentuale e quanto manca (o quanto sei oltre), il costo e il numero di voci (passa il mouse per leggerne la descrizione), il pulsante della nota della giornata e il **+** per un nuovo segnatempo in quel giorno. Il pulsante della nota ha il bordo tratteggiato finché la nota è vuota (il suggerimento dice «Aggiungi una nota per questa giornata») e diventa giallo, con l’icona di un foglio scritto, quando la nota c’è: passa il mouse per leggerla, premilo per scriverla o modificarla (si salva quando lo chiudi). Seguono le voci del giorno. **Comprimi tutto**, accanto a **Ordinamento**, nasconde le voci di tutti i giorni e lascia le sole intestazioni; **Espandi tutto** le riapre. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima): la modifica vale per tutti i giorni. Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce.',
         },
         {
           type: 'paragraph',
@@ -118,7 +118,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nella fascia del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo.',
+          text: 'Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nell’intestazione del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo.',
         },
         {
           type: 'list',
@@ -136,11 +136,11 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. La card del giorno mostra il tipo di assenza e le ore.',
+          text: 'Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. L’intestazione del giorno mostra il tipo di assenza e le ore.',
         },
         {
           type: 'paragraph',
-          text: 'Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e la card del giorno mostra "Chiusura aziendale" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra.',
+          text: 'Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e l’intestazione del giorno mostra "Chiusura aziendale" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra.',
         },
         {
           type: 'note',

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { Clock, Phone } from 'lucide-react'
 import {
   buildDayComposition,
-  buildHourMarks,
   resolveTaskTypeIcon,
 } from '@/features/time-entries/days/time-entry-day-view-model'
 import type { DaySummary, TimeEntry } from '@/features/time-entries/types'
@@ -55,16 +54,8 @@ function daySummary(overrides: Partial<DaySummary> = {}): DaySummary {
   }
 }
 
-describe('buildHourMarks', () => {
-  it('places one tick per hour, evenly spaced', () => {
-    expect(buildHourMarks(120)).toEqual([
-      { leftPercent: 0, label: '0h' },
-      { leftPercent: 50, label: '1h' },
-      { leftPercent: 100, label: '2h' },
-    ])
-  })
-})
-
+// REQUIREMENT CHANGED (user request 2026-12-14): the compact header bar has no hour scale any more; it shows the
+// gap to the target instead.
 describe('buildDayComposition (AC-035)', () => {
   it('computes the scale, target offset and total/target percentage on an under-target day', () => {
     const day = daySummary({
@@ -81,6 +72,13 @@ describe('buildDayComposition (AC-035)', () => {
     expect(composition.scaleCeilingMinutes).toBe(480)
     expect(composition.targetOffsetPercent).toBe(100)
     expect(composition.totalOverTargetPercent).toBe(94) // round(450/480*100)
+    expect(composition.targetDeltaMinutes).toBe(-30)
+  })
+
+  it('reports the minutes beyond the target on an over-target day', () => {
+    const composition = buildDayComposition(daySummary({ target_minutes: 480, total_minutes: 525, status: 'over_target' }))
+
+    expect(composition.targetDeltaMinutes).toBe(45)
   })
 
   it('sorts segments/distribution by minutes desc and derives correct percentages', () => {
@@ -121,6 +119,7 @@ describe('buildDayComposition (AC-035)', () => {
 
     expect(composition.targetOffsetPercent).toBeNull()
     expect(composition.totalOverTargetPercent).toBeNull()
+    expect(composition.targetDeltaMinutes).toBeNull()
   })
 })
 

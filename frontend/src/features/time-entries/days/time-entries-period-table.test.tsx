@@ -1,14 +1,15 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentProps, ComponentType, ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import i18n from '@/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { TimeEntryDayEntriesTable } from '@/features/time-entries/days/time-entry-day-entries-table'
-import { dayEntryRowId, type DayEntryRow } from '@/features/time-entries/days/time-entry-note-rows'
+import { TimeEntriesPeriodTable } from '@/features/time-entries/days/time-entries-period-table'
+import { periodRowId, type PeriodRow } from '@/features/time-entries/days/time-entry-period-rows'
 import { buildTimeEntryColumns } from '@/features/time-entries/days/time-entry-entries-columns'
-import type { TimeEntry } from '@/features/time-entries/types'
+import { useDayCollapse } from '@/features/time-entries/days/use-day-collapse'
+import type { DaySummary, TimeEntry } from '@/features/time-entries/types'
 
 // Enterprise bootstrap is a module-load side effect irrelevant to this suite.
 vi.mock('@/components/data-table/ag-grid-setup', () => ({ setupAgGrid: () => {} }))
@@ -18,6 +19,7 @@ vi.mock('@/features/appearance/ui-scale-context', () => ({ useUiScale: () => ({ 
 vi.mock('@/features/time-entries/api', () => ({
   updateTimeEntry: vi.fn(),
   deleteTimeEntry: vi.fn(),
+  saveTimeEntryDayNote: vi.fn(),
 }))
 
 vi.mock('@/features/task-types/for-select-api', () => ({
@@ -33,18 +35,20 @@ vi.mock('@/features/task-types/for-select-api', () => ({
 }))
 
 // AG Grid stands in as a plain semantic table that still invokes the real
-// `cellRenderer` of every colDef (and the full-width note renderer; REQUIREMENT CHANGED, spec 0460: rows are `DayEntryRow`) (same convention as
-// `opportunity-quotes-detail-renderer.test.tsx`) — so AC-036's gating is
-// asserted against the actual title/actions cell renderers, not a stub.
+// `cellRenderer` of every colDef and the real full-width renderer (same
+// convention as `opportunity-quotes-detail-renderer.test.tsx`) — so AC-036's
+// gating is asserted against the actual cell renderers, not a stub.
+// REQUIREMENT CHANGED (user request 2026-12-14): the rows are `PeriodRow`, a day header and an open note are
+// both full-width rows.
 vi.mock('ag-grid-react', () => ({
   AgGridReact: ({
     columnDefs,
     rowData,
-    fullWidthCellRenderer: NoteRow,
+    fullWidthCellRenderer: FullWidthRow,
   }: {
-    columnDefs: ColDef<DayEntryRow>[]
-    rowData: DayEntryRow[]
-    fullWidthCellRenderer: ComponentType<ICellRendererParams<DayEntryRow>>
+    columnDefs: ColDef<PeriodRow>[]
+    rowData: PeriodRow[]
+    fullWidthCellRenderer: ComponentType<ICellRendererParams<PeriodRow>>
   }) => (
     <table>
       <thead>
@@ -56,18 +60,18 @@ vi.mock('ag-grid-react', () => ({
       </thead>
       <tbody>
         {rowData.map((row) => (
-          <tr key={dayEntryRowId(row)}>
-            {row.kind === 'note' ? (
+          <tr key={periodRowId(row)}>
+            {row.kind !== 'entry' ? (
               <td colSpan={columnDefs.length}>
-                <NoteRow {...({ data: row } as ICellRendererParams<DayEntryRow>)} />
+                <FullWidthRow {...({ data: row } as ICellRendererParams<PeriodRow>)} />
               </td>
             ) : (
               columnDefs.map((def) => (
                 <td key={def.colId}>
                   {def.cellRenderer
-                    ? (def.cellRenderer as (params: ICellRendererParams<DayEntryRow>) => ReactNode)({
+                    ? (def.cellRenderer as (params: ICellRendererParams<PeriodRow>) => ReactNode)({
                         data: row,
-                      } as ICellRendererParams<DayEntryRow>)
+                      } as ICellRendererParams<PeriodRow>)
                     : null}
                 </td>
               ))
@@ -113,6 +117,41 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
   }
 }
 
+function daySummary(overrides: Partial<DaySummary> = {}): DaySummary {
+  return {
+    date: '2026-09-14',
+    weekday: 1,
+    is_holiday: false,
+    is_non_working_day: false,
+    is_active: true,
+    target_minutes: 480,
+    total_minutes: 30,
+    utilization_percentage: 6.25,
+    status: 'under_target',
+    day_note: null,
+    absences: [],
+    closure: null,
+    entries: [],
+    ...overrides,
+  }
+}
+
+type PeriodTableProps = ComponentProps<typeof TimeEntriesPeriodTable>
+
+/** The table with the collapse state the day list gives it in the app (REQUIREMENT CHANGED: it is a prop now). */
+function PeriodTable(props: Omit<PeriodTableProps, 'collapsedDates' | 'onToggleDay'>) {
+  const { collapsedDates, toggleDay } = useDayCollapse(props.days)
+  return <TimeEntriesPeriodTable {...props} collapsedDates={collapsedDates} onToggleDay={toggleDay} />
+}
+
+/** One day holding `entries`: the voci behave the same whichever day they sit in. */
+function OneDayTable({
+  entries,
+  ...props
+}: Omit<PeriodTableProps, 'days' | 'onCreateForDate' | 'collapsedDates' | 'onToggleDay'> & { entries: TimeEntry[] }) {
+  return <PeriodTable days={[daySummary({ entries })]} onCreateForDate={vi.fn()} {...props} />
+}
+
 /** Opens a Radix `DropdownMenu`: its trigger opens on `pointerdown`, not `click`. */
 function openMenu(trigger: HTMLElement) {
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })
@@ -126,10 +165,10 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
+describe('TimeEntriesPeriodTable row gating (AC-036)', () => {
   it('hides the row actions menu and disables the type-change button when canWrite is false', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite={false} entries={[entry()]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost={false} canWrite={false} entries={[entry()]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -142,7 +181,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
   it("hides the row actions menu when the entry's own permissions deny update/delete, even with canWrite true", () => {
     const Wrapper = wrapper()
     render(
-      <TimeEntryDayEntriesTable
+      <OneDayTable
         canViewCost={false}
         canWrite
         entries={[entry({ permissions: { update: false, delete: false } })]}
@@ -159,7 +198,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
   it('shows a working row actions menu (Open/Delete) when canWrite is true and the entry allows it', () => {
     const onEditEntry = vi.fn()
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={onEditEntry} />, {
+    render(<OneDayTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={onEditEntry} />, {
       wrapper: Wrapper,
     })
 
@@ -175,7 +214,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
 
   it('enables the type-change dropdown, listing the task type options, when canWrite is true', async () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost={false} canWrite entries={[entry()]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -191,7 +230,7 @@ describe('TimeEntryDayEntriesTable row gating (AC-036)', () => {
   })
 })
 
-describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)', () => {
+describe('TimeEntriesPeriodTable columns and title (user request 2026-11-19)', () => {
   it('lets every data column be resized and moved, keeping the actions column fixed and first', () => {
     const columns = buildTimeEntryColumns({
       canWrite: true,
@@ -228,7 +267,7 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
     const longTitle = 'Chiamata cliente per la revisione completa del preventivo trimestrale'
     const Wrapper = wrapper()
     render(
-      <TimeEntryDayEntriesTable canViewCost={false} canWrite={false} entries={[entry({ title: longTitle })]} onEditEntry={vi.fn()} />,
+      <OneDayTable canViewCost={false} canWrite={false} entries={[entry({ title: longTitle })]} onEditEntry={vi.fn()} />,
       { wrapper: Wrapper },
     )
 
@@ -238,13 +277,13 @@ describe('TimeEntryDayEntriesTable columns and title (user request 2026-11-19)',
   })
 })
 
-describe('TimeEntryDayEntriesTable expandable notes (spec 0460 AC-012)', () => {
+describe('TimeEntriesPeriodTable expandable notes (spec 0460 AC-012)', () => {
   const NOTE = 'Verifica del preventivo con il cliente'
 
   it('shows the note command only for entries that have a note', () => {
     const Wrapper = wrapper()
     render(
-      <TimeEntryDayEntriesTable
+      <OneDayTable
         canViewCost={false}
         canWrite
         entries={[entry({ id: 1, title: 'Con nota', notes: NOTE }), entry({ id: 2, title: 'Senza nota' }), entry({ id: 3, title: 'Nota vuota', notes: '   ' })]}
@@ -258,31 +297,32 @@ describe('TimeEntryDayEntriesTable expandable notes (spec 0460 AC-012)', () => {
 
   it('opens the note in its own full-width row and closes it again', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry({ notes: NOTE })]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost={false} canWrite entries={[entry({ notes: NOTE })]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
     const toggle = screen.getByRole('button', { name: 'Show the note' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     // Collapsed: the note only trails the title, there is no extra row.
-    expect(screen.getAllByRole('row')).toHaveLength(2)
+    // REQUIREMENT CHANGED (user request 2026-12-14): column header, day header and voce make three rows.
+    expect(screen.getAllByRole('row')).toHaveLength(3)
 
     fireEvent.click(toggle)
 
-    expect(screen.getAllByRole('row')).toHaveLength(3)
+    expect(screen.getAllByRole('row')).toHaveLength(4)
     expect(screen.getByRole('button', { name: 'Hide the note' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getAllByText(NOTE).length).toBeGreaterThan(1)
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide the note' }))
 
-    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getAllByRole('row')).toHaveLength(3)
     expect(screen.getByRole('button', { name: 'Show the note' })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 
-describe('TimeEntryDayEntriesTable cost column (spec 0460 AC-013)', () => {
+describe('TimeEntriesPeriodTable cost column (spec 0460 AC-013)', () => {
   it('hides the Cost column without canViewCost', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost={false} canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost={false} canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -292,7 +332,7 @@ describe('TimeEntryDayEntriesTable cost column (spec 0460 AC-013)', () => {
 
   it('shows the Cost column with the formatted amount when canViewCost is true', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost canWrite entries={[entry({ cost_cents: 3000 })]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
@@ -302,10 +342,73 @@ describe('TimeEntryDayEntriesTable cost column (spec 0460 AC-013)', () => {
 
   it('shows a dash for an entry without hourly cost', () => {
     const Wrapper = wrapper()
-    render(<TimeEntryDayEntriesTable canViewCost canWrite entries={[entry({ cost_cents: null })]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost canWrite entries={[entry({ cost_cents: null })]} onEditEntry={vi.fn()} />, {
       wrapper: Wrapper,
     })
 
     expect(screen.queryByText(/€/)).not.toBeInTheDocument()
+  })
+})
+
+describe('TimeEntriesPeriodTable days grouped in one table (user request 2026-12-14)', () => {
+  const days = [
+    daySummary({ date: '2026-09-14', entries: [entry({ id: 1, title: 'Voce del lunedi' })] }),
+    daySummary({ date: '2026-09-15', entries: [entry({ id: 2, title: 'Voce del martedi' })] }),
+  ]
+
+  it('shows the column header once and every day header followed by its voci', () => {
+    const Wrapper = wrapper()
+    render(<PeriodTable canViewCost={false} canWrite days={days} onCreateForDate={vi.fn()} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+
+    expect(screen.getAllByRole('columnheader', { name: 'Title' })).toHaveLength(1)
+    const bodyRows = screen.getAllByRole('row').slice(1)
+    const rowKinds = bodyRows.map((row) =>
+      within(row).queryByRole('button', { name: "Hide the day's time entries" }) ? 'day' : row.textContent?.match(/Voce del \w+/)?.[0],
+    )
+    expect(rowKinds).toEqual(['day', 'Voce del lunedi', 'day', 'Voce del martedi'])
+  })
+
+  it("hides and shows again only the collapsed day's voci", () => {
+    const Wrapper = wrapper()
+    render(<PeriodTable canViewCost={false} canWrite days={days} onCreateForDate={vi.fn()} onEditEntry={vi.fn()} />, {
+      wrapper: Wrapper,
+    })
+
+    const [mondayToggle] = screen.getAllByRole('button', { name: "Hide the day's time entries" })
+    fireEvent.click(mondayToggle)
+
+    expect(screen.queryByText('Voce del lunedi')).not.toBeInTheDocument()
+    expect(screen.getByText('Voce del martedi')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Show the day's time entries" })).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(screen.getByRole('button', { name: "Show the day's time entries" }))
+
+    expect(screen.getByText('Voce del lunedi')).toBeInTheDocument()
+  })
+
+  it("opens a new time entry on the header's own date", () => {
+    const onCreateForDate = vi.fn()
+    const Wrapper = wrapper()
+    render(
+      <PeriodTable canViewCost={false} canWrite days={days} onCreateForDate={onCreateForDate} onEditEntry={vi.fn()} />,
+      { wrapper: Wrapper },
+    )
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'New time entry' })[1])
+
+    expect(onCreateForDate).toHaveBeenCalledWith('2026-09-15')
+  })
+
+  it('hides the "+" and the empty day note button without canWrite', () => {
+    const Wrapper = wrapper()
+    render(
+      <PeriodTable canViewCost={false} canWrite={false} days={days} onCreateForDate={vi.fn()} onEditEntry={vi.fn()} />,
+      { wrapper: Wrapper },
+    )
+
+    expect(screen.queryByRole('button', { name: 'New time entry' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a note for this day' })).not.toBeInTheDocument()
   })
 })
