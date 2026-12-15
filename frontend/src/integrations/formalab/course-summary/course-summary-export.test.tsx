@@ -57,6 +57,7 @@ const CONTEXT: TableExportMenuContext = {
   search: '',
   advancedFilters: { parent_category: [1] },
   customFilterRules: null,
+  selection: { ids: [], rows: [] },
   openGenericExport: vi.fn(),
   genericExportItem: <DropdownMenuItem>generic-export</DropdownMenuItem>,
 }

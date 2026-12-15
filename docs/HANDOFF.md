@@ -10,6 +10,16 @@
 - Test: fixture `lsWorkOrder` ora crea costi effettivi (REQUIREMENT CHANGED) + test di regressione. Formalab 144/144 con `FORMALAB_ENABLED=false`: il `.env` locale ha `FORMALAB_ENABLED` attivo dal 2026-12-14 e fa fallire i 2 test "does not exist while Formalab is disabled" (non legati a questa modifica; phpunit.xml non lo forza).
 - Guide IT/EN formalab aggiornate + guides.json rigenerato.
 
+## Prospetto contabilita' discenti delle commesse selezionate (spec 0460, richiesta utente 2026-12-15) - VERDE, NON COMMITTATO
+
+- Replica di `ProspettoContabileDiscentiExportJob` del legacy: voce "Prospetto contabilità discenti" nel menu Esporta delle Commesse (estensione Formalab `FormalabWorkOrderExportItems` = Riepilogo corsi + nuova voce). Righe = commesse SPUNTATE; la voce compare se almeno una selezionata ha un prospetto (decisione utente: selezione mista ammessa, le altre nel Riepilogo col motivo). Funziona anche da "Tutte".
+- Backend (`backend/integrations/Formalab`): `POST work-orders/learner-statements/eligible` (`data.work_order_ids`) e `.../export` (xlsx sincrono), `LearnerStatementsBulkRequest` (export + `work-orders.viewCosts`, `ids` 1..`formalab.learner_statement.bulk_export_max`=100, env `FORMALAB_LEARNER_STATEMENT_BULK_MAX`), `StatementSelection` (solo commesse con `viewCosts`, ordine per codice), `LearnerStatementsBulkExporter` (Riepilogo: Commessa, Titolo, Classe Formalab, Foglio, Esito; un foglio per commessa = `LearnerStatementExporter::writeStatementSheet`, nome "codice + codice classe" con le regole legacy). Loader: nuovi `isEligible()` / `chosenEditionId()`.
+- D-9 (anche export singolo): "Segnalatore" dopo le provvigioni come nel legacy dal 2026-12-01, "% Provv." a due decimali, totali provvigioni 0,00 scritti (`fromArray` strict).
+- Frontend: `TableExportMenuContext.selection` (selezione da `useBulkActionsSlot` fino agli slot), nuova prop `TableView.enableRowSelection` (Commesse: caselle anche senza permesso di eliminare), `integrations/formalab/learner-statements-export/`. Con 422 su eligible (oltre il limite) la voce e' disabilitata col motivo nel title.
+- Verifica: Pest cartella Formalab 143/143 (`FORMALAB_ENABLED=false`: con il `.env` locale a `true` i test "integrazione spenta" falliscono, preesistente), guide backend 8/8, Pint pulito; Vitest integrations/table/agent-sales-report/work-orders/help 1198/1198; `tsc -b --force` pulito; ESLint 0 errori. Confronto reale col legacy (COM-0001/12085/12574/20125, legacy in transazione annullata): Riepilogo, esiti, fogli e layout uguali; differenze solo di dati. File in `~/Downloads/Prospetto_contabilita_discenti_{LEGACY,QNET2}_2026-12-15.xlsx`.
+- Manuale: guide IT/EN `formalab` (sezione `learner-statements-export`) e parte export Commesse + `guides.json`; manuale Claude Docs aggiornato (vedi riepilogo sessione).
+- NB: HANDOFF oltre 130 KB, da archiviare in `docs/handoff-archive/`.
+
 ## Segnalatori dei discenti GOL dal legacy (richiesta utente 2026-12-15, seguito di spec 0427 D-8) - VERDE MIRATO, NON COMMITTATO, SEEDER NON ESEGUITO
 
 - One-shot `QualificaLegacyReporterSeeder`: il segnalatore scritto a mano nel legacy (`pre_info_formaziones.segnalatore`) -> `quotes.reporter_id` delle offerte dell'opportunita', solo dove vuoto (toBase: niente `updated_at` ne' activity). Regola utente: nessun controllo G.A.3, "se esiste abbinarlo o crearlo".

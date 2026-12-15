@@ -188,6 +188,28 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'learner-statements-export',
+      title: 'Prospetto contabilità discenti delle commesse selezionate',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo**: una riga per ogni commessa selezionata, in ordine di codice, con **Commessa**, **Titolo**, **Classe Formalab** (ID edizione), **Foglio** ed **Esito**.',
+            '**Un foglio per ogni commessa con il prospetto**, chiamato "codice commessa + codice classe": è lo stesso foglio di **Esporta Excel** del prospetto della commessa.',
+            'Le commesse senza prospetto restano nel Riepilogo, senza foglio, con il motivo: "Commessa non di formazione", "Nessuna classe Formalab collegata", "Classe non disponibile in Formalab" (Formalab non ha risposto), "Nessun discente in Formalab", oppure "Errore" con la spiegazione. Un errore su una commessa non blocca le altre.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina.',
+        },
+      ],
+    },
+    {
       id: 'automatic-sync',
       title: 'Sincronizzazione automatica',
       blocks: [

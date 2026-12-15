@@ -51,6 +51,8 @@ export interface UseTableViewGridStateArgs {
   onRowCountChanged?: (count: number | null) => void
   getBulkActions?: (selection: TableSelection) => BulkAction[]
   disableBuiltinDelete?: boolean
+  /** See `TableViewProps.enableRowSelection`. */
+  enableRowSelection?: boolean
   advancedFiltersOverride?: AdvancedFilterValues | null
   onAdvancedFiltersOverrideCleared?: () => void
   hiddenAdvancedFilters?: readonly string[]
@@ -79,6 +81,7 @@ export interface UseTableViewGridStateResult {
   toolbar: TableToolbarState
   bulkActionsSlot: ReturnType<typeof useBulkActionsSlot>['bulkActionsSlot']
   enableSelection: boolean
+  selection: TableSelection
   handleSelectionChanged: (selection: TableSelection) => void
   handleRowCountChanged: (count: number) => void
   /** The domain's active custom filter (spec 0158), needed by the filters-state hook too. */
@@ -117,6 +120,7 @@ export function useTableViewGridState(
     onRowCountChanged,
     getBulkActions,
     disableBuiltinDelete,
+    enableRowSelection,
     advancedFiltersOverride,
     onAdvancedFiltersOverrideCleared,
     hiddenAdvancedFilters,
@@ -184,6 +188,7 @@ export function useTableViewGridState(
     onSelectionChanged: handleSelectionChanged,
     clearSelection,
     enableSelection,
+    selection,
     bulkActionsSlot,
   } = useBulkActionsSlot({
     domain,
@@ -192,6 +197,7 @@ export function useTableViewGridState(
     refresh: refreshRows,
     getBulkActions,
     disableBuiltinDelete,
+    enableRowSelection,
   })
 
   // The domain's global quick-search allow-list (spec 0009); empty ⇒ no search
@@ -367,6 +373,7 @@ export function useTableViewGridState(
     toolbar,
     bulkActionsSlot,
     enableSelection,
+    selection,
     handleSelectionChanged,
     handleRowCountChanged,
     customFilterState,

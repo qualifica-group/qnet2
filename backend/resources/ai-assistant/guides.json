@@ -5551,6 +5551,28 @@
             ]
           },
           {
+            "id": "learner-statements-export",
+            "title": "Prospetto contabilità discenti delle commesse selezionate",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Riepilogo**: una riga per ogni commessa selezionata, in ordine di codice, con **Commessa**, **Titolo**, **Classe Formalab** (ID edizione), **Foglio** ed **Esito**.",
+                  "**Un foglio per ogni commessa con il prospetto**, chiamato \"codice commessa + codice classe\": è lo stesso foglio di **Esporta Excel** del prospetto della commessa.",
+                  "Le commesse senza prospetto restano nel Riepilogo, senza foglio, con il motivo: \"Commessa non di formazione\", \"Nessuna classe Formalab collegata\", \"Classe non disponibile in Formalab\" (Formalab non ha risposto), \"Nessun discente in Formalab\", oppure \"Errore\" con la spiegazione. Un errore su una commessa non blocca le altre."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina."
+              }
+            ]
+          },
+          {
             "id": "automatic-sync",
             "title": "Sincronizzazione automatica",
             "blocks": [
@@ -19581,6 +19603,16 @@
             ]
           },
           {
+            "id": "learner-statements-export",
+            "title": "Prospetto contabilità discenti delle commesse selezionate",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+              }
+            ]
+          },
+          {
             "id": "phase-history",
             "title": "Storico stati",
             "blocks": [
@@ -25979,6 +26011,28 @@
               {
                 "type": "note",
                 "text": "It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active, and only on the pages of the parent categories linked to Formalab (today **Formazione**): not on **All** nor on the other categories."
+              }
+            ]
+          },
+          {
+            "id": "learner-statements-export",
+            "title": "Learners' accounting statement of the selected work orders",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:"
+              },
+              {
+                "type": "list",
+                "items": [
+                  "**Riepilogo**: one row per selected work order, in code order, with **Commessa**, **Titolo**, **Classe Formalab** (edition ID), **Foglio** and **Esito**.",
+                  "**One sheet per work order with the statement**, named \"work order code + class code\": it is the same sheet as the statement's **Export Excel**.",
+                  "The work orders without a statement stay in the Riepilogo, without a sheet, with the reason: \"Commessa non di formazione\" (not a training work order), \"Nessuna classe Formalab collegata\" (no class linked), \"Classe non disponibile in Formalab\" (Formalab did not answer), \"Nessun discente in Formalab\" (no learners), or \"Errore\" with the explanation. An error on one work order does not stop the others."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page."
               }
             ]
           },
@@ -40009,6 +40063,16 @@
               {
                 "type": "paragraph",
                 "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+              }
+            ]
+          },
+          {
+            "id": "learner-statements-export",
+            "title": "Learners' accounting statement of the selected work orders",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement. It also needs the permission to view costs. Details in the **Formalab** guide."
               }
             ]
           },

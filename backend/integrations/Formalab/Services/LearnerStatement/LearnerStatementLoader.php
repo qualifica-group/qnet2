@@ -55,20 +55,29 @@ final class LearnerStatementLoader
         return new LearnerStatement($workOrder, $editionId, $class, $quote, $costs, $book, $rates, $calculator);
     }
 
-    private function editionIdOf(WorkOrder $workOrder): int
+    /** Whether the work order's category is linked to Formalab with the class mapped. */
+    public function isEligible(WorkOrder $workOrder): bool
     {
-        if (! $this->courseWriter->isEligible($workOrder)) {
-            throw ValidationException::withMessages(['work_order' => __('formalab::messages.not_eligible')]);
-        }
+        return $this->courseWriter->isEligible($workOrder);
+    }
 
+    /** The edition chosen in the class select, else the link's; null without a class (eligibility not checked). */
+    public function chosenEditionId(WorkOrder $workOrder): ?int
+    {
         $editionId = $this->courseWriter->editionIdOf($workOrder)
             ?? FormalabWorkOrderLink::query()->where('work_order_id', $workOrder->id)->value('edition_id');
 
-        if ($editionId === null) {
-            throw ValidationException::withMessages(['work_order' => __('formalab::messages.course_name_missing')]);
+        return $editionId === null ? null : (int) $editionId;
+    }
+
+    private function editionIdOf(WorkOrder $workOrder): int
+    {
+        if (! $this->isEligible($workOrder)) {
+            throw ValidationException::withMessages(['work_order' => __('formalab::messages.not_eligible')]);
         }
 
-        return (int) $editionId;
+        return $this->chosenEditionId($workOrder)
+            ?? throw ValidationException::withMessages(['work_order' => __('formalab::messages.course_name_missing')]);
     }
 
     /**

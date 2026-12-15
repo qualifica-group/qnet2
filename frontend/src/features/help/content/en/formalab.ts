@@ -188,6 +188,28 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'learner-statements-export',
+      title: 'Learners\' accounting statement of the selected work orders',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners\' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners\' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo**: one row per selected work order, in code order, with **Commessa**, **Titolo**, **Classe Formalab** (edition ID), **Foglio** and **Esito**.',
+            '**One sheet per work order with the statement**, named "work order code + class code": it is the same sheet as the statement\'s **Export Excel**.',
+            'The work orders without a statement stay in the Riepilogo, without a sheet, with the reason: "Commessa non di formazione" (not a training work order), "Nessuna classe Formalab collegata" (no class linked), "Classe non disponibile in Formalab" (Formalab did not answer), "Nessun discente in Formalab" (no learners), or "Errore" with the explanation. An error on one work order does not stop the others.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page.',
+        },
+      ],
+    },
+    {
       id: 'automatic-sync',
       title: 'Automatic sync',
       blocks: [

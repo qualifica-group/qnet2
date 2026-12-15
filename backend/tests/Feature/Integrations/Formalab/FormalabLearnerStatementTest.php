@@ -420,6 +420,21 @@ it('exports the whole statement and one sheet per partner', function () {
         ->and(collect($book->getSheet(0)->toArray())->contains(fn (array $row): bool => str_starts_with((string) $row[0], 'MOL')))->toBeFalse();
 });
 
+// Spec 0460 D-9: the learners table as the legacy prints it since 2026-12-01.
+it('puts the reporter after the commissions, prints the percentage with two decimals and the zero commission totals', function () {
+    $workOrder = lsSetup();
+
+    $rows = IOFactory::load($this->get(lsUrl($workOrder, '/export'))->assertOk()->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+    $header = array_values(array_filter($rows[5], static fn ($cell): bool => $cell !== null));
+
+    expect(array_slice($header, -4))->toBe(['% Provv.', '€ Provv. Previsto', 'Segnalatore', 'ODA'])
+        ->and(collect($rows)->flatten()->contains('50.00%'))->toBeTrue();
+
+    // A partner whose learners earn nothing still shows its 0.00 total, as in the legacy.
+    $partnerC = collect($rows)->first(fn (array $row): bool => $row[3] === 'Partner C');
+    expect($partnerC[5])->not->toBeNull();
+});
+
 it('refuses the partner export when no learner has a partner', function () {
     $workOrder = lsSetup();
     Quote::query()->update(['commercial_partner_id' => null]);
