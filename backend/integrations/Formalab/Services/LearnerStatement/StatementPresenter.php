@@ -90,7 +90,7 @@ final class StatementPresenter
     private function learners(LearnerStatement $statement): array
     {
         $calc = $statement->calculator;
-        $orders = $statement->quote->learnerOrdersBySupplier();
+        $orders = $statement->costs->learnerOrdersBySupplier();
         $twoPhase = $statement->twoPhase();
 
         return array_map(function (StatementLearner $learner) use ($calc, $orders, $statement, $twoPhase): array {

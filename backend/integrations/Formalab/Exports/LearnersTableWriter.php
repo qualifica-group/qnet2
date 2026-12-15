@@ -61,7 +61,7 @@ final class LearnersTableWriter
         // Step 2: one row per learner
         $row = $start + 2;
         $totals = ['commissions' => [], 'cost' => 0.0, 'revenue' => 0.0];
-        $orders = $statement->quote->learnerOrdersBySupplier();
+        $orders = $statement->costs->learnerOrdersBySupplier();
         $percentColumn = array_search('% Provv.', $headers, true);
         foreach (array_values($learners) as $number => $learner) {
             $values = $this->rowValues($statement, $learner, $partner === null, $orders, $number + 1, $totals);
@@ -71,7 +71,7 @@ final class LearnersTableWriter
 
         // Step 3: totals row
         $this->writeTotals($sheet, $row, $headers, $lastColumn, $partner === null
-            ? ['Importo Oda' => $statement->quote->learnerCostsRounded(), 'R_€ Tot.' => $calc->learnerRevenue()] + $totals['commissions']
+            ? ['Importo Oda' => $statement->costs->learnerCosts(), 'R_€ Tot.' => $calc->learnerRevenue()] + $totals['commissions']
             : ['Importo Oda' => $totals['cost'], 'R_€ Tot.' => $totals['revenue']] + $totals['commissions']);
 
         $sheet->getColumnDimension('A')->setWidth(42);

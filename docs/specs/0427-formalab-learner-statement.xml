@@ -69,7 +69,7 @@
       generico delle integrazioni (`WorkOrderAccountingActions`).
     - D-5 Classe non leggibile da Formalab (errore o 404) = prospetto con avviso "Dati classe non
       disponibili" e solo l'avanzamento, come il legacy; classe senza discenti = avviso "Nessun discente".
-    - D-6 Colonna ODA del discente: riga di costo notula (prodotto spesa 8) del preventivo con fornitore =
+    - D-6 [costi dalla commessa: vedi D-10] Colonna ODA del discente: riga di costo notula (prodotto spesa 8) del preventivo con fornitore =
       anagrafica con quel codice fiscale; mostra numero e data. Lo stato (attesa IBAN/ricevuta/pagamento)
       arriva con ST-4.
     - D-7 Stato ODA del partner: ultimo `purchase_orders` della commessa con quel fornitore.
@@ -117,6 +117,18 @@
       per partner): Segnalatore (`quotes.reporter_id`) dell'offerta del discente, stessa regola del partner
       (offerta piu' recente che ne ha uno, nessun fallback sull'anagrafica). Solo informativa: nessuna
       provvigione, nessun effetto su MOL e riepiloghi. Il prospetto legacy non mostra il segnalatore.
+    - D-10 [2026-12-15, REQUIREMENT CHANGED, richiesta utente: "il prospetto discenti prende i costi
+      dell'offerta (come fa il vecchio qnet), ma nel nuovo qnet dovrebbe prendere i costi effettivi della
+      commessa"; caso COM-12457: docente LOSCO nell'offerta, Isco Simona nei costi effettivi] I costi del
+      prospetto (Totale Costo Discenti, altri costi con titolo e nota, TOTALE COSTI, colonna ODA del discente,
+      "Importo Oda" dell'Excel) vengono dai costi effettivi della commessa (`work_order_costs`, scheda
+      Amministrazione > Costi), imponibile (`net_amount`), in ordine `sort_order`, `id` (`CostFigures`).
+      Stessi criteri del legacy: costo discente = prodotto spesa 8 imputato (`quote_line_id`) alla riga di
+      ricavo del servizio 1326; spesa 9 fuori dai costi; costi del personale per primi e senza nota; importi
+      a zero non elencati. ODA del discente (D-6) = primo costo discente con fornitore = anagrafica del
+      discente, con la sua data (`incurred_on`). Ordini fornitore e fatture passive non entrano (come
+      nell'export Riepilogo corsi formazione). I ricavi restano quelli delle righe REVENUE del preventivo
+      (`QuoteFigures`).
   </context>
 
   <contract>

@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Prospetto discenti: costi dai costi effettivi della commessa (spec 0427 D-10, richiesta utente 2026-12-15) - VERDE, NON COMMITTATO
+
+- Il prospetto (pagina + Excel completo/per partner + export massivo 0460) legge i COSTI da `work_order_costs` (nuova `CostFigures`: costo discenti, altri costi con nota, totale, ODA del discente con data `incurred_on`, importi = `net_amount`), non piu' dalle righe COST del preventivo. `QuoteFigures` resta solo per i ricavi (righe REVENUE). Matching prodotti legacy estratto in `StatementProduct::is()`. Rimosso `learnerCostsRounded()` (gli imponibili sono gia' a 2 decimali).
+- Caso utente: COM-12457 (6201) mostrava il docente "LOSCO" (nota della riga offerta), nei costi effettivi corretto in "Isco Simona".
+- Test: fixture `lsWorkOrder` ora crea costi effettivi (REQUIREMENT CHANGED) + test di regressione. Formalab 144/144 con `FORMALAB_ENABLED=false`: il `.env` locale ha `FORMALAB_ENABLED` attivo dal 2026-12-14 e fa fallire i 2 test "does not exist while Formalab is disabled" (non legati a questa modifica; phpunit.xml non lo forza).
+- Guide IT/EN formalab aggiornate + guides.json rigenerato.
+
 ## Segnalatori dei discenti GOL dal legacy (richiesta utente 2026-12-15, seguito di spec 0427 D-8) - VERDE MIRATO, NON COMMITTATO, SEEDER NON ESEGUITO
 
 - One-shot `QualificaLegacyReporterSeeder`: il segnalatore scritto a mano nel legacy (`pre_info_formaziones.segnalatore`) -> `quotes.reporter_id` delle offerte dell'opportunita', solo dove vuoto (toBase: niente `updated_at` ne' activity). Regola utente: nessun controllo G.A.3, "se esiste abbinarlo o crearlo".

@@ -140,13 +140,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the work order quote, as in the previous QNet.',
+          text: 'On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the quote revenue and the work order **actual costs** (**Actual costs** tab). Unlike the previous QNet, which read the quote costs, a correction to the actual costs (for example a teacher name or an amount) shows in the statement right away.',
         },
         {
           type: 'list',
           items: [
             '**Learner cost**: whole attendance hours × 1 €/h; **revenue**: hours rounded down to the quarter × 0.85 €/h. Hours never exceed the course total hours.',
-            '**Costs and Revenue Summary**: learner cost, other quote costs (partner commissions excluded), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).',
+            '**Costs and Revenue Summary**: learner cost, the other actual costs of the work order with their description (partner commissions excluded; supplier orders and payable documents are not included), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).',
             '**Scenarios**: with only the advance collected, actual advance, forecast balance and forecast economic total appear; with only the balance, the single payment; with both, the two tranches and the actual financial total. Advance and balance come from the **€ Anticipo Incassato** and **€ Saldo Incassato** fields of the work order.',
             '**Partner commissions**: the learner\'s partner is the **Commercial partner** of the learner\'s offer (with more offers, the most recent one that has it); to change it, edit the offer. Next to the partner the **Reporter** is shown, taken the same way from the Reporter of the learner\'s offer (for information only, also in the Excel export). Each learner with a partner gets a **percentage** (applied to the profit per learner) or a **fixed amount**; changes are saved when leaving the field. The **Economic** scenario uses the forecast profit, the **Financial** one the collected profit and is available only once the balance is recorded.',
             '**Partner supplier**: in the summary by partner you pick the supplier the partner is paid through; it applies to all the partner learners of the class. Next to it, the partner purchase order on the work order, if any.',
