@@ -57,6 +57,27 @@ describe('IdentityDuplicateWarning (AC-007, AC-009)', () => {
     expect(onSelectRegistry).toHaveBeenCalledWith({ id: 7, name: 'Alfa Srl' })
   })
 
+  it('offers to link a matched referente, and only a referente, when a handler is given (support request 2026-12-16)', () => {
+    const onLinkReferent = vi.fn()
+    const referent: IdentityDuplicateMatch = {
+      owner_type: 'referent',
+      owner_id: 1,
+      name: 'Mario Rossi',
+      matched_on: ['phone'],
+      registries: [],
+    }
+    const matches: IdentityDuplicateMatch[] = [
+      referent,
+      { owner_type: 'registry', owner_id: 7, name: 'Alfa Srl', matched_on: ['phone'], registries: [] },
+    ]
+    render(<IdentityDuplicateWarning matches={matches} onLinkReferent={onLinkReferent} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Link Mario Rossi as referent' }))
+
+    expect(onLinkReferent).toHaveBeenCalledWith(referent)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
   it('renders no button without a handler', () => {
     const matches: IdentityDuplicateMatch[] = [
       { owner_type: 'registry', owner_id: 7, name: 'Alfa Srl', matched_on: ['phone'], registries: [{ id: 7, name: 'Alfa Srl' }] },

@@ -65,7 +65,7 @@ const SCALAR_ERROR_FIELDS: Path<RequestCreateFormValues>[] = [
 ]
 
 /** 422 error groups whose sections live OUTSIDE this form's RHF tree (see below). */
-const CLIENT_ERROR_PREFIXES = ['client_identity', 'client_contacts', 'client_address']
+const CLIENT_ERROR_PREFIXES = ['client_identity', 'client_contacts', 'client_address', 'client_referent_ids']
 const PRODUCT_LINES_ERROR_PREFIXES = ['product_lines']
 /** The `rewards`/`rewards.*` D-3 cross-field 422 (reward without a reporter), surfaced as a block banner. */
 const REWARDS_ERROR_PREFIXES = ['rewards']
@@ -128,6 +128,7 @@ export function useRequestCreateForm({ onSuccess }: UseRequestCreateFormArgs) {
     resolver: (values, context, options) => resolverRef.current(values, context, options),
     defaultValues: {
       registry_id: null,
+      client_referent_ids: [],
       // The form opens on ONE empty product-line row (user directive
       // 2026-07-29): at least one is mandatory anyway, so making the user
       // press "Add" first was pure friction.
@@ -262,6 +263,7 @@ export function useRequestCreateForm({ onSuccess }: UseRequestCreateFormArgs) {
       identity: identityDraft,
       contacts: contactsDraft,
       address: addressDraft[0] ?? null,
+      referentIds: values.client_referent_ids,
       productLines: values.product_lines,
       sourceId: values.source_id,
       reporterId: values.reporter_id,

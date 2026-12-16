@@ -25,7 +25,15 @@ interface IdentityDuplicateWarningProps {
   matches: IdentityDuplicateMatch[]
   /** When given, every anagrafica a match leads to becomes a button that picks it (task 427519). */
   onSelectRegistry?: (registry: IdentityDuplicateRegistry) => void
+  /**
+   * When given, a matched referente becomes a button that links it to the
+   * record being created (support request 2026-12-16): its phone is then the
+   * company's own contact person's, not a duplicate.
+   */
+  onLinkReferent?: (match: IdentityDuplicateMatch) => void
 }
+
+const ACTION_BUTTON_CLASS = 'h-auto max-w-full bg-card px-2.5 py-1 text-xs'
 
 /**
  * Non-blocking amber notice (spec 0037): lists the existing users/anagrafiche/
@@ -35,7 +43,7 @@ interface IdentityDuplicateWarningProps {
  * The save is gated server-side, never by this component (AC-008: renders
  * nothing without matches).
  */
-export function IdentityDuplicateWarning({ matches, onSelectRegistry }: IdentityDuplicateWarningProps) {
+export function IdentityDuplicateWarning({ matches, onSelectRegistry, onLinkReferent }: IdentityDuplicateWarningProps) {
   const { t } = useTranslation()
 
   if (matches.length === 0) {
@@ -61,25 +69,53 @@ export function IdentityDuplicateWarning({ matches, onSelectRegistry }: Identity
                 .map((criterion) => t(MATCH_CRITERION_LABEL_KEYS[criterion] ?? criterion))
                 .join(', '),
             })}
-            {onSelectRegistry && match.registries.length > 0 ? (
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {match.registries.map((registry) => (
-                  <Button
-                    key={registry.id}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-auto max-w-full bg-card px-2.5 py-1 text-xs"
-                    onClick={() => onSelectRegistry(registry)}
-                  >
-                    <span className="truncate">{t('identityDuplicates.useRegistry', { name: registry.name })}</span>
-                  </Button>
-                ))}
-              </div>
-            ) : null}
+            <MatchActions match={match} onSelectRegistry={onSelectRegistry} onLinkReferent={onLinkReferent} />
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+interface MatchActionsProps extends Pick<IdentityDuplicateWarningProps, 'onSelectRegistry' | 'onLinkReferent'> {
+  match: IdentityDuplicateMatch
+}
+
+/** The one-click ways out of a match: pick one of its anagrafiche, or link the matched referente. */
+function MatchActions({ match, onSelectRegistry, onLinkReferent }: MatchActionsProps) {
+  const { t } = useTranslation()
+  const registries = onSelectRegistry ? match.registries : []
+  const canLink = onLinkReferent !== undefined && match.owner_type === 'referent'
+
+  if (registries.length === 0 && !canLink) {
+    return null
+  }
+
+  return (
+    <div className="mt-1 flex flex-wrap gap-1.5">
+      {canLink ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={ACTION_BUTTON_CLASS}
+          onClick={() => onLinkReferent(match)}
+        >
+          <span className="truncate">{t('identityDuplicates.linkReferent', { name: match.name })}</span>
+        </Button>
+      ) : null}
+      {registries.map((registry) => (
+        <Button
+          key={registry.id}
+          type="button"
+          size="sm"
+          variant="outline"
+          className={ACTION_BUTTON_CLASS}
+          onClick={() => onSelectRegistry?.(registry)}
+        >
+          <span className="truncate">{t('identityDuplicates.useRegistry', { name: registry.name })}</span>
+        </Button>
+      ))}
     </div>
   )
 }

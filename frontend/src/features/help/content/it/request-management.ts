@@ -87,7 +87,7 @@ const guide: HelpGuide = {
             "Se serve, indica il **Prossimo richiamo** (l'ora è facoltativa).",
             "In **Linee di prodotto** aggiungi una riga per ogni categoria genitore: scegli la categoria genitore, poi una o più sue categorie prodotto. Nell'elenco **Seleziona tutte** le prende tutte in un clic e un clic su un gruppo prende tutte le sue sottocategorie: le categorie scelte restano nella stessa riga (ad esempio ISO › ISO 9001, ISO 14001), non una riga ciascuna. Una categoria genitore gestita a riga singola (ad esempio Formazione) ammette una sola categoria; una categoria genitore già usata in un'altra riga non si può scegliere di nuovo. Se la categoria genitore ha dei gruppi (ad esempio Consulenza › ISO), con **Filtro** restringi l'elenco a un gruppo; il filtro non viene salvato, solo le categorie.",
             "La sezione **Offerta** si apre dopo la scelta della prima linea di prodotto. Nel **Catalogo prodotti** spunta i prodotti e premi **Aggiungi N selezionati**, poi controlla quantità, prezzo unitario e IVA delle righe; nelle categorie semplificate c'è solo il campo **Prodotto** da scegliere (vedi **Righe dell'offerta e catalogo prodotti**).",
-            "In **Anagrafica cliente** scegli un'**Anagrafica esistente** oppure inserisci un nuovo cliente. La scheda del nuovo cliente parte come **Persona fisica** o **Azienda** secondo la regola **Anagrafica in Gestione Richieste** della categoria scelta nella prima riga di **Linee di prodotto**; finché non hai scritto nulla segue la categoria, poi puoi sempre cambiare il tipo a mano.",
+            "In **Anagrafica cliente** scegli un'**Anagrafica esistente** oppure inserisci un nuovo cliente. La scheda del nuovo cliente parte come **Persona fisica** o **Azienda** secondo la regola **Anagrafica in Gestione Richieste** della categoria scelta nella prima riga di **Linee di prodotto**; finché non hai scritto nulla segue la categoria, poi puoi sempre cambiare il tipo a mano. In **Referenti** puoi collegare al nuovo cliente i referenti già presenti in QNet (ad esempio il titolare, anche se è già referente di altre aziende).",
             'In **Attribuzione** scegli la **Fonte** (obbligatoria) e, se serve, **Segnalatore**, **Commerciale**, **Partner commerciale** e **Sede operativa**. Commerciale e Partner commerciale scelti qui valgono sia per la richiesta sia per la sua opportunità. Se stai inserendo un nuovo cliente, Fonte, Segnalatore, Commerciale e Partner commerciale vengono salvati anche sulla sua anagrafica.',
             'Compila le **Informazioni aggiuntive**, se presenti.',
             'Premi **Crea richiesta**: torni alla tabella, sulla scheda categoria che avevi aperto.',
@@ -99,7 +99,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: "Scegliendo un'anagrafica esistente, i campi di identità, contatti e indirizzo si nascondono e la richiesta viene collegata a quel cliente.",
+          text: "Scegliendo un'anagrafica esistente, i campi di identità, contatti, referenti e indirizzo si nascondono e la richiesta viene collegata a quel cliente.",
         },
         {
           type: 'note',
@@ -107,7 +107,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**).",
+          text: "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**). Fa eccezione il telefono di un referente che colleghi al nuovo cliente: se il duplicato è un referente (ad esempio il titolare, già referente di altre aziende), premi **Collega ... come referente**, oppure aggiungilo in **Referenti**, e il suo telefono si può usare anche per l'azienda, anche se è già salvato su altre aziende di quel referente. Resta bloccato un telefono salvato su un'altra azienda che il referente collegato non ha.",
         },
         {
           type: 'warning',

@@ -16,6 +16,11 @@ use App\DataObjects\Users\ProfileData;
  * so exactly one of the two is non-null here. `productLines` is always
  * present (D-3, at least one row).
  *
+ * `clientReferentIds` (support request 2026-12-16) are the existing referents
+ * the new client is born linked to, as the anagrafica form's `referent_ids`:
+ * a phone the company shares with them is no duplicate (user directive
+ * 2026-11-11). `null` on the `registryId` branch or when the key was absent.
+ *
  * `sourceId`/`reporterId`/`commercialId` are the request's initial attribution
  * (Fonte, Segnalatore, Commerciale - spec 0357); `supervisorId` (spec 0097, D-9, user directive 2026-09-02)
  * is the created Offerta's commission-recipient Supervisore, and carries the
@@ -71,6 +76,7 @@ final readonly class CreateRequestData
 {
     /**
      * @param  array<int, array{product_category_id: int}>  $productLines
+     * @param  array<int, int>|null  $clientReferentIds  the referents linked to the NEW client (clientProfile branch only), `null` when the key was absent
      * @param  array<int, int>|null  $rewards  reward-type ids synced by RewardAssignmentWriter (beneficiary = the created Opportunity's reporter)
      * @param  array<string, mixed>|null  $attributeValues  submitted dynamic values keyed by attribute `code`, validated post-insert against the applicable set the inserted product lines produce; `null` when the key was absent
      * @param  array<int, QuoteLineData>|null  $offerLines  the created Offerta's REVENUE rows, `null` when the key was absent
@@ -80,6 +86,7 @@ final readonly class CreateRequestData
         public ?int $registryId,
         public ?ProfileData $clientProfile,
         public array $productLines,
+        public ?array $clientReferentIds = null,
         public ?int $sourceId = null,
         public ?int $reporterId = null,
         public ?int $commercialId = null,

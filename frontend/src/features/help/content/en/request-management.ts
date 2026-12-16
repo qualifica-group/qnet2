@@ -87,7 +87,7 @@ const guide: HelpGuide = {
             'If needed, set the **Next callback** (the time is optional).',
             "In **Product lines** add one row per parent category: pick the parent category, then one or more of its product categories. In the list, **Select all** takes them all in one click and a click on a group takes all its subcategories: the picked categories stay in the same row (for example ISO › ISO 9001, ISO 14001), not one row each. A parent category managed as a single row (for example Formazione) accepts one category only; a parent category already used in another row cannot be picked again. When the parent category has groups (for example Consulting › ISO), **Filter** narrows the list to a group; the filter is not saved, only the categories.",
             "The **Offer** section opens once the first product line is picked. In the **Product catalogue** tick the products and press **Add N selected**, then check quantity, unit price and VAT of the rows; in simplified categories there is only the **Product** field to pick (see **Offer rows and product catalogue**).",
-            'In **Client details** pick an **Existing registry** or enter a new client. The new-client card starts as **Individual** or **Company** according to the **Registry in Gestione Richieste** rule of the category picked in the first **Product lines** row; until you type something it follows the category, then you can always change the type by hand.',
+            'In **Client details** pick an **Existing registry** or enter a new client. The new-client card starts as **Individual** or **Company** according to the **Registry in Gestione Richieste** rule of the category picked in the first **Product lines** row; until you type something it follows the category, then you can always change the type by hand. In **Referents** you can link referents already in QNet to the new client (for example the owner, even when they are already a referent of other companies).',
             'In **Attribution** pick the **Source** (required) and, if needed, **Reporter**, **Sales rep**, **Commercial partner** and **Operational site**. The Sales rep and the Commercial partner picked here are set on both the request and its opportunity. When you are entering a new client, Source, Reporter, Sales rep and Commercial partner are saved on its registry too.',
             'Fill in the **Additional information**, if present.',
             'Press **Create request**: you go back to the table, on the category tab you had open.',
@@ -99,7 +99,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: 'Picking an existing registry hides the identity, contacts and address fields and links the request to that client.',
+          text: 'Picking an existing registry hides the identity, contacts, referents and address fields and links the request to that client.',
         },
         {
           type: 'note',
@@ -107,7 +107,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide).',
+          text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide). The exception is the phone of a referent you link to the new client: if the duplicate is a referent (for example the owner, already a referent of other companies), press **Link ... as referent**, or add them in **Referents**, and their phone can be used for the company too, even when it is already saved on other companies of that referent. A phone saved on another company that the linked referent does not have stays blocked.',
         },
         {
           type: 'warning',
