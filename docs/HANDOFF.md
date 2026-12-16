@@ -3,6 +3,11 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Fattura passiva registrata: numero svuotabile dalla scheda (2026-12-16) - COMMITTATO (`feature/amministrazione`), non ancora in produzione
+
+- Bug: svuotando il numero fornitore nella scheda, il client rispondeva "numero obbligatorio per una fattura" e la PATCH `/details` non partiva (la scheda usava lo schema del form di creazione). Il server accettava gia' il numero vuoto con `purchase-invoices.downgrade` (spec 0250 D-2).
+- Fix solo frontend: `buildPurchaseInvoiceRecordSchema` (senza obbligo del numero) usato da `use-purchase-invoice-inline-edit.ts`; `buildPurchaseInvoiceWriteSchema` lo estende con l'obbligo per il form. Test di regressione in `purchase-invoice-detail.test.tsx`. Manuale: nessun impatto (la guida descriveva gia' il comportamento corretto).
+
 ## Codice fiscale di 16 caratteri sulle aziende (ditta individuale) (2026-12-14) - COMMITTATO (`main`)
 
 - REQUIREMENT CHANGED (richiesta utente): una scheda `company` accetta come `tax_code` anche il codice personale di 16 caratteri del titolare (ditta individuale, CF diverso dalla P.IVA). Solo validita' (`ItalianTaxCode::isValid`), nessun confronto con i campi anagrafici (l'azienda non ne ha).
