@@ -100,6 +100,7 @@ describe('DefinitionTableNotifySettings in the custom field form (AC-010)', () =
     const emails = screen.getByLabelText('Other email addresses')
     fireEvent.change(emails, { target: { value: 'audit@example.com' } })
     fireEvent.keyDown(emails, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'RDA manager' }))
 
     save()
 
@@ -111,6 +112,7 @@ describe('DefinitionTableNotifySettings in the custom field form (AC-010)', () =
       user_ids: [],
       role_ids: [],
       emails: ['audit@example.com'],
+      site_responsibles: ['responsible_rda_id'],
     })
   })
 

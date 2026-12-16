@@ -74,6 +74,7 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             "**Persone dell'offerta**: Supervisore, Operatore e Gestori Account dell'offerta;",
+            "**Responsabili della sede**: i responsabili scelti (amministrativo, RDA, Ticket, validazione contratti, proforma) della sede dell'offerta;",
             '**Utenti** e **Ruoli**: le persone scelte e chi ha i ruoli scelti (solo utenti attivi);',
             "**Altri indirizzi email**: anche esterni; ricevono solo l'email, senza la scheda dell'offerta.",
           ],

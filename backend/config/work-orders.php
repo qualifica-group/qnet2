@@ -32,4 +32,21 @@ return [
 
     'cost_vat_rate_name' => env('COST_VAT_RATE_NAME', 'IVA al 0%'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | ISO payment check (spec 0463 D-6)
+    |--------------------------------------------------------------------------
+    |
+    | When a row event of this table field fires on a work order (the "Avviso"
+    | of the ISO inspections), this responsible of the work order's site is
+    | told to check the customer, as the legacy VerificaPagamentoIso did. The
+    | field's own notification is left as it is.
+    |
+    */
+
+    'inspection_customer_check' => [
+        'field' => 'orderiso_verificas',
+        'site_responsible' => 'accounting_manager_id',
+    ],
+
 ];

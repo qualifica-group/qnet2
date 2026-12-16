@@ -74,6 +74,7 @@ const guide: HelpGuide = {
           type: 'list',
           items: [
             "**People on the offer**: the quote's Supervisor, Operator and Account Managers;",
+            "**Site responsibles**: the chosen responsibles (accounting, RDA, tickets, contract validation, proforma) of the quote's site;",
             '**Users** and **Roles**: the chosen people and whoever holds the chosen roles (active users only);',
             '**Other email addresses**: external ones too; they receive the email only, without the quote card.',
           ],

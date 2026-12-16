@@ -1,3 +1,4 @@
+import type { ResponsibleIdKey } from '@/features/company-sites/types'
 import type {
   CustomFieldConfig,
   CustomFieldOption,
@@ -96,6 +97,7 @@ export interface TableDefinitionBag {
   notify_user_ids: number[]
   notify_role_ids: number[]
   notify_emails: string[]
+  notify_site_responsibles: ResponsibleIdKey[]
 }
 
 /** Backend `TableRowNotifyConfigValidator::MAX_IDS`. */
@@ -135,6 +137,7 @@ type TableNotifyBag = Pick<
   | 'notify_user_ids'
   | 'notify_role_ids'
   | 'notify_emails'
+  | 'notify_site_responsibles'
 >
 
 /** A disabled notification still defaults to "the record's team", the common case once switched on. */
@@ -147,6 +150,7 @@ function hydrateTableNotify(notify: TableFieldNotify | null | undefined): TableN
     notify_user_ids: notify?.user_ids ?? [],
     notify_role_ids: notify?.role_ids ?? [],
     notify_emails: notify?.emails ?? [],
+    notify_site_responsibles: notify?.site_responsibles ?? [],
   }
 }
 
@@ -161,6 +165,7 @@ function buildTableNotify(bag: TableDefinitionBag): TableFieldNotify | null {
     user_ids: bag.notify_user_ids,
     role_ids: bag.notify_role_ids,
     emails: bag.notify_emails,
+    site_responsibles: bag.notify_site_responsibles,
   }
 }
 

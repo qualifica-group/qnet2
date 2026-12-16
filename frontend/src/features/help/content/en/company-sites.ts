@@ -57,7 +57,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Today only the **Proforma issuing manager** has an effect: on every proforma request for a quote of this site they receive a task (category **Contabile**, accounting) and its notification. When it is empty the request is still sent, but nobody receives the task. The other five are recorded for the automations to come.',
+          text: 'The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect.',
         },
       ],
     },

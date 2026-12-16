@@ -85,6 +85,10 @@ export const companySites = {
         title: 'Responsabili',
       },
     },
+    siteResponsibles: {
+      label: 'Responsabili della sede',
+      hint: 'della sede dell\'offerta o della commessa',
+    },
     responsibles: {
       accounting_manager: 'Responsabile amministrativo',
       responsible_rda: 'Responsabile RDA',

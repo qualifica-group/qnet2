@@ -8,6 +8,7 @@
  * from `features/personal-data` (mirrors the Registries module).
  */
 
+import { z } from 'zod'
 import type { PersonalDataCard } from '@/features/personal-data/types'
 import type { PersonalDataPayload } from '@/features/personal-data/drafts'
 import type { ResourcePermissions } from '@/features/authorization/types'
@@ -25,6 +26,12 @@ export const RESPONSIBLE_FIELDS = [
 
 export type ResponsibleField = (typeof RESPONSIBLE_FIELDS)[number]
 export type ResponsibleIdKey = `${ResponsibleField}_id`
+
+/** The six responsible id columns, in form order (also the `site_responsibles` notify keys, spec 0463). */
+export const RESPONSIBLE_ID_KEYS: readonly ResponsibleIdKey[] = RESPONSIBLE_FIELDS.map((field): ResponsibleIdKey => `${field}_id`)
+
+/** Zod piece for one responsible id key (the `site_responsibles` notify entries). */
+export const responsibleIdSchema = z.custom<ResponsibleIdKey>((value) => RESPONSIBLE_ID_KEYS.includes(value as ResponsibleIdKey))
 
 /** The wire/form id of each responsible (`null` = nobody). */
 export type CompanySiteResponsibleIds = Record<ResponsibleIdKey, number | null>

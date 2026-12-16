@@ -1,3 +1,4 @@
+import type { ResponsibleIdKey } from '@/features/company-sites/types'
 import type { FieldDescriptor, ResourcePermissions } from '@/features/authorization/types'
 
 /**
@@ -122,6 +123,8 @@ export interface TableFieldNotify {
   user_ids: number[]
   role_ids: number[]
   emails: string[]
+  /** Responsibles of the record's site (spec 0463); absent on old rows. */
+  site_responsibles?: ResponsibleIdKey[]
 }
 
 /** `config` of a `type:'table'` definition (spec 0180 data_contract). */

@@ -32,9 +32,12 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('company_sites', function (Blueprint $table) {
+            // By column, not by name: SQLite (the test database) drops a foreign key only that way.
             foreach (self::COLUMNS as $column) {
-                $table->dropConstrainedForeignId($column);
+                $table->dropForeign([$column]);
             }
+
+            $table->dropColumn(self::COLUMNS);
         });
     }
 };

@@ -2294,7 +2294,7 @@
                 "items": [
                   "**Quando:** **Si aggiunge una riga**, oppure **Si attiva \"…\" su una riga** per una colonna Sì/No o per la selezione riga. La notifica parte quando la riga viene salvata attiva e prima non lo era (riga nuova o spunta appena messa); salvare di nuovo senza cambiare, o togliere la spunta, non invia nulla.",
                   "**Email da inviare:** scegli un **Modello email** (i segnaposto della commessa, come il codice o il cliente, vengono compilati con i dati del record) oppure lascia vuoto per l’email standard. In entrambi i casi l’email riporta i valori della riga e il pulsante per aprire il record.",
-                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
+                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Responsabili della sede** (i responsabili scelti della sede dell'offerta o della commessa), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
                 ]
               },
               {
@@ -3461,7 +3461,7 @@
               },
               {
                 "type": "note",
-                "text": "Oggi solo il **Responsabile emissione proforma** ha un effetto: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. Gli altri cinque responsabili vengono registrati per le automazioni che arriveranno."
+                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
               }
             ]
           },
@@ -3614,6 +3614,10 @@
               {
                 "type": "paragraph",
                 "text": "Il contratto non si crea a mano: nasce quando un'offerta passa a uno stato **Chiuso con esito positivo**, con data di **Accettazione** del giorno e lo stato **Predefinito** di **Stati Contratto**. Non nasce se la categoria prodotto è impostata per non generare contratti, né finché l'offerta non ha almeno un prodotto nelle righe offerta: in quel caso nasce quando viene inserito il primo prodotto. Se l'offerta esce dallo stato positivo e sul contratto non è stato fatto ancora nulla (stato ancora quello iniziale, nessuna validazione, nessuna data di rinnovo o scadenza, note di pagamento o commenti, nessun documento, rinnovo o commessa), il contratto viene **eliminato** e lo **Storico** dell'offerta registra **Contratto eliminato (offerta non più vinta)**; se l'offerta torna vinta nasce un contratto nuovo. Se invece il contratto è già stato lavorato, viene **Sospeso** e QNet ricorda lo stato precedente."
+              },
+              {
+                "type": "paragraph",
+                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
               },
               {
                 "type": "paragraph",
@@ -4199,7 +4203,7 @@
                 "items": [
                   "**Quando:** **Si aggiunge una riga**, oppure **Si attiva \"…\" su una riga** per una colonna Sì/No o per la selezione riga. La notifica parte quando la riga viene salvata attiva e prima non lo era (riga nuova o spunta appena messa); salvare di nuovo senza cambiare, o togliere la spunta, non invia nulla.",
                   "**Email da inviare:** scegli un **Modello email** (i segnaposto della commessa, come il codice o il cliente, vengono compilati con i dati del record) oppure lascia vuoto per l’email standard. In entrambi i casi l’email riporta i valori della riga e il pulsante per aprire il record.",
-                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
+                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Responsabili della sede** (i responsabili scelti della sede dell'offerta o della commessa), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
                 ]
               },
               {
@@ -13418,6 +13422,7 @@
                 "type": "list",
                 "items": [
                   "**Persone dell'offerta**: Supervisore, Operatore e Gestori Account dell'offerta;",
+                  "**Responsabili della sede**: i responsabili scelti (amministrativo, RDA, Ticket, validazione contratti, proforma) della sede dell'offerta;",
                   "**Utenti** e **Ruoli**: le persone scelte e chi ha i ruoli scelti (solo utenti attivi);",
                   "**Altri indirizzi email**: anche esterni; ricevono solo l'email, senza la scheda dell'offerta."
                 ]
@@ -22807,7 +22812,7 @@
                 "items": [
                   "**When:** **A row is added**, or **\"…\" is switched on in a row** for a Yes/No column or for the row selection. The notification goes out when the row is saved switched on and was not before (a new row or a box just ticked); saving again without changes, or unticking, sends nothing.",
                   "**Email to send:** pick an **Email template** (the work order placeholders, such as the code or the client, are filled in with the record data) or leave it empty for the standard email. Either way the email shows the row values and the button that opens the record.",
-                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
+                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Site responsibles** (the chosen responsibles of the site of the quote or work order), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
                 ]
               },
               {
@@ -23974,7 +23979,7 @@
               },
               {
                 "type": "note",
-                "text": "Today only the **Proforma issuing manager** has an effect: on every proforma request for a quote of this site they receive a task (category **Contabile**, accounting) and its notification. When it is empty the request is still sent, but nobody receives the task. The other five are recorded for the automations to come."
+                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
               }
             ]
           },
@@ -24127,6 +24132,10 @@
               {
                 "type": "paragraph",
                 "text": "A contract is never created by hand: it is born when a quote moves to a **Closed (positive)** status, with an **Accepted at** date of that day and the **Default** status of **Contract Statuses**. It is not born if the product category is set to not generate contracts, nor while the quote has no product among its offer lines: in that case it is born when the first product is added. If the quote leaves the positive status and nothing has been done on the contract yet (still its initial status, not validated, no renewal or expiry date, payment notes or comments, no document, renewal or work order), the contract is **deleted** and the quote's **History** records **Contract removed (offer no longer won)**; if the quote is won again a new contract is born. If the contract has already been worked on, it becomes **\"Sospeso\"** and QNet remembers the previous status."
+              },
+              {
+                "type": "paragraph",
+                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
               },
               {
                 "type": "paragraph",
@@ -24712,7 +24721,7 @@
                 "items": [
                   "**When:** **A row is added**, or **\"…\" is switched on in a row** for a Yes/No column or for the row selection. The notification goes out when the row is saved switched on and was not before (a new row or a box just ticked); saving again without changes, or unticking, sends nothing.",
                   "**Email to send:** pick an **Email template** (the work order placeholders, such as the code or the client, are filled in with the record data) or leave it empty for the standard email. Either way the email shows the row values and the button that opens the record.",
-                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
+                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Site responsibles** (the chosen responsibles of the site of the quote or work order), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
                 ]
               },
               {
@@ -33931,6 +33940,7 @@
                 "type": "list",
                 "items": [
                   "**People on the offer**: the quote's Supervisor, Operator and Account Managers;",
+                  "**Site responsibles**: the chosen responsibles (accounting, RDA, tickets, contract validation, proforma) of the quote's site;",
                   "**Users** and **Roles**: the chosen people and whoever holds the chosen roles (active users only);",
                   "**Other email addresses**: external ones too; they receive the email only, without the quote card."
                 ]

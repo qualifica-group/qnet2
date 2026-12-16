@@ -120,7 +120,7 @@ describe('buildUpdatePayload', () => {
   })
 
   it('spec 0419: a status email configured on a row is sent with the statuses sync', () => {
-    const notify = { subject: 'Waiting', message: 'Prepare the quote.', record_team: true, user_ids: [], role_ids: [3], emails: [] }
+    const notify = { subject: 'Waiting', message: 'Prepare the quote.', record_team: true, user_ids: [], role_ids: [3], emails: [], site_responsibles: ['responsible_proforma_id' as const] }
     const rows = [SAVED_ROWS[0], { ...SAVED_ROWS[1], notify }, SAVED_ROWS[2]]
     const payload = buildUpdatePayload({ ...values, statuses: rows }, ORIGINAL)
 
