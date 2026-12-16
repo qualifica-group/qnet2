@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## One-shot: pagina Assenze solo per HR e amministratori (decisione utente 2026-12-16)
+
+- `AbsencesHrOnlyAlignmentSeeder` (`php artisan db:seed --class=AbsencesHrOnlyAlignmentSeeder --force`): toglie ogni permesso `absence-requests.*`, `absence-types.*`, `company-closures.*` a tutti i ruoli tranne `KEPT_ROLES` (risorse-umane, reparto-hr, reparto-hr-senior, admin, super-admin) e a ogni permesso diretto. Rieseguibile.
+- Supera la direttiva 2026-10-21 / spec 0292 ("assenze visibili a tutti"). ATTENZIONE: `OwnAbsencesCatalogue`, `DepartmentPermissionGrants::BASELINE` e `absences_calendar_all`/`staff_view_all` concedono ancora il modulo: rieseguire `QualificaRoleSeeder`/`QualificaDepartmentRoleSeeder` lo ridarebbe a tutti. Non toccati (test AC-001 di `QualificaAbsenceGrantsTest` li vincola).
+- Approvazioni: `AbsenceApproverResolver` mette ancora come approvatori i superiori diretti/responsabili di funzione, che ora non aprono la pagina (la notifica arriva senza link); l'ufficio HR puo' decidere comunque tutto (`manageAll`).
+- Guida in-app `absences` IT/EN aggiornata + `guides.json` rigenerato. Test: `tests/Feature/Seeding/AbsencesHrOnlyAlignmentSeederTest.php` (3 verdi), help Vitest 184 verdi. Simulazione con rollback sul DB locale: restano solo i 5 ruoli, 22 utenti attivi con accesso.
+
 ## Fix filtro colonne relazione dinamiche: nomi al posto degli id, "(Vuoti)" al posto di "null" (segnalazione utente 2026-12-16)
 
 - Caso: "Anagrafica Utente" (`attr.user_registry`, relation -> `registries`) in Gestione richieste / Orientamento specialistico.
