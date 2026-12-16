@@ -25,10 +25,9 @@ use Illuminate\Support\Facades\Storage;
  * the card).
  *
  * The former "Altro" section attributes AND the client-specific ERP settings
- * (responsible_*, proforma/invoice progressives, quotation_*) are no longer
- * columns/attributes here: they are universal custom fields (spec 0021),
- * provisioned by QualificaTemplateSeeder. Only `company_id` (the owning
- * società) remains a native attribute.
+ * (proforma/invoice progressives, quotation_*) are universal custom fields
+ * (spec 0021), provisioned by QualificaTemplateSeeder. The six responsibles
+ * are native user references instead (spec 0462 D-1): they drive automations.
  */
 class CompanySite extends BaseModel
 {
@@ -41,12 +40,36 @@ class CompanySite extends BaseModel
      */
     public const string LOGO_COLLECTION = 'logo';
 
+    /**
+     * Native responsible column => its BelongsTo relation (spec 0462). The
+     * relation name, snake-cased, is the key CompanySiteResource exposes.
+     *
+     * @var array<string, string>
+     */
+    public const array RESPONSIBLES = [
+        'accounting_manager_id' => 'accountingManager',
+        'responsible_rda_id' => 'responsibleRda',
+        'responsible_tickets_id' => 'responsibleTickets',
+        'responsible_validation_contracts_id' => 'responsibleValidationContracts',
+        'responsible_validation_contracts_two_id' => 'responsibleValidationContractsTwo',
+        'responsible_proforma_id' => 'responsibleProforma',
+    ];
+
     protected $fillable = [
         'name', 'notes', 'is_default', 'company_id',
+        'accounting_manager_id', 'responsible_rda_id', 'responsible_tickets_id',
+        'responsible_validation_contracts_id', 'responsible_validation_contracts_two_id',
+        'responsible_proforma_id',
     ];
 
     protected $casts = [
         'is_default' => 'boolean',
+        'accounting_manager_id' => 'integer',
+        'responsible_rda_id' => 'integer',
+        'responsible_tickets_id' => 'integer',
+        'responsible_validation_contracts_id' => 'integer',
+        'responsible_validation_contracts_two_id' => 'integer',
+        'responsible_proforma_id' => 'integer',
         // Spec 0013 — external data migration: guarded (not in $fillable), only
         // ever set by property assignment post-create.
         'old_id' => 'integer',
@@ -60,6 +83,36 @@ class CompanySite extends BaseModel
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function accountingManager(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'accounting_manager_id');
+    }
+
+    public function responsibleRda(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_rda_id');
+    }
+
+    public function responsibleTickets(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_tickets_id');
+    }
+
+    public function responsibleValidationContracts(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_validation_contracts_id');
+    }
+
+    public function responsibleValidationContractsTwo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_validation_contracts_two_id');
+    }
+
+    public function responsibleProforma(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsible_proforma_id');
     }
 
     /**

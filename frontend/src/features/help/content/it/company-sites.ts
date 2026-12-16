@@ -45,9 +45,19 @@ const guide: HelpGuide = {
           type: 'paragraph',
           text: "Non esiste una pagina di modifica separata: la sede si modifica **direttamente dal suo dettaglio**, una riga alla volta, campi personalizzati compresi. Premi la **matita** (o fai clic sul valore), cambia il valore e premi **Salva**: si salva solo quella riga; **Annulla** o Esc la lasciano com'era. I **Dati azienda** si modificano insieme (sono sempre di un'azienda) e anche le **Banche** si salvano come elenco unico. **Contatti**, **Indirizzo** e **Logo** si gestiscono lì stesso e si salvano subito.",
         },
+      ],
+    },
+    {
+      id: 'responsibles',
+      title: 'Responsabili',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "La sezione **Responsabili** indica le sei persone di riferimento della sede, scelte tra gli utenti: **Responsabile amministrativo**, **Responsabile RDA**, **Responsabile Ticket**, **Responsabile validazione contratti**, **Responsabile validazione contratti 2** e **Responsabile emissione proforma**. Si compilano già nella creazione e si cambiano dal dettaglio, una riga alla volta, come gli altri campi.",
+        },
         {
           type: 'note',
-          text: "Il campo **Responsabile emissione proforma** indica chi emette le proforma della sede: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività.",
+          text: "Oggi solo il **Responsabile emissione proforma** ha un effetto: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. Gli altri cinque responsabili vengono registrati per le automazioni che arriveranno.",
         },
       ],
     },

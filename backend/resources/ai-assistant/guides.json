@@ -3448,10 +3448,20 @@
               {
                 "type": "paragraph",
                 "text": "Non esiste una pagina di modifica separata: la sede si modifica **direttamente dal suo dettaglio**, una riga alla volta, campi personalizzati compresi. Premi la **matita** (o fai clic sul valore), cambia il valore e premi **Salva**: si salva solo quella riga; **Annulla** o Esc la lasciano com'era. I **Dati azienda** si modificano insieme (sono sempre di un'azienda) e anche le **Banche** si salvano come elenco unico. **Contatti**, **Indirizzo** e **Logo** si gestiscono lì stesso e si salvano subito."
+              }
+            ]
+          },
+          {
+            "id": "responsibles",
+            "title": "Responsabili",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La sezione **Responsabili** indica le sei persone di riferimento della sede, scelte tra gli utenti: **Responsabile amministrativo**, **Responsabile RDA**, **Responsabile Ticket**, **Responsabile validazione contratti**, **Responsabile validazione contratti 2** e **Responsabile emissione proforma**. Si compilano già nella creazione e si cambiano dal dettaglio, una riga alla volta, come gli altri campi."
               },
               {
                 "type": "note",
-                "text": "Il campo **Responsabile emissione proforma** indica chi emette le proforma della sede: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività."
+                "text": "Oggi solo il **Responsabile emissione proforma** ha un effetto: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. Gli altri cinque responsabili vengono registrati per le automazioni che arriveranno."
               }
             ]
           },
@@ -23951,10 +23961,20 @@
               {
                 "type": "paragraph",
                 "text": "There is no separate edit page: a site is edited **directly from its record**, one row at a time, custom fields included. Press the **pencil** (or click the value), change the value and press **Save**: only that row is saved; **Cancel** or Esc leave it as it was. The **Company details** are edited together (they are always a company) and the **Banks** are saved as a single list. **Contacts**, **Address** and **Logo** are managed right there and saved at once."
+              }
+            ]
+          },
+          {
+            "id": "responsibles",
+            "title": "Responsibles",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Responsibles** section names the six reference people of the site, picked from the users: **Accounting manager**, **RDA manager**, **Tickets manager**, **Contract validation manager**, **Contract validation manager 2** and **Proforma issuing manager**. They can be filled in already when creating the site and changed from its record, one row at a time, like the other fields."
               },
               {
                 "type": "note",
-                "text": "The **Responsabile emissione proforma** field (proforma issuing manager) names who issues the proformas of the site: on every proforma request for a quote of this site they receive a task (category **Contabile**, accounting) and its notification. When it is empty the request is still sent, but nobody receives the task."
+                "text": "Today only the **Proforma issuing manager** has an effect: on every proforma request for a quote of this site they receive a task (category **Contabile**, accounting) and its notification. When it is empty the request is still sent, but nobody receives the task. The other five are recorded for the automations to come."
               }
             ]
           },

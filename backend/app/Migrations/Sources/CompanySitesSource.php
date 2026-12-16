@@ -14,25 +14,36 @@ use App\Migrations\MigrationImportContext;
 use App\Migrations\MigrationRowOutcome;
 use App\Migrations\Sources\Concerns\MapsExternalProfileRecord;
 use App\Migrations\Support\ExternalApiClient;
+use App\Migrations\Support\LegacyCompanySiteAssets;
+use App\Migrations\Support\LegacyCompanySiteSettings;
 use App\Migrations\Support\MigrationGeoResolver;
 use App\Models\Company;
 use App\Models\CompanySite;
 use App\Services\CompanySiteService;
+use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
  * Imports the "Società Sedi" resource through CompanySiteService. The external
  * company reference is remapped through Company.old_id; profile contacts and
  * the single address use the same mapping shared by the other profile sources.
+ * Spec 0462: the responsibles land on the native columns, the custom fields
+ * holding legacy ids are remapped, banks and logo come along. The sites
+ * imported before spec 0462 are realigned by QualificaCompanySiteLegacyDataSeeder.
  */
 class CompanySitesSource extends AbstractMigrationSource
 {
     use MapsExternalProfileRecord;
 
+    /** @var array<string, mixed> custom-field values of the row being imported, legacy ids resolved */
+    private array $customFieldValues = [];
+
     public function __construct(
         ExternalApiClient $client,
         private readonly CompanySiteService $service,
         private readonly MigrationGeoResolver $geoResolver,
+        private readonly LegacyCompanySiteSettings $settings,
+        private readonly LegacyCompanySiteAssets $assets,
     ) {
         parent::__construct($client);
     }
@@ -139,6 +150,8 @@ class CompanySitesSource extends AbstractMigrationSource
                 name: $name,
                 notes: $this->blankToNull($record['notes'] ?? null),
                 companyId: $companyId,
+                banks: $this->assets->banks($record),
+                responsibles: $this->settings->responsibles($record, [], [], $warnings),
             ),
             new ProfileData(
                 card: new CreatePersonalData(
@@ -155,8 +168,21 @@ class CompanySitesSource extends AbstractMigrationSource
 
         $site->old_id = $externalId;
         $site->save();
+        $this->assets->importLogo($site, $record, $warnings);
+        $this->customFieldValues = $this->settings->customFieldValues($record, [], $warnings);
 
         return MigrationRowOutcome::created($warnings, $site);
+    }
+
+    /**
+     * The generic write, on the record with the legacy ids resolved (spec 0462).
+     *
+     * @param  array<string, mixed>  $record
+     */
+    protected function persistCustomFields(Model $model, array $record): void
+    {
+        parent::persistCustomFields($model, $this->customFieldValues + $record);
+        $this->customFieldValues = [];
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Authorization\LegacyIdVisibility;
 use App\Models\CompanySite;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * @mixin CompanySite
@@ -13,10 +14,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Full company-site shape (spec 0020): the site's own fields plus its nested
  * personal-data card (contacts + address) via PersonalDataResource — exactly
  * like RegistryResource — and the owned banks. The former "Altro" section AND
- * the client-specific ERP settings (responsible_*, proforma/invoice
- * progressives, quotation_*) are gone: those attributes are now universal
- * custom fields (spec 0021), serialized generically via the custom-fields
- * decorator.
+ * the client-specific ERP settings (proforma/invoice progressives,
+ * quotation_*) are universal custom fields (spec 0021), serialized
+ * generically via the custom-fields decorator. The six responsibles are
+ * native (spec 0462): `{field}_id` plus `{field}: {id, label}|null`.
  */
 class CompanySiteResource extends JsonResource
 {
@@ -25,7 +26,7 @@ class CompanySiteResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return array_merge($this->coreFields($request), $this->settingsFields());
+        return array_merge($this->coreFields($request), $this->settingsFields(), $this->responsibleFields());
     }
 
     /**
@@ -64,5 +65,21 @@ class CompanySiteResource extends JsonResource
                 fn (): array => ['id' => $this->company->id, 'label' => $this->company->denomination],
             ),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function responsibleFields(): array
+    {
+        $fields = [];
+
+        foreach (CompanySite::RESPONSIBLES as $column => $relation) {
+            $user = $this->relationLoaded($relation) ? $this->{$relation} : null;
+            $fields[$column] = $this->{$column};
+            $fields[Str::snake($relation)] = $user === null ? null : ['id' => $user->id, 'label' => $user->name];
+        }
+
+        return $fields;
     }
 }

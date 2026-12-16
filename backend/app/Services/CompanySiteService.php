@@ -40,6 +40,9 @@ class CompanySiteService
         'personalData.addresses.province', 'personalData.addresses.city',
         'banks',
         'company',
+        'accountingManager:id,name', 'responsibleRda:id,name', 'responsibleTickets:id,name',
+        'responsibleValidationContracts:id,name', 'responsibleValidationContractsTwo:id,name',
+        'responsibleProforma:id,name',
     ];
 
     public function __construct(

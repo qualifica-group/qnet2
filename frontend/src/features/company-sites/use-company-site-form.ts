@@ -9,7 +9,17 @@ import {
   type CreateCompanySiteFormValues,
   type UpdateCompanySiteFormValues,
 } from '@/features/company-sites/company-site-schema'
-import type { CompanySiteFormMode } from '@/features/company-sites/types'
+import { RESPONSIBLE_FIELDS, type CompanySiteFormMode, type CompanySiteResponsibleIds } from '@/features/company-sites/types'
+
+const NO_RESPONSIBLES = Object.fromEntries(
+  RESPONSIBLE_FIELDS.map((field) => [`${field}_id`, null]),
+) as CompanySiteResponsibleIds
+
+function pickResponsibleIds(site: CompanySiteResponsibleIds): CompanySiteResponsibleIds {
+  return Object.fromEntries(
+    RESPONSIBLE_FIELDS.map((field) => [`${field}_id`, site[`${field}_id`]]),
+  ) as CompanySiteResponsibleIds
+}
 
 export type CompanySiteFormValues = CreateCompanySiteFormValues & UpdateCompanySiteFormValues
 
@@ -52,9 +62,10 @@ export function useCompanySiteForm({ mode }: UseCompanySiteFormArgs) {
             name: mode.companySite.name,
             notes: mode.companySite.notes ?? '',
             company_id: mode.companySite.company?.id ?? null,
+            ...pickResponsibleIds(mode.companySite),
             custom_fields: customFields.defaultValues,
           }
-        : { name: '', notes: '', company_id: null, custom_fields: customFields.defaultValues },
+        : { name: '', notes: '', company_id: null, ...NO_RESPONSIBLES, custom_fields: customFields.defaultValues },
     [mode, customFields.defaultValues],
   )
 

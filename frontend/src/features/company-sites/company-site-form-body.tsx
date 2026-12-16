@@ -20,6 +20,8 @@ import {
   CompanySiteCompanySection,
   CompanySiteGeneralSection,
 } from '@/features/company-sites/company-site-rows'
+import { CompanySiteResponsiblesSection } from '@/features/company-sites/company-site-responsibles-section'
+import { useDraftResponsibles } from '@/features/company-sites/use-draft-responsibles'
 import { useCompanySiteDraftInlineEdit } from '@/features/company-sites/use-company-site-draft-inline-edit'
 import { useCompanySiteForm } from '@/features/company-sites/use-company-site-form'
 import { useCompanySiteFormSubmit } from '@/features/company-sites/use-company-site-form-submit'
@@ -78,6 +80,7 @@ export function CompanySiteFormBody({ onSuccess, onCancel }: CompanySiteFormBody
     ids: companyId === null ? NO_IDS : [companyId],
   })
   const company = companyId === null ? null : { id: companyId, label: labels.get(companyId)?.label ?? '…' }
+  const responsibles = useDraftResponsibles(form)
   const heading = name.trim() || t('companySites.form.createTitle')
   const card = {
     draft: profileDraft,
@@ -111,6 +114,7 @@ export function CompanySiteFormBody({ onSuccess, onCancel }: CompanySiteFormBody
           />
           <CompanySiteIdentitySection identity={profileDraft} buffer={card} inline={inline} />
           <CompanySiteCompanySection form={form} inline={inline} company={company} />
+          <CompanySiteResponsiblesSection form={form} inline={inline} responsibles={responsibles} />
           <CustomFieldRecordSections
             resource="company-sites"
             values={(customFields ?? {}) as Record<string, CustomFieldValue>}

@@ -26,14 +26,24 @@ import {
   buildUpdatePayload,
 } from '@/features/company-sites/company-site-form-payload'
 import type { CompanySiteFormValues } from '@/features/company-sites/use-company-site-form'
-import type { BankDraft, CompanySiteDetail, CompanySiteFormMode } from '@/features/company-sites/types'
+import {
+  RESPONSIBLE_FIELDS,
+  type BankDraft,
+  type CompanySiteDetail,
+  type CompanySiteFormMode,
+} from '@/features/company-sites/types'
 
 /**
  * Server-side scalar field names mapped onto the form for 422 handling. The
  * nested `personal_data.*` paths are NOT here — that buffer lives outside RHF —
  * their 422 messages surface in the open editor (see `personalDataServerErrorMessage`).
  */
-const SERVER_ERROR_FIELDS = ['name', 'notes', 'company_id'] as const
+const SERVER_ERROR_FIELDS = [
+  'name',
+  'notes',
+  'company_id',
+  ...RESPONSIBLE_FIELDS.map((field) => `${field}_id` as const),
+] as const
 
 interface UseCompanySiteFormSubmitArgs {
   form: UseFormReturn<CompanySiteFormValues>
