@@ -244,6 +244,33 @@ describe('ExportDialog', () => {
     )
   })
 
+  // A single-category tab scopes the export like the rows request, or its
+  // `attr.*` filters are refused by the server.
+  it('includes the category tab productCategoryId in the create payload when given', async () => {
+    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
+
+    render(
+      <ExportDialog
+        domain="request-management"
+        open
+        onOpenChange={vi.fn()}
+        gridApi={stubGridApi([{ colId: 'name', hide: false } as ColumnState])}
+        columns={COLUMNS}
+        search=""
+        productCategoryId={12}
+      />,
+      { wrapper: wrapper() },
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+    await waitFor(() =>
+      expect(createExportMock).toHaveBeenCalledWith(
+        'request-management',
+        expect.objectContaining({ productCategoryId: 12 }),
+      ),
+    )
+  })
+
   // The file must hold the rows the grid shows: the applied advanced filters
   // travel with the payload and count in the summary.
   it('includes the applied advanced filters in the create payload and the summary', async () => {

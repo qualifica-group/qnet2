@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Export dal tab di categoria con filtri su colonne `attr.*` (bug utente 2026-12-16, Gestione Richieste)
+
+- Causa: il payload di `POST /api/exports/{domain}` portava solo `productCategoryBranchId` (spec 0439), mai il `productCategoryId` del tab di categoria singola. `CreateExportRequest` non scopava la definizione alla categoria: zero colonne `attr.*` filtrabili, quindi 422 "Filtering is not allowed on column [attr.<code>]". Senza filtri l'export usciva anche con le righe di tutte le categorie e le colonne `attr.*` vuote.
+- Fix: `productCategoryId` (`?int`, exists) nel contratto export, come nella richiesta delle righe: validato e applicato in `CreateExportRequest::definition()`, salvato nello stato (`ExportController`), riapplicato dal job (`ExportService`, `scopeToProductCategory` + `scopeToProductCategoryBranch`). Frontend: `TableView` -> `buildTableViewSlots` -> `ExportDialog` -> payload.
+- Test: `RequestManagementCategoryTabExportTest.php`, `export-dialog.test.tsx`.
+- Fallimento che c'era gia' prima (anche su `main` pulito, non toccato): `RequestManagementAllColumnsSortFilterTest` "managers is not sortable".
+
 ## Selezione righe che sopravvive a ricerca/filtri (bug utente 2026-12-16, Commesse)
 
 - Causa: `DataTable.handleSelectionChanged` contava solo i nodi caricati (`forEachNode`), mentre l'SSRM tiene la selezione per id anche dopo un cambio filtro: la riga scelta prima della ricerca restava spuntata ma usciva dal conteggio e dalla selezione passata al toolbar/export.

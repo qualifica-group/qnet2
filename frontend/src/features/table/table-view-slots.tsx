@@ -33,6 +33,8 @@ interface TableViewSlotsArgs {
   registryId?: number
   referentId?: number
   workOrderType?: WorkOrderTypeScope
+  /** The selected single-category tab, carried into the export. */
+  productCategoryId?: number
   /** The parent category of a menu page (spec 0439), carried into the export. */
   productCategoryBranchId?: number
   /** The grid's current selection, handed to the domain's export menu (spec 0460). */
@@ -72,6 +74,7 @@ export function buildTableViewSlots({
   registryId,
   referentId,
   workOrderType,
+  productCategoryId,
   productCategoryBranchId,
   selection,
   exportMenu,
@@ -134,6 +137,7 @@ export function buildTableViewSlots({
           registryId={registryId}
           referentId={referentId}
           workOrderType={workOrderType}
+          productCategoryId={productCategoryId}
           productCategoryBranchId={productCategoryBranchId}
         />
       ) : null}

@@ -89,7 +89,7 @@ class ExportService
         // The queue worker forgets the guards after every job.
         Auth::setUser($actor);
 
-        /** @var array{columns: array<int, array{colId: string, header: string}>, sortModel?: array<int, array<string, mixed>>, filterModel?: array<string, array<string, mixed>>, advancedFilters?: array<string, mixed>, customFilterRules?: array<string, mixed>|null, search?: string|null, opportunityId?: int|null, quoteId?: int|null, registryId?: int|null, referentId?: int|null, work_order_type?: string|null, productCategoryBranchId?: int|null} $state */
+        /** @var array{columns: array<int, array{colId: string, header: string}>, sortModel?: array<int, array<string, mixed>>, filterModel?: array<string, array<string, mixed>>, advancedFilters?: array<string, mixed>, customFilterRules?: array<string, mixed>|null, search?: string|null, opportunityId?: int|null, quoteId?: int|null, registryId?: int|null, referentId?: int|null, work_order_type?: string|null, productCategoryId?: int|null, productCategoryBranchId?: int|null} $state */
         $state = $run->state;
         $columns = $state['columns'];
 
@@ -117,9 +117,10 @@ class ExportService
             $definition->scopeToReferent($state['referentId']);
         }
 
-        // Spec 0439: the parent category of the menu page the export started from.
-        if ($definition instanceof ProductCategoryScopable && ($state['productCategoryBranchId'] ?? null) !== null) {
-            $definition->scopeToProductCategoryBranch($state['productCategoryBranchId']);
+        // The category tab (or, spec 0439, the parent category of the menu page) the export started from.
+        if ($definition instanceof ProductCategoryScopable) {
+            $definition->scopeToProductCategory($state['productCategoryId'] ?? null);
+            $definition->scopeToProductCategoryBranch($state['productCategoryBranchId'] ?? null);
         }
 
         // The flexible columns follow the saved filters' category (spec 0374, D-3).
