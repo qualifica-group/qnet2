@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Selezione righe che sopravvive a ricerca/filtri (bug utente 2026-12-16, Commesse)
+
+- Causa: `DataTable.handleSelectionChanged` contava solo i nodi caricati (`forEachNode`), mentre l'SSRM tiene la selezione per id anche dopo un cambio filtro: la riga scelta prima della ricerca restava spuntata ma usciva dal conteggio e dalla selezione passata al toolbar/export.
+- Fix: `collectSelectedRows(api, known)` in `components/data-table/row-selection.ts` legge `getServerSideSelectionState().toggledNodes` (dati dal nodo caricato o dalla mappa `selectedRowsRef` dell'evento precedente); con il "seleziona tutto" dell'header resta la pagina caricata (contratto current-page). Vale per tutte le griglie SSRM.
+- Guida generale IT/EN (sezione selezione multipla) aggiornata + `guides.json` rigenerato. Test: `row-selection.test.ts`.
+
 ## Automazioni dei responsabili della sede (spec 0463, richiesta utente 2026-12-16)
 
 - D-1/D-7 `ContractValidationNotifier` (chiamato da `ContractLifecycleManager::createContract`) + `ContractToValidateNotification` (campanella + email per preferenza, link solo con `contracts.view`): ai `responsible_validation_contracts(_two)_id` della sede dell'offerta, col testo del legacy ("Hai un nuovo contratto da validare." / titolo / "Cliente: ..." / "Offerta validata da: ...") nella struttura RecordMail. Muto sotto `AssignmentNotifier::muted()`, senza attore, autore escluso, solo utenti attivi.

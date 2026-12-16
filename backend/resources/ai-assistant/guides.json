@@ -5948,7 +5948,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**."
+                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**. Le righe spuntate restano scelte anche se poi cerchi o cambi i filtri: puoi selezionare righe da ricerche diverse e il conteggio le somma."
               },
               {
                 "type": "warning",
@@ -26466,7 +26466,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**."
+                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**. Checked rows stay chosen when you then search or change the filters: you can select rows from different searches and the count adds them up."
               },
               {
                 "type": "warning",
