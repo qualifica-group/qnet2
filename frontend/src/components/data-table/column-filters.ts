@@ -13,6 +13,7 @@ import type {
 } from 'ag-grid-community'
 import { toDateServerSearch } from '@/components/data-table/date-filter-search'
 import { withPresetSetFilterValues } from '@/components/data-table/preset-set-filter-values'
+import { createRelationFilterLabels, relationFilterResource } from '@/components/data-table/relation-filter-labels'
 import {
   checkServerSearchMatches,
   markSetFilterTruncated,
@@ -104,6 +105,9 @@ export function resolveTypedFilter(
  * `quoteId` (spec 0095 D-8, the Contract detail's Commesse tab) rides along
  * the same way, restricting the value list to that Contract's Offerta;
  * omitted for every domain but `work-orders`.
+ *
+ * `resolveLabels` runs on the fetched values before the list is handed to AG
+ * Grid, so a relation column's checklist shows names from its first render.
  */
 export function createColumnValuesGetter(
   domain: string,
@@ -115,6 +119,7 @@ export function createColumnValuesGetter(
   referentId?: number,
   productCategoryBranchId?: number,
   toServerSearch?: (search: string) => string,
+  resolveLabels?: (values: readonly unknown[]) => Promise<void>,
 ): SetFilterValuesFunc {
   return (params: SetFilterValuesFuncParams) => {
     const filterModel: Record<string, unknown> = { ...params.api.getFilterModel() }
@@ -136,6 +141,7 @@ export function createColumnValuesGetter(
       if (response.hasMore) {
         markSetFilterTruncated(params.api, columnId)
       }
+      await resolveLabels?.(response.values)
       params.success(withPresetSetFilterValues(params.api, columnId, response.values))
       if (search !== null) {
         // After AG Grid has taken the new list (it settles on microtasks).
@@ -160,6 +166,8 @@ export function createColumnValuesGetter(
  *
  * A date column lists its values in the user's date pattern, like its cells,
  * and its search is rewritten for the stored values (task 427789).
+ *
+ * A dynamic relation column lists its ids by name, sorted by name.
  */
 export function buildSetFilterParams(
   domain: string,
@@ -173,6 +181,8 @@ export function buildSetFilterParams(
   productCategoryBranchId?: number,
 ): ISetFilterParams {
   const dateKind = dateKindOf(column)
+  const relationResource = relationFilterResource(column)
+  const relationLabels = relationResource ? createRelationFilterLabels(relationResource) : undefined
   const params: ISetFilterParams = {
     values: createColumnValuesGetter(
       domain,
@@ -184,6 +194,7 @@ export function buildSetFilterParams(
       referentId,
       productCategoryBranchId,
       dateKind ? toDateServerSearch : undefined,
+      relationLabels?.load,
     ),
     refreshValuesOnOpen: true,
     suppressClearModelOnRefreshValues: true,
@@ -205,6 +216,10 @@ export function buildSetFilterParams(
   if (dateKind) {
     const format = dateKind === 'datetime' ? formatDateTimeOptionalTime : formatDate
     params.valueFormatter = (formatterParams: ValueFormatterParams): string => format(formatterParams.value)
+  }
+  if (relationLabels) {
+    params.valueFormatter = (formatterParams: ValueFormatterParams): string => relationLabels.format(formatterParams.value)
+    params.comparator = relationLabels.compare
   }
   return params
 }

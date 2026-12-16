@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Fix filtro colonne relazione dinamiche: nomi al posto degli id, "(Vuoti)" al posto di "null" (segnalazione utente 2026-12-16)
+
+- Caso: "Anagrafica Utente" (`attr.user_registry`, relation -> `registries`) in Gestione richieste / Orientamento specialistico.
+- Frontend: `components/data-table/relation-filter-labels.ts` risolve gli id della checklist via `/{resource}/for-select?ids[]=` (blocchi da 100, cache per colonna) prima di `params.success`; `valueFormatter` + `comparator` per nome. Si applica a ogni colonna `attr.*`/`custom.*` con `editor` `relation`/`multiselect` e `relation.resource`. I valori del filtro restano gli id (contratto `/values` invariato).
+- Backend: `ResolvesDistinctJsonValues::distinctValues()` legge solo le righe `whereNotNull(path)` e calcola i vuoti con `whereNull(path)`: su MariaDB un JSON null tornava come stringa "null" (105 offerte su `user_registry`). Verificato sul DB locale: 120 valori, `null` = voce vuota, nessun "null".
+- Limite noto: se la lista e' troncata (oltre `table-filter-values.limit`, 2000) la ricerca lato server confronta il testo con gli id.
+- Test: `relation-filter-labels.test.ts`; Pest `tests/Feature/CustomFields` + `RequestManagement` verdi tranne 2 fallimenti preesistenti (gia' rossi su HEAD): `ProvinceRelationTargetTest` (ordine 'formalab-classes'/'provinces') e `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable").
+
 ## Export dal tab di categoria con filtri su colonne `attr.*` (bug utente 2026-12-16, Gestione Richieste)
 
 - Causa: il payload di `POST /api/exports/{domain}` portava solo `productCategoryBranchId` (spec 0439), mai il `productCategoryId` del tab di categoria singola. `CreateExportRequest` non scopava la definizione alla categoria: zero colonne `attr.*` filtrabili, quindi 422 "Filtering is not allowed on column [attr.<code>]". Senza filtri l'export usciva anche con le righe di tutte le categorie e le colonne `attr.*` vuote.
