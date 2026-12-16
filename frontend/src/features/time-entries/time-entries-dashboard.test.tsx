@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import i18n from '@/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TimeEntriesDashboard } from '@/features/time-entries/time-entries-dashboard'
+import type { TeamGridRow } from '@/features/time-entries/team/team-grid-rows'
 import type {
   OverviewStats,
   PulseStats,
@@ -20,7 +21,8 @@ import type {
  * needs the actual footer + team tree click-through); `TimeEntryCreateSheet`/
  * `TimeEntryDetailSheet`/`TimeEntriesDayList` are shallow stubs so this suite
  * does not depend on `features/time-entries/{form,days}` internals owned by
- * other in-flight work.
+ * other in-flight work. The team table (`TeamGrid`, AG Grid) is a stub too: one
+ * button per row standing for a row click (its own suite covers the grid).
  */
 
 const fetchTimeEntriesMock = vi.fn<(params: TimeEntriesListParams) => Promise<TimeEntriesListResponse>>()
@@ -69,6 +71,10 @@ interface DetailSheetStubProps {
   open: boolean
   timeEntryId: number
 }
+interface TeamGridStubProps {
+  rows: TeamGridRow[]
+  onSelectMember: (member: TeamGridRow['member']) => void
+}
 interface DayListStubProps {
   canWrite: boolean
   selectedUserId?: number
@@ -85,6 +91,18 @@ vi.mock('@/features/time-entries/form/time-entry-create-sheet', () => ({
 vi.mock('@/features/time-entries/form/time-entry-detail-sheet', () => ({
   TimeEntryDetailSheet: ({ open, timeEntryId }: DetailSheetStubProps) =>
     open ? <div data-testid="detail-sheet" data-time-entry-id={timeEntryId} /> : null,
+}))
+vi.mock('@/features/time-entries/team/team-grid', () => ({
+  TEAM_GRID_FRAME_CLASS: '',
+  TeamGrid: ({ rows, onSelectMember }: TeamGridStubProps) => (
+    <div>
+      {rows.map((row) => (
+        <button key={row.key} type="button" onClick={() => onSelectMember(row.member)}>
+          {row.member.user.name}
+        </button>
+      ))}
+    </div>
+  ),
 }))
 vi.mock('@/features/time-entries/days/time-entries-day-list', () => ({
   TimeEntriesDayList: ({ canWrite, selectedUserId, onEditEntry, onCreateForDate }: DayListStubProps) => (
@@ -245,6 +263,20 @@ describe('TimeEntriesDashboard — view switch (AC-037)', () => {
     expect(screen.getAllByText('Bruno Manager').length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to team list' }))
+
+    expect(await screen.findByText('Bruno Manager')).toBeInTheDocument()
+    expect(screen.queryByTestId('day-list')).not.toBeInTheDocument()
+  })
+
+  it('goes back to the team from the viewed-person card (user request 2026-12-16)', async () => {
+    renderDashboard()
+
+    fireEvent.click(await screen.findByRole('button', { name: /My team \(2\)/ }))
+    const memberRow = await screen.findByText('Bruno Manager')
+    fireEvent.click(memberRow.closest('button') as HTMLButtonElement)
+    expect(await screen.findByTestId('day-list')).toHaveAttribute('data-selected-user-id', '2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to my team' }))
 
     expect(await screen.findByText('Bruno Manager')).toBeInTheDocument()
     expect(screen.queryByTestId('day-list')).not.toBeInTheDocument()

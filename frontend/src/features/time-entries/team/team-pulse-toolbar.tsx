@@ -3,10 +3,12 @@
  * q-net parity (`team-pulse/team-pulse-toolbar.tsx`) with the Regione filter
  * dropped (out of scope) and `MultiSelect`/`Select` from `components/ui`
  * (no `SearchableMultiSelect` counterpart in qnet-2 — these lists are short
- * enough that in-popover search is not needed).
- *
+ * enough that in-popover search is not needed). It sits above the team
+ * table like the personal view's commands sit above the period table (user
+ * request 2026-12-15); `actions` holds the expand/collapse-all command.
  */
 
+import type { ReactNode } from 'react'
 import { Search, SlidersHorizontal, Users, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -28,16 +30,15 @@ interface TeamPulseToolbarProps {
   membersCount: number
   searchInput: string
   onSearchInputChange: (value: string) => void
-  roleOptions: TeamOption[]
   businessFunctionOptions: TeamOption[]
   operationalSiteOptions: TeamOption[]
   filters: TeamFiltersValue
-  onRolesChange: (values: string[]) => void
   onBusinessFunctionsChange: (values: string[]) => void
   onOperationalSitesChange: (values: string[]) => void
   onActivityChange: (value: TeamActivityFilter) => void
   onCoverageRangeChange: (value: [number, number]) => void
   onReset: () => void
+  actions?: ReactNode
 }
 
 export function TeamPulseToolbar({
@@ -45,22 +46,21 @@ export function TeamPulseToolbar({
   membersCount,
   searchInput,
   onSearchInputChange,
-  roleOptions,
   businessFunctionOptions,
   operationalSiteOptions,
   filters,
-  onRolesChange,
   onBusinessFunctionsChange,
   onOperationalSitesChange,
   onActivityChange,
   onCoverageRangeChange,
   onReset,
+  actions,
 }: TeamPulseToolbarProps) {
   const { t } = useTranslation()
   const activeCount = countActiveTeamFilters(filters)
 
   return (
-    <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-2">
         <Users className="size-4 text-muted-foreground" aria-hidden="true" />
         <span className="text-sm font-semibold text-foreground">{title}</span>
@@ -125,18 +125,6 @@ export function TeamPulseToolbar({
               ) : null}
             </div>
             <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto p-4">
-              {roleOptions.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">{t('timeEntries.team.role')}</label>
-                  <MultiSelect
-                    options={roleOptions}
-                    value={filters.roles}
-                    onChange={onRolesChange}
-                    placeholder={t('timeEntries.team.role')}
-                    aria-label={t('timeEntries.team.role')}
-                  />
-                </div>
-              ) : null}
               {businessFunctionOptions.length > 0 ? (
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-medium text-muted-foreground">
@@ -187,6 +175,7 @@ export function TeamPulseToolbar({
             </div>
           </PopoverContent>
         </Popover>
+        {actions}
       </div>
     </div>
   )

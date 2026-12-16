@@ -1,7 +1,7 @@
 /**
  * Client-side filter state of the team view (spec 0122 D-10): free-text
- * search (debounced) plus the Ruolo/Funzione aziendale/Sede operativa/
- * Attivita'/Copertura filters. Pure state — `time-entries-team-pulse.tsx`
+ * search (debounced) plus the Funzione aziendale/Sede operativa/Attivita'/
+ * Copertura filters (Ruolo dropped, user request 2026-12-15). Pure state — `time-entries-team-pulse.tsx`
  * applies it to the fetched members via `team-tree.ts`.
  */
 
@@ -19,7 +19,6 @@ export interface UseTeamFiltersResult {
   setSearchInput: (value: string) => void
   debouncedSearch: string
   filters: TeamFiltersValue
-  setRoles: (values: string[]) => void
   setBusinessFunctions: (values: string[]) => void
   setOperationalSites: (values: string[]) => void
   setActivity: (value: TeamActivityFilter) => void
@@ -39,7 +38,6 @@ export function useTeamFilters(): UseTeamFiltersResult {
     setSearchInput,
     debouncedSearch,
     filters,
-    setRoles: useCallback((values: string[]) => setFilters((current) => ({ ...current, roles: values })), []),
     setBusinessFunctions: useCallback(
       (values: string[]) => setFilters((current) => ({ ...current, businessFunctions: values })),
       [],

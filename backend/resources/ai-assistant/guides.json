@@ -18263,11 +18263,15 @@
             "blocks": [
               {
                 "type": "tip",
-                "text": "I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. Accanto a ogni collaboratore compaiono le sue **Mansioni** (se ne ha più di una, separate da virgole)."
+                "text": "I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. **Il mio team** e **Struttura completa** sono una tabella come la vista personale: ogni collaboratore sta in una riga sotto il suo responsabile, con la freccia a sinistra del nome per aprire o chiudere il ramo e **Comprimi tutto** / **Espandi tutto** sopra la tabella. Le colonne mostrano funzione aziendale (corona per il responsabile), **Mansioni** (se ne ha più di una, separate da virgole), sede operativa e copertura; si possono allargare e spostare. Fai clic sulla riga, o sulla freccia in fondo, per aprire il segnatempo della persona."
               },
               {
                 "type": "paragraph",
-                "text": "Nella vista **Il mio team** e nella **Struttura completa**, sotto ogni persona trovi come ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): ore registrate, giorni con registrazioni, numero di registrazioni, quante hanno una commessa e la loro percentuale, e le **note da completare** (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono)."
+                "text": "Nella vista **Il mio team** e nella **Struttura completa**, le ultime colonne dicono come ogni persona ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): **Ore** registrate, **Giorni** con registrazioni, **Voci** (numero di registrazioni), **Commessa** (quante hanno una commessa e la loro percentuale) e **Note** da completare (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono). Passa il mouse sull'intestazione per leggerne il significato completo."
+              },
+              {
+                "type": "note",
+                "text": "Quando guardi il segnatempo di un'altra persona (aperto dalla tabella del team o scelto con il filtro **Utente**), sopra le voci compare una scheda con il suo nome, la mansione, la funzione e la sede: «Stai guardando il segnatempo di…». Voci, totali e i nuovi segnatempo creati da lì sono di quella persona. Se l'hai aperta dalla tabella, **Torna al mio team** (o **Torna alla struttura completa**) riporta alla tabella; **Torna al mio segnatempo** riporta alla tua vista personale e toglie il filtro Utente."
               },
               {
                 "type": "note",
@@ -38796,11 +38800,15 @@
             "blocks": [
               {
                 "type": "tip",
-                "text": "Managers can switch from **Personal view** to **My team** and view their collaborators' data read-only. A collaborator who reports to several managers appears under each of them. Next to each collaborator you see their **Job roles** (separated by commas when there are several)."
+                "text": "Managers can switch from **Personal view** to **My team** and view their collaborators' data read-only. A collaborator who reports to several managers appears under each of them. **My team** and **Full structure** are a table like the personal view: each collaborator sits on a row under their manager, with the arrow left of the name to open or close the branch and **Collapse all** / **Expand all** above the table. The columns show business function (crown for the manager), **Job roles** (separated by commas when there are several), operating site and coverage; they can be widened and moved. Click the row, or the arrow at its end, to open that person's timesheet."
               },
               {
                 "type": "paragraph",
-                "text": "In **My team** and in the **Full structure**, under each person you see how they filled in the timesheet over the period, counting every day (non-working ones too): tracked hours, days with entries, number of entries, how many have a work order and their percentage, and the **notes to complete** (entries with no note or fewer than 10 characters, highlighted when there are any)."
+                "text": "In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (entries with no note or fewer than 10 characters, highlighted when there are any). Hover a header to read its full meaning."
+              },
+              {
+                "type": "note",
+                "text": "When you look at someone else's time tracking (opened from the team table or chosen with the **User** filter), a card with their name, job role, business function and site appears above the entries: \"You are viewing the time tracking of…\". Entries, totals and new time entries created from there belong to that person. If you opened them from the table, **Back to my team** (or **Back to the full structure**) returns to the table; **Back to my time tracking** returns to your personal view and clears the User filter."
               },
               {
                 "type": "note",

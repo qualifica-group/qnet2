@@ -96,11 +96,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'tip',
-          text: 'I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. Accanto a ogni collaboratore compaiono le sue **Mansioni** (se ne ha più di una, separate da virgole).',
+          text: 'I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. **Il mio team** e **Struttura completa** sono una tabella come la vista personale: ogni collaboratore sta in una riga sotto il suo responsabile, con la freccia a sinistra del nome per aprire o chiudere il ramo e **Comprimi tutto** / **Espandi tutto** sopra la tabella. Le colonne mostrano funzione aziendale (corona per il responsabile), **Mansioni** (se ne ha più di una, separate da virgole), sede operativa e copertura; si possono allargare e spostare. Fai clic sulla riga, o sulla freccia in fondo, per aprire il segnatempo della persona.',
         },
         {
           type: 'paragraph',
-          text: 'Nella vista **Il mio team** e nella **Struttura completa**, sotto ogni persona trovi come ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): ore registrate, giorni con registrazioni, numero di registrazioni, quante hanno una commessa e la loro percentuale, e le **note da completare** (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono).',
+          text: 'Nella vista **Il mio team** e nella **Struttura completa**, le ultime colonne dicono come ogni persona ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): **Ore** registrate, **Giorni** con registrazioni, **Voci** (numero di registrazioni), **Commessa** (quante hanno una commessa e la loro percentuale) e **Note** da completare (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono). Passa il mouse sull\'intestazione per leggerne il significato completo.',
+        },
+        {
+          type: 'note',
+          text: 'Quando guardi il segnatempo di un\'altra persona (aperto dalla tabella del team o scelto con il filtro **Utente**), sopra le voci compare una scheda con il suo nome, la mansione, la funzione e la sede: «Stai guardando il segnatempo di…». Voci, totali e i nuovi segnatempo creati da lì sono di quella persona. Se l\'hai aperta dalla tabella, **Torna al mio team** (o **Torna alla struttura completa**) riporta alla tabella; **Torna al mio segnatempo** riporta alla tua vista personale e toglie il filtro Utente.',
         },
         {
           type: 'note',

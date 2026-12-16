@@ -96,11 +96,15 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'tip',
-          text: 'Managers can switch from **Personal view** to **My team** and view their collaborators\' data read-only. A collaborator who reports to several managers appears under each of them. Next to each collaborator you see their **Job roles** (separated by commas when there are several).',
+          text: 'Managers can switch from **Personal view** to **My team** and view their collaborators\' data read-only. A collaborator who reports to several managers appears under each of them. **My team** and **Full structure** are a table like the personal view: each collaborator sits on a row under their manager, with the arrow left of the name to open or close the branch and **Collapse all** / **Expand all** above the table. The columns show business function (crown for the manager), **Job roles** (separated by commas when there are several), operating site and coverage; they can be widened and moved. Click the row, or the arrow at its end, to open that person\'s timesheet.',
         },
         {
           type: 'paragraph',
-          text: 'In **My team** and in the **Full structure**, under each person you see how they filled in the timesheet over the period, counting every day (non-working ones too): tracked hours, days with entries, number of entries, how many have a work order and their percentage, and the **notes to complete** (entries with no note or fewer than 10 characters, highlighted when there are any).',
+          text: 'In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (entries with no note or fewer than 10 characters, highlighted when there are any). Hover a header to read its full meaning.',
+        },
+        {
+          type: 'note',
+          text: 'When you look at someone else\'s time tracking (opened from the team table or chosen with the **User** filter), a card with their name, job role, business function and site appears above the entries: "You are viewing the time tracking of…". Entries, totals and new time entries created from there belong to that person. If you opened them from the table, **Back to my team** (or **Back to the full structure**) returns to the table; **Back to my time tracking** returns to your personal view and clears the User filter.',
         },
         {
           type: 'note',
