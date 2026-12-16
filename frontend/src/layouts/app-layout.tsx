@@ -47,8 +47,10 @@ export function AppLayout() {
         <SidebarProvider>
           <AppSidebar />
           {/* min-w-0: a flex item cannot shrink below its content's intrinsic width, so a wide
-              scrollable table (spec 0268) would widen the whole page instead of scrolling in place. */}
-          <SidebarInset className="min-w-0">
+              scrollable table (spec 0268) would widen the whole page instead of scrolling in place.
+              While the chat dock is on screen, the page ends 32px lower (the dock bar's height,
+              `--page-bottom-reserve`), so the last content scrolls clear of the fixed bar. */}
+          <SidebarInset className="min-w-0 pb-[var(--page-bottom-reserve,0px)] has-[[data-chat-dock]]:[--page-bottom-reserve:32px]">
             <VersionUpdateBanner />
             <ImpersonationBanner />
             <header className="relative flex h-12 shrink-0 items-center gap-2 border-b border-sidebar-border bg-sidebar px-4 text-sidebar-foreground">

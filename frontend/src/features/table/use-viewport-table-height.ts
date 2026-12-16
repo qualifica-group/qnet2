@@ -7,6 +7,12 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 const VIEWPORT_BOTTOM_GAP = 24
 
 /**
+ * Space the app layout reserves at the bottom of the page for fixed chrome
+ * (the chat dock bar), in px: the grid must end above it.
+ */
+export const PAGE_BOTTOM_RESERVE_VAR = '--page-bottom-reserve'
+
+/**
  * Absolute floor: on a very short viewport the grid keeps a usable page of rows
  * and scrolls internally, as it did at the former fixed height.
  */
@@ -30,6 +36,12 @@ interface UseViewportTableHeightOptions {
  * siblings themselves rather than read off the frame's bottom edge, which a
  * stretched frame would push down and feed back into the grid height.
  */
+function pageBottomReserve(node: HTMLElement): number {
+  const reserve = Number.parseFloat(getComputedStyle(node).getPropertyValue(PAGE_BOTTOM_RESERVE_VAR))
+
+  return Number.isNaN(reserve) ? 0 : reserve
+}
+
 function trailingSiblingsHeight(node: HTMLElement): number {
   let total = 0
   for (let sibling = node.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
@@ -44,7 +56,8 @@ function trailingSiblingsHeight(node: HTMLElement): number {
 /**
  * Sizes a grid container to the screen: it fills what is left of the first
  * screenful below whatever chrome the module renders above it (page header,
- * stats, tabs, toolbar, filter panel) and above what follows it in its frame,
+ * stats, tabs, toolbar, filter panel) and above what follows it in its frame
+ * and the chat dock bar,
  * floored at half the viewport. A taller screen draws a taller grid whatever
  * the page size: the grid always reaches the bottom of the screen.
  *
@@ -65,7 +78,11 @@ export function useViewportTableHeight({ enabled }: UseViewportTableHeightOption
     // is the same at any scroll position.
     const documentTop = node.getBoundingClientRect().top + window.scrollY
     const available =
-      window.innerHeight - documentTop - trailingSiblingsHeight(node) - VIEWPORT_BOTTOM_GAP
+      window.innerHeight -
+      documentTop -
+      trailingSiblingsHeight(node) -
+      pageBottomReserve(node) -
+      VIEWPORT_BOTTOM_GAP
     const floor = Math.max(MIN_TABLE_HEIGHT, window.innerHeight * MIN_VIEWPORT_RATIO)
 
     setHeight(Math.round(Math.max(available, floor)))

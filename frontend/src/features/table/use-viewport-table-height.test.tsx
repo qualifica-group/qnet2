@@ -2,6 +2,7 @@ import { render, screen, act } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   MIN_TABLE_HEIGHT,
+  PAGE_BOTTOM_RESERVE_VAR,
   useViewportTableHeight,
 } from '@/features/table/use-viewport-table-height'
 
@@ -52,6 +53,7 @@ afterEach(() => {
   Element.prototype.getBoundingClientRect = originalGetBoundingClientRect
   delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight
   setWindowMetric('scrollY', 0)
+  document.body.style.removeProperty(PAGE_BOTTOM_RESERVE_VAR)
 })
 
 describe('useViewportTableHeight', () => {
@@ -81,6 +83,16 @@ describe('useViewportTableHeight', () => {
     render(<Probe enabled trailing={[30, 40]} />)
 
     expect(measuredHeight()).toBe(String(1000 - 180 - 30 - 40 - BOTTOM_GAP))
+  })
+
+  it('ends above the chat dock bar the layout reserves at the bottom of the page', () => {
+    placeContainerAt(180)
+    setWindowMetric('innerHeight', 1000)
+    document.body.style.setProperty(PAGE_BOTTOM_RESERVE_VAR, '32px')
+
+    render(<Probe enabled />)
+
+    expect(measuredHeight()).toBe(String(1000 - 180 - 32 - BOTTOM_GAP))
   })
 
   it('falls back to half the viewport when the grid sits far down the page', () => {

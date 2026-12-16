@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Spazio in fondo alla pagina per la chat dock (richiesta utente 2026-12-16) - VERDE, COMMITTATO (`staging`, non pushato)
+
+- Con la chat dock a schermo (`<section data-chat-dock>` in `chat-dock.tsx`) il `SidebarInset` di `app-layout.tsx` imposta `--page-bottom-reserve: 32px` (altezza della barra, `DockHeader` h-8) e lo usa come `padding-bottom`: a fine scroll l'ultimo contenuto resta sopra la barra. Senza dock la variabile non c'e' e il padding e' 0.
+- `useViewportTableHeight` sottrae `--page-bottom-reserve` (`PAGE_BOTTOM_RESERVE_VAR`): le griglie a tutta altezza finiscono sopra la barra. La barra sticky dell'editor pagina (`work-order-page/menus/bottom-bar.tsx`) usa `bottom: var(--page-bottom-reserve)`.
+- Nuovo elemento fisso/sticky in basso: usare la stessa variabile, non un valore fisso. Manuale: nessun impatto.
+
 ## Segnatempo: "Il mio team" / "Struttura completa" come tabella gerarchica (richiesta utente 2026-12-15) - VERDE, COMMITTATO (`staging`, non pushato)
 
 - Solo frontend, nessun cambio di contratto API (`GET /api/time-entries/stats/team` invariato). L'albero a card e' diventato una griglia AG Grid tree data (`treeData` + `getDataPath`), stesso telaio/tema/colonne ridimensionabili della vista personale (`TimeEntriesPeriodTable`).
