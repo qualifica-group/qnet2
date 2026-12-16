@@ -8,6 +8,7 @@ export const identityDuplicates = {
   title: 'Possible duplicate',
   entry: '{{owner}} {{name}} might be a duplicate ({{criteria}}).',
   useRegistry: 'Use {{name}}',
+  linkReferent: 'Link {{name}} as referent',
   owners: {
     user: 'User',
     registry: 'Registry',

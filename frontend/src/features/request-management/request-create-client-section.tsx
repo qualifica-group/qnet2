@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useController, type Control } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { IdCard, MapPin, Phone, UserRound } from 'lucide-react'
+import { IdCard, MapPin, Phone, UserRound, UsersRound } from 'lucide-react'
 import { FormSection } from '@/components/form-section'
+import { AsyncPaginatedMultiSelect } from '@/components/ui/async-paginated-multi-select'
 import { AsyncPaginatedSelect } from '@/components/ui/async-paginated-select'
 import type { ForSelectItem } from '@/features/for-select/types'
 import { useQuickCreateAction } from '@/components/form/use-quick-create-action'
-import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
-import type { IdentityDuplicateRegistry } from '@/features/identity-duplicates/duplicate-check-api'
+import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import type {
+  IdentityDuplicateMatch,
+  IdentityDuplicateRegistry,
+} from '@/features/identity-duplicates/duplicate-check-api'
 import { IdentityDuplicateWarning } from '@/features/identity-duplicates/identity-duplicate-warning'
 import { useIdentityDuplicateCheck } from '@/features/identity-duplicates/use-identity-duplicate-check'
 import { AddressCreateField } from '@/features/personal-data/address-create-field'
@@ -15,12 +19,32 @@ import { ContactsManager } from '@/features/personal-data/contacts-manager'
 import { PersonalDataCardForm } from '@/features/personal-data/personal-data-card-form'
 import type { QuickContactType } from '@/features/personal-data/quick-contacts'
 import type { AddressDraft, ContactDraft, PersonalDataDraft } from '@/features/personal-data/types'
+import { REFERENTS_FOR_SELECT_RESOURCE } from '@/features/referents/for-select-api'
 import { REGISTRIES_FOR_SELECT_RESOURCE } from '@/features/registries/for-select-api'
 import { ClientGroup } from '@/features/request-management/request-client-section'
 import type { RequestCreateFormValues } from '@/features/request-management/request-create-schema'
 
 /** The new client must be reachable by phone (user directive 2026-09-15, same rule as the anagrafiche). */
 const REQUIRED_CREATE_CONTACT_TYPES: QuickContactType[] = ['phone']
+
+/** Criteria a linked referent may share with the company it works for (user directive 2026-11-11): never a fiscal one. */
+const REFERENT_SHAREABLE_CRITERIA = new Set(['phone', 'email'])
+
+/**
+ * The duplicate matches still worth a warning: a referent the new client is
+ * being linked to, matched on its phone or email only, is the company's own
+ * contact person, not a duplicate (support request 2026-12-16).
+ */
+function unresolvedMatches(matches: IdentityDuplicateMatch[], linkedReferentIds: number[]): IdentityDuplicateMatch[] {
+  return matches.filter(
+    (match) =>
+      !(
+        match.owner_type === 'referent' &&
+        linkedReferentIds.includes(match.owner_id) &&
+        match.matched_on.every((criterion) => REFERENT_SHAREABLE_CRITERIA.has(criterion))
+      ),
+  )
+}
 
 interface RequestCreateClientSectionProps {
   control: Control<RequestCreateFormValues>
@@ -60,6 +84,11 @@ interface RequestCreateClientSectionProps {
  * tells the operator to pick the existing anagrafica instead of finding out
  * from the refused save, and offers it in one click (task 427519) — the
  * anagrafica itself, or the companies of a matched referente.
+ *
+ * The "Referenti" group (support request 2026-12-16) links existing referents
+ * to the new client, as the anagrafica form does: the phone a company shares
+ * with its own contact person is then accepted server-side, and a matched
+ * referente can be linked straight from the notice.
  */
 export function RequestCreateClientSection({
   control,
@@ -89,6 +118,25 @@ export function RequestCreateClientSection({
     enabled: !usingExistingRegistry,
     profileDraft: duplicateDraft,
   })
+  const referentsQuickCreate = useQuickCreateAction(REFERENTS_FOR_SELECT_RESOURCE)
+  const { field: referentsField } = useController({ control, name: 'client_referent_ids' })
+  // Referents linked from the duplicate notice, kept as badge labels while
+  // the picker's own `ids[]` hydration catches up.
+  const [linkedReferents, setLinkedReferents] = useState<ForSelectItem[]>([])
+  const linkReferent = (match: IdentityDuplicateMatch) => {
+    setLinkedReferents((current) => [...current, { id: match.owner_id, label: match.name }])
+    if (!referentsField.value.includes(match.owner_id)) {
+      referentsField.onChange([...referentsField.value, match.owner_id])
+    }
+  }
+  const visibleMatches = unresolvedMatches(duplicateMatches, referentsField.value)
+  const knownReferents = useMemo(
+    () => [
+      ...linkedReferents,
+      ...referentsQuickCreate.quickCreated.map((ref) => ({ id: ref.id, label: ref.name })),
+    ],
+    [linkedReferents, referentsQuickCreate.quickCreated],
+  )
 
   return (
     <FormSection
@@ -131,7 +179,11 @@ export function RequestCreateClientSection({
         )}
       />
 
-      <IdentityDuplicateWarning matches={duplicateMatches} onSelectRegistry={selectRegistry} />
+      <IdentityDuplicateWarning
+        matches={visibleMatches}
+        onSelectRegistry={selectRegistry}
+        onLinkReferent={usingExistingRegistry ? undefined : linkReferent}
+      />
 
       {!usingExistingRegistry && (
         <>
@@ -155,6 +207,44 @@ export function RequestCreateClientSection({
               showHeader={false}
               createMode
               requiredCreateTypes={REQUIRED_CREATE_CONTACT_TYPES}
+            />
+          </ClientGroup>
+
+          <div className="border-t" />
+
+          <ClientGroup icon={UsersRound} title={t('requestManagement.form.create.client.referentsGroup')}>
+            <FormField
+              control={control}
+              name="client_referent_ids"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('requestManagement.form.create.client.referentsLabel')}</FormLabel>
+                  <FormControl>
+                    <AsyncPaginatedMultiSelect
+                      resource={REFERENTS_FOR_SELECT_RESOURCE}
+                      value={field.value}
+                      onChange={field.onChange}
+                      selectedItems={knownReferents}
+                      action={referentsQuickCreate.renderAction((ref) => {
+                        if (!field.value.includes(ref.id)) {
+                          field.onChange([...field.value, ref.id])
+                        }
+                      })}
+                      labels={{
+                        placeholder: t('registries.form.referentsPlaceholder'),
+                        searchPlaceholder: t('registries.form.referentsSearch'),
+                        empty: t('registries.form.referentsEmpty'),
+                        error: t('registries.form.referentsError'),
+                        removeLabel: t('registries.form.referentsRemove'),
+                        triggerLabel: t('requestManagement.form.create.client.referentsLabel'),
+                        retry: t('common.retry'),
+                      }}
+                    />
+                  </FormControl>
+                  <FormDescription>{t('requestManagement.form.create.client.referentsHint')}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
           </ClientGroup>
 

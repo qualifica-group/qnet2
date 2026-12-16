@@ -127,9 +127,12 @@ export const requestManagement = {
         registrySearch: 'Cerca un\'anagrafica',
         registryEmpty: 'Nessun risultato',
         registryError: 'Impossibile caricare le opzioni.',
-        registryHint: "Se selezioni un'anagrafica esistente, i campi identità/contatti/indirizzo qui sotto si nascondono e la richiesta viene agganciata a quella.",
+        registryHint: "Se selezioni un'anagrafica esistente, i campi identità/contatti/referenti/indirizzo qui sotto si nascondono e la richiesta viene agganciata a quella.",
         identityGroup: 'Dati identificativi',
         contactsGroup: 'Contatti',
+        referentsGroup: 'Referenti',
+        referentsLabel: 'Referenti collegati',
+        referentsHint: "Collega i referenti già presenti in QNet (es. il titolare). Un referente può essere collegato a più aziende e il suo telefono si può usare anche nei contatti della nuova anagrafica.",
         addressGroup: 'Indirizzo',
       },
       generalNotes: {

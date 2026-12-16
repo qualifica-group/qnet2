@@ -21,6 +21,7 @@ import {
   CompanySiteCompanySection,
   CompanySiteGeneralSection,
 } from '@/features/company-sites/company-site-rows'
+import { CompanySiteResponsiblesSection } from '@/features/company-sites/company-site-responsibles-section'
 import { companySiteDetailQueryKey } from '@/features/company-sites/api'
 import { useCompanySiteActions } from '@/features/company-sites/use-company-site-actions'
 import { useCompanySiteInlineEdit } from '@/features/company-sites/use-company-site-inline-edit'
@@ -105,6 +106,7 @@ function CompanySiteDetailContent({ companySite, onChanged }: CompanySiteDetailV
             />
             <CompanySiteIdentitySection identity={companySite.personal_data} buffer={card} inline={inline} />
             <CompanySiteCompanySection form={form} inline={inline} company={companySite.company} />
+            <CompanySiteResponsiblesSection form={form} inline={inline} responsibles={companySite} />
             <CustomFieldRecordSections
               resource="company-sites"
               values={companySite.custom_fields ?? NO_CUSTOM_FIELDS}

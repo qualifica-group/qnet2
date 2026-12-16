@@ -69,6 +69,12 @@ export const activityLog = {
     attachment: 'Documento',
   },
   fields: {
+    accounting_manager_id: 'Responsabile amministrativo',
+    responsible_rda_id: 'Responsabile RDA',
+    responsible_tickets_id: 'Responsabile Ticket',
+    responsible_validation_contracts_id: 'Responsabile validazione contratti',
+    responsible_validation_contracts_two_id: 'Responsabile validazione contratti 2',
+    responsible_proforma_id: 'Responsabile emissione proforma',
     name: 'Nome',
     code: 'Codice',
     type: 'Tipo',

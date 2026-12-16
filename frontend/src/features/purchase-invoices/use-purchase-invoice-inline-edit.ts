@@ -21,7 +21,7 @@ import {
 import { valuesFromInvoice } from '@/features/purchase-invoices/purchase-invoice-editor-source'
 import type { NewLineFields } from '@/features/purchase-invoices/purchase-invoice-editor-add-line'
 import {
-  buildPurchaseInvoiceWriteSchema,
+  buildPurchaseInvoiceRecordSchema,
   type PurchaseInvoiceWriteFormValues,
 } from '@/features/purchase-invoices/purchase-invoice-schema'
 import type { PurchaseInvoice } from '@/features/purchase-invoices/types'
@@ -52,7 +52,7 @@ const HEADER_KEYS = [
 export function usePurchaseInvoiceInlineEdit(invoice: PurchaseInvoice, onChanged?: () => void) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const schema = useMemo(() => buildPurchaseInvoiceWriteSchema(t), [t])
+  const schema = useMemo(() => buildPurchaseInvoiceRecordSchema(t), [t])
   const persisted = useMemo(() => valuesFromInvoice(invoice), [invoice])
   // `values`: a change made elsewhere (a payment) re-syncs the form on the new document.
   const form = useForm<PurchaseInvoiceWriteFormValues>({ resolver: zodResolver(schema), values: persisted })

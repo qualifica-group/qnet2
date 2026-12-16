@@ -7,12 +7,14 @@ namespace App\CustomFields\Table;
 use App\Models\EmailTemplate;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Notifications\SiteResponsibles;
 
 /**
  * Validates the optional `config.notify` of a `table` definition (spec 0390):
  * which row event fires (`trigger`), which email goes out
- * (`email_template_id`) and who receives it (`record_team`, `user_ids`,
- * `role_ids`, `emails`). Errors keyed by the contract's paths.
+ * (`email_template_id`) and who receives it (`record_team`,
+ * `site_responsibles` (spec 0463), `user_ids`, `role_ids`, `emails`). Errors
+ * keyed by the contract's paths.
  */
 final class TableRowNotifyConfigValidator
 {
@@ -48,6 +50,7 @@ final class TableRowNotifyConfigValidator
         $this->validateTrigger($notify['trigger'] ?? null, $columns, $selectableKey);
         $this->validateTemplate($notify['email_template_id'] ?? null);
         $recipients = $this->validateRecordTeam($notify['record_team'] ?? false) ? 1 : 0;
+        $recipients += count($this->validateSiteResponsibles($notify['site_responsibles'] ?? []));
 
         foreach (self::ID_LISTS as $key => $model) {
             $recipients += count($this->validateIds($key, $notify[$key] ?? [], $model));
@@ -106,6 +109,24 @@ final class TableRowNotifyConfigValidator
     }
 
     /**
+     * @return array<int, string> the valid responsible columns
+     */
+    private function validateSiteResponsibles(mixed $columns): array
+    {
+        $valid = is_array($columns) && array_is_list($columns)
+            && collect($columns)->every(fn (mixed $column): bool => is_string($column) && in_array($column, SiteResponsibles::keys(), true))
+            && count($columns) === count(array_unique($columns));
+
+        if (! $valid) {
+            $this->errors['config.notify.site_responsibles'] = 'Expected a list of distinct site responsibles.';
+
+            return [];
+        }
+
+        return $columns;
+    }
+
+    /**
      * @param  class-string  $model
      * @return array<int, int> the valid ids
      */
@@ -150,7 +171,7 @@ final class TableRowNotifyConfigValidator
 
     private function hasRecipientError(): bool
     {
-        return collect(['record_team', 'user_ids', 'role_ids', 'emails'])
+        return collect(['record_team', 'site_responsibles', 'user_ids', 'role_ids', 'emails'])
             ->contains(fn (string $key): bool => isset($this->errors["config.notify.{$key}"]));
     }
 }

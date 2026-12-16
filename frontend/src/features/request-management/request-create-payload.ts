@@ -89,6 +89,8 @@ export interface BuildRequestCreatePayloadArgs {
   identity: PersonalDataDraft
   contacts: ContactDraft[]
   address: AddressDraft | null
+  /** The existing referents the NEW client is linked to; dropped with the other client blocks when a registry is picked. */
+  referentIds: number[]
   productLines: ProductLineRow[]
   /** "Linee dell'offerta" (user directive 2026-08-07): optional at creation, sent only when at least one row exists. */
   offerLines: QuoteLineFormValues[]
@@ -137,6 +139,7 @@ export function buildRequestCreatePayload({
   identity,
   contacts,
   address,
+  referentIds,
   productLines,
   offerLines,
   sourceId,
@@ -216,6 +219,7 @@ export function buildRequestCreatePayload({
     client_identity: toClientIdentityPayload(identity),
     client_contacts: contacts.map(toClientContactPayload),
     ...(address ? { client_address: toClientAddressPayload(address) } : {}),
+    ...(referentIds.length > 0 ? { client_referent_ids: referentIds } : {}),
     ...classification,
     ...attribution,
     ...operative,

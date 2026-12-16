@@ -2,6 +2,7 @@
 
 namespace App\DataObjects\CompanySites;
 
+use App\Models\CompanySite;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -15,15 +16,16 @@ use Illuminate\Http\UploadedFile;
  * read separately by the controller via the request's toProfile()
  * (ValidatesUserProfile) and handed to CompanySiteService as a ProfileData,
  * mirroring Registry. The "Altro" section, the former ERP settings
- * (responsible_*, proforma/invoice progressives, quotation_*) and
- * `is_default` are never accepted on this path (Altro/ERP settings are now
- * custom fields; the default flag is set exclusively via
- * POST /company-sites/{id}/set-default).
+ * (proforma/invoice progressives, quotation_*) and `is_default` are never
+ * accepted on this path (Altro/ERP settings are custom fields; the default
+ * flag is set exclusively via POST /company-sites/{id}/set-default). The six
+ * responsibles are native (spec 0462).
  */
 final readonly class CreateCompanySiteData
 {
     /**
      * @param  array<int, BankInput>  $banks
+     * @param  array<string, int|null>  $responsibles  responsible column => user id (CompanySite::RESPONSIBLES)
      */
     public function __construct(
         public string $name,
@@ -31,6 +33,7 @@ final readonly class CreateCompanySiteData
         public ?int $companyId = null,
         public array $banks = [],
         public ?UploadedFile $logo = null,
+        public array $responsibles = [],
     ) {}
 
     /**
@@ -46,6 +49,10 @@ final readonly class CreateCompanySiteData
             companyId: isset($data['company_id']) ? (int) $data['company_id'] : null,
             banks: self::buildBanks($data['banks'] ?? []),
             logo: $logo,
+            responsibles: array_map(
+                static fn (mixed $id): ?int => $id === null ? null : (int) $id,
+                array_intersect_key($data, CompanySite::RESPONSIBLES),
+            ),
         );
     }
 
@@ -65,6 +72,7 @@ final readonly class CreateCompanySiteData
             'name' => $this->name,
             'notes' => $this->notes,
             'company_id' => $this->companyId,
+            ...$this->responsibles,
         ];
     }
 

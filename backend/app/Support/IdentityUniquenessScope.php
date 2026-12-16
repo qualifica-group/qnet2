@@ -78,7 +78,7 @@ final class IdentityUniquenessScope
      * switchboard is often its owner's mobile, so the company and its own
      * contact person holding the same number is not a duplicate identity.
      * Fiscal identifiers get no such exemption: a company and a person never
-     * share one.
+     * share one. How the owners are applied: phoneTakenOutside().
      *
      * @return array<class-string<Model>, array<int, int>>
      */
@@ -92,6 +92,31 @@ final class IdentityUniquenessScope
     }
 
     /**
+     * Whether a card of $cards, other than those of $sharingOwners, already
+     * carries the phone number $normalized: THE phone gate of every write
+     * surface (forms, contact endpoint, request work panel).
+     *
+     * A number one of the linked REFERENTI holds is free outright (support
+     * request 2026-12-16): the owner's mobile is often the number of each of
+     * their companies, so it may already sit on the cards of other companies
+     * of theirs. Any other number held outside $sharingOwners stays taken.
+     *
+     * @param  Builder<PersonalData>  $cards  a `cards()` query
+     * @param  array<class-string<Model>, array<int, int>>  $sharingOwners  see phoneSharingOwners()
+     * @param  string  $normalized  already passed through ContactValueNormalizer::contact
+     */
+    public static function phoneTakenOutside(Builder $cards, array $sharingOwners, string $normalized): bool
+    {
+        $linkedReferentIds = $sharingOwners[Referent::class] ?? [];
+
+        if ($linkedReferentIds !== [] && self::phoneTaken(self::ownedBy(Referent::class, $linkedReferentIds), $normalized)) {
+            return false;
+        }
+
+        return self::phoneTaken(self::withoutOwners($cards, $sharingOwners), $normalized);
+    }
+
+    /**
      * Drops from $cards those owned by the given records, as (type, id) pairs
      * for the same reason `cards()` excludes its owner that way.
      *
@@ -99,7 +124,7 @@ final class IdentityUniquenessScope
      * @param  array<class-string<Model>, array<int, int>>  $owners  see phoneSharingOwners()
      * @return Builder<PersonalData>
      */
-    public static function withoutOwners(Builder $cards, array $owners): Builder
+    private static function withoutOwners(Builder $cards, array $owners): Builder
     {
         foreach ($owners as $ownerClass => $ownerIds) {
             if ($ownerIds === []) {
@@ -114,6 +139,20 @@ final class IdentityUniquenessScope
         }
 
         return $cards;
+    }
+
+    /**
+     * The cards of the given records of one owner class.
+     *
+     * @param  class-string<Model>  $ownerClass
+     * @param  array<int, int>  $ownerIds
+     * @return Builder<PersonalData>
+     */
+    private static function ownedBy(string $ownerClass, array $ownerIds): Builder
+    {
+        return PersonalData::query()
+            ->where('personable_type', self::morphClass($ownerClass))
+            ->whereIn('personable_id', $ownerIds);
     }
 
     /**
@@ -152,7 +191,7 @@ final class IdentityUniquenessScope
      * @param  Builder<PersonalData>  $cards  a `cards()` query
      * @param  string  $normalized  already passed through ContactValueNormalizer::contact
      */
-    public static function phoneTaken(Builder $cards, string $normalized): bool
+    private static function phoneTaken(Builder $cards, string $normalized): bool
     {
         return Contact::query()
             ->where('contactable_type', (new PersonalData)->getMorphClass())

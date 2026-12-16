@@ -63,36 +63,46 @@ function toThousandths(value: number): number {
   return Math.round(value * 1000)
 }
 
-/** Write form (create + edit): header, defaults, notes and 1..200 rows. */
-export function buildPurchaseInvoiceWriteSchema(t: TFunction) {
+/**
+ * Record edited in place: header, defaults, notes and 1..200 rows. The number of
+ * an invoice may be cleared: the server turns it back into a proforma (spec 0250, D-2).
+ */
+export function buildPurchaseInvoiceRecordSchema(t: TFunction) {
   const e = (key: string) => t(`purchaseInvoices.editor.errors.${key}`)
-  return z
-    .object({
-      document_type: z.enum(PURCHASE_INVOICE_TYPES),
-      document_number: z.string().max(DOCUMENT_NUMBER_MAX, e('documentNumberMax')).nullable(),
-      document_date: z.string().min(1, e('documentDateRequired')),
-      company_id: z.number(e('companyRequired')).int(),
-      supplier_id: z.number(e('supplierRequired')).int(),
-      payment_method_id: z.number(e('paymentMethodRequired')).int(),
-      financial_account_id: nullableId,
-      company_site_id: nullableId,
-      operational_site_id: nullableId,
-      cost_type_id: nullableId,
-      work_order_id: nullableId,
-      notes: z.string().max(NOTES_MAX, e('notesMax')).nullable(),
-      withholding_amount: deductionSchema(t),
-      enasarco_amount: deductionSchema(t),
-      purchase_order_ids: z.array(z.number().int()),
-      lines: z
-        .array(buildPurchaseInvoiceLineSchema(t))
-        .min(PURCHASE_INVOICE_LINES_MIN, e('linesRequired'))
-        .max(PURCHASE_INVOICE_LINES_MAX, e('linesMax')),
-    })
-    .superRefine((values, ctx) => {
-      if (values.document_type === 'invoice' && !values.document_number?.trim()) {
-        ctx.addIssue({ code: 'custom', path: ['document_number'], message: e('documentNumberRequired') })
-      }
-    })
+  return z.object({
+    document_type: z.enum(PURCHASE_INVOICE_TYPES),
+    document_number: z.string().max(DOCUMENT_NUMBER_MAX, e('documentNumberMax')).nullable(),
+    document_date: z.string().min(1, e('documentDateRequired')),
+    company_id: z.number(e('companyRequired')).int(),
+    supplier_id: z.number(e('supplierRequired')).int(),
+    payment_method_id: z.number(e('paymentMethodRequired')).int(),
+    financial_account_id: nullableId,
+    company_site_id: nullableId,
+    operational_site_id: nullableId,
+    cost_type_id: nullableId,
+    work_order_id: nullableId,
+    notes: z.string().max(NOTES_MAX, e('notesMax')).nullable(),
+    withholding_amount: deductionSchema(t),
+    enasarco_amount: deductionSchema(t),
+    purchase_order_ids: z.array(z.number().int()),
+    lines: z
+      .array(buildPurchaseInvoiceLineSchema(t))
+      .min(PURCHASE_INVOICE_LINES_MIN, e('linesRequired'))
+      .max(PURCHASE_INVOICE_LINES_MAX, e('linesMax')),
+  })
+}
+
+/** Write form: the chosen type is sent as is, so an invoice needs its number. */
+export function buildPurchaseInvoiceWriteSchema(t: TFunction) {
+  return buildPurchaseInvoiceRecordSchema(t).superRefine((values, ctx) => {
+    if (values.document_type === 'invoice' && !values.document_number?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['document_number'],
+        message: t('purchaseInvoices.editor.errors.documentNumberRequired'),
+      })
+    }
+  })
 }
 
 export type PurchaseInvoiceWriteFormValues = z.infer<ReturnType<typeof buildPurchaseInvoiceWriteSchema>>

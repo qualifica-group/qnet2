@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\CompanySite;
-use App\Models\CustomFieldDefinition;
-use App\Models\CustomFieldValue;
 use App\Models\ProformaRequest;
 use App\Models\Quote;
 use App\Models\Registry;
@@ -14,7 +12,6 @@ use App\Models\TaskType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Notifications\TaskAssigned;
-use App\Services\ProformaRequests\ProformaRequestTaskDispatcher;
 use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -24,30 +21,17 @@ use Laravel\Sanctum\Sanctum;
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
-    CustomFieldDefinition::factory()->forEntity('company-sites')->ofType('relation')->create([
-        'key' => ProformaRequestTaskDispatcher::RESPONSIBLE_FIELD,
-        'relation_target' => ['entity_type' => 'users', 'cardinality' => 'one', 'for_select_resource' => 'users'],
-    ]);
     $this->category = TaskCategory::factory()->create(['name' => 'Contabile', 'is_active' => true]);
     $this->defaultType = TaskType::factory()->create(['name' => 'Attività', 'is_default' => true, 'is_active' => true]);
 });
 
 /**
  * A company site whose proforma manager is the given user (null = field left empty).
+ * REQUIREMENT CHANGED (spec 0462 D-1): the manager is the native column, no longer a custom field.
  */
 function proformaSiteManagedBy(?User $manager): CompanySite
 {
-    $site = CompanySite::factory()->create();
-
-    if ($manager !== null) {
-        CustomFieldValue::create([
-            'entity_type' => 'company-sites',
-            'entity_id' => $site->id,
-            'values' => [ProformaRequestTaskDispatcher::RESPONSIBLE_FIELD => $manager->id],
-        ]);
-    }
-
-    return $site;
+    return CompanySite::factory()->create(['responsible_proforma_id' => $manager?->id]);
 }
 
 function assignProformaSite(Quote $quote, CompanySite $site): void

@@ -15,6 +15,10 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
+          text: "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni.",
+        },
+        {
+          type: 'paragraph',
           text: "Le schede di Opportunità, Offerte, Contratti e Commesse hanno le stesse sezioni nello stesso posto. Qui trovi **Dati contratto** (Offerta, Opportunità, Data offerta) e **Contesto**, poi **Anagrafica e contatti** (Anagrafica, Referente con il suo tipo, Commerciale, Partner commerciale, Segnalatore) e **Buoni**, poi **Team** (Supervisore e Gestori account dell'offerta) e **Società e sedi**, poi **Documento e pagamento** e **Ciclo di vita**. I dati dell'offerta sono in sola lettura e si modificano dall'offerta; Titolo, righe dei servizi, Note di pagamento, Rinnovo, Scadenza e Commenti si modificano qui. Tra le schede a destra, **Documenti contratto** si gestisce qui; **Documenti offerta** (i file caricati sulla richiesta in Gestione Richieste o Gestione Iscritti) e **Documenti opportunità** sono in sola lettura.",
         },
       ],

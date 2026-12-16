@@ -2294,7 +2294,7 @@
                 "items": [
                   "**Quando:** **Si aggiunge una riga**, oppure **Si attiva \"…\" su una riga** per una colonna Sì/No o per la selezione riga. La notifica parte quando la riga viene salvata attiva e prima non lo era (riga nuova o spunta appena messa); salvare di nuovo senza cambiare, o togliere la spunta, non invia nulla.",
                   "**Email da inviare:** scegli un **Modello email** (i segnaposto della commessa, come il codice o il cliente, vengono compilati con i dati del record) oppure lascia vuoto per l’email standard. In entrambi i casi l’email riporta i valori della riga e il pulsante per aprire il record.",
-                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
+                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Responsabili della sede** (i responsabili scelti della sede dell'offerta o della commessa), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
                 ]
               },
               {
@@ -3448,10 +3448,20 @@
               {
                 "type": "paragraph",
                 "text": "Non esiste una pagina di modifica separata: la sede si modifica **direttamente dal suo dettaglio**, una riga alla volta, campi personalizzati compresi. Premi la **matita** (o fai clic sul valore), cambia il valore e premi **Salva**: si salva solo quella riga; **Annulla** o Esc la lasciano com'era. I **Dati azienda** si modificano insieme (sono sempre di un'azienda) e anche le **Banche** si salvano come elenco unico. **Contatti**, **Indirizzo** e **Logo** si gestiscono lì stesso e si salvano subito."
+              }
+            ]
+          },
+          {
+            "id": "responsibles",
+            "title": "Responsabili",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La sezione **Responsabili** indica le sei persone di riferimento della sede, scelte tra gli utenti: **Responsabile amministrativo**, **Responsabile RDA**, **Responsabile Ticket**, **Responsabile validazione contratti**, **Responsabile validazione contratti 2** e **Responsabile emissione proforma**. Si compilano già nella creazione e si cambiano dal dettaglio, una riga alla volta, come gli altri campi."
               },
               {
                 "type": "note",
-                "text": "Il campo **Responsabile emissione proforma** indica chi emette le proforma della sede: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività."
+                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
               }
             ]
           },
@@ -3604,6 +3614,10 @@
               {
                 "type": "paragraph",
                 "text": "Il contratto non si crea a mano: nasce quando un'offerta passa a uno stato **Chiuso con esito positivo**, con data di **Accettazione** del giorno e lo stato **Predefinito** di **Stati Contratto**. Non nasce se la categoria prodotto è impostata per non generare contratti, né finché l'offerta non ha almeno un prodotto nelle righe offerta: in quel caso nasce quando viene inserito il primo prodotto. Se l'offerta esce dallo stato positivo e sul contratto non è stato fatto ancora nulla (stato ancora quello iniziale, nessuna validazione, nessuna data di rinnovo o scadenza, note di pagamento o commenti, nessun documento, rinnovo o commessa), il contratto viene **eliminato** e lo **Storico** dell'offerta registra **Contratto eliminato (offerta non più vinta)**; se l'offerta torna vinta nasce un contratto nuovo. Se invece il contratto è già stato lavorato, viene **Sospeso** e QNet ricorda lo stato precedente."
+              },
+              {
+                "type": "paragraph",
+                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
               },
               {
                 "type": "paragraph",
@@ -4189,7 +4203,7 @@
                 "items": [
                   "**Quando:** **Si aggiunge una riga**, oppure **Si attiva \"…\" su una riga** per una colonna Sì/No o per la selezione riga. La notifica parte quando la riga viene salvata attiva e prima non lo era (riga nuova o spunta appena messa); salvare di nuovo senza cambiare, o togliere la spunta, non invia nulla.",
                   "**Email da inviare:** scegli un **Modello email** (i segnaposto della commessa, come il codice o il cliente, vengono compilati con i dati del record) oppure lascia vuoto per l’email standard. In entrambi i casi l’email riporta i valori della riga e il pulsante per aprire il record.",
-                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
+                  "**Destinatari:** **Persone assegnate al record** (commessa: Responsabili e Partecipanti; offerta: Supervisore, Gestori Account e Operatore; opportunità e anagrafica: Supervisore e Gestori Account), **Responsabili della sede** (i responsabili scelti della sede dell'offerta o della commessa), **Utenti**, **Ruoli** (tutti gli utenti attivi del ruolo) e **Altri indirizzi email**, anche esterni. Serve almeno un destinatario."
                 ]
               },
               {
@@ -5934,7 +5948,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**."
+                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**. Le righe spuntate restano scelte anche se poi cerchi o cambi i filtri: puoi selezionare righe da ricerche diverse e il conteggio le somma."
               },
               {
                 "type": "warning",
@@ -13408,6 +13422,7 @@
                 "type": "list",
                 "items": [
                   "**Persone dell'offerta**: Supervisore, Operatore e Gestori Account dell'offerta;",
+                  "**Responsabili della sede**: i responsabili scelti (amministrativo, RDA, Ticket, validazione contratti, proforma) della sede dell'offerta;",
                   "**Utenti** e **Ruoli**: le persone scelte e chi ha i ruoli scelti (solo utenti attivi);",
                   "**Altri indirizzi email**: anche esterni; ricevono solo l'email, senza la scheda dell'offerta."
                 ]
@@ -14481,7 +14496,7 @@
               },
               {
                 "type": "warning",
-                "text": "Codice fiscale, partita IVA e telefono già presenti su un'altra scheda bloccano il salvataggio, ovunque li inserisci: creazione, modifica, contatti del dettaglio e Gestione Richieste. Fa eccezione il telefono condiviso tra un'anagrafica e i suoi referenti collegati: l'azienda può avere lo stesso numero del proprio referente (e viceversa), mentre resta bloccato il numero di un referente collegato a un'altra anagrafica. L'email invece genera solo l'avviso: tocca a te decidere se la scheda è davvero un duplicato."
+                "text": "Codice fiscale, partita IVA e telefono già presenti su un'altra scheda bloccano il salvataggio, ovunque li inserisci: creazione, modifica, contatti del dettaglio e Gestione Richieste. Fa eccezione il telefono condiviso tra un'anagrafica e i suoi referenti collegati: l'azienda può avere lo stesso numero del proprio referente (e viceversa), anche se quel numero è già salvato su altre aziende del referente (ad esempio il cellulare del titolare usato per tutte le sue società). Resta bloccato il numero di un referente non collegato all'anagrafica, e un numero salvato su un'altra azienda che il referente collegato non ha. L'email invece genera solo l'avviso: tocca a te decidere se la scheda è davvero un duplicato."
               }
             ]
           },
@@ -14832,7 +14847,7 @@
                   "Se serve, indica il **Prossimo richiamo** (l'ora è facoltativa).",
                   "In **Linee di prodotto** aggiungi una riga per ogni categoria genitore: scegli la categoria genitore, poi una o più sue categorie prodotto. Nell'elenco **Seleziona tutte** le prende tutte in un clic e un clic su un gruppo prende tutte le sue sottocategorie: le categorie scelte restano nella stessa riga (ad esempio ISO › ISO 9001, ISO 14001), non una riga ciascuna. Una categoria genitore gestita a riga singola (ad esempio Formazione) ammette una sola categoria; una categoria genitore già usata in un'altra riga non si può scegliere di nuovo. Se la categoria genitore ha dei gruppi (ad esempio Consulenza › ISO), con **Filtro** restringi l'elenco a un gruppo; il filtro non viene salvato, solo le categorie.",
                   "La sezione **Offerta** si apre dopo la scelta della prima linea di prodotto. Nel **Catalogo prodotti** spunta i prodotti e premi **Aggiungi N selezionati**, poi controlla quantità, prezzo unitario e IVA delle righe; nelle categorie semplificate c'è solo il campo **Prodotto** da scegliere (vedi **Righe dell'offerta e catalogo prodotti**).",
-                  "In **Anagrafica cliente** scegli un'**Anagrafica esistente** oppure inserisci un nuovo cliente. La scheda del nuovo cliente parte come **Persona fisica** o **Azienda** secondo la regola **Anagrafica in Gestione Richieste** della categoria scelta nella prima riga di **Linee di prodotto**; finché non hai scritto nulla segue la categoria, poi puoi sempre cambiare il tipo a mano.",
+                  "In **Anagrafica cliente** scegli un'**Anagrafica esistente** oppure inserisci un nuovo cliente. La scheda del nuovo cliente parte come **Persona fisica** o **Azienda** secondo la regola **Anagrafica in Gestione Richieste** della categoria scelta nella prima riga di **Linee di prodotto**; finché non hai scritto nulla segue la categoria, poi puoi sempre cambiare il tipo a mano. In **Referenti** puoi collegare al nuovo cliente i referenti già presenti in QNet (ad esempio il titolare, anche se è già referente di altre aziende).",
                   "In **Attribuzione** scegli la **Fonte** (obbligatoria) e, se serve, **Segnalatore**, **Commerciale**, **Partner commerciale** e **Sede operativa**. Commerciale e Partner commerciale scelti qui valgono sia per la richiesta sia per la sua opportunità. Se stai inserendo un nuovo cliente, Fonte, Segnalatore, Commerciale e Partner commerciale vengono salvati anche sulla sua anagrafica.",
                   "Compila le **Informazioni aggiuntive**, se presenti.",
                   "Premi **Crea richiesta**: torni alla tabella, sulla scheda categoria che avevi aperto."
@@ -14844,7 +14859,7 @@
               },
               {
                 "type": "tip",
-                "text": "Scegliendo un'anagrafica esistente, i campi di identità, contatti e indirizzo si nascondono e la richiesta viene collegata a quel cliente."
+                "text": "Scegliendo un'anagrafica esistente, i campi di identità, contatti, referenti e indirizzo si nascondono e la richiesta viene collegata a quel cliente."
               },
               {
                 "type": "note",
@@ -14852,7 +14867,7 @@
               },
               {
                 "type": "tip",
-                "text": "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**)."
+                "text": "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**). Fa eccezione il telefono di un referente che colleghi al nuovo cliente: se il duplicato è un referente (ad esempio il titolare, già referente di altre aziende), premi **Collega ... come referente**, oppure aggiungilo in **Referenti**, e il suo telefono si può usare anche per l'azienda, anche se è già salvato su altre aziende di quel referente. Resta bloccato un telefono salvato su un'altra azienda che il referente collegato non ha."
               },
               {
                 "type": "warning",
@@ -22839,7 +22854,7 @@
                 "items": [
                   "**When:** **A row is added**, or **\"…\" is switched on in a row** for a Yes/No column or for the row selection. The notification goes out when the row is saved switched on and was not before (a new row or a box just ticked); saving again without changes, or unticking, sends nothing.",
                   "**Email to send:** pick an **Email template** (the work order placeholders, such as the code or the client, are filled in with the record data) or leave it empty for the standard email. Either way the email shows the row values and the button that opens the record.",
-                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
+                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Site responsibles** (the chosen responsibles of the site of the quote or work order), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
                 ]
               },
               {
@@ -23993,10 +24008,20 @@
               {
                 "type": "paragraph",
                 "text": "There is no separate edit page: a site is edited **directly from its record**, one row at a time, custom fields included. Press the **pencil** (or click the value), change the value and press **Save**: only that row is saved; **Cancel** or Esc leave it as it was. The **Company details** are edited together (they are always a company) and the **Banks** are saved as a single list. **Contacts**, **Address** and **Logo** are managed right there and saved at once."
+              }
+            ]
+          },
+          {
+            "id": "responsibles",
+            "title": "Responsibles",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **Responsibles** section names the six reference people of the site, picked from the users: **Accounting manager**, **RDA manager**, **Tickets manager**, **Contract validation manager**, **Contract validation manager 2** and **Proforma issuing manager**. They can be filled in already when creating the site and changed from its record, one row at a time, like the other fields."
               },
               {
                 "type": "note",
-                "text": "The **Responsabile emissione proforma** field (proforma issuing manager) names who issues the proformas of the site: on every proforma request for a quote of this site they receive a task (category **Contabile**, accounting) and its notification. When it is empty the request is still sent, but nobody receives the task."
+                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
               }
             ]
           },
@@ -24149,6 +24174,10 @@
               {
                 "type": "paragraph",
                 "text": "A contract is never created by hand: it is born when a quote moves to a **Closed (positive)** status, with an **Accepted at** date of that day and the **Default** status of **Contract Statuses**. It is not born if the product category is set to not generate contracts, nor while the quote has no product among its offer lines: in that case it is born when the first product is added. If the quote leaves the positive status and nothing has been done on the contract yet (still its initial status, not validated, no renewal or expiry date, payment notes or comments, no document, renewal or work order), the contract is **deleted** and the quote's **History** records **Contract removed (offer no longer won)**; if the quote is won again a new contract is born. If the contract has already been worked on, it becomes **\"Sospeso\"** and QNet remembers the previous status."
+              },
+              {
+                "type": "paragraph",
+                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
               },
               {
                 "type": "paragraph",
@@ -24734,7 +24763,7 @@
                 "items": [
                   "**When:** **A row is added**, or **\"…\" is switched on in a row** for a Yes/No column or for the row selection. The notification goes out when the row is saved switched on and was not before (a new row or a box just ticked); saving again without changes, or unticking, sends nothing.",
                   "**Email to send:** pick an **Email template** (the work order placeholders, such as the code or the client, are filled in with the record data) or leave it empty for the standard email. Either way the email shows the row values and the button that opens the record.",
-                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
+                  "**Recipients:** **People assigned to the record** (work order: Supervisors and Participants; quote: Supervisor, Account Managers and Operator; opportunity and registry: Supervisor and Account Managers), **Site responsibles** (the chosen responsibles of the site of the quote or work order), **Users**, **Roles** (every active user of the role) and **Other email addresses**, external ones included. At least one recipient is needed."
                 ]
               },
               {
@@ -26479,7 +26508,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**."
+                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**. Checked rows stay chosen when you then search or change the filters: you can select rows from different searches and the count adds them up."
               },
               {
                 "type": "warning",
@@ -33953,6 +33982,7 @@
                 "type": "list",
                 "items": [
                   "**People on the offer**: the quote's Supervisor, Operator and Account Managers;",
+                  "**Site responsibles**: the chosen responsibles (accounting, RDA, tickets, contract validation, proforma) of the quote's site;",
                   "**Users** and **Roles**: the chosen people and whoever holds the chosen roles (active users only);",
                   "**Other email addresses**: external ones too; they receive the email only, without the quote card."
                 ]
@@ -35026,7 +35056,7 @@
               },
               {
                 "type": "warning",
-                "text": "A tax code, VAT number or phone already on another card blocks saving, wherever you enter it: creation, editing, the contacts of the detail and Request management. The exception is a phone shared between a registry and its linked referents: the company may have the same number as its own referent (and vice versa), while the number of a referent linked to another registry stays blocked. An email only raises the notice: it is up to you to decide whether the card is really a duplicate."
+                "text": "A tax code, VAT number or phone already on another card blocks saving, wherever you enter it: creation, editing, the contacts of the detail and Request management. The exception is a phone shared between a registry and its linked referents: the company may have the same number as its own referent (and vice versa), even when that number is already saved on other companies of the referent (for example the mobile of the owner, used for all their companies). The number of a referent not linked to the registry stays blocked, and so does a number saved on another company that the linked referent does not have. An email only raises the notice: it is up to you to decide whether the card is really a duplicate."
               }
             ]
           },
@@ -35377,7 +35407,7 @@
                   "If needed, set the **Next callback** (the time is optional).",
                   "In **Product lines** add one row per parent category: pick the parent category, then one or more of its product categories. In the list, **Select all** takes them all in one click and a click on a group takes all its subcategories: the picked categories stay in the same row (for example ISO › ISO 9001, ISO 14001), not one row each. A parent category managed as a single row (for example Formazione) accepts one category only; a parent category already used in another row cannot be picked again. When the parent category has groups (for example Consulting › ISO), **Filter** narrows the list to a group; the filter is not saved, only the categories.",
                   "The **Offer** section opens once the first product line is picked. In the **Product catalogue** tick the products and press **Add N selected**, then check quantity, unit price and VAT of the rows; in simplified categories there is only the **Product** field to pick (see **Offer rows and product catalogue**).",
-                  "In **Client details** pick an **Existing registry** or enter a new client. The new-client card starts as **Individual** or **Company** according to the **Registry in Gestione Richieste** rule of the category picked in the first **Product lines** row; until you type something it follows the category, then you can always change the type by hand.",
+                  "In **Client details** pick an **Existing registry** or enter a new client. The new-client card starts as **Individual** or **Company** according to the **Registry in Gestione Richieste** rule of the category picked in the first **Product lines** row; until you type something it follows the category, then you can always change the type by hand. In **Referents** you can link referents already in QNet to the new client (for example the owner, even when they are already a referent of other companies).",
                   "In **Attribution** pick the **Source** (required) and, if needed, **Reporter**, **Sales rep**, **Commercial partner** and **Operational site**. The Sales rep and the Commercial partner picked here are set on both the request and its opportunity. When you are entering a new client, Source, Reporter, Sales rep and Commercial partner are saved on its registry too.",
                   "Fill in the **Additional information**, if present.",
                   "Press **Create request**: you go back to the table, on the category tab you had open."
@@ -35389,7 +35419,7 @@
               },
               {
                 "type": "tip",
-                "text": "Picking an existing registry hides the identity, contacts and address fields and links the request to that client."
+                "text": "Picking an existing registry hides the identity, contacts, referents and address fields and links the request to that client."
               },
               {
                 "type": "note",
@@ -35397,7 +35427,7 @@
               },
               {
                 "type": "tip",
-                "text": "If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide)."
+                "text": "If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide). The exception is the phone of a referent you link to the new client: if the duplicate is a referent (for example the owner, already a referent of other companies), press **Link ... as referent**, or add them in **Referents**, and their phone can be used for the company too, even when it is already saved on other companies of that referent. A phone saved on another company that the linked referent does not have stays blocked."
               },
               {
                 "type": "warning",

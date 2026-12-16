@@ -26,8 +26,9 @@ use Illuminate\Validation\ValidationException;
  * rather than on a FormRequest: the inline cell's validation is column-driven
  * and knows nothing about the row's client.
  *
- * A phone the client's own referenti already hold is free for it (user
- * directive 2026-11-11, `IdentityUniquenessScope::phoneSharingOwners`).
+ * A phone the client's own referenti already hold is free for it, even when
+ * other companies of theirs hold it too (user directive 2026-11-11, support
+ * request 2026-12-16, `IdentityUniquenessScope::phoneTakenOutside`).
  *
  * Only a value the card does NOT already hold is checked. A legacy duplicate
  * already stored on the card must not lock the operator out of saving the
@@ -125,14 +126,13 @@ final class RequestClientUniquenessGuard
             return null;
         }
 
-        $cards = IdentityUniquenessScope::withoutOwners(
+        $taken = IdentityUniquenessScope::phoneTakenOutside(
             $this->otherCards($registry),
             IdentityUniquenessScope::phoneSharingOwners($registry),
+            $normalized,
         );
 
-        return IdentityUniquenessScope::phoneTaken($cards, $normalized)
-            ? __(self::PHONE_TAKEN_MESSAGE)
-            : null;
+        return $taken ? __(self::PHONE_TAKEN_MESSAGE) : null;
     }
 
     private function cardHoldsPhone(?PersonalData $card, string $normalized): bool

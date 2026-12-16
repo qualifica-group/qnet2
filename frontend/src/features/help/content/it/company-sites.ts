@@ -45,9 +45,19 @@ const guide: HelpGuide = {
           type: 'paragraph',
           text: "Non esiste una pagina di modifica separata: la sede si modifica **direttamente dal suo dettaglio**, una riga alla volta, campi personalizzati compresi. Premi la **matita** (o fai clic sul valore), cambia il valore e premi **Salva**: si salva solo quella riga; **Annulla** o Esc la lasciano com'era. I **Dati azienda** si modificano insieme (sono sempre di un'azienda) e anche le **Banche** si salvano come elenco unico. **Contatti**, **Indirizzo** e **Logo** si gestiscono lì stesso e si salvano subito.",
         },
+      ],
+    },
+    {
+      id: 'responsibles',
+      title: 'Responsabili',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: "La sezione **Responsabili** indica le sei persone di riferimento della sede, scelte tra gli utenti: **Responsabile amministrativo**, **Responsabile RDA**, **Responsabile Ticket**, **Responsabile validazione contratti**, **Responsabile validazione contratti 2** e **Responsabile emissione proforma**. Si compilano già nella creazione e si cambiano dal dettaglio, una riga alla volta, come gli altri campi.",
+        },
         {
           type: 'note',
-          text: "Il campo **Responsabile emissione proforma** indica chi emette le proforma della sede: a ogni richiesta proforma su un'offerta di questa sede riceve un'attività (categoria Contabile) e la relativa notifica. Se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività.",
+          text: "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici.",
         },
       ],
     },

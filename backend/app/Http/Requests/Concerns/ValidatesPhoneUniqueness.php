@@ -126,11 +126,9 @@ trait ValidatesPhoneUniqueness
      */
     private function phoneValueTaken(string $normalized): bool
     {
-        return IdentityUniquenessScope::phoneTaken(
-            IdentityUniquenessScope::withoutOwners(
-                IdentityUniquenessScope::cards($this->identityUniquenessOwner(), $this->identityUniquenessOwnerId()),
-                $this->phoneSharingOwners(),
-            ),
+        return IdentityUniquenessScope::phoneTakenOutside(
+            IdentityUniquenessScope::cards($this->identityUniquenessOwner(), $this->identityUniquenessOwnerId()),
+            $this->phoneSharingOwners(),
             $normalized,
         );
     }

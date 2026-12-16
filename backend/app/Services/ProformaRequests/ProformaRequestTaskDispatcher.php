@@ -17,16 +17,13 @@ use Illuminate\Support\Str;
 
 /**
  * Opens the Accounting Task of a proforma request (spec 0421): one Task per
- * proforma manager of the offer's company site (D-1), assigned to them and
+ * proforma manager of the offer's company site (D-1, `responsible_proforma_id`), assigned to them and
  * notified through the ordinary Task assignment notification (D-6). A site
  * with no manager, or an inactive one, opens nothing (D-2). Runs inside the
  * caller's transaction, so a failure here rolls the requests back too.
  */
 final class ProformaRequestTaskDispatcher
 {
-    /** The company-sites custom field holding the proforma manager (D-2). */
-    public const string RESPONSIBLE_FIELD = 'responsible_proforma';
-
     /** Length of `tasks.title`. */
     private const int TITLE_MAX = 191;
 
@@ -74,7 +71,7 @@ final class ProformaRequestTaskDispatcher
     {
         return Quote::query()
             ->whereIn('id', $requests->pluck('quote_id')->unique()->all())
-            ->with('companySite:id', 'companySite.customFieldValueRow')
+            ->with('companySite:id,responsible_proforma_id')
             ->get(['id', 'code', 'company_site_id'])
             ->keyBy('id');
     }
@@ -111,11 +108,10 @@ final class ProformaRequestTaskDispatcher
         return $groups;
     }
 
+    /** The site's proforma manager (spec 0421 D-2, a native column since spec 0462). */
     private function responsibleOf(?CompanySite $site): ?int
     {
-        $value = $site?->custom_fields[self::RESPONSIBLE_FIELD] ?? null;
-
-        return is_numeric($value) ? (int) $value : null;
+        return $site?->responsible_proforma_id;
     }
 
     /**

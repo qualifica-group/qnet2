@@ -126,6 +126,20 @@ describe('PurchaseInvoiceDetailView (spec 0250 AC-013)', () => {
     await waitFor(() => expect(detailsMock).toHaveBeenCalledWith(31, { notes: 'Checked' }))
   })
 
+  it('clears the supplier number of a registered invoice, back to proforma (spec 0250 AC-006)', async () => {
+    renderDetail(makePurchaseInvoiceView({ document_type: 'invoice', document_number: 'FT-3' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit Supplier document number/ }))
+    fireEvent.change(screen.getByLabelText(/^Supplier document number/), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(detailsMock).toHaveBeenCalledTimes(1))
+    const [id, payload] = detailsMock.mock.calls[0]
+    expect(id).toBe(31)
+    expect(Object.keys(payload)).toEqual(['document_number'])
+    expect(payload.document_number || null).toBeNull()
+  })
+
   it('freezes date and payment method once payments exist', async () => {
     renderDetail(makePurchaseInvoiceView({ has_payments: true }))
 

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -43,8 +43,8 @@ import { hookSetFilterServerSearch } from '@/components/data-table/set-filter-se
 import { buildRowGroupingGridOptions, resolveRowId } from '@/components/data-table/row-grouping-grid-options'
 import { buildTreeDataGridOptions } from '@/components/data-table/tree-data-grid-options'
 import { syncCacheBlockToPageSize } from '@/components/data-table/pagination-block-size'
-import { buildRowSelectionOptions } from '@/components/data-table/row-selection'
-import type { TableRow, TableRowId } from '@/features/table/types'
+import { buildRowSelectionOptions, collectSelectedRows } from '@/components/data-table/row-selection'
+import type { TableRow } from '@/features/table/types'
 import { resolveTreeGroupColumnId } from '@/features/table/row-grouping'
 import { MAX_COLUMN_WIDTH } from '@/features/table/use-table-preferences'
 import { useTableCellEdit } from '@/features/table/use-table-cell-edit'
@@ -219,23 +219,15 @@ export function DataTable({
   // selection feature to track selected rows by id rather than row index.
   const getRowId = useCallback((params: GetRowIdParams<TableRow>) => resolveRowId(params), [])
 
-  // SSRM stores a header "select all" as a selection-state flag rather than
-  // individually-toggled nodes, so `getSelectedRows()` returns empty on that
-  // path (only single-row toggles populate it). Walking the loaded nodes and
-  // reading `isSelected()` yields the concrete ids for both single-row and
-  // select-all, and is naturally scoped to the loaded/current page — matching
-  // the bulk-delete contract (delete by explicit id, current page only).
+  // The selection survives a search or a filter change: the rows picked before
+  // it stay counted though no longer loaded (see `collectSelectedRows`).
+  const selectedRowsRef = useRef<Map<string, TableRow>>(new Map())
   const handleSelectionChanged = useCallback(
     (event: SelectionChangedEvent<TableRow>) => {
-      const ids: TableRowId[] = []
-      const rows: TableRow[] = []
-      event.api.forEachNode((node) => {
-        if (node.isSelected() && node.data) {
-          ids.push(node.data.id)
-          rows.push(node.data)
-        }
-      })
-      onSelectionChanged?.({ ids, rows })
+      const selected = collectSelectedRows(event.api, selectedRowsRef.current)
+      selectedRowsRef.current = selected
+      const rows = [...selected.values()]
+      onSelectionChanged?.({ ids: rows.map((row) => row.id), rows })
     },
     [onSelectionChanged],
   )

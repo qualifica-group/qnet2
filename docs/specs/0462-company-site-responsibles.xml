@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0462-company-site-responsibles" status="implemented" owner="utente" date="2026-12-16">
+
+  <goal>
+    I sei responsabili della Societa'/Sede (amministrativo, RDA, ticket, validazione contratti 1 e 2,
+    emissione proforma) diventano campi propri della sede, non piu' campi flessibili, perche' guidano
+    automazioni. Un seeder one-shot riporta in qnet-2 i dati giusti del form "Societa' / sedi" del
+    legacy: responsabili, campi flessibili leggibili, sede predefinita, progressivi, banche, logo.
+  </goal>
+
+  <context>
+    Analisi 2026-12-16: l'import generico dei campi flessibili ha salvato gli id legacy cosi' come
+    arrivano. Nei 5 campi responsabile (relation -> users) l'id legacy punta a un altro utente di
+    qnet-2 (HQ: Responsabile RDA legacy 441 = Luca Ponticelli, in qnet-2 l'utente 441 e' una chiave
+    API). Pagamento/IVA/categorie/stati pagamento sono interi legacy senza significato; header,
+    footer, layout preventivo e negozio non hanno equivalente in qnet-2; la sede predefinita
+    (`company_profiles.active`) e' finita nel campo flessibile `status`; banche e logo non sono stati
+    portati. Decisioni utente 2026-12-16:
+    - D-1 I campi con automazione non sono campi flessibili: i sei responsabili diventano colonne
+      native di `company_sites` (FK users, nullOnDelete). Riprende i nomi della spec 0020 e supera,
+      per questi sei campi, la de-verticalizzazione della spec 0021 e la D-2 della spec 0421.
+    - D-2 Anche RDA e Ticket diventano nativi, anche se oggi nessuna automazione di qnet-2 li legge
+      (le automazioni si decidono in un passo successivo).
+    - D-3 Il recupero dati e' un seeder one-shot (`QualificaCompanySiteLegacyDataSeeder`).
+    Regola backend §9: il legacy manda i dati gia' pronti (nomi al posto degli id senza equivalente,
+    IBAN ripulito, banche e logo); qnet-2 fa solo i lookup `old_id` -> id locale.
+  </context>
+
+  <scope>
+    <in>
+      <item>Migrazione: 6 colonne nullable FK users su company_sites.</item>
+      <item>Model/FormRequest/DTO/Service/Resource/Authorization della sede: i 6 campi in lettura e scrittura.</item>
+      <item>ProformaRequestTaskDispatcher legge `responsible_proforma_id` (comportamento invariato).</item>
+      <item>QualificaTemplateSeeder: i 6 responsabili, `company_type` e `status` escono dal template
+        delle sedi; i campi di riferimento cambiano tipo (vedi custom_fields).</item>
+      <item>Legacy `CompanySiteMigrationController`: nuove chiavi del contratto (vedi legacy_contract).</item>
+      <item>CompanySitesSource: responsabili nativi, campi flessibili rimappati, banche e logo sulle sedi nuove.</item>
+      <item>Seeder one-shot `QualificaCompanySiteLegacyDataSeeder` sulle sedi esistenti.</item>
+      <item>Frontend: sezione "Responsabili" nel form di creazione e nel dettaglio della sede.</item>
+      <item>Guide in-app IT+EN `company-sites`, manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Nuove automazioni sui responsabili (notifiche validazione contratti, avviso ISO, RDA, ticket): passo successivo.</item>
+      <item>Colonne dei responsabili nella tabella delle sedi.</item>
+      <item>Stripe e costi indiretti per sede del legacy.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <columns table="company_sites">
+      accounting_manager_id, responsible_rda_id, responsible_tickets_id,
+      responsible_validation_contracts_id, responsible_validation_contracts_two_id,
+      responsible_proforma_id: BIGINT UNSIGNED NULLABLE, FK users nullOnDelete, indice
+    </columns>
+
+    <endpoint method="POST" path="/api/company-sites">
+      <request>
+        + i 6 campi `*_id` sopra: nullable|integer|exists:users,id (assenti = null)
+      </request>
+    </endpoint>
+    <endpoint method="PATCH" path="/api/company-sites/{companySite}">
+      <request>+ i 6 campi `*_id`: sometimes|nullable|integer|exists:users,id</request>
+    </endpoint>
+    <resource name="CompanySiteResource">
+      + per ciascuno dei 6: `{campo}_id: int|null` e l'oggetto `{campo}: {id, label}|null`
+      (label = nome utente), cioe' accounting_manager, responsible_rda, responsible_tickets,
+      responsible_validation_contracts, responsible_validation_contracts_two, responsible_proforma.
+    </resource>
+    <field_permissions resource="company-sites">
+      6 nuove FieldDefinition `{campo}_id`, tipo select, gruppo `responsibles`, stesso tetto degli
+      altri campi (scrivibile se l'attore puo' scrivere, altrimenti in sola lettura).
+    </field_permissions>
+
+    <custom_fields entity_type="company-sites">
+      Escono: accounting_manager_id, responsible_rda, responsible_tickets,
+      responsible_validation_contracts, responsible_validation_contracts_two, responsible_proforma,
+      company_type, status.
+      Cambiano tipo:
+      - default_payment_id -> relation payment-methods
+      - default_vat_id -> relation vat-rates
+      - 14 *_category_id -> relation product-categories
+      - payment_status_assign_technician/_deposit/_balance -> relation work-order-payment-statuses
+      - quotation_layout/_header/_footer, store_id -> text (nome legacy)
+      - commissions, order_sites -> boolean
+      Restano: proforma_progressive, invoice_progressive, surface_sqm (integer), color (text).
+    </custom_fields>
+
+    <legacy_contract endpoint="GET migration/company-sites">
+      Chiavi cambiate o nuove (le altre invariate):
+      - quotation_layout, quotation_header, quotation_footer, store_id: string|null, il titolo legacy
+      - commissions, order_sites: bool
+      - is_default: bool (era `status`); `status` e `company_type` non sono piu' inviati
+      - banks: list of {id, name, iban (senza spazi, maiuscolo), notes, is_primary (= bank_id della sede)}
+      - logo: {url, original_name, mime_type, size}|null (url assoluto sotto la base dei file legacy,
+        null se il file non c'e')
+      Gli id di utenti, pagamenti, IVA, categorie e stati pagamento restano id legacy: qnet-2 li
+      risolve via `old_id`.
+    </legacy_contract>
+
+    <seeder name="QualificaCompanySiteLegacyDataSeeder">
+      `php artisan db:seed --class=QualificaCompanySiteLegacyDataSeeder --force`, dopo le migrazioni.
+      Legge tutte le sedi da `migration/company-sites`. Per ogni sede con old_id:
+      - responsabili: colonna vuota -> id qnet-2 dell'utente legacy; un valore del campo flessibile
+        diverso dall'id legacy e' stato scelto a mano in qnet-2 e viene tenuto; `responsible_proforma`
+        viene copiato dal campo flessibile. Utente legacy non migrato = warning.
+      - campi flessibili che cambiano tipo: convertiti solo finche' la definizione ha ancora il
+        vecchio tipo (rieseguire non riconverte).
+      - progressivi: valore legacy se maggiore di quello salvato.
+      - banche: create dal legacy solo se la sede non ne ha.
+      - logo: scaricato dal legacy solo se la sede non ne ha.
+      - sede predefinita: quella `is_default` del legacy, solo se nessuna sede di qnet-2 lo e'.
+      Poi applica il template delle sedi (definizioni, tipi, campi tolti con i loro valori).
+      Scrive senza notifiche; rieseguirlo non cambia nulla. Riepilogo a fine esecuzione.
+    </seeder>
+  </data_contract>
+
+  <acceptance>
+    <ac id="AC-001">POST/PATCH accettano i 6 campi, 422 su utente inesistente, 403 senza permesso; la response li restituisce con {id,label}.</ac>
+    <ac id="AC-002">Il Task della richiesta proforma va a `responsible_proforma_id` della sede dell'offerta.</ac>
+    <ac id="AC-003">Il seeder scrive i responsabili con l'utente qnet-2 giusto, tiene un valore scelto a mano, segnala l'utente non migrato.</ac>
+    <ac id="AC-004">Il seeder converte pagamento/IVA/categorie/stati, scrive i nomi legacy, imposta Si'/No, la sede predefinita, i progressivi, le banche e il logo; i campi tolti spariscono con i loro valori.</ac>
+    <ac id="AC-005">Rieseguire il seeder non cambia nulla.</ac>
+    <ac id="AC-006">L'import di una sede nuova scrive responsabili nativi, campi flessibili rimappati, banche e logo.</ac>
+    <ac id="AC-007">Il form e il dettaglio della sede mostrano e modificano i 6 responsabili nella sezione "Responsabili".</ac>
+  </acceptance>
+</spec>

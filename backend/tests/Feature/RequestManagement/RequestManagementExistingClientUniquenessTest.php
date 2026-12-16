@@ -247,3 +247,16 @@ it('inline: accepts a phone the client\'s own referente already holds', function
 
     expect(existingClientCard($quote)->contacts()->where('type', 'phone')->count())->toBe(1);
 });
+
+it('panel: accepts the phone of its own referente even when another company of theirs holds it (support request 2026-12-16)', function () {
+    $actor = existingClientEditor();
+    $quote = existingClientRequest($actor);
+    clientReferentHoldingPhone($quote, EXISTING_CLIENT_PHONE);
+    $sibling = PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')->create();
+    Contact::factory()->for($sibling, 'contactable')->create(['type' => 'phone', 'value' => EXISTING_CLIENT_PHONE]);
+    Sanctum::actingAs($actor);
+
+    $this->patchJson("/api/request-management/{$quote->id}", [
+        'client_contacts' => [['type' => 'phone', 'value' => EXISTING_CLIENT_PHONE]],
+    ])->assertOk();
+});

@@ -174,6 +174,8 @@ export interface CreateRequestPayload extends RequestForecastPayload {
   client_identity?: RequestClientIdentityPayload
   client_contacts?: RequestClientContactPayload[]
   client_address?: RequestClientAddressPayload
+  /** Existing referents the new client is linked to (support request 2026-12-16), sent only when picked. */
+  client_referent_ids?: number[]
   product_lines: RequestProductLinePayload[]
   /**
    * "Linee dell'offerta" (user directive 2026-08-07): the created Offerta's

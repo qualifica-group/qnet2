@@ -58,7 +58,7 @@ export function statusRowsFromItems(statuses: QuoteWorkflowStatusItem[]): Workfl
     system_key: status.system_key,
     quote_system_status_id: status.quote_system_status_id,
     requires_note: status.requires_note,
-    notify: status.notify,
+    notify: status.notify ? { ...status.notify, site_responsibles: status.notify.site_responsibles ?? [] } : status.notify,
   }))
 }
 

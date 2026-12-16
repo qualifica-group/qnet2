@@ -71,6 +71,10 @@ export function buildRequestCreateSchema(
 
   return z.object({
     registry_id: z.number().nullable(),
+    // The new client's referents (support request 2026-12-16): existing
+    // referents linked to it, as on the anagrafica form. Ignored on the
+    // existing-registry branch, like the other client blocks (D-2).
+    client_referent_ids: z.array(z.number()),
     product_lines: buildProductLinesSchema(t),
     // Initial attribution: plain relation ids — existence is a server-side
     // rule, there is nothing to mirror here (same as the work panel's own

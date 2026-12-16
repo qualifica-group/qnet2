@@ -8,10 +8,36 @@
  * from `features/personal-data` (mirrors the Registries module).
  */
 
+import { z } from 'zod'
 import type { PersonalDataCard } from '@/features/personal-data/types'
 import type { PersonalDataPayload } from '@/features/personal-data/drafts'
 import type { ResourcePermissions } from '@/features/authorization/types'
 import type { CustomFieldValue } from '@/features/custom-fields/types'
+
+/** The six native responsible fields of a site (spec 0462), each a user. */
+export const RESPONSIBLE_FIELDS = [
+  'accounting_manager',
+  'responsible_rda',
+  'responsible_tickets',
+  'responsible_validation_contracts',
+  'responsible_validation_contracts_two',
+  'responsible_proforma',
+] as const
+
+export type ResponsibleField = (typeof RESPONSIBLE_FIELDS)[number]
+export type ResponsibleIdKey = `${ResponsibleField}_id`
+
+/** The six responsible id columns, in form order (also the `site_responsibles` notify keys, spec 0463). */
+export const RESPONSIBLE_ID_KEYS: readonly ResponsibleIdKey[] = RESPONSIBLE_FIELDS.map((field): ResponsibleIdKey => `${field}_id`)
+
+/** Zod piece for one responsible id key (the `site_responsibles` notify entries). */
+export const responsibleIdSchema = z.custom<ResponsibleIdKey>((value) => RESPONSIBLE_ID_KEYS.includes(value as ResponsibleIdKey))
+
+/** The wire/form id of each responsible (`null` = nobody). */
+export type CompanySiteResponsibleIds = Record<ResponsibleIdKey, number | null>
+
+/** The user behind each responsible, as the resource presents it. */
+export type CompanySiteResponsibles = Record<ResponsibleField, { id: number; label: string } | null>
 
 /** A single bank of the site's inline 1→N banks collection. */
 export interface CompanySiteBank {
@@ -27,7 +53,7 @@ export interface CompanySiteBank {
  * Single company-site detail returned by GET/POST/PATCH /company-sites
  * (envelope `data`). Matches `CompanySiteResource`.
  */
-export interface CompanySiteDetail {
+export interface CompanySiteDetail extends CompanySiteResponsibleIds, CompanySiteResponsibles {
   id: number
   /** Legacy id; sent only to an actor allowed to see it (`legacy-ids.view`). */
   old_id?: number | null
@@ -74,7 +100,7 @@ export interface CreateCompanySiteBankPayload {
  * carries `type: 'company'` with at most one address (spec 0020, mirrors the
  * Registries `personal_data` envelope).
  */
-export interface CreateCompanySitePayload {
+export interface CreateCompanySitePayload extends Partial<CompanySiteResponsibleIds> {
   name: string
   notes?: string | null
   personal_data: PersonalDataPayload
@@ -92,7 +118,7 @@ export interface CreateCompanySitePayload {
  * diff, resolved server-side by `BankService::sync`). "Altro" fields and
  * `is_default` are never sent (read-only / dedicated `set-default` action).
  */
-export interface UpdateCompanySitePayload {
+export interface UpdateCompanySitePayload extends Partial<CompanySiteResponsibleIds> {
   name?: string
   notes?: string | null
   personal_data?: PersonalDataPayload

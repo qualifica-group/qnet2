@@ -81,6 +81,25 @@ export const companySites = {
       banks: {
         title: 'Banche',
       },
+      responsibles: {
+        title: 'Responsabili',
+      },
+    },
+    siteResponsibles: {
+      label: 'Responsabili della sede',
+      hint: 'della sede dell\'offerta o della commessa',
+    },
+    responsibles: {
+      accounting_manager: 'Responsabile amministrativo',
+      responsible_rda: 'Responsabile RDA',
+      responsible_tickets: 'Responsabile Ticket',
+      responsible_validation_contracts: 'Responsabile validazione contratti',
+      responsible_validation_contracts_two: 'Responsabile validazione contratti 2',
+      responsible_proforma: 'Responsabile emissione proforma',
+      placeholder: 'Seleziona un utente…',
+      search: 'Cerca utenti…',
+      empty: 'Nessun utente trovato.',
+      error: 'Impossibile caricare gli utenti.',
     },
     banks: {
       name: 'Nome',

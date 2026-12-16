@@ -462,15 +462,16 @@ final class RequestCreationService
     /**
      * A minimal new Registry carrying the request's own attribution (ticket
      * #427523): Fonte, Commerciale and Segnalatore are the client's too when
-     * the request is what brings the client in. Nothing else is derived —
-     * the create-request form collects no sectors/referents/managers (D-4).
+     * the request is what brings the client in, plus the referents the form
+     * links it to (support request 2026-12-16). Nothing else is derived — the
+     * create-request form collects no sectors/managers (D-4).
      */
     private function newClientRegistryData(CreateRequestData $data): CreateRegistryData
     {
         return new CreateRegistryData(
             sourceId: $data->sourceId,
             sectorIds: null,
-            referentIds: null,
+            referentIds: $data->clientReferentIds,
             managerSlots: null,
             supervisorId: null,
             commercialId: $data->commercialId,
@@ -483,6 +484,9 @@ final class RequestCreationService
             agreementNotes: null,
             sizeClass: null,
             employeeCount: null,
+            // As the anagrafica form, which opts in by omitting the key: the
+            // second linked referent becomes the secondario (spec 0408 D-9).
+            autoFillSecondaryReferent: true,
         );
     }
 }

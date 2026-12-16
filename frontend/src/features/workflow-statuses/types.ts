@@ -1,3 +1,5 @@
+import type { ResponsibleIdKey } from '@/features/company-sites/types'
+
 /**
  * Domain-agnostic shape of one editable workflow-status row, shared by the
  * quote and the work-order configurators. Each domain narrows `group` and
@@ -31,6 +33,8 @@ export interface WorkflowStatusNotify {
   user_ids: number[]
   role_ids: number[]
   emails: string[]
+  /** Responsibles of the offer's site (spec 0463); absent on old rows. */
+  site_responsibles?: ResponsibleIdKey[]
 }
 
 /** The row fields the editor may patch (everything but the row identity and its pinned `system_key`). */
