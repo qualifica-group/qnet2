@@ -78,6 +78,7 @@ it('AC-001: POST with date/title/task_type_id/minutes=90 is 201 with the TimeEnt
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.minutes', 90)
         ->assertJsonPath('data.user.id', $actor->id)
+        ->assertJsonPath('data.permissions.view', true)
         ->assertJsonPath('data.permissions.update', true)
         ->assertJsonPath('data.permissions.delete', true);
 

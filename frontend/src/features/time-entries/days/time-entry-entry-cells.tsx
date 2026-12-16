@@ -1,6 +1,6 @@
 /**
  * The two richer cell renderers of the entries table (spec 0122 D-14): the
- * title cell (type-change dropdown + title with full-text tooltip + notes) and the actions cell
+ * title cell (type-change dropdown + title that opens the detail + note chip) and the actions cell
  * (Apri/Elimina menu: the detail edits in place, spec 0226). Split out of
  * `time-entry-entries-columns.tsx` to keep both files under the 300-line soft
  * limit (`engineering.md` §6).
@@ -8,7 +8,7 @@
 
 import { createElement } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, MoreHorizontal, PanelRightOpen, Trash2 } from 'lucide-react'
+import { ChevronDown, MoreHorizontal, NotepadText, PanelRightOpen, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -40,7 +40,7 @@ interface EntryTitleCellProps {
   taskTypeOptions: TaskTypeForSelectItem[]
   onChangeType: (entry: TimeEntry, taskTypeId: number) => void
   onEditEntry: (entryId: number) => void
-  /** Spec 0460 D-2: the note is open in the full-width row under this one. */
+  /** Spec 0460 D-2: the note is open in the full-width row under this one (toggled by its chip). */
   isNoteExpanded: boolean
   onToggleNote: (entryId: number) => void
 }
@@ -56,11 +56,11 @@ export function EntryTitleCell({
 }: EntryTitleCellProps) {
   const { t } = useTranslation()
   const canChangeType = canWrite && entry.permissions.update && taskTypeOptions.length > 0
-  const canOpenEntry = canWrite && entry.permissions.update
+  // User request 2026-12-15: the title opens the segnatempo for whoever may see it (read-only without update).
+  const canOpenEntry = entry.permissions.view
 
   return (
     <div className="flex h-full min-w-0 items-center gap-1.5">
-      <NoteToggle entry={entry} isExpanded={isNoteExpanded} onToggle={onToggleNote} />
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -94,12 +94,12 @@ export function EntryTitleCell({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      {/* Single line to fit the shared compact row height: the notes trail the title, muted; the leading arrow opens them below. */}
-      <div className="flex min-w-0 items-baseline gap-1.5">
+      {/* Single line to fit the shared compact row height: the note chip trails the title and opens the note below. */}
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         {/* The tooltip hangs on a wrapper: a disabled button fires no pointer events (Radix guidance). */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="flex min-w-0 shrink has-[button:disabled]:cursor-not-allowed">
+            <span className={cn('flex min-w-0 has-[button:disabled]:cursor-not-allowed', hasNote(entry) ? 'max-w-[60%] shrink-0' : 'shrink')}>
               <button
                 className="min-w-0 truncate text-left font-medium enabled:hover:underline disabled:pointer-events-none"
                 disabled={!canOpenEntry}
@@ -114,41 +114,49 @@ export function EntryTitleCell({
             {entry.title}
           </TooltipContent>
         </Tooltip>
-        {hasNote(entry) ? <span className="min-w-0 flex-1 truncate text-muted-foreground">{entry.notes}</span> : null}
+        <NoteChip entry={entry} isExpanded={isNoteExpanded} onToggle={onToggleNote} />
       </div>
     </div>
   )
 }
 
-interface NoteToggleProps {
+interface NoteChipProps {
   entry: TimeEntry
   isExpanded: boolean
   onToggle: (entryId: number) => void
 }
 
 /**
- * Spec 0460 D-2: the first control of the title cell, before the type icon
- * (user request 2026-12-14). A voce without a note keeps an empty slot of the
- * same width, so every title and type icon stay aligned down the column.
+ * The voce's note right after the title (user request 2026-12-15): a framed
+ * amber chip, the same tone as the written day note, so it reads as a note
+ * and not as part of the title. The whole chip opens and closes the note in
+ * the full-width row below (spec 0460 D-2); the chevron turns with it.
  */
-function NoteToggle({ entry, isExpanded, onToggle }: NoteToggleProps) {
+function NoteChip({ entry, isExpanded, onToggle }: NoteChipProps) {
   const { t } = useTranslation()
 
   if (!hasNote(entry)) {
-    return <span aria-hidden="true" className="size-5 shrink-0" />
+    return null
   }
 
   return (
-    <Button
+    <button
       aria-expanded={isExpanded}
       aria-label={isExpanded ? t('timeEntries.table.hideNote') : t('timeEntries.table.showNote')}
-      className="size-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+      className={cn(
+        'inline-flex h-5 min-w-0 shrink items-center gap-1 rounded-md border px-1.5 text-xs transition-colors',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        badgeColorClass('amber'),
+        'border-amber-300 hover:border-amber-500 hover:bg-amber-200/70 dark:border-amber-800 dark:hover:border-amber-500 dark:hover:bg-amber-900/60',
+        isExpanded ? 'border-amber-500 dark:border-amber-400' : undefined,
+      )}
       onClick={() => onToggle(entry.id)}
       type="button"
-      variant="ghost"
     >
-      {isExpanded ? <ChevronDown aria-hidden="true" className="size-3.5" /> : <ChevronRight aria-hidden="true" className="size-3.5" />}
-    </Button>
+      <NotepadText aria-hidden="true" className="size-3 shrink-0" />
+      <span className="min-w-0 truncate">{entry.notes}</span>
+      <ChevronDown aria-hidden="true" className={cn('size-3 shrink-0 transition-transform', isExpanded ? 'rotate-180' : undefined)} />
+    </button>
   )
 }
 
@@ -171,10 +179,10 @@ export function EntryActionsCell({
   onEditEntry,
   onRequestDelete,
 }: EntryActionsCellProps) {
-  const canEdit = canWrite && entry.permissions.update
+  const canOpen = entry.permissions.view
   const canDelete = canWrite && entry.permissions.delete
 
-  if (!canEdit && !canDelete) {
+  if (!canOpen && !canDelete) {
     return null
   }
 
@@ -187,7 +195,7 @@ export function EntryActionsCell({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {canEdit ? (
+          {canOpen ? (
             <DropdownMenuItem onSelect={() => onEditEntry(entry.id)}>
               <PanelRightOpen aria-hidden="true" className="size-4" />
               {openLabel}

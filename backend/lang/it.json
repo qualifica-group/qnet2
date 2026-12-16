@@ -50,6 +50,7 @@
     "This work order is closed.": "Questa commessa è chiusa.",
     "This stage still has open tasks: close them before closing the stage.": "Questa fase ha ancora task aperti: chiudili prima di chiudere la fase.",
     "This stage is closed.": "Questa fase è chiusa.",
+    "This time entry is its own task and cannot be linked to another one.": "Questo segnatempo è già un task e non può essere collegato a un altro task.",
     "This field is required.": "Questo campo è obbligatorio.",
     "A note is not accepted on this column.": "Questa colonna non accetta una nota.",
     "Column [:column] is not editable.": "La colonna [:column] non è modificabile.",

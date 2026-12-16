@@ -64,10 +64,11 @@ export function buildEntry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     opportunity: null,
     work_order: null,
     task: null,
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T08:00:00Z',
     updated_at: '2026-09-14T08:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }

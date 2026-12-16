@@ -17830,6 +17830,10 @@
                 "text": "Attivando **Crea già completato**, il task nasce già chiuso con esito positivo: viene registrato subito un segnatempo con i minuti stimati (anche 0), senza passare dalla validazione. Non è compatibile con Feedback obbligatorio o Validazione senza il relativo feedback."
               },
               {
+                "type": "note",
+                "text": "Anche ogni nuovo **segnatempo** crea un task già completato che lo rispecchia (titolo, tipo, categoria, collegamenti, data, orari e tempo), assegnato a chi ha lavorato e senza notifiche. Il task segue la voce: si modifica e si elimina con lei. Da chiuso, del task cambi solo stato e feedback; riaprendolo puoi cambiarne titolo e tipo, e la voce li prende."
+              },
+              {
                 "type": "tip",
                 "text": "Per impostazione predefinita gli assegnatari e gli osservatori ricevono la notifica di assegnazione alla creazione: attiva **Non inviare notifica di apertura** per crearlo senza avvisarli. Nel dettaglio, modificando gli **Assegnatari**, la stessa idea si chiama **Non notificare i nuovi assegnati** e riguarda solo chi aggiungi con quel salvataggio."
               },
@@ -17987,7 +17991,7 @@
               },
               {
                 "type": "note",
-                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è obbligatoria (almeno 10 caratteri che descrivono cosa hai fatto) e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano."
+                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è facoltativa e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano."
               },
               {
                 "type": "note",
@@ -18191,25 +18195,29 @@
                   ],
                   [
                     "Categoria",
-                    "Facoltativa: una delle categorie delle task. Con un task collegato è quella del task e non si sceglie."
+                    "Facoltativa: una delle categorie delle task."
                   ],
                   [
                     "Note",
-                    "Obbligatorie: descrivi cosa hai fatto in almeno 10 caratteri (gli spazi iniziali e finali non contano)."
+                    "Obbligatorie quando registri dal segnatempo: descrivi cosa hai fatto in almeno 10 caratteri (gli spazi iniziali e finali non contano). Diventano la descrizione del task creato con la voce."
                   ],
                   [
-                    "Collegamenti: Cliente, Opportunità, Commessa, Attività",
+                    "Collegamenti: Cliente, Opportunità, Commessa",
                     "Facoltativi, tutti in una sola riga."
                   ],
                   [
                     "Fase",
-                    "Compare solo con una Commessa e senza Attività: una delle fasi aperte della commessa, oppure nessuna."
+                    "Compare solo con una Commessa: una delle fasi aperte della commessa, oppure nessuna."
                   ]
                 ]
               },
               {
+                "type": "note",
+                "text": "Ogni nuovo segnatempo è anche un **task**: quando premi **Aggiungi** nasce un task già completato con lo stesso titolo, tipo, categoria, cliente, opportunità, commessa e fase, con data e orari della voce, il tempo come tempo stimato te (o la persona per cui registri) come assegnatario, te come richiedente, priorità e importanza predefinite e la nota della voce come descrizione. Non parte nessuna notifica. Il task si apre dalla riga **Attività** della voce. Se modifichi la voce anche il task cambia; se elimini la voce, anche il task viene eliminato (resta solo se nel frattempo vi è stato registrato altro tempo). Se riapri il task e ne cambi titolo o tipo, la voce li prende; cliente, opportunità, commessa, categoria e fase del task passano alla voce come per ogni task. Nei report, la voce conta come collegata solo se ha una commessa."
+              },
+              {
                 "type": "warning",
-                "text": "Se colleghi un task nel campo **Attività**, titolo, categoria, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi categoria, cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
+                "text": "Le voci registrate prima di questa modifica restano come erano e hanno ancora il campo **Attività**. Se una di queste è collegata a un task, titolo, categoria, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi categoria, cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
               },
               {
                 "type": "note",
@@ -18227,7 +18235,7 @@
               },
               {
                 "type": "note",
-                "text": "Anche qui, e quando registri il tempo mentre completi un task, la **nota** è obbligatoria (almeno 10 caratteri). La categoria della voce è quella del task, riportata in automatico."
+                "text": "Qui, e quando registri il tempo mentre completi un task (anche più task insieme), la **nota** è facoltativa: il task dice già cosa hai fatto. La categoria della voce è quella del task, riportata in automatico."
               }
             ]
           },
@@ -18249,11 +18257,11 @@
               },
               {
                 "type": "paragraph",
-                "text": "Le intestazioni delle colonne stanno una volta sola in cima alla tabella. Ogni giorno si apre con una riga di intestazione, con un bordo colorato a sinistra secondo lo stato. Sulla prima riga trovi la data (premila per nascondere o mostrare le voci del giorno; all’apertura tutti i giorni sono aperti), le etichette Oggi, Festivo o Non lavorativo, lo stato, le assenze, la barra del carico di lavoro (passa il mouse su un colore per leggere tipologia e ore, sulla linea verticale per il target), le ore registrate sul target con la percentuale e quanto manca (o quanto sei oltre), il costo e il numero di voci (passa il mouse per leggerne la descrizione), il pulsante della nota della giornata e il **+** per un nuovo segnatempo in quel giorno. Il pulsante della nota ha il bordo tratteggiato finché la nota è vuota (il suggerimento dice «Aggiungi una nota per questa giornata») e diventa giallo, con l’icona di un foglio scritto, quando la nota c’è: passa il mouse per leggerla, premilo per scriverla o modificarla (si salva quando lo chiudi). Seguono le voci del giorno. **Comprimi tutto**, accanto a **Ordinamento**, nasconde le voci di tutti i giorni e lascia le sole intestazioni; **Espandi tutto** le riapre. Una voce con nota ha una freccia in testa alla riga, prima dell’icona del tipo, e l’inizio della nota dopo il titolo: premi la freccia per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. La colonna **Categoria** mostra la categoria della voce. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**; se la voce non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima): la modifica vale per tutti i giorni. Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
+                "text": "Le intestazioni delle colonne stanno una volta sola in cima alla tabella. Ogni giorno si apre con una riga di intestazione, con un bordo colorato a sinistra secondo lo stato. Sulla prima riga trovi la data (premila per nascondere o mostrare le voci del giorno; all’apertura tutti i giorni sono aperti), le etichette Oggi, Festivo o Non lavorativo, lo stato, le assenze, la barra del carico di lavoro (passa il mouse su un colore per leggere tipologia e ore, sulla linea verticale per il target), le ore registrate sul target con la percentuale e quanto manca (o quanto sei oltre), il costo e il numero di voci (passa il mouse per leggerne la descrizione), il pulsante della nota della giornata e il **+** per un nuovo segnatempo in quel giorno. Il pulsante della nota ha il bordo tratteggiato finché la nota è vuota (il suggerimento dice «Aggiungi una nota per questa giornata») e diventa giallo, con l’icona di un foglio scritto, quando la nota c’è: passa il mouse per leggerla, premilo per scriverla o modificarla (si salva quando lo chiudi). Seguono le voci del giorno. **Comprimi tutto**, accanto a **Ordinamento**, nasconde le voci di tutti i giorni e lascia le sole intestazioni; **Espandi tutto** le riapre. Una voce con nota mostra, subito dopo il titolo, un’etichetta gialla con l’inizio della nota: premila per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. La colonna **Categoria** mostra la categoria della voce. Se la voce ha un orario, passa il mouse sulla **Durata** (sottolineata a puntini) per leggerlo. Su ogni voce usa **Apri** (o clic sul titolo, che apre la voce anche quando puoi solo consultarla), **Elimina** o **Cambia tipo**; se una voce del segnatempo non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce (non serve per le voci registrate da un task). Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima): la modifica vale per tutti i giorni. Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
               },
               {
                 "type": "paragraph",
-                "text": "La scheda di una voce non ha un modulo di modifica: ogni riga si modifica sul posto. Premi la matita (o il valore), cambia il campo e premi **Salva**; **Annulla** o Esc lasciano la riga com'era. Orario (Dalle ore, Alle ore, Tempo) e Collegamenti (Cliente, Opportunità, Commessa, Fase, Attività) si modificano ciascuno in un'unica riga. Con un'Attività collegata il Titolo non si modifica, lo decide il task. **Elimina**, in fondo alla scheda, rimuove la voce dopo una conferma. Senza il permesso di modifica le righe non mostrano la matita."
+                "text": "La scheda di una voce non ha un modulo di modifica: ogni riga si modifica sul posto. Premi la matita (o il valore), cambia il campo e premi **Salva**; **Annulla** o Esc lasciano la riga com'era. Orario (Dalle ore, Alle ore, Tempo) e Collegamenti (Cliente, Opportunità, Commessa, Fase) si modificano ciascuno in un'unica riga. Sulle voci registrate prima che ogni segnatempo diventasse un task c'è anche **Attività**: con un'Attività collegata il Titolo non si modifica, lo decide il task. **Elimina**, in fondo alla scheda, rimuove la voce dopo una conferma. Senza il permesso di modifica le righe non mostrano la matita."
               }
             ]
           },
@@ -18267,7 +18275,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Nella vista **Il mio team** e nella **Struttura completa**, le ultime colonne dicono come ogni persona ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): **Ore** registrate, **Giorni** con registrazioni, **Voci** (numero di registrazioni), **Commessa** (quante hanno una commessa e la loro percentuale) e **Note** da completare (voci senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono). Passa il mouse sull'intestazione per leggerne il significato completo."
+                "text": "Nella vista **Il mio team** e nella **Struttura completa**, le ultime colonne dicono come ogni persona ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): **Ore** registrate, **Giorni** con registrazioni, **Voci** (numero di registrazioni), **Commessa** (quante hanno una commessa e la loro percentuale) e **Note** da completare (voci del segnatempo senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono; le voci registrate da un task non contano). Passa il mouse sull'intestazione per leggerne il significato completo."
               },
               {
                 "type": "note",
@@ -38367,6 +38375,10 @@
                 "text": "Turning on **Create already completed** makes the task born already closed with a positive outcome: a time entry with the estimated minutes (even 0) is logged right away, without going through validation. It is not compatible with Feedback required or Validation without the matching feedback."
               },
               {
+                "type": "note",
+                "text": "Every new **time entry** also creates a completed task that mirrors it (title, type, category, links, date, times and time), assigned to whoever did the work and with no notifications. The task follows the entry: it is edited and deleted with it. While closed, only the task's status and feedback change; once reopened you can change its title and type, and the entry takes them."
+              },
+              {
                 "type": "tip",
                 "text": "By default assignees and watchers get the assignment notification on create: turn on **Do not send the opening notification** to create it without alerting them. In the detail, when editing the **Assignees**, the same idea is called **Do not notify the newly assigned** and only covers whoever you add with that save."
               },
@@ -38524,7 +38536,7 @@
               },
               {
                 "type": "note",
-                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is required (at least 10 characters describing what you did) and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too."
+                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is optional and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too."
               },
               {
                 "type": "note",
@@ -38728,25 +38740,29 @@
                   ],
                   [
                     "Category",
-                    "Optional: one of the task categories. With a task linked it is the task's own and cannot be chosen."
+                    "Optional: one of the task categories."
                   ],
                   [
                     "Notes",
-                    "Required: describe what you did in at least 10 characters (leading and trailing spaces do not count)."
+                    "Required when you log from the timesheet: describe what you did in at least 10 characters (leading and trailing spaces do not count). They become the description of the task created with the entry."
                   ],
                   [
-                    "Links: Customer, Opportunity, Work order, Activity",
+                    "Links: Customer, Opportunity, Work order",
                     "Optional, all on a single row."
                   ],
                   [
                     "Phase",
-                    "Shown only with a Work order and no Task: one of the work order's open phases, or none."
+                    "Shown only with a Work order: one of the work order's open phases, or none."
                   ]
                 ]
               },
               {
+                "type": "note",
+                "text": "Every new time entry is also a **task**: when you press **Add**, a task is created already completed with the same title, type, category, customer, opportunity, work order and phase, with the entry's date and times, its time as the estimated time you (or the person you log for) as assignee, you as requester, the default priority and importance and the entry's note as its description. No notification is sent. The task opens from the entry's **Activity** row. If you edit the entry the task changes too; if you delete the entry, the task is deleted as well (it stays only if more time has been logged on it in the meantime). If you reopen the task and change its title or type, the entry takes them; the task's customer, opportunity, work order, category and phase pass to the entry as for any task. In the reports the entry counts as linked only when it has a work order."
+              },
+              {
                 "type": "warning",
-                "text": "If you link a task in the **Activity** field, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
+                "text": "Entries logged before this change stay as they were and still have the **Activity** field. If one of them is linked to a task, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
               },
               {
                 "type": "note",
@@ -38764,7 +38780,7 @@
               },
               {
                 "type": "note",
-                "text": "Here too, and when you log time while completing a task, the **note** is required (at least 10 characters). The entry's category is the task's own, carried over automatically."
+                "text": "Here, and when you log time while completing a task (several tasks at once too), the **note** is optional: the task already says what you did. The entry's category is the task's own, carried over automatically."
               }
             ]
           },
@@ -38786,11 +38802,11 @@
               },
               {
                 "type": "paragraph",
-                "text": "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
+                "text": "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note shows, right after the title, a yellow chip with the start of the note: press it to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. When the entry has a schedule, hover the **Duration** (dotted underline) to read it. On every entry use **Open** (or click the title, which opens the entry even when you can only view it), **Delete** or Change type; if a timesheet entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry (not needed for entries logged from a task). Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
               },
               {
                 "type": "paragraph",
-                "text": "An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase, Activity) each edit on a single row. With an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil."
+                "text": "An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase) each edit on a single row. Entries logged before every time entry became a task also have **Activity**: with an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil."
               }
             ]
           },
@@ -38804,7 +38820,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (entries with no note or fewer than 10 characters, highlighted when there are any). Hover a header to read its full meaning."
+                "text": "In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (timesheet entries with no note or fewer than 10 characters, highlighted when there are any; entries logged from a task do not count). Hover a header to read its full meaning."
               },
               {
                 "type": "note",

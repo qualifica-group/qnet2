@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\PayrollCost;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -152,6 +153,21 @@ it('AC-009: the team view reports hours, days, voci, commessa share and notes to
         'work_order_entry_percentage' => null,
         'missing_note_count' => 0,
     ]);
+});
+
+it('D-13: a voce registered on a task without a note is not a note to complete; one owning its task is', function () {
+    $admin = trackingActorWith(['viewAny', 'viewAll']);
+    $member = User::factory()->create();
+    $task = Task::factory()->create();
+    TimeEntry::factory()->forUser($member)->onDate('2026-09-14')->create(['minutes' => 10, 'notes' => null, 'task_id' => $task->id]);
+    $own = Task::factory()->create();
+    $owning = TimeEntry::factory()->forUser($member)->onDate('2026-09-14')->create(['minutes' => 10, 'notes' => null, 'task_id' => $own->id]);
+    $owning->forceFill(['owns_task' => true])->save();
+    Sanctum::actingAs($admin);
+
+    $items = collect($this->getJson('/api/time-entries/stats/team?date_from=2026-09-14&date_to=2026-09-20')->assertOk()->json('data.items'))->keyBy('user.id');
+
+    expect($items[$member->id]['activity'])->toMatchArray(['entry_count' => 2, 'missing_note_count' => 1]);
 });
 
 it('AC-009: a note of 10 characters after the trim is complete, and the activity ignores voci outside the period', function () {

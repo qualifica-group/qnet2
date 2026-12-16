@@ -133,6 +133,10 @@ export function useTimeEntryDraftValues(
 /** The cascade handlers and task lock the "Contesto segnatempo" editor needs (`useTimeEntryForm`'s own). */
 export interface TimeEntryContextControls {
   isTaskLinked: boolean
+  /** Spec 0462 D-7: `false` on create and on a voce that owns its task. */
+  showTaskPicker: boolean
+  /** Spec 0462 D-13: `false` while the voce stays on a task it does not own. */
+  notesRequired: boolean
   linkedTask: TaskDetailWithPermissions | undefined
   /** The persisted fase pinned in the select's options (detail only). */
   persistedStage: RelationFieldRef | null

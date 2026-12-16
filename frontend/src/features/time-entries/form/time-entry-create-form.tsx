@@ -56,6 +56,8 @@ export function TimeEntryCreateForm({
 
   const controls: TimeEntryContextControls = {
     isTaskLinked: timeEntryForm.isTaskLinked,
+    showTaskPicker: timeEntryForm.showTaskPicker,
+    notesRequired: timeEntryForm.notesRequired,
     linkedTask: timeEntryForm.taskQuery.data,
     persistedStage: null,
     onRegistryChange: timeEntryForm.handleRegistryChange,

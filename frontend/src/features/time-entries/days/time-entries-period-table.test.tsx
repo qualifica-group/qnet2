@@ -109,10 +109,12 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     opportunity: null,
     work_order: null,
     task: null,
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '',
     updated_at: '',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }
@@ -166,16 +168,22 @@ beforeEach(() => {
 })
 
 describe('TimeEntriesPeriodTable row gating (AC-036)', () => {
-  it('hides the row actions menu and disables the type-change button when canWrite is false', () => {
+  // REQUIREMENT CHANGED (user request 2026-12-15): the title and Open follow `permissions.view`, not `canWrite`.
+  it('without canWrite, keeps only Open in the row menu and the title still opens the entry', () => {
+    const onEditEntry = vi.fn()
     const Wrapper = wrapper()
-    render(<OneDayTable canViewCost={false} canWrite={false} entries={[entry()]} onEditEntry={vi.fn()} />, {
+    render(<OneDayTable canViewCost={false} canWrite={false} entries={[entry()]} onEditEntry={onEditEntry} />, {
       wrapper: Wrapper,
     })
 
-    expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change type' })).toBeDisabled()
-    // The title itself is not openable either (`canOpenEntry` mirrors `canWrite`).
-    expect(screen.getByRole('button', { name: 'Chiamata cliente' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Chiamata cliente' }))
+    expect(onEditEntry).toHaveBeenCalledWith(1)
+
+    openMenu(screen.getByRole('button', { name: 'Actions' }))
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getByText('Open')).toBeInTheDocument()
+    expect(within(menu).queryByText('Delete')).not.toBeInTheDocument()
   })
 
   it("hides the row actions menu when the entry's own permissions deny update/delete, even with canWrite true", () => {
@@ -184,7 +192,7 @@ describe('TimeEntriesPeriodTable row gating (AC-036)', () => {
       <OneDayTable
         canViewCost={false}
         canWrite
-        entries={[entry({ permissions: { update: false, delete: false } })]}
+        entries={[entry({ permissions: { view: false, update: false, delete: false } })]}
         onEditEntry={vi.fn()}
       />,
       { wrapper: Wrapper },
@@ -250,14 +258,13 @@ describe('TimeEntriesPeriodTable columns and title (user request 2026-11-19)', (
       title: true,
       category: true,
       duration: true,
-      schedule: true,
-      task: true,
       workOrder: true,
       opportunity: true,
       registry: true,
     })
     const movable = columns.filter((column) => column.suppressMovable !== true).map((column) => column.colId)
-    expect(movable).toEqual(['title', 'category', 'duration', 'schedule', 'task', 'workOrder', 'opportunity', 'registry'])
+    // REQUIREMENT CHANGED (user request 2026-12-15): no Orario and Task columns, the schedule is the duration's tooltip.
+    expect(movable).toEqual(['title', 'category', 'duration', 'workOrder', 'opportunity', 'registry'])
     expect(columns[0]).toMatchObject({ colId: 'actions', lockPosition: 'left', pinned: 'left' })
     // `flex`/`width` would be re-pushed on a columnDefs rebuild and undo a drag.
     expect(columns.some((column) => column.flex !== undefined)).toBe(false)
@@ -267,13 +274,43 @@ describe('TimeEntriesPeriodTable columns and title (user request 2026-11-19)', (
     const longTitle = 'Chiamata cliente per la revisione completa del preventivo trimestrale'
     const Wrapper = wrapper()
     render(
-      <OneDayTable canViewCost={false} canWrite={false} entries={[entry({ title: longTitle })]} onEditEntry={vi.fn()} />,
+      <OneDayTable
+        canViewCost={false}
+        canWrite={false}
+        entries={[entry({ title: longTitle, permissions: { view: false, update: false, delete: false } })]}
+        onEditEntry={vi.fn()}
+      />,
       { wrapper: Wrapper },
     )
 
     fireEvent.focus(screen.getByRole('button', { name: longTitle }).parentElement!)
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(longTitle)
+  })
+
+  it('shows the schedule as the tooltip of the duration, only when the entry has one', async () => {
+    const Wrapper = wrapper()
+    render(
+      <OneDayTable
+        canViewCost={false}
+        canWrite
+        entries={[
+          entry({ id: 1, title: 'Con orario', start_time: '09:00', end_time: '10:30', minutes: 90 }),
+          entry({ id: 2, title: 'Senza orario', start_time: null, end_time: null, minutes: 45 }),
+        ]}
+        onEditEntry={vi.fn()}
+      />,
+      { wrapper: Wrapper },
+    )
+
+    expect(screen.queryByRole('columnheader', { name: 'Schedule' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Task' })).not.toBeInTheDocument()
+
+    fireEvent.focus(screen.getByText('45m'))
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    fireEvent.focus(screen.getByText('1h 30m'))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Schedule: 09:00 - 10:30')
   })
 })
 

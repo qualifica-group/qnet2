@@ -9,6 +9,7 @@ use App\DataObjects\TimeEntries\TimeEntryData;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Business logic for the `time-entries` resource (spec 0122, MT-B2).
@@ -21,8 +22,13 @@ use Illuminate\Support\Facades\DB;
  * the linked commessa (WorkOrderNoteSynchronizer), in the same transaction
  * as the TimeEntry row.
  *
+ * Spec 0462: a voce created without a Task creates its own (TimeEntryOwnTask),
+ * keeps it equal on update and deletes it with itself, all inside the same
+ * transaction as the voce.
+ *
  * @see TimeEntryLinkResolver
  * @see WorkOrderNoteSynchronizer
+ * @see TimeEntryOwnTask
  */
 final class TimeEntryService
 {
@@ -41,15 +47,20 @@ final class TimeEntryService
     public function __construct(
         private readonly TimeEntryLinkResolver $linkResolver,
         private readonly WorkOrderNoteSynchronizer $workOrderNoteSynchronizer,
+        private readonly TimeEntryOwnTask $ownTask,
     ) {}
 
     /**
      * Create a TimeEntry for $owner (data_contract POST). $owner is
      * resolved by the controller — the authenticated actor by default, or
      * an explicit `user_id` gated by `time-entries.manageAll` (AC-007).
+     * $actor is who registers it, the creator of its own Task (spec 0462,
+     * D-1); it defaults to $owner.
      */
-    public function create(TimeEntryData $data, User $owner): TimeEntry
+    public function create(TimeEntryData $data, User $owner, ?User $actor = null): TimeEntry
     {
+        $actor ??= $owner;
+
         // Step 1: D-5 — resolve title/registry/opportunity/work_order/task,
         // BEFORE the row exists, so a refusal creates nothing.
         $links = $this->linkResolver->resolve($data, $owner);
@@ -60,8 +71,15 @@ final class TimeEntryService
         $entry->user_id = $owner->id;
         $this->applyLinks($entry, $links);
 
-        // Step 3: mirror the note as a commessa comment and persist.
-        $this->persist($entry);
+        // Step 3: without a Task the voce creates its own (spec 0462, D-1),
+        // then mirrors the note as a commessa comment and persists.
+        DB::transaction(function () use ($entry, $actor): void {
+            if ($entry->task_id === null) {
+                $this->ownTask->create($entry, $actor);
+            }
+
+            $this->persist($entry);
+        });
 
         return $this->loadDetail($entry);
     }
@@ -76,6 +94,11 @@ final class TimeEntryService
     public function update(TimeEntry $entry, TimeEntryData $data): TimeEntry
     {
         $owner = User::query()->findOrFail($entry->user_id);
+        $ownsTask = $entry->ownsTask();
+
+        if ($ownsTask) {
+            $data = $this->ownTaskPayload($entry, $data);
+        }
 
         // Step 1: D-5 again, against the RESULTING payload. $entry's OWN
         // (pre-write) stage feeds spec 0163 D-2's "unless it changes" waiver
@@ -87,8 +110,19 @@ final class TimeEntryService
         $this->applyLinks($entry, $links);
 
         // Step 3: re-sync the commessa comment (changed text, changed or
-        // cleared commessa) and persist.
-        $this->persist($entry);
+        // cleared commessa), persist, and carry the voce onto its own Task
+        // (spec 0462, D-3), keeping the link the free resolution cleared.
+        DB::transaction(function () use ($entry, $ownsTask): void {
+            if (! $ownsTask) {
+                $this->persist($entry);
+
+                return;
+            }
+
+            $entry->task_id = $entry->getOriginal('task_id');
+            $this->persist($entry);
+            $this->ownTask->sync($entry);
+        });
 
         return $this->loadDetail($entry);
     }
@@ -98,6 +132,11 @@ final class TimeEntryService
         DB::transaction(function () use ($entry): void {
             $this->workOrderNoteSynchronizer->detach($entry);
             $entry->delete();
+
+            // Spec 0462, D-4: its own Task goes with it.
+            if ($entry->ownsTask()) {
+                $this->ownTask->deleteAfter($entry);
+            }
         });
     }
 
@@ -112,6 +151,23 @@ final class TimeEntryService
             $this->workOrderNoteSynchronizer->sync($entry);
             $entry->save();
         });
+    }
+
+    /**
+     * Spec 0462, D-3: a voce that owns its Task is resolved as a free voce;
+     * linking it to ANOTHER Task is refused.
+     *
+     * @throws ValidationException
+     */
+    private function ownTaskPayload(TimeEntry $entry, TimeEntryData $data): TimeEntryData
+    {
+        if ($data->taskId !== null && $data->taskId !== $entry->task_id) {
+            throw ValidationException::withMessages([
+                'task_id' => [__('This time entry is its own task and cannot be linked to another one.')],
+            ]);
+        }
+
+        return $data->withoutTask((string) $entry->title);
     }
 
     private function applyLinks(TimeEntry $entry, ResolvedTimeEntryLinks $links): void

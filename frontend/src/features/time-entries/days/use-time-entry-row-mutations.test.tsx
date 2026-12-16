@@ -42,10 +42,12 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     opportunity: null,
     work_order: { id: 9, code: 'WO-1', title: 'Commessa' },
     task: null,
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '',
     updated_at: '',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }
@@ -83,8 +85,56 @@ describe('useTimeEntryRowMutations', () => {
       opportunity_id: null,
       work_order_id: 9,
       task_id: null,
+      // REQUIREMENT CHANGED (spec 0462): a free voce keeps its fase on a type change.
+      work_order_stage_id: null,
     })
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
+  })
+
+  it('sends a voce that owns its task as a free one, with its own category and fase (spec 0462 AC-009)', async () => {
+    updateTimeEntryMock.mockResolvedValue(entry())
+    const { result } = renderHook(() => useTimeEntryRowMutations(), { wrapper: wrapper() })
+
+    result.current.changeType(
+      entry({
+        task: { id: 70, title: 'Chiamata cliente' },
+        owns_task: true,
+        task_category: { id: 6, name: 'Commerciale', color: 'green', icon: null },
+        work_order_stage: { id: 11, name: 'Analisi' },
+      }),
+      4,
+    )
+
+    await waitFor(() => expect(updateTimeEntryMock).toHaveBeenCalledTimes(1))
+    expect(updateTimeEntryMock).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ task_id: null, task_category_id: 6, work_order_stage_id: 11, title: 'Chiamata cliente' }),
+    )
+  })
+
+  it('keeps an older voce on its linked task, leaving category and fase to the task', async () => {
+    updateTimeEntryMock.mockResolvedValue(entry())
+    const { result } = renderHook(() => useTimeEntryRowMutations(), { wrapper: wrapper() })
+
+    result.current.changeType(entry({ task: { id: 70, title: 'Task Demo' } }), 4)
+
+    await waitFor(() => expect(updateTimeEntryMock).toHaveBeenCalledTimes(1))
+    const [, payload] = updateTimeEntryMock.mock.calls[0] as [number, Record<string, unknown>]
+    expect(payload).toMatchObject({ task_id: 70 })
+    expect(payload.task_category_id).toBeUndefined()
+    expect(payload.work_order_stage_id).toBeUndefined()
+  })
+
+  it('changes the type of a voce registered on a task even without a note (spec 0462 D-13)', async () => {
+    updateTimeEntryMock.mockResolvedValue(entry())
+    const { result } = renderHook(() => useTimeEntryRowMutations(), { wrapper: wrapper() })
+
+    result.current.changeType(entry({ task: { id: 70, title: 'Task Demo' }, notes: null }), 4)
+
+    await waitFor(() => expect(updateTimeEntryMock).toHaveBeenCalledTimes(1))
+    const [, payload] = updateTimeEntryMock.mock.calls[0] as [number, Record<string, unknown>]
+    expect(payload).toMatchObject({ task_id: 70, notes: null })
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('is a no-op when the selected type equals the current one (D-14)', () => {

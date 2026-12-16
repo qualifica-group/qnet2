@@ -89,7 +89,7 @@ class TimeEntryController extends BaseApiController
             $data = $request->toData();
             $owner = $this->ownerResolver->resolve($data->userId, $actor);
 
-            $entry = $this->service->create($data, $owner);
+            $entry = $this->service->create($data, $owner, $actor);
 
             return $this->created(new TimeEntryResource($entry));
         } catch (Throwable $exception) {

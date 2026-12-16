@@ -244,7 +244,7 @@ final class TimeEntryTeamPulseService
             'entry_count' => $entryCount,
             'work_order_entry_count' => $workOrderEntryCount,
             'work_order_entry_percentage' => $entryCount > 0 ? (int) round($workOrderEntryCount / $entryCount * 100) : null,
-            'missing_note_count' => $entries->reject(static fn (TimeEntry $entry): bool => TimeEntryNote::isComplete($entry->notes))->count(),
+            'missing_note_count' => $entries->filter(static fn (TimeEntry $entry): bool => $entry->requiresNote() && ! TimeEntryNote::isComplete($entry->notes))->count(),
         ];
     }
 }

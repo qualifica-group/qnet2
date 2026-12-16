@@ -1,8 +1,8 @@
 /**
  * "Contesto segnatempo" editor (spec 0122 D-3/D-5/MT-F2), the record's one
  * context row (spec 0226 D-2): Cliente full width, then Opportunita'/Commessa
- * side by side, then the standalone form's own Attivita' (Task) picker (D-3a — q-net keeps it commented out, the
- * document requires it here). With a Task linked, Cliente/Opportunita'/
+ * side by side, then the standalone form's own Attivita' (Task) picker (D-3a), kept only on an older voce:
+ * a new voce creates its own task (spec 0462 D-7). With a Task linked, Cliente/Opportunita'/
  * Commessa lock to the task's own values (AC-031): the server imposes them
  * regardless of what this form sends (D-5), so the picker shows them
  * read-only rather than the form's own (irrelevant) state.
@@ -76,6 +76,8 @@ interface TimeEntryContextFieldsProps {
   workOrder: RelationFieldRef | null
   task: RelationFieldRef | null
   isTaskLinked: boolean
+  /** Spec 0462 D-7: the Attivita' picker exists only on an older voce; a new one creates its own task. */
+  showTaskPicker: boolean
   taskDetail: TaskDetailWithPermissions | undefined
   /** The entry's own persisted fase (spec 0163 D-1/D-2): the "Fase" select's pin while open, or the read-only value shown once a task is linked. */
   stage: TimeEntryWorkOrderStageRef | null
@@ -92,6 +94,7 @@ export function TimeEntryContextFields({
   workOrder,
   task,
   isTaskLinked,
+  showTaskPicker,
   taskDetail,
   stage,
   onRegistryChange,
@@ -204,17 +207,19 @@ export function TimeEntryContextFields({
         </MetaField>
       ) : null}
 
-      <RelationSelectField
-        control={control}
-        name="task_id"
-        metaKey="task_id"
-        label={t('timeEntries.form.activity')}
-        resource={TASKS_FOR_SELECT_RESOURCE}
-        searchPlaceholder={selectLabels.placeholder}
-        selected={task}
-        forceDisabled={disabled}
-        {...selectLabels}
-      />
+      {showTaskPicker ? (
+        <RelationSelectField
+          control={control}
+          name="task_id"
+          metaKey="task_id"
+          label={t('timeEntries.form.activity')}
+          resource={TASKS_FOR_SELECT_RESOURCE}
+          searchPlaceholder={selectLabels.placeholder}
+          selected={task}
+          forceDisabled={disabled}
+          {...selectLabels}
+        />
+      ) : null}
     </div>
   )
 }

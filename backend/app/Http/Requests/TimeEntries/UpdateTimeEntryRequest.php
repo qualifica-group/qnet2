@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\TimeEntries;
 
 use App\DataObjects\TimeEntries\TimeEntryData;
+use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -33,6 +34,17 @@ class UpdateTimeEntryRequest extends FormRequest
     }
 
     /**
+     * Spec 0462 D-13: a voce that keeps pointing at a task it does not own was
+     * registered on that task, so its note stays optional.
+     */
+    private function staysOnOtherTask(): bool
+    {
+        $entry = $this->route('timeEntry');
+
+        return $entry instanceof TimeEntry && ! $entry->owns_task && $this->input('task_id') !== null;
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -50,7 +62,7 @@ class UpdateTimeEntryRequest extends FormRequest
             'end_time' => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:start_time', 'after:start_time'],
             'minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'task_category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('task_categories', 'id')->where(fn ($query) => $query->where('is_active', true))],
-            'notes' => TimeEntryValidationRules::notes(),
+            'notes' => $this->staysOnOtherTask() ? TimeEntryValidationRules::optionalNotes() : TimeEntryValidationRules::notes(),
             'registry_id' => ['sometimes', 'nullable', 'integer', Rule::exists('registries', 'id')],
             'opportunity_id' => ['sometimes', 'nullable', 'integer', Rule::exists('opportunities', 'id')],
             'work_order_id' => ['sometimes', 'nullable', 'integer', Rule::exists('work_orders', 'id')],

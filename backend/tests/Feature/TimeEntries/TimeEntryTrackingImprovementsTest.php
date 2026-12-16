@@ -69,7 +69,8 @@ it('AC-001: a note over 5000 characters is 422', function () {
 // AC-002 — the other write paths
 // ---------------------------------------------------------------------------
 
-it('AC-002: POST /api/tasks/{task}/time-entries enforces the note', function (?string $notes) {
+// REQUIREMENT CHANGED (spec 0462 D-13): a voce registered from a task needs no note.
+it('AC-002: POST /api/tasks/{task}/time-entries accepts a voce without a note', function () {
     $actor = trackingActorWith(['create']);
     Permission::findOrCreate('tasks.view');
     $actor->givePermissionTo('tasks.view');
@@ -77,47 +78,55 @@ it('AC-002: POST /api/tasks/{task}/time-entries enforces the note', function (?s
     $task->assignees()->attach($actor->id);
     Sanctum::actingAs($actor);
     $payload = ['date' => '2026-09-14', 'task_type_id' => trackingPayload()['task_type_id'], 'minutes' => 30];
-    $notes === null || $payload['notes'] = $notes;
 
-    $this->postJson("/api/tasks/{$task->id}/time-entries", $payload)->assertUnprocessable()->assertJsonValidationErrors('notes');
-    $this->postJson("/api/tasks/{$task->id}/time-entries", [...$payload, 'notes' => 'Attivita svolta'])->assertCreated();
-})->with('invalidNotes');
+    $this->postJson("/api/tasks/{$task->id}/time-entries", $payload)->assertCreated()->assertJsonPath('data.notes', null);
+    $this->postJson("/api/tasks/{$task->id}/time-entries", [...$payload, 'notes' => 'ok'])->assertCreated();
+    $this->postJson("/api/tasks/{$task->id}/time-entries", [...$payload, 'notes' => str_repeat('a', 5001)])
+        ->assertUnprocessable()->assertJsonValidationErrors('notes');
+});
 
-it('AC-002: completing a task with time_entry enforces the note on time_entry.notes', function (?string $notes) {
+it('AC-002: completing a task with time_entry accepts a voce without a note', function () {
     [, [$task]] = completionScenario();
-    $entry = validTimeEntryPayload();
-    $notes === null ? $entry = array_diff_key($entry, ['notes' => 1]) : $entry['notes'] = $notes;
+    $entry = array_diff_key(validTimeEntryPayload(), ['notes' => 1]);
 
-    $this->postJson("/api/tasks/{$task->id}/complete", ['time_entry' => $entry])
-        ->assertUnprocessable()->assertJsonValidationErrors('time_entry.notes');
+    $this->postJson("/api/tasks/{$task->id}/complete", ['time_entry' => $entry])->assertOk();
 
-    $this->assertDatabaseCount('time_entries', 0);
-    $this->postJson("/api/tasks/{$task->id}/complete", ['time_entry' => validTimeEntryPayload(['notes' => '1234567890'])])->assertOk();
-})->with('invalidNotes');
+    expect(TimeEntry::query()->sole()->notes)->toBeNull();
+});
 
-it('AC-002: the bulk completion enforces the note on time_entry.notes', function (?string $notes) {
+it('AC-002: the bulk completion accepts a voce without a note', function () {
     [, $tasks] = completionScenario(2);
-    $entry = validTimeEntryPayload(['minutes' => 20]);
-    $notes === null ? $entry = array_diff_key($entry, ['notes' => 1]) : $entry['notes'] = $notes;
+    $entry = array_diff_key(validTimeEntryPayload(['minutes' => 20]), ['notes' => 1]);
     $shares = array_map(fn (Task $task): array => ['task_id' => $task->id, 'minutes' => 10], $tasks);
     $payload = ['action' => 'complete', 'task_ids' => array_map(fn (Task $task): int => $task->id, $tasks), 'time_entry_shares' => $shares];
 
-    $this->postJson('/api/tasks/bulk', [...$payload, 'time_entry' => $entry])
-        ->assertUnprocessable()->assertJsonValidationErrors('time_entry.notes');
-    $this->assertDatabaseCount('time_entries', 0);
+    $this->postJson('/api/tasks/bulk', [...$payload, 'time_entry' => $entry])->assertOk();
 
-    $this->postJson('/api/tasks/bulk', [...$payload, 'time_entry' => [...$entry, 'notes' => '1234567890']])->assertOk();
     $this->assertDatabaseCount('time_entries', 2);
-})->with('invalidNotes');
+});
 
-it('AC-002: the console bulk completion refuses a short note and writes nothing', function () {
+it('AC-002: the console bulk completion accepts a short note', function () {
     [$actor, $tasks] = completionScenario(2);
     $ids = implode(',', array_map(fn (Task $task): int => $task->id, $tasks));
 
-    $this->artisan('tasks:bulk-complete', ['ids' => $ids, 'minutes' => 20, '--user' => $actor->email, '--notes' => 'corta', '--force' => true])
-        ->assertFailed();
+    $type = trackingPayload()['task_type_id'];
 
-    $this->assertDatabaseCount('time_entries', 0);
+    $this->artisan('tasks:bulk-complete', ['ids' => $ids, 'minutes' => 20, '--user' => $actor->email, '--type' => $type, '--notes' => 'corta', '--force' => true])
+        ->assertSuccessful();
+
+    $this->assertDatabaseCount('time_entries', 2);
+});
+
+it('D-13: PUT of a voce registered on a task accepts it without a note; unlinking it requires one', function () {
+    $actor = trackingActorWith(['create', 'update']);
+    $task = Task::factory()->forCreator($actor)->create();
+    $entry = TimeEntry::factory()->forUser($actor)->create(['notes' => null, 'task_id' => $task->id]);
+    Sanctum::actingAs($actor);
+    $payload = array_diff_key(trackingPayload(), ['notes' => 1]);
+
+    $this->putJson("/api/time-entries/{$entry->id}", [...$payload, 'task_id' => $task->id])->assertOk();
+    $this->putJson("/api/time-entries/{$entry->id}", [...$payload, 'task_id' => null])
+        ->assertUnprocessable()->assertJsonValidationErrors('notes');
 });
 
 // ---------------------------------------------------------------------------

@@ -174,6 +174,10 @@ const guide: HelpGuide = {
           text: 'Turning on **Create already completed** makes the task born already closed with a positive outcome: a time entry with the estimated minutes (even 0) is logged right away, without going through validation. It is not compatible with Feedback required or Validation without the matching feedback.',
         },
         {
+          type: 'note',
+          text: 'Every new **time entry** also creates a completed task that mirrors it (title, type, category, links, date, times and time), assigned to whoever did the work and with no notifications. The task follows the entry: it is edited and deleted with it. While closed, only the task\'s status and feedback change; once reopened you can change its title and type, and the entry takes them.',
+        },
+        {
           type: 'tip',
           text: 'By default assignees and watchers get the assignment notification on create: turn on **Do not send the opening notification** to create it without alerting them. In the detail, when editing the **Assignees**, the same idea is called **Do not notify the newly assigned** and only covers whoever you add with that save.',
         },
@@ -294,7 +298,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is required (at least 10 characters describing what you did) and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too.",
+          text: "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is optional and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too.",
         },
         {
           type: 'note',

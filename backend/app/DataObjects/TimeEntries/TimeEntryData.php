@@ -96,6 +96,30 @@ final readonly class TimeEntryData
     }
 
     /**
+     * Spec 0462, D-3: the payload of a voce that owns its Task, resolved as a
+     * free voce. `task_id` is dropped (null or the voce's own Task mean the
+     * same), a missing title keeps $currentTitle.
+     */
+    public function withoutTask(string $currentTitle): self
+    {
+        return new self(
+            date: $this->date,
+            taskTypeId: $this->taskTypeId,
+            minutes: $this->minutes,
+            title: $this->title ?? $currentTitle,
+            startTime: $this->startTime,
+            endTime: $this->endTime,
+            notes: $this->notes,
+            registryId: $this->registryId,
+            opportunityId: $this->opportunityId,
+            workOrderId: $this->workOrderId,
+            userId: $this->userId,
+            workOrderStageId: $this->workOrderStageId,
+            taskCategoryId: $this->taskCategoryId,
+        );
+    }
+
+    /**
      * The mass-assignable column map, EXCLUDING `user_id` and the five D-5/
      * spec-0163 link columns (`title`, `registry_id`, `opportunity_id`,
      * `work_order_id`, `task_id`, `work_order_stage_id`) — those are written

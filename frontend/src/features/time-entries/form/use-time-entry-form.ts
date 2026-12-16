@@ -33,6 +33,7 @@ import type {
   TimeEntry,
   UpdateTimeEntryPayload,
 } from '@/features/time-entries/types'
+import { noteForPayload } from '@/features/time-entries/time-entry-notes'
 
 /**
  * Server-side field names mapped back onto the form for 422 handling.
@@ -102,7 +103,8 @@ function editDefaults(entry: TimeEntry): TimeEntryFormValues {
     registry_id: entry.registry?.id ?? null,
     opportunity_id: entry.opportunity?.id ?? null,
     work_order_id: entry.work_order?.id ?? null,
-    task_id: entry.task?.id ?? null,
+    // Spec 0462 D-3: a voce that owns its task is edited as a free one.
+    task_id: entry.owns_task ? null : (entry.task?.id ?? null),
     work_order_stage_id: entry.work_order_stage?.id ?? null,
   }
 }
@@ -129,7 +131,7 @@ function buildPayload(values: TimeEntryFormValues): UpdateTimeEntryPayload {
     start_time: optionalTime(values.start_time),
     end_time: optionalTime(values.end_time),
     minutes: values.minutes as number,
-    notes: (values.notes ?? '').trim(),
+    notes: noteForPayload(values.notes),
     registry_id: isTaskLinked ? undefined : values.registry_id,
     opportunity_id: isTaskLinked ? undefined : values.opportunity_id,
     work_order_id: isTaskLinked ? undefined : values.work_order_id,
@@ -159,13 +161,18 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
     values: isEdit ? defaultValues : undefined,
     resetOptions: { keepDirtyValues: true },
   })
-  const schema = useMemo(() => buildTimeEntrySchema(t), [t])
-  useEffect(() => {
-    resolverRef.current = zodResolver(schema)
-  }, [schema])
 
   const taskId = useWatch({ control: form.control, name: 'task_id' })
   const isTaskLinked = taskId !== null
+  // Spec 0462 D-13: a voce kept on a task it does not own (its own task is never a
+  // form value, see `editDefaults`) was registered from that task: no note needed.
+  const notesRequired = !isTaskLinked
+  const schema = useMemo(() => buildTimeEntrySchema(t, notesRequired), [t, notesRequired])
+  useEffect(() => {
+    resolverRef.current = zodResolver(schema)
+  }, [schema])
+  // Spec 0462 D-7: a new voce creates its own task, so only an older voce keeps the task picker.
+  const showTaskPicker = mode.type === 'edit' && !mode.entry.owns_task
 
   // D-5: with a task linked, title/registry/opportunity/work_order are READ
   // from the task's own detail, not from the form's own (possibly stale or
@@ -281,6 +288,8 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
   return {
     form,
     isTaskLinked,
+    showTaskPicker,
+    notesRequired,
     taskQuery,
     serverError,
     clearServerError: () => setServerError(null),

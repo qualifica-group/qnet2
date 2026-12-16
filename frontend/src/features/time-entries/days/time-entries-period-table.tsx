@@ -12,6 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ICellRendererParams, IsFullWidthRowParams, RowHeightParams } from 'ag-grid-community'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
+import { NotepadText } from 'lucide-react'
 import { AG_GRID_LOCALE_EN, AG_GRID_LOCALE_IT } from '@ag-grid-community/locale'
 import {
   AlertDialog,
@@ -108,12 +109,19 @@ function DayHeaderRowRenderer({ row, node, api }: { row: DayHeaderRow } & Pick<I
   )
 }
 
-/** The open note (spec 0460 D-2): read-only, full width, scrolling when long, named by its field label. */
+/**
+ * The open note (spec 0460 D-2): read-only, full width, scrolling when long,
+ * named by its field label. Amber like the chip that opens it (user request
+ * 2026-12-15); the 18px leading matches `noteRowHeight`'s line estimate.
+ */
 function NoteRow({ entry }: { entry: TimeEntry }) {
   const { t } = useTranslation()
   return (
-    <div className="h-full overflow-y-auto border-l-2 border-primary/40 bg-muted/30 px-3 py-2 text-xs break-words whitespace-pre-wrap text-foreground">
-      <span className="mr-1.5 font-semibold text-muted-foreground">{t('timeEntries.table.noteRowLabel')}:</span>
+    <div className="h-full overflow-y-auto border-l-[3px] border-amber-400 bg-amber-50/70 px-3 py-2 text-xs leading-[18px] break-words whitespace-pre-wrap text-foreground dark:border-amber-500 dark:bg-amber-950/25">
+      <span className="mr-1.5 inline-flex items-center gap-1 align-top font-semibold text-amber-800 dark:text-amber-200">
+        <NotepadText aria-hidden="true" className="size-3" />
+        {t('timeEntries.table.noteRowLabel')}:
+      </span>
       {entry.notes}
     </div>
   )

@@ -27,10 +27,12 @@ function entry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     opportunity: null,
     work_order: null,
     task: null,
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '',
     updated_at: '',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }

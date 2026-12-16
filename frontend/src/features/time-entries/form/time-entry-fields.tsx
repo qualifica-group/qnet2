@@ -196,7 +196,12 @@ export function TimeEntryCategoryField({ control, disabled = false, selected, is
   )
 }
 
-export function TimeEntryNotesField({ control, disabled = false }: FieldProps) {
+interface NotesFieldProps extends FieldProps {
+  /** Spec 0462 D-13: `false` where the voce is registered from a task. */
+  required?: boolean
+}
+
+export function TimeEntryNotesField({ control, disabled = false, required = true }: NotesFieldProps) {
   const { t } = useTranslation()
 
   return (
@@ -205,8 +210,8 @@ export function TimeEntryNotesField({ control, disabled = false }: FieldProps) {
       name="notes"
       metaKey="notes"
       label={t('timeEntries.form.notes')}
-      description={t('timeEntries.form.notesHint', { count: NOTES_MIN_LENGTH })}
-      required
+      description={required ? t('timeEntries.form.notesHint', { count: NOTES_MIN_LENGTH }) : undefined}
+      required={required}
     >
       {({ field, disabled: fieldDisabled }) => (
         <FormControl>

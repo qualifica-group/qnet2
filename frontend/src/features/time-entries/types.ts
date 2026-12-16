@@ -44,6 +44,8 @@ export interface TimeEntryWorkOrderStageRef {
 
 /** Per-instance authorization the actor holds on a given time entry. */
 export interface TimeEntryPermissions {
+  /** Opens the (read-only without `update`) detail from the period table. */
+  view: boolean
   update: boolean
   delete: boolean
 }
@@ -69,6 +71,8 @@ export interface TimeEntry {
   opportunity: TimeEntryNamedRef | null
   work_order: TimeEntryWorkOrderRef | null
   task: TimeEntryTaskRef | null
+  /** Spec 0462 D-1/D-7: the voce created `task` and drives it (edited and deleted with it). */
+  owns_task: boolean
   /** Snapshot at write time (spec 0163 D-2): a later task/fase change never updates it. */
   work_order_stage: TimeEntryWorkOrderStageRef | null
   created_at: string
@@ -295,8 +299,8 @@ export interface CreateTimeEntryPayload {
   start_time?: string
   end_time?: string
   minutes: number
-  /** Required, at least 10 characters once trimmed (spec 0460 D-5). */
-  notes: string
+  /** Required, at least 10 characters once trimmed (spec 0460 D-5); optional on a voce kept on a task it does not own (spec 0462 D-13). */
+  notes: string | null
   registry_id?: number | null
   opportunity_id?: number | null
   work_order_id?: number | null
@@ -315,8 +319,8 @@ export interface CreateTaskTimeEntryPayload {
   start_time?: string
   end_time?: string
   minutes: number
-  /** Required, at least 10 characters once trimmed (spec 0460 D-5). */
-  notes: string
+  /** Optional: registered from the task (spec 0462 D-13). */
+  notes: string | null
 }
 
 /** Query of `GET /api/time-entries/exports/filtered` (F, single `user_id`). */

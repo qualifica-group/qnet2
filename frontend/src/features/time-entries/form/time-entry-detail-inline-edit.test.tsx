@@ -160,7 +160,7 @@ describe('TimeEntryDetail — rows (AC-001, AC-002)', () => {
 
 describe('TimeEntryDetail — permissions and lock (AC-003)', () => {
   it('offers no pencil and no Elimina without the entry permissions', () => {
-    renderDetail(buildEntry({ permissions: { update: false, delete: false } }))
+    renderDetail(buildEntry({ permissions: { view: false, update: false, delete: false } }))
 
     expect(pencilOf('timeEntries.form.title')).not.toBeInTheDocument()
     expect(pencilOf('timeEntries.form.notes')).not.toBeInTheDocument()

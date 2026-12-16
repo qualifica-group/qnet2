@@ -67,10 +67,12 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number }): TimeEntry {
     opportunity: null,
     work_order: null,
     task: { id: TASK_ID, title: 'Task Demo' },
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T08:00:00Z',
     updated_at: '2026-09-14T08:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }
@@ -206,8 +208,8 @@ describe('TaskTimeEntriesSection — create submits the task-scoped payload', ()
 
 describe('TaskTimeEntriesSection — row menu and delete', () => {
   it('gates the row menu on the entry\'s own permissions and confirms before deleting', async () => {
-    const editableEntry = buildEntry({ id: 1, notes: 'Modificabile', permissions: { update: true, delete: true } })
-    const readOnlyEntry = buildEntry({ id: 2, notes: 'Sola lettura', permissions: { update: false, delete: false } })
+    const editableEntry = buildEntry({ id: 1, notes: 'Modificabile', permissions: { view: true, update: true, delete: true } })
+    const readOnlyEntry = buildEntry({ id: 2, notes: 'Sola lettura', permissions: { view: false, update: false, delete: false } })
     fetchTaskTimeEntriesMock.mockResolvedValue(buildResponse({ items: [editableEntry, readOnlyEntry] }))
     deleteTimeEntryMock.mockResolvedValue(undefined)
     render(<TaskTimeEntriesSection taskId={TASK_ID} />, { wrapper: wrapper() })

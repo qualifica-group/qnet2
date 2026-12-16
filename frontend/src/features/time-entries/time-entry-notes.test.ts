@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isTimeEntryNoteComplete, NOTES_MIN_LENGTH } from '@/features/time-entries/time-entry-notes'
+import {
+  isTimeEntryNoteComplete,
+  noteForPayload,
+  NOTES_MIN_LENGTH,
+  timeEntryRequiresNote,
+} from '@/features/time-entries/time-entry-notes'
 
 describe('isTimeEntryNoteComplete (spec 0460 D-5)', () => {
   it('requires 10 characters', () => {
@@ -18,5 +23,21 @@ describe('isTimeEntryNoteComplete (spec 0460 D-5)', () => {
     expect(isTimeEntryNoteComplete(undefined)).toBe(false)
     expect(isTimeEntryNoteComplete('')).toBe(false)
     expect(isTimeEntryNoteComplete('          ')).toBe(false)
+  })
+})
+
+describe('timeEntryRequiresNote (spec 0462 D-13)', () => {
+  it('requires the note on a free voce and on one owning its task, not on one registered on a task', () => {
+    expect(timeEntryRequiresNote({ task: null, owns_task: false })).toBe(true)
+    expect(timeEntryRequiresNote({ task: { id: 1 }, owns_task: true })).toBe(true)
+    expect(timeEntryRequiresNote({ task: { id: 1 }, owns_task: false })).toBe(false)
+  })
+})
+
+describe('noteForPayload', () => {
+  it('trims the note and sends null when nothing is left', () => {
+    expect(noteForPayload('  Nota  ')).toBe('Nota')
+    expect(noteForPayload('   ')).toBeNull()
+    expect(noteForPayload(null)).toBeNull()
   })
 })

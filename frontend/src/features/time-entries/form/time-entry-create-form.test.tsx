@@ -13,7 +13,6 @@ import {
   validationError,
 } from '@/features/time-entries/form/time-entry-test-fixtures'
 import { fetchWorkOrderStages } from '@/features/work-orders/task-board/api'
-import type { TaskDetailWithPermissions } from '@/features/tasks/types'
 
 /**
  * Spec 0226 D-6: the create form is the detail's replica with its rows closed;
@@ -168,32 +167,14 @@ describe('TimeEntryCreateForm — invalid submit (spec 0122 AC-030)', () => {
   })
 })
 
-describe('TimeEntryCreateForm — linked task (spec 0122 AC-031, spec 0226 D-3)', () => {
-  it('locks title and links to the picked task: the title row loses its pencil', async () => {
-    fetchTaskMock.mockResolvedValue({
-      id: 40,
-      title: 'Task Demo',
-      registry_id: 88,
-      registry: { id: 88, name: 'Cliente Task' },
-      opportunity_id: null,
-      opportunity: null,
-      work_order_id: null,
-      work_order: null,
-    } as unknown as TaskDetailWithPermissions)
+// REQUIREMENT CHANGED (spec 0462 D-7): a new voce creates its own task, the form no longer links one.
+describe('TimeEntryCreateForm — no task picker (spec 0462 AC-009)', () => {
+  it('offers no "Attività" picker in the context row', () => {
     renderCreate()
 
     openRow('timeEntries.form.contextRow')
-    fireEvent.click(screen.getByRole('combobox', { name: label('timeEntries.form.activity') }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Task Demo' }))
-    await waitFor(() => expect(fetchTaskMock).toHaveBeenCalledWith(40))
 
-    const registryPicker = screen.getByRole('combobox', { name: label('timeEntries.form.registry') })
-    expect(registryPicker).toBeDisabled()
-    await waitFor(() => expect(registryPicker).toHaveTextContent('Cliente Task'))
-
-    apply()
-    expect(pencilOf('timeEntries.form.title')).not.toBeInTheDocument()
-    expect(screen.getAllByText('Task Demo').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('combobox', { name: label('timeEntries.form.activity') })).not.toBeInTheDocument()
   })
 })
 
@@ -217,42 +198,6 @@ describe('TimeEntryCreateForm — "Fase" (spec 0163 AC-008)', () => {
     await waitFor(() => expect(createTimeEntryMock).toHaveBeenCalled())
     const [payload] = createTimeEntryMock.mock.calls[0] as [Record<string, unknown>]
     expect(payload.work_order_stage_id).toBe(1)
-  })
-
-  it('does not show or send a fase once a task is linked', async () => {
-    createTimeEntryMock.mockResolvedValue(buildEntry())
-    fetchTaskMock.mockResolvedValue({
-      id: 40,
-      title: 'Task Demo',
-      registry_id: null,
-      registry: null,
-      opportunity_id: null,
-      opportunity: null,
-      work_order_id: 30,
-      work_order: { id: 30, code: 'COM-0001', title: '' },
-      // REQUIREMENT CHANGED (spec 0460): the form adopts the task's category, so the task answer carries it.
-      task_category_id: null,
-    } as unknown as TaskDetailWithPermissions)
-    renderCreate()
-
-    openRow('timeEntries.form.contextRow')
-    fireEvent.click(screen.getByRole('combobox', { name: label('timeEntries.form.activity') }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Task Demo' }))
-    await waitFor(() => expect(fetchTaskMock).toHaveBeenCalledWith(40))
-    expect(screen.queryByRole('combobox', { name: label('timeEntries.form.workOrderStage') })).not.toBeInTheDocument()
-    apply()
-
-    openRow('timeEntries.form.type')
-    fireEvent.click(await screen.findByRole('radio', { name: 'Attività' }))
-    apply()
-    openRow('timeEntries.form.scheduleRow')
-    fireEvent.change(field('timeEntries.form.minutes'), { target: { value: '01:00' } })
-    apply()
-    await fillNote()
-    submit()
-    await waitFor(() => expect(createTimeEntryMock).toHaveBeenCalled())
-    const [payload] = createTimeEntryMock.mock.calls[0] as [Record<string, unknown>]
-    expect(payload.work_order_stage_id).toBeUndefined()
   })
 })
 

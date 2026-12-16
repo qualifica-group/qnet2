@@ -239,19 +239,18 @@ describe('TaskCompleteDialog', () => {
     expect(completeTask).not.toHaveBeenCalled()
   })
 
-  it('blocks the submit with the dedicated message when the segnatempo note is under 10 characters (spec 0460 AC-011)', async () => {
+  // REQUIREMENT CHANGED (spec 0462 D-13): registered from the task, the note is optional.
+  it('completes with the segnatempo without a note, sending notes null', async () => {
     await openCompleteDialog({ requires_closure_feedback: false })
 
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
-    fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
-      target: { value: '  123456789  ' },
-    })
     fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
-    expect(await screen.findByText(label('timeEntries.form.notesTooShort').replace('{{count}}', '10'))).toBeInTheDocument()
-    expect(completeTask).not.toHaveBeenCalled()
+    await waitFor(() => expect(completeTask).toHaveBeenCalled())
+    expect(vi.mocked(completeTask).mock.calls[0][1]).toMatchObject({ time_entry: { minutes: 60, notes: null } })
+    expect(screen.queryByText(label('timeEntries.form.notesTooShort').replace('{{count}}', '10'))).not.toBeInTheDocument()
   })
 
   it('wires a 422 on time_entry.minutes inline on the segnatempo field (AC-040)', async () => {

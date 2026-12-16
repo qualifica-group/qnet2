@@ -3,7 +3,7 @@
  * D-1): the Task detail's "Nuovo intervallo" and the Completa pop-up's
  * "Segnatempo" section. Header with the selected type's colored icon, then
  * Data|Tipo, Dalle/Alle/Tempo and Note — no title and no context links, the
- * task supplies both. The standalone record (detail and create) lays the same
+ * task supplies both, and the note is optional (spec 0462 D-13). The standalone record (detail and create) lays the same
  * field controls out as rows instead (spec 0226, `time-entry-record-sections`).
  */
 
@@ -75,7 +75,7 @@ export function TimeEntryEditor({
       </div>
 
       <div className="mt-4">
-        <TimeEntryNotesField control={control} disabled={disabled} />
+        <TimeEntryNotesField control={control} disabled={disabled} required={false} />
       </div>
 
       <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">

@@ -97,4 +97,10 @@ describe('buildTimeEntrySchema notes (spec 0460 AC-011)', () => {
     expect(notesMessages('1234567890')).toEqual([])
     expect(notesMessages('  1234567890  ')).toEqual([])
   })
+
+  it('leaves the note optional on a voce kept on a task it does not own (spec 0462 D-13)', () => {
+    const result = buildTimeEntrySchema(i18n.t, false).safeParse(baseValues({ notes: null }))
+    const issues = result.success ? [] : result.error.issues.filter((issue) => issue.path[0] === 'notes')
+    expect(issues).toEqual([])
+  })
 })

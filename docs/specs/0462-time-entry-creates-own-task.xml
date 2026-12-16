@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0462-time-entry-creates-own-task" status="approved" owner="utente" date="2026-12-15">
+
+  <goal>
+    Ogni nuovo segnatempo e' anche un task: creandolo dal segnatempo nasce un task gia' completato che lo rispecchia,
+    e il collegamento manuale a un'attivita' (campo "Task" del form) sparisce per i nuovi segnatempo.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-15. Oggi `POST /api/time-entries` crea una voce libera o collegata a un task esistente
+    (`task_id`, spec 0122 D-5: il task impone titolo, collegamenti, categoria e fase). Il flusso inverso esiste gia'
+    (task nato completato con un segnatempo, `TaskCreationCompletion`, spec 0154 D-6). Nomi verificati:
+    `time_entries.task_id` (FK nullOnDelete), `tasks` (title, task_type_id, task_category_id, registry_id,
+    opportunity_id, work_order_id, work_order_stage_id, start_date, end_date, completion_date, start_time, end_time,
+    estimated_minutes, creator_id, requester_id), `TaskStatusSystemKey::ClosedPositive`, `TaskDefaultLookupResolver`,
+    `TaskStageGuard`, `TaskTimeEntryLinkRealigner` (spec 0443), `TaskTimeEntryStageRealigner` (spec 0167),
+    `TimeEntry::isLinkedToTaskOrWorkOrder()` (spec 0444 D-9).
+  </context>
+
+  <decisions>
+    D-1 `POST /api/time-entries` senza `task_id` crea, nella stessa transazione, un task che rispecchia la voce:
+        titolo, tipologia, categoria, cliente, opportunita', commessa e fase della voce; data inizio, fine e
+        completamento = giorno della voce; orari della voce; tempo stimato = minuti della voce; stato
+        `closed_positive`; assegnatario = titolare della voce; creatore = chi registra; richiedente = chi registra (D-12); descrizione = nota della voce (D-14);
+        priorita'/importanza di default. La voce viene salvata con `task_id` di quel task e
+        `time_entries.owns_task = true`.
+    D-2 Nessuna notifica per il task creato dalla voce (ne' assegnazione ne' chiusura).
+    D-3 Modifica di una voce che possiede il suo task (`owns_task` con `task_id` valorizzato): la voce si valida
+        come voce libera (titolo, collegamenti, categoria e fase scelti nella voce) e il task si aggiorna di
+        conseguenza (stessi campi di D-1). Un `task_id` diverso dal proprio e' 422; `task_id` nullo o uguale al
+        proprio sono equivalenti. Le altre voci eventualmente registrate su quel task seguono i suoi collegamenti
+        (spec 0443) e la sua fase (spec 0167).
+    D-4 Eliminando la voce si elimina anche il suo task, se il task non ha sottotask ne' altre voci; altrimenti il
+        task resta.
+    D-5 Modifica del task dalla pagina task: oltre ai collegamenti (spec 0443), titolo e tipologia del task passano
+        alle voci che lo possiedono. Eliminando il task, la voce resta (FK nullOnDelete) e torna una voce libera.
+    D-6 Conteggio delle voci "da task o commessa" (spec 0444 D-9): una voce che possiede il suo task conta solo se
+        ha una commessa, come una voce libera.
+    D-7 Frontend: nel form di creazione del segnatempo il campo "Task" non c'e' piu'. Nel dettaglio di una voce che
+        possiede il suo task il task e' mostrato come link, i campi restano modificabili e non c'e' il selettore
+        del task. Le voci gia' esistenti (libere o collegate a un task) restano come sono.
+    D-8 Contratto: `TimeEntry` guadagna `owns_task: boolean`. `POST /api/time-entries` con `task_id` resta valido
+        (client API esterni): la voce si collega a quel task come prima, senza creare un task.
+    D-9 Nessun recupero sulle voci gia' esistenti.
+    D-10 Tabella del periodo (richiesta utente 2026-12-15): tolte le colonne Task e Orario; l'orario (se c'e') e' il
+        tooltip della Durata. Il titolo apre la voce per chi puo' vederla (`TimeEntry.permissions.view`, nuovo nel
+        contratto, dalla policy `view`), anche in sola lettura; Apri segue lo stesso permesso. La nota dopo il titolo
+        e' un'etichetta gialla cliccabile (come la nota di giornata) che apre e chiude la nota sotto la riga; la
+        freccia in testa alla riga non c'e' piu'. Riga della nota aperta nello stesso tono.
+    D-11 Segnatempo di un'altra persona (richiesta utente 2026-12-15): sopra le voci, una fascia "Stai guardando il
+        segnatempo di <nome>" con "Torna al mio segnatempo" (vista personale, filtro Utente tolto). Vale per il
+        membro aperto dalla tabella team e per il filtro Utente.
+    D-12 Campi obbligatori del task (richiesta utente 2026-12-16): il task nasce con tutti i campi che il form task
+        richiede. Richiedente = chi crea il segnatempo (lo stesso del creatore; sostituisce il richiedente vuoto di
+        D-1), invariato alle modifiche della voce. Priorita' e importanza = la riga predefinita, altrimenti la prima
+        attiva per ordine. Titolo, tipo, scadenza (= giorno voce) e assegnatario vengono gia' dalla voce.
+    D-13 Nota (richiesta utente 2026-12-16, RETTIFICA spec 0460 D-5): obbligatoria (min 10 dopo il trim) solo sulle
+        voci del segnatempo: `POST /api/time-entries` e `PUT` di una voce libera o proprietaria del suo task. Facoltativa
+        (nullable, max 5000, nessun minimo) sulle voci registrate da un task: `POST /api/tasks/{task}/time-entries`,
+        completamento singolo e massivo (`TimeEntryValidationRules::rules()` -> `optionalNotes()`, anche il comando
+        `tasks:bulk-complete`) e `PUT` di una voce che resta su un task non suo. `TimeEntry::requiresNote()`; la vista
+        team conta tra le "note da completare" solo le voci che la richiedono. FE: schema del task senza regola della
+        nota, `buildTimeEntrySchema(t, notesRequired)`, campo Note senza asterisco nei form del task, "Cambia tipo" in
+        riga non chiede la nota a una voce registrata da un task; nota vuota inviata come null.
+    D-14 Descrizione del task (richiesta utente 2026-12-16): la nota della voce e' la descrizione del task generato e
+        la segue alle modifiche della voce (D-3).
+  </decisions>
+
+  <scope>
+    <in>
+      <item>BE: migrazione `time_entries.owns_task`; `App\Services\TimeEntries\TimeEntryOwnTask`; `TimeEntryService`
+        (create/update/delete); `TimeEntryData::withoutTask()`; `TimeEntry::ownsTask()`; `TimeEntryResource`
+        `owns_task`; `TaskTimeEntryLinkRealigner` (titolo/tipologia verso le voci proprietarie).</item>
+      <item>FE: form segnatempo senza campo Task in creazione e sulle voci proprietarie; cambio tipo in riga.</item>
+      <item>Guide in-app IT/EN `time-entries` e `tasks`, `guides.json`; manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Recupero delle voci esistenti.</item>
+      <item>Marcatura o filtro dei task creati dal segnatempo (decisione utente: restano come gli altri task).</item>
+      <item>Registrazioni dal task (`POST /api/tasks/{task}/time-entries`, completamento, azioni massive): il task
+        esiste gia', nessun task nuovo.</item>
+    </out>
+  </scope>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Un POST senza `task_id` crea un task `closed_positive` con i campi di D-1, assegnato al titolare, e la voce ha `task_id` di quel task e `owns_task = true`; non parte nessuna notifica.</criterion>
+    <criterion id="AC-002">Un POST per un altro utente (manageAll) crea il task con creatore = chi registra e assegnatario = l'altro utente.</criterion>
+    <criterion id="AC-003">Un POST con `task_id` collega la voce a quel task senza crearne un altro (`owns_task = false`).</criterion>
+    <criterion id="AC-004">Un POST rifiutato (422, es. fase chiusa) non crea ne' la voce ne' il task.</criterion>
+    <criterion id="AC-005">Un PUT su una voce proprietaria cambia titolo, collegamenti, categoria, data, orari e minuti della voce e del suo task; con `task_id` uguale al proprio o nullo il risultato e' lo stesso; con un altro `task_id` e' 422.</criterion>
+    <criterion id="AC-006">Un DELETE su una voce proprietaria elimina anche il task; se il task ha un'altra voce il task resta.</criterion>
+    <criterion id="AC-007">Un PATCH del titolo/tipologia del task aggiorna le voci che lo possiedono e non le altre voci del task.</criterion>
+    <criterion id="AC-008">Il conteggio delle voci "da task o commessa" non conta una voce proprietaria senza commessa.</criterion>
+    <criterion id="AC-009">FE: il form di creazione non mostra il campo Task; il cambio tipo in riga di una voce proprietaria invia `task_id` nullo con titolo, categoria e fase della voce.</criterion>
+  </acceptance_criteria>
+
+</spec>

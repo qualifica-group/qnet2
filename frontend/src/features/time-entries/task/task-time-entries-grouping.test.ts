@@ -22,10 +22,12 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number; date: string; 
     opportunity: null,
     work_order: null,
     task: null,
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T10:00:00Z',
     updated_at: '2026-09-14T10:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }

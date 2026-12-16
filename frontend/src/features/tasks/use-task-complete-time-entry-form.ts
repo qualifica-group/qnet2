@@ -34,6 +34,7 @@ import {
 import { useTimeEntryTypeOptions } from '@/features/time-entries/form/time-entry-type-picker'
 import type { TaskTypeForSelectItem } from '@/features/task-types/for-select-api'
 import type { CompleteTaskTimeEntryPayload } from '@/features/tasks/types'
+import { noteForPayload } from '@/features/time-entries/time-entry-notes'
 
 /** `time_entry.*` server field keys the `/complete` 422 carries (D-1/D-3). */
 const TIME_ENTRY_SERVER_ERROR_FIELDS: Path<TaskTimeEntryFormValues>[] = [
@@ -77,7 +78,7 @@ function buildPayload(values: TaskTimeEntryFormValues): CompleteTaskTimeEntryPay
     minutes: values.minutes as number,
     start_time: values.start_time,
     end_time: values.end_time,
-    notes: (values.notes ?? '').trim(),
+    notes: noteForPayload(values.notes),
   }
 }
 

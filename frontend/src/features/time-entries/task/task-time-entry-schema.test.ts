@@ -27,7 +27,8 @@ beforeAll(async () => {
   await i18n.changeLanguage('it')
 })
 
-describe('buildTaskTimeEntrySchema notes (spec 0460 AC-011)', () => {
+// REQUIREMENT CHANGED (spec 0462 D-13): the note of a voce registered from a task is optional.
+describe('buildTaskTimeEntrySchema notes (spec 0462 D-13)', () => {
   const schema = () => buildTaskTimeEntrySchema(i18n.t)
   const notesMessages = (notes: string | null) => {
     const result = schema().safeParse(baseValues({ notes }))
@@ -38,8 +39,8 @@ describe('buildTaskTimeEntrySchema notes (spec 0460 AC-011)', () => {
     expect(schema().safeParse(baseValues()).success).toBe(true)
   })
 
-  it.each([null, '', '         ', '123456789', '   123456789   '])('blocks the incomplete note %j with the dedicated message', (notes) => {
-    expect(notesMessages(notes)).toEqual([i18n.t('timeEntries.form.notesTooShort', { count: 10 })])
+  it.each([null, '', '         ', '123456789', '   123456789   '])('accepts the short or missing note %j', (notes) => {
+    expect(notesMessages(notes)).toEqual([])
   })
 
   it('accepts a note of exactly 10 characters, also surrounded by spaces', () => {

@@ -218,7 +218,7 @@ function TimeEntryActivityRecordSection({ values, form, inline, controls, canEdi
         label={t('timeEntries.form.notes')}
         inline={inline}
         canEdit={canEdit}
-        editor={<TimeEntryNotesField control={control} />}
+        editor={<TimeEntryNotesField control={control} required={controls.notesRequired} />}
       >
         <TextValue value={values.notes} />
       </RecordInlineField>
@@ -247,6 +247,7 @@ function TimeEntryContextRecordSection({ values, form, inline, controls, canEdit
               task={values.task}
               stage={controls.persistedStage}
               isTaskLinked={controls.isTaskLinked}
+              showTaskPicker={controls.showTaskPicker}
               taskDetail={controls.linkedTask}
               onRegistryChange={controls.onRegistryChange}
               onOpportunityItemChange={controls.onOpportunityItemChange}

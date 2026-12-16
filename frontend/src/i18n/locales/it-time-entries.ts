@@ -95,7 +95,6 @@ export const timeEntries = {
     title: 'Titolo',
     duration: 'Durata',
     schedule: 'Orario',
-    task: 'Task',
     workOrder: 'Commessa',
     opportunity: 'Opportunità',
     registry: 'Cliente',

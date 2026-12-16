@@ -104,15 +104,21 @@ function addTimeRangeIssue(values: RefinedValues, ctx: z.RefinementCtx, t: TFunc
   }
 }
 
-/** Builds the time entry form schema, translated with the caller's `t`. */
-export function buildTimeEntrySchema(t: TFunction) {
+/**
+ * Builds the time entry form schema, translated with the caller's `t`.
+ * `notesRequired` is false only for a voce kept on a task it does not own
+ * (spec 0462 D-13).
+ */
+export function buildTimeEntrySchema(t: TFunction, notesRequired: boolean = true) {
   return z.object(baseFields()).superRefine((values, ctx) => {
     addTitleIssue(values, ctx, t)
     addDateIssue(values, ctx, t)
     addTaskTypeIssue(values, ctx, t)
     addMinutesIssue(values, ctx, t)
     addTimeRangeIssue(values, ctx, t)
-    addNotesIssue(values.notes, ctx, t)
+    if (notesRequired) {
+      addNotesIssue(values.notes, ctx, t)
+    }
   })
 }
 

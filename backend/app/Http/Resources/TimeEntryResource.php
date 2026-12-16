@@ -68,10 +68,14 @@ class TimeEntryResource extends JsonResource
             'opportunity' => $this->nameRef($entry->opportunity),
             'work_order' => $this->workOrderRef($entry->workOrder),
             'task' => $this->taskRef($entry->task),
+            // Spec 0462, D-7: the voce created this Task and drives it.
+            'owns_task' => $entry->ownsTask(),
             'work_order_stage' => $this->nameRef($entry->workOrderStage),
             'created_at' => $entry->created_at?->toIso8601String(),
             'updated_at' => $entry->updated_at?->toIso8601String(),
             'permissions' => [
+                // The period table opens the read-only detail off this one (user request 2026-12-15).
+                'view' => $user !== null && $user->can('view', $entry),
                 'update' => $user !== null && $user->can('update', $entry),
                 'delete' => $user !== null && $user->can('delete', $entry),
             ],

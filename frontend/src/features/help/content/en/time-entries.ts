@@ -34,15 +34,19 @@ const guide: HelpGuide = {
             ['Title, Date, Type', 'Required (type: for example meeting or call).'],
             ['Schedule: From / To', 'Optional, but if you set one you need both.'],
             ['Schedule: Time', 'Minutes, from 1 to 1440; calculated from the times, editable by hand.'],
-            ['Category', 'Optional: one of the task categories. With a task linked it is the task\'s own and cannot be chosen.'],
-            ['Notes', 'Required: describe what you did in at least 10 characters (leading and trailing spaces do not count).'],
-            ['Links: Customer, Opportunity, Work order, Activity', 'Optional, all on a single row.'],
-            ['Phase', 'Shown only with a Work order and no Task: one of the work order\'s open phases, or none.'],
+            ['Category', 'Optional: one of the task categories.'],
+            ['Notes', 'Required when you log from the timesheet: describe what you did in at least 10 characters (leading and trailing spaces do not count). They become the description of the task created with the entry.'],
+            ['Links: Customer, Opportunity, Work order', 'Optional, all on a single row.'],
+            ['Phase', 'Shown only with a Work order: one of the work order\'s open phases, or none.'],
           ],
         },
         {
+          type: 'note',
+          text: "Every new time entry is also a **task**: when you press **Add**, a task is created already completed with the same title, type, category, customer, opportunity, work order and phase, with the entry's date and times, its time as the estimated time you (or the person you log for) as assignee, you as requester, the default priority and importance and the entry's note as its description. No notification is sent. The task opens from the entry's **Activity** row. If you edit the entry the task changes too; if you delete the entry, the task is deleted as well (it stays only if more time has been logged on it in the meantime). If you reopen the task and change its title or type, the entry takes them; the task's customer, opportunity, work order, category and phase pass to the entry as for any task. In the reports the entry counts as linked only when it has a work order.",
+        },
+        {
           type: 'warning',
-          text: "If you link a task in the **Activity** field, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
+          text: "Entries logged before this change stay as they were and still have the **Activity** field. If one of them is linked to a task, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was).",
         },
         {
           type: 'note',
@@ -60,7 +64,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: "Here too, and when you log time while completing a task, the **note** is required (at least 10 characters). The entry's category is the task's own, carried over automatically.",
+          text: "Here, and when you log time while completing a task (several tasks at once too), the **note** is optional: the task already says what you did. The entry's category is the task's own, carried over automatically.",
         },
       ],
     },
@@ -82,11 +86,11 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note has an arrow at the start of the row, before the type icon, and the start of the note after the title: press the arrow to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. On every entry use **Open** (or click the title), **Delete** or Change type; if the entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
+          text: "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note shows, right after the title, a yellow chip with the start of the note: press it to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. When the entry has a schedule, hover the **Duration** (dotted underline) to read it. On every entry use **Open** (or click the title, which opens the entry even when you can only view it), **Delete** or Change type; if a timesheet entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry (not needed for entries logged from a task). Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order.",
         },
         {
           type: 'paragraph',
-          text: 'An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase, Activity) each edit on a single row. With an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil.',
+          text: 'An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase) each edit on a single row. Entries logged before every time entry became a task also have **Activity**: with an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil.',
         },
       ],
     },
@@ -100,7 +104,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (entries with no note or fewer than 10 characters, highlighted when there are any). Hover a header to read its full meaning.',
+          text: 'In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (timesheet entries with no note or fewer than 10 characters, highlighted when there are any; entries logged from a task do not count). Hover a header to read its full meaning.',
         },
         {
           type: 'note',
