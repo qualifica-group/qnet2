@@ -18,17 +18,18 @@
 - Limite noto: se la lista e' troncata (oltre `table-filter-values.limit`, 2000) la ricerca lato server confronta il testo con gli id.
 - Test: `relation-filter-labels.test.ts`; Pest `tests/Feature/CustomFields` + `RequestManagement` verdi tranne 2 fallimenti preesistenti (gia' rossi su HEAD): `ProvinceRelationTargetTest` (ordine 'formalab-classes'/'provinces') e `RequestManagementAllColumnsSortFilterTest` ("managers is not sortable").
 
-## One-shot ripristino offerte 33134/33133/33116 a prima delle modifiche dell'utente 145 (richiesta utente 2026-12-16)
+## One-shot ripristino offerte 33134/33133 a prima delle modifiche dell'utente 145 (richiesta utente 2026-12-16)
 
 - `RequestTransferRevertSeeder` (`php artisan db:seed --class=RequestTransferRevertSeeder --force`): per offerta elimina task (figli prima), commessa (`WorkOrderService::delete`) e contratto (`ContractLifecycleManager::deleteContract`) nati dal "Da convocare", rimette l'offerta sull'opportunita' della persona, ripristina campi/titolo/gestori (offerta + opportunita' d'origine) e cancella l'opportunita' creata dal trasferimento; log `transfer.reverted`. Valori di prima letti dal log e fissati nella costante `OFFERS`.
-- Salta l'offerta gia' ripristinata, con documenti contabili sulla commessa, o con contratto/commessa/task toccati da altri. 33116 resta saltata: proforma n. 13134 (149,20) emessa da Anna Venere sulla commessa 17021 -> decisione utente in sospeso.
+- Salta l'offerta gia' ripristinata, con documenti contabili sulla commessa, o con contratto/commessa/task toccati da altri.
+- 33116 tolta dal ripristino (decisione utente 2026-12-16): proforma n. 13134 emessa sulla commessa 17021, la commessa va bene e non si annulla. Resta sulla Regione; le si collega solo l'Anagrafica Utente (33267 Giovanni Palmese, dal log) con `RequestUserRegistryBackfillSeeder`.
 - Prova a secco sul DB locale in transazione annullata: 33134 e 33133 ripristinate, 33116 saltata, nessuna mail, rilancio senza effetti. Test: `tests/Feature/Seeding/RequestTransferRevertSeederTest.php`.
 - Su 33134 resta l'"Anagrafica Utente" 33286 messa dall'utente 3 alle 14:23 (dopo le modifiche, non dell'utente 145).
 
 ## One-shot "Anagrafica Utente" delle richieste passate alla Regione (richiesta utente 2026-12-16)
 
-- `RequestUserRegistryBackfillSeeder` (`php artisan db:seed --class=RequestUserRegistryBackfillSeeder --force` in produzione, dopo il deploy): riempie `attribute_values.user_registry` di 14 richieste Orientamento specialistico (export request-management-export-58) col cliente spostato su "Regione Campania_APL_PAL". 12 dal log (`from` dell'ultimo `registry_transferred` della quote), 2 per nome confermati dall'utente (32913 -> 21768 Ballabile, 29514 -> 30374 Pezzella). 32977 (Pagano Vincenzo) non ha anagrafica: esclusa, va creata a mano.
-- Scrive con `QuoteAttributeValueWriter` (validazione + sync verso le commesse), `saveQuietly`, log `user_registry.backfilled`; non sovrascrive un campo pieno, idempotente. Prova in sola lettura sul DB locale: 14/14 risolte e valide.
+- `RequestUserRegistryBackfillSeeder` (`php artisan db:seed --class=RequestUserRegistryBackfillSeeder --force` in produzione, dopo il deploy): riempie `attribute_values.user_registry` di 15 richieste Orientamento specialistico (export request-management-export-58 + 33116) col cliente spostato su "Regione Campania_APL_PAL". 13 dal log (`from` dell'ultimo `registry_transferred` della quote), 2 per nome confermati dall'utente (32913 -> 21768 Ballabile, 29514 -> 30374 Pezzella). 32977 (Pagano Vincenzo) non ha anagrafica: esclusa, va creata a mano.
+- Scrive con `QuoteAttributeValueWriter` (validazione + sync verso le commesse), `saveQuietly`, log `user_registry.backfilled`; non sovrascrive un campo pieno, idempotente. Prova in sola lettura sul DB locale: 14/14 risolte e valide; 33116 provata in transazione annullata: 33267 scritto sulla richiesta e propagato alla commessa 17021.
 - Test: `tests/Feature/Seeding/RequestUserRegistryBackfillSeederTest.php`. Fallimenti che c'erano gia' (non toccati): `QualificaSampleDataSeederTest`, `SeedSampleDataCommandTest` (conteggi).
 
 ## Export dal tab di categoria con filtri su colonne `attr.*` (bug utente 2026-12-16, Gestione Richieste)

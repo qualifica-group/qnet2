@@ -72,6 +72,16 @@ it('fills the field from the latest client transfer in the log and from the name
         ->and(Activity::query()->where('event', 'user_registry.backfilled')->where('subject_id', 33126)->value('properties')['source'])->toBe('activity_log');
 });
 
+it('fills 33116, which keeps its commessa, from its client transfer', function () {
+    $category = userRegistryBackfillCategory();
+    $person = Registry::factory()->withPersonalData()->create();
+    userRegistryBackfillTransfer(userRegistryBackfillQuote(33116, $category), $person->id);
+
+    $this->seed(RequestUserRegistryBackfillSeeder::class);
+
+    expect(userRegistryBackfillValue(33116))->toBe($person->id);
+});
+
 it('never overwrites a filled field, skips what it cannot resolve and changes nothing on a re-run', function () {
     $category = userRegistryBackfillCategory();
     $kept = Registry::factory()->withPersonalData()->create();

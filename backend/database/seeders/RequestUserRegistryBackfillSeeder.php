@@ -16,12 +16,14 @@ use Spatie\Activitylog\Models\Activity;
  * One-shot (user request 2026-12-16):
  * `php artisan db:seed --class=RequestUserRegistryBackfillSeeder --force`.
  *
- * Fills the "Anagrafica Utente" flexible field (`user_registry`) of 14
+ * Fills the "Anagrafica Utente" flexible field (`user_registry`) of 15
  * Orientamento specialistico requests whose client was moved from the
  * person's own registry to "Regione Campania_APL_PAL" and the field left
  * empty (export request-management-export-58):
- *  - 12 from the activity log: the `from` registry of the request's latest
- *    client transfer (`registry_transferred`);
+ *  - 13 from the activity log: the `from` registry of the request's latest
+ *    client transfer (`registry_transferred`). 33116 is among them: it stays
+ *    on the Regione with its commessa (proforma issued), only the field is
+ *    filled (user decision 2026-12-16);
  *  - 2 born with the Regione as client (no transfer in the log): the one
  *    registry carrying the person's name the opportunity is named after,
  *    confirmed by the user.
@@ -45,7 +47,7 @@ class RequestUserRegistryBackfillSeeder extends Seeder
     private const string SOURCE_NAME = 'name_match';
 
     /** @var list<int> */
-    private const array FROM_LOG_QUOTE_IDS = [33126, 33113, 33109, 32954, 32952, 32926, 32897, 32888, 32885, 32789, 32737, 32133];
+    private const array FROM_LOG_QUOTE_IDS = [33126, 33116, 33113, 33109, 32954, 32952, 32926, 32897, 32888, 32885, 32789, 32737, 32133];
 
     /** @var array<int, int> quote id => registry id */
     private const array NAME_MATCHED = [32913 => 21768, 29514 => 30374];

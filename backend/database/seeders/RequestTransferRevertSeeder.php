@@ -26,20 +26,22 @@ use Spatie\Activitylog\Models\Activity;
  * One-shot (user request 2026-12-16):
  * `php artisan db:seed --class=RequestTransferRevertSeeder --force`.
  *
- * Puts offers 33134, 33133 and 33116 back as they were before one operator
+ * Puts offers 33134 and 33133 back as they were before one operator
  * (ACTOR_ID) worked on them on 2026-12-16, read from the activity log: she
  * moved each one from the person's registry to "Regione Campania_APL_PAL"
- * (a new opportunity), then changed its fields and team and, for two of
- * them, moved it to "Da convocare", which opened a contract, a commessa and
- * its tasks. For each offer:
+ * (a new opportunity), then changed its fields and team and, where she
+ * moved it to "Da convocare", opened a contract, a commessa and its tasks.
+ * 33116 is not reverted: its commessa is kept (proforma issued) and only its
+ * "Anagrafica Utente" is filled, by RequestUserRegistryBackfillSeeder (user
+ * decision 2026-12-16). For each offer:
  *  1. the tasks, commessa and contract born from her work are deleted;
  *  2. the offer goes back onto the person's own opportunity;
  *  3. its fields, title and team, and the team of that opportunity, get
  *     their values from before her edits;
  *  4. the opportunity the transfer created is deleted.
  * An offer no longer on that opportunity, whose commessa has accounting
- * documents (33116: proforma 13134 issued by the accounting office), or whose
- * contract, commessa or tasks someone else touched, is skipped. Re-running it changes nothing.
+ * documents (e.g. an issued proforma), or whose contract, commessa or tasks
+ * someone else touched, is skipped. Re-running it changes nothing.
  */
 class RequestTransferRevertSeeder extends Seeder
 {
@@ -66,13 +68,6 @@ class RequestTransferRevertSeeder extends Seeder
             'transferred' => 35158,
             'managers' => [null, 22],
             'fields' => ['quote_workflow_status_id' => 536, 'commercial_id' => null, 'company_id' => null, 'company_site_id' => null, 'layout_id' => 1, 'payment_method_id' => null],
-            'automatic_title' => true,
-        ],
-        33116 => [
-            'origin' => 35131,
-            'transferred' => 35157,
-            'managers' => [null, 20],
-            'fields' => ['quote_workflow_status_id' => 354, 'commercial_id' => null, 'company_id' => null, 'company_site_id' => null, 'layout_id' => 1, 'payment_method_id' => null],
             'automatic_title' => true,
         ],
     ];
