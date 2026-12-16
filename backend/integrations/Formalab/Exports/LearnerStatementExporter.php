@@ -8,6 +8,7 @@ use Integrations\Formalab\Http\Requests\LearnerStatementRequest;
 use Integrations\Formalab\Services\LearnerStatement\LearnerStatement;
 use Integrations\Formalab\Services\LearnerStatement\StatementLearner;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
@@ -59,6 +60,12 @@ final class LearnerStatementExporter
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Prospetto Contabile');
 
+        $this->writeStatementSheet($sheet, $statement);
+    }
+
+    /** The whole statement on one sheet (also one sheet per work order of the bulk export, spec 0460). */
+    public function writeStatementSheet(Worksheet $sheet, LearnerStatement $statement): void
+    {
         $this->summary->write($sheet, $statement, null, 0);
         $table = $this->learners->write($sheet, $statement, $statement->calculator->learners(), null);
         $this->tables->write($sheet, $statement->calculator, $table['end_row'], $table['last_column']);

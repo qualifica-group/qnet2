@@ -31,6 +31,26 @@ return [
             'total' => 'TOTALE COSTI',
         ],
     ],
+    'learner_statements' => [
+        'too_many' => 'Troppe commesse selezionate per il prospetto contabilita\' discenti (massimo :max).',
+        'none_eligible' => 'Nessuna delle commesse selezionate ha un prospetto contabilita\' discenti (categoria di formazione con la classe Formalab scelta).',
+        'unexpected_error' => 'errore imprevisto, dettagli nel log',
+        'columns' => [
+            'code' => 'Commessa',
+            'title' => 'Titolo',
+            'edition' => 'Classe Formalab',
+            'sheet' => 'Foglio',
+            'outcome' => 'Esito',
+        ],
+        'outcomes' => [
+            'ok' => 'OK',
+            'not_training' => 'Commessa non di formazione: saltata',
+            'no_class' => 'Nessuna classe Formalab collegata: saltata',
+            'class_unavailable' => 'Classe non disponibile in Formalab: saltata',
+            'no_learners' => 'Nessun discente in Formalab: saltata',
+            'error' => 'Errore: :message',
+        ],
+    ],
     'category' => [
         'enabled_inherited' => 'Il collegamento a Formalab si decide sulla categoria radice: questa categoria lo eredita.',
         'attribute_not_in_category' => 'Questo campo non e\' un attributo commessa della categoria.',

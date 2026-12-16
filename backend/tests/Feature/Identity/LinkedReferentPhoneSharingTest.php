@@ -145,3 +145,55 @@ it('contacts endpoint: an anagrafica card accepts the phone of its linked refere
         'value' => LINKED_SHARED_PHONE,
     ])->assertCreated();
 });
+
+// Support request 2026-12-16: the number of a linked referente is free even
+// when other companies of theirs already hold it (the owner's mobile used as
+// the number of each company). A number only another company holds is not.
+
+it('registry create: accepts the phone of a linked referente that other companies also hold', function () {
+    $referent = Referent::factory()->create();
+    linkedPhoneCard($referent, LINKED_SHARED_PHONE);
+    $sibling = Registry::factory()->create();
+    $sibling->referents()->sync([$referent->id]);
+    linkedPhoneCard($sibling, LINKED_SHARED_PHONE);
+    linkedPhoneCard(Registry::factory()->create(), LINKED_SHARED_PHONE);
+    Sanctum::actingAs(linkedPhoneActor(['registries.create']));
+
+    $this->postJson('/api/registries', [
+        'is_supplier' => false,
+        'referent_ids' => [$referent->id],
+        'personal_data' => linkedPhoneProfile(LINKED_SHARED_PHONE),
+    ])->assertCreated();
+});
+
+it('registry create: still refuses a phone another company holds when the linked referente does not', function () {
+    $referent = Referent::factory()->create();
+    linkedPhoneCard($referent, '3330000001');
+    $sibling = Registry::factory()->create();
+    $sibling->referents()->sync([$referent->id]);
+    linkedPhoneCard($sibling, LINKED_SHARED_PHONE);
+    Sanctum::actingAs(linkedPhoneActor(['registries.create']));
+
+    $this->postJson('/api/registries', [
+        'is_supplier' => false,
+        'referent_ids' => [$referent->id],
+        'personal_data' => linkedPhoneProfile(LINKED_SHARED_PHONE),
+    ])->assertStatus(422)->assertJsonValidationErrors(['personal_data.contacts.0.value' => 'already assigned']);
+});
+
+it('contacts endpoint: an anagrafica card accepts its linked referente phone that another company also holds', function () {
+    $referent = Referent::factory()->create();
+    linkedPhoneCard($referent, LINKED_SHARED_PHONE);
+    linkedPhoneCard(Registry::factory()->create(), LINKED_SHARED_PHONE);
+    $registry = Registry::factory()->create();
+    $registry->referents()->sync([$referent->id]);
+    $card = linkedPhoneCard($registry, null);
+    Sanctum::actingAs(linkedPhoneActor(['registries.update']));
+
+    $this->postJson('/api/contacts', [
+        'contactable_type' => 'personal_data',
+        'contactable_id' => $card->id,
+        'type' => 'phone',
+        'value' => LINKED_SHARED_PHONE,
+    ])->assertCreated();
+});

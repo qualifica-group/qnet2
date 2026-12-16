@@ -103,3 +103,23 @@ describe('CompanySiteDetailView — what it shows', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
   })
 })
+
+describe('CompanySiteDetailView — Responsabili (spec 0462 AC-007)', () => {
+  it('shows the six responsibles with the user or an empty value', () => {
+    renderDetail(
+      companySiteFixture({
+        responsible_proforma_id: 4,
+        responsible_proforma: { id: 4, label: 'Anna Rossi' },
+      }),
+    )
+
+    expect(screen.getByRole('heading', { name: 'Responsibles' })).toBeInTheDocument()
+    expect(screen.getByText('Accounting manager')).toBeInTheDocument()
+    expect(screen.getByText('RDA manager')).toBeInTheDocument()
+    expect(screen.getByText('Tickets manager')).toBeInTheDocument()
+    expect(screen.getByText('Contract validation manager')).toBeInTheDocument()
+    expect(screen.getByText('Contract validation manager 2')).toBeInTheDocument()
+    expect(screen.getByText('Proforma issuing manager')).toBeInTheDocument()
+    expect(screen.getByText('Anna Rossi')).toBeInTheDocument()
+  })
+})

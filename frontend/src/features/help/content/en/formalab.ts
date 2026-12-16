@@ -140,13 +140,13 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the work order quote, as in the previous QNet.',
+          text: 'On the work orders of a category linked to Formalab, with the class chosen, the **Administration** > **Costs** tab shows the **Learner accounting statement** button (it needs the permission to see the work order costs). The statement reads the class learners from Formalab, with their attendance hours and outcome, and matches them with the quote revenue and the work order **actual costs** (**Actual costs** tab). Unlike the previous QNet, which read the quote costs, a correction to the actual costs (for example a teacher name or an amount) shows in the statement right away.',
         },
         {
           type: 'list',
           items: [
             '**Learner cost**: whole attendance hours × 1 €/h; **revenue**: hours rounded down to the quarter × 0.85 €/h. Hours never exceed the course total hours.',
-            '**Costs and Revenue Summary**: learner cost, other quote costs (partner commissions excluded), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).',
+            '**Costs and Revenue Summary**: learner cost, the other actual costs of the work order with their description (partner commissions excluded; supplier orders and payable documents are not included), training revenue, profit, **MOL Qualifica** and **profit per learner** (divided by the learners who passed).',
             '**Scenarios**: with only the advance collected, actual advance, forecast balance and forecast economic total appear; with only the balance, the single payment; with both, the two tranches and the actual financial total. Advance and balance come from the **€ Anticipo Incassato** and **€ Saldo Incassato** fields of the work order.',
             '**Partner commissions**: the learner\'s partner is the **Commercial partner** of the learner\'s offer (with more offers, the most recent one that has it); to change it, edit the offer. Next to the partner the **Reporter** is shown, taken the same way from the Reporter of the learner\'s offer (for information only, also in the Excel export). Each learner with a partner gets a **percentage** (applied to the profit per learner) or a **fixed amount**; changes are saved when leaving the field. The **Economic** scenario uses the forecast profit, the **Financial** one the collected profit and is available only once the balance is recorded.',
             '**Partner supplier**: in the summary by partner you pick the supplier the partner is paid through; it applies to all the partner learners of the class. Next to it, the partner purchase order on the work order, if any.',
@@ -177,13 +177,35 @@ const guide: HelpGuide = {
             '**Work order number and title**.',
             '**Class code**, **Edition** (the class code up to "_ED n"), **Course name** and **Site**: from the Formalab class linked to the work order; empty when the work order has no class.',
             '**Advance** and **Balance**: the work order fields **€ Anticipo Incassato** and **€ Saldo Incassato**.',
-            '**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, Docenti formazione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.',
+            '**One column per cost item** (e.g. FOR_Docenti, FOR_Discenti, FOR_Piattaforma, FOR_Commissione): the net amount of the work order **actual costs** (Administration > Costs) summed per product. Only the items used by the exported work orders appear, in alphabetical order. Purchase orders and purchase invoices are not included.',
             '**TOTAL COSTS**: the sum of the row cost items.',
           ],
         },
         {
           type: 'note',
           text: 'It needs the permission to export work orders and the one to view costs. The file holds only the work orders you can see. The entry is there only while the Formalab integration is active, and only on the pages of the parent categories linked to Formalab (today **Formazione**): not on **All** nor on the other categories.',
+        },
+      ],
+    },
+    {
+      id: 'learner-statements-export',
+      title: 'Learners\' accounting statement of the selected work orders',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners\' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners\' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Riepilogo**: one row per selected work order, in code order, with **Commessa**, **Titolo**, **Classe Formalab** (edition ID), **Foglio** and **Esito**.',
+            '**One sheet per work order with the statement**, named "work order code + class code": it is the same sheet as the statement\'s **Export Excel**.',
+            'The work orders without a statement stay in the Riepilogo, without a sheet, with the reason: "Commessa non di formazione" (not a training work order), "Nessuna classe Formalab collegata" (no class linked), "Classe non disponibile in Formalab" (Formalab did not answer), "Nessun discente in Formalab" (no learners), or "Errore" with the explanation. An error on one work order does not stop the others.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page.',
         },
       ],
     },

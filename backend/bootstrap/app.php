@@ -46,6 +46,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')
                 ->prefix('api')
                 ->group(base_path('routes/api/webhooks.php'));
+
+            // Spec 0461: the in-app guides for AI readers, public by design.
+            Route::middleware('api')
+                ->prefix('api')
+                ->group(base_path('routes/api/public-docs.php'));
         },
     )
     // Spec 0352: POST /api/broadcasting/auth signs private channel

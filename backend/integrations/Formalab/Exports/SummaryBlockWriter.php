@@ -74,11 +74,11 @@ final class SummaryBlockWriter
         $sheet->mergeCells('A'.$start.':B'.$start);
         $sheet->getStyle('A'.$start.':B'.$start)->applyFromArray(StatementSheet::titleStyle());
 
-        $learnerCosts = $statement->quote->learnerCostsRounded();
+        $learnerCosts = $statement->costs->learnerCosts();
         $total = $statement->calculator->totalCosts();
         $row = StatementSheet::amountRow($sheet, $start + 1, 'Totale Costo Discenti', $learnerCosts, true);
 
-        foreach ($statement->quote->otherCostLines() as $line) {
+        foreach ($statement->costs->otherCostLines() as $line) {
             $label = $line['title'].($line['note'] !== '' ? ' ('.$line['note'].')' : '');
             $row = StatementSheet::amountRow($sheet, $row, $label, $line['amount'], false);
             $sheet->getStyle('A'.($row - 1))->getFont()->setColor(new Color(StatementSheet::COLOR_MUTED));

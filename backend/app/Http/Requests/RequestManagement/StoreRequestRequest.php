@@ -162,6 +162,16 @@ class StoreRequestRequest extends FormRequest
         // shape rules for the two.
         $rules['client_contacts'][] = Rule::prohibitedIf(fn (): bool => $this->filled('registry_id'));
         $rules['client_address'][] = Rule::prohibitedIf(fn (): bool => $this->filled('registry_id'));
+        // The new client's referents (support request 2026-12-16): the same
+        // `referent_ids` the anagrafica form links, so a number the company
+        // shares with its own contact person is free for it (see
+        // ValidatesClientIdentityUniqueness::phoneSharingOwners). New-client
+        // branch only, like the other client_* blocks (D-2).
+        $rules['client_referent_ids'] = [
+            'sometimes', 'array',
+            Rule::prohibitedIf(fn (): bool => $this->filled('registry_id')),
+        ];
+        $rules['client_referent_ids.*'] = ['integer', 'distinct', Rule::exists('referents', 'id')];
 
         // The new-client branch creates a real Anagrafica, so it carries the
         // same identity gate that form carries (user directive 2026-09-09):
@@ -207,6 +217,9 @@ class StoreRequestRequest extends FormRequest
         return new CreateRequestData(
             registryId: isset($validated['registry_id']) ? (int) $validated['registry_id'] : null,
             clientProfile: $this->buildClientProfile(),
+            clientReferentIds: array_key_exists('client_referent_ids', $validated)
+                ? array_values(array_map('intval', (array) $validated['client_referent_ids']))
+                : null,
             productLines: self::normalizeProductLines((array) $validated['product_lines']),
             sourceId: isset($validated['source_id']) ? (int) $validated['source_id'] : null,
             reporterId: isset($validated['reporter_id']) ? (int) $validated['reporter_id'] : null,

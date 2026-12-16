@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0463-site-responsible-automations" status="implemented" owner="utente" date="2026-12-16">
+
+  <goal>
+    I responsabili della Societa'/Sede (spec 0462) tornano a ricevere gli avvisi che ricevevano nel
+    vecchio QNet e che qnet-2 non aveva: i Responsabili validazione contratti 1 e 2 sono avvisati del
+    contratto da validare e il Responsabile amministrativo della verifica sul cliente ISO, con il
+    testo del legacy. L'avviso della verifica ispettiva resta com'era.
+  </goal>
+
+  <context>
+    Analisi legacy 2026-12-16 (spec 0462): `ResponsibleValidationContract` (mail + database, "Hai un
+    nuovo contratto da validare") partiva dall'accettazione/validazione dell'offerta verso il
+    responsabile 1 (il 2 solo nel percorso Admin di Toverify), letto dalla sede predefinita;
+    `VerificaPagamentoIso` partiva alla programmazione di una verifica ISO con "invio alert" verso il
+    `accounting_manager` della sede dell'offerta. Decisioni utente 2026-12-16:
+    - D-1 Contratto da validare: alla nascita del contratto (offerta in un gruppo "vinto",
+      ContractLifecycleManager::createContract) avviso campanella + email (preferenza email
+      dell'utente) a entrambi i Responsabili validazione contratti della sede dell'offerta.
+      Esclusi: l'autore, utenti disattivati, campo vuoto, scritture di sistema (import, riallineamento).
+    - D-2 Nuovo destinatario configurabile "Responsabili della sede" (`site_responsibles`: elenco
+      delle colonne responsabile) negli eventi di riga delle tabelle (spec 0390) e nelle email degli
+      stati dell'offerta (spec 0419). La sede e' quella del record: `company_site_id` di Offerta e
+      Commessa, quella dell'offerta per il Contratto; un record senza sede non aggiunge nessuno.
+    - D-3 (decisione utente 2026-12-16) L'avviso "Verifica Ispettiva Programmata" resta come prima
+      (persone della commessa e casella contabilita@).
+    - D-4 Il Responsabile amministrativo [OLD] Pasquale Persico (utente disattivato, email
+      contabilita@qualificagroup.it) diventa Bernadetta Romano.
+    - D-6 (decisione utente 2026-12-16) In piu', il Responsabile amministrativo della sede della
+      commessa riceve la notifica di sistema "Verifica Pagamento ISO" (InspectionCustomerCheckNotification,
+      testo fisso come le altre notifiche: campanella sempre, email secondo il profilo, link alla
+      commessa) quando scatta l'evento di riga delle Verifiche Ispettive. Campo e responsabile in
+      `config('work-orders.inspection_customer_check')`; nessun modello email, nessuna opzione in
+      interfaccia.
+    - D-7 (decisione utente 2026-12-16) Le email che esistevano solo nel legacy riprendono il suo
+      testo nella struttura delle email di qnet-2 (saluto, scheda, pulsante): "Nuovo contratto da
+      validare" = "Hai un nuovo contratto da validare." / titolo offerta / "Cliente: ..." /
+      "Offerta validata da: ..."; "Verifica Pagamento ISO" = "Bisogna effettuare una verifica sul cliente: ..." /
+      "Per la commessa in lavorazione n. ..." / titolo commessa.
+    - D-5 RDA resta al responsabile della funzione aziendale (spec 0208); nessun ticket in qnet-2.
+  </context>
+
+  <scope>
+    <in>
+      <item>`SiteResponsibles` (risoluzione) + `NotifyRecipients` che li include.</item>
+      <item>Validazione `site_responsibles` in TableRowNotifyConfigValidator e WorkflowStatusNotify.</item>
+      <item>`ContractValidationNotifier` + `ContractToValidateNotification`, chiamato da ContractLifecycleManager::createContract.</item>
+      <item>InspectionCustomerCheckNotification + aggancio nel TableRowNotifier (D-6).</item>
+      <item>One-shot `QualificaSiteResponsibleAutomationsSeeder`: D-4.</item>
+      <item>Frontend: scelta "Responsabili della sede" nelle due finestre di configurazione dei destinatari.</item>
+      <item>Guide in-app IT+EN (company-sites, contracts, configurazione notifiche), manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Approvazione automatica dell'Admin e flusso "valida info preliminari e vai al contratto" del legacy.</item>
+      <item>Riserva del Responsabile RDA sulle richieste d'acquisto (D-5).</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <notify_recipient key="site_responsibles">
+      list of distinct strings, each one of: accounting_manager_id, responsible_rda_id,
+      responsible_tickets_id, responsible_validation_contracts_id,
+      responsible_validation_contracts_two_id, responsible_proforma_id. Optional (absent = []).
+      Counts as a recipient for the "at least one recipient" rule.
+      - table field config: `config.notify.site_responsibles`, error path `config.notify.site_responsibles`
+      - quote workflow status: `statuses.*.notify.site_responsibles`, returned as-is in `notify`
+        (fromPayload normalizes it to a list, [] when absent)
+    </notify_recipient>
+    <notification name="ContractToValidateNotification">
+      database: {title, message, level: info, action_url: link al contratto o null senza permesso}
+      title IT "Nuovo contratto da validare" / EN "New contract to validate"
+      righe (D-7): "Hai un nuovo contratto da validare." / titolo offerta / "Cliente: :name" /
+      "Offerta validata da: :name"; mail: le righe + scheda dell'offerta + pulsante (RecordMail),
+      secondo la preferenza email; campanella: le righe in una frase.
+    </notification>
+  </data_contract>
+
+  <acceptance>
+    <ac id="AC-001">Alla nascita del contratto i due Responsabili validazione contratti della sede dell'offerta ricevono la notifica; non l'autore, non un utente disattivato, nessuno se la sede o i campi sono vuoti; nessuna notifica sotto import.</ac>
+    <ac id="AC-002">Un evento di riga o un'email di stato con `site_responsibles` raggiunge i responsabili indicati della sede del record (Offerta, Commessa), senza doppioni con gli altri destinatari.</ac>
+    <ac id="AC-003">`site_responsibles` con chiavi sconosciute o ripetute e' rifiutato (422); da solo basta come destinatario.</ac>
+    <ac id="AC-004">Il one-shot sostituisce Pasquale Persico con Bernadetta Romano; rieseguirlo non cambia nulla.</ac>
+    <ac id="AC-006">Le email che esistevano solo nel legacy (contratto da validare, verifica sul cliente ISO) hanno il suo testo nella struttura di qnet-2; l'avviso Verifica Ispettiva Programmata e' invariato; senza responsabile non parte nulla in piu'.</ac>
+    <ac id="AC-005">Le due finestre di configurazione mostrano e salvano "Responsabili della sede".</ac>
+  </acceptance>
+</spec>

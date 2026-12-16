@@ -5,6 +5,7 @@ namespace App\Http\Requests\CompanySites;
 use App\DataObjects\CompanySites\CreateCompanySiteData;
 use App\Http\Requests\Concerns\EnforcesFieldPermissions;
 use App\Http\Requests\Concerns\ValidatesUserProfile;
+use App\Models\CompanySite;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
@@ -74,7 +75,20 @@ class StoreCompanySiteRequest extends FormRequest
             'banks.*.is_primary' => ['sometimes', 'boolean'],
 
             'company_id' => ['nullable', 'integer', Rule::exists('companies', 'id')],
-        ], $this->cappedProfileRules());
+        ], $this->responsibleRules(), $this->cappedProfileRules());
+    }
+
+    /**
+     * The six responsibles (spec 0462): each one user, or none.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function responsibleRules(): array
+    {
+        return array_fill_keys(
+            array_keys(CompanySite::RESPONSIBLES),
+            ['nullable', 'integer', Rule::exists('users', 'id')],
+        );
     }
 
     /**

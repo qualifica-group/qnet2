@@ -56,6 +56,7 @@ function renderMenu(openGenericExport = vi.fn()) {
     search: ' rossi ',
     advancedFilters: {},
     customFilterRules: null,
+    selection: { ids: [], rows: [] },
     openGenericExport,
     genericExportItem: null,
   }

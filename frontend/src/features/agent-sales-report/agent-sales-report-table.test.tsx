@@ -37,6 +37,7 @@ vi.mock('@/features/table/table-view', () => ({
       search: '',
       advancedFilters: {},
       customFilterRules: null,
+      selection: { ids: [], rows: [] },
       openGenericExport: vi.fn(),
       genericExportItem: null,
     })}</div>

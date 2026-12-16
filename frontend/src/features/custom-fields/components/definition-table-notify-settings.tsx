@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { EmailRecipientsInput } from '@/components/ui/email-recipients-input'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SiteResponsiblesCheckboxes } from '@/features/company-sites/site-responsibles-checkboxes'
 import type { FieldDefinitionFormValues } from '@/features/custom-fields/field-definition-form-values'
 import {
   TABLE_NOTIFY_MAX_EMAILS,
@@ -131,6 +132,18 @@ function NotifyFields({ control, table }: DefinitionTableNotifySettingsProps) {
               {t('customFields.tableEditor.notify.recordTeam')}
             </label>
             <FormDescription className="text-xs">{t('customFields.tableEditor.notify.recordTeamHint')}</FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
+        name="table.notify_site_responsibles"
+        render={({ field }) => (
+          <FormItem>
+            <span className="text-xs">{t('companySites.siteResponsibles.label')}</span>
+            <SiteResponsiblesCheckboxes value={field.value} onChange={field.onChange} />
+            <FormDescription className="text-xs">{t('companySites.siteResponsibles.hint')}</FormDescription>
             <FormMessage />
           </FormItem>
         )}

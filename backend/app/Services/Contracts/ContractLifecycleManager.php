@@ -57,6 +57,7 @@ class ContractLifecycleManager
         private readonly ContractEligibility $eligibility,
         private readonly ContractUntouchedCheck $untouchedCheck,
         private readonly TeamActivityNotifier $teamActivity,
+        private readonly ContractValidationNotifier $validationNotifier,
     ) {}
 
     /**
@@ -119,6 +120,7 @@ class ContractLifecycleManager
 
         activity($contract->getTable())->performedOn($contract)->event('contract.created')->log('Contract created');
         $this->teamActivity->created($contract);
+        $this->validationNotifier->created($contract);
     }
 
     private function withdrawContract(Quote $quote): void

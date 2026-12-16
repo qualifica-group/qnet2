@@ -12,6 +12,8 @@ import { buildRequestCreateSchema } from '@/features/request-management/request-
 function baseValues(overrides: Record<string, unknown> = {}) {
   return {
     registry_id: 1,
+    // REQUIREMENT CHANGED (support request 2026-12-16): the new client's referents are a form field.
+    client_referent_ids: [],
     product_lines: [{ root_category_id: null, product_category_id: 11 }],
     source_id: 30,
     reporter_id: null,

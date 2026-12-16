@@ -9,8 +9,8 @@ use App\Models\WorkOrder;
 /**
  * Everything one "Prospetto contabile discenti" is computed from (spec 0427):
  * the work order, its Formalab edition and class payload (null when Formalab
- * could not give it), the quote figures, the learners' partner data and the
- * calculator holding the legacy formulas.
+ * could not give it), the quote's revenue, the work order's actual costs,
+ * the learners' partner data and the calculator holding the legacy formulas.
  */
 final readonly class LearnerStatement
 {
@@ -28,6 +28,7 @@ final readonly class LearnerStatement
         public int $editionId,
         public ?array $class,
         public QuoteFigures $quote,
+        public CostFigures $costs,
         public CommissionBook $book,
         public LearnerFigures $rates,
         public StatementCalculator $calculator,

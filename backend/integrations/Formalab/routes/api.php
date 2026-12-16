@@ -7,6 +7,7 @@ use Integrations\Formalab\Http\Controllers\ClassForSelectController;
 use Integrations\Formalab\Http\Controllers\CourseSummaryExportController;
 use Integrations\Formalab\Http\Controllers\FormalabAdminController;
 use Integrations\Formalab\Http\Controllers\LearnerStatementController;
+use Integrations\Formalab\Http\Controllers\LearnerStatementsExportController;
 use Integrations\Formalab\Http\Controllers\WebhookController;
 use Integrations\Formalab\Http\Controllers\WorkOrderLinkController;
 use Integrations\Formalab\Http\Middleware\InboundWebhookGuard;
@@ -32,6 +33,10 @@ Route::prefix('api/integrations/formalab')->middleware('api')->group(function ()
         Route::get('work-orders/course-summary/categories', [CourseSummaryExportController::class, 'categories']);
         Route::post('work-orders/course-summary/export', [CourseSummaryExportController::class, 'export'])
             ->defaults('domain', CourseSummaryReader::DOMAIN);
+
+        // "Prospetto contabilita' discenti" of the commesse selected in the Commesse grid (spec 0460).
+        Route::post('work-orders/learner-statements/eligible', [LearnerStatementsExportController::class, 'eligible']);
+        Route::post('work-orders/learner-statements/export', [LearnerStatementsExportController::class, 'export']);
 
         Route::get('work-orders/{workOrder}', [WorkOrderLinkController::class, 'show']);
         Route::post('work-orders/{workOrder}/sync', [WorkOrderLinkController::class, 'sync']);

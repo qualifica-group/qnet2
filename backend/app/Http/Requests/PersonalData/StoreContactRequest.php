@@ -123,12 +123,13 @@ class StoreContactRequest extends FormRequest
             return;
         }
 
-        $cards = IdentityUniquenessScope::withoutOwners(
+        $taken = IdentityUniquenessScope::phoneTakenOutside(
             IdentityUniquenessScope::cards()->whereKeyNot($owner->getKey()),
             IdentityUniquenessScope::phoneSharingOwners($owner->personable),
+            $normalized,
         );
 
-        if (IdentityUniquenessScope::phoneTaken($cards, $normalized)) {
+        if ($taken) {
             $validator->errors()->add('value', __('The phone number is already assigned to another record.'));
         }
     }

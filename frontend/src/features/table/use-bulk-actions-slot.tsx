@@ -63,10 +63,14 @@ interface UseBulkActionsSlotArgs {
    * exactly today's behavior.
    */
   disableBuiltinDelete?: boolean
+  /** Keeps the checkbox column even without any bulk action (`TableViewProps.enableRowSelection`, spec 0460). */
+  enableRowSelection?: boolean
 }
 
 interface UseBulkActionsSlotResult {
   selectedIds: TableRowId[]
+  /** The current selection, ids and row data (spec 0460: read by the domain's export menu). */
+  selection: TableSelection
   onSelectionChanged: (selection: TableSelection) => void
   /** Empties the selection (call after any bulk action succeeds). */
   clearSelection: () => void
@@ -91,6 +95,7 @@ export function useBulkActionsSlot({
   refresh,
   getBulkActions,
   disableBuiltinDelete,
+  enableRowSelection = false,
 }: UseBulkActionsSlotArgs): UseBulkActionsSlotResult {
   const { t } = useTranslation()
   const [selection, setSelection] = useState<TableSelection>(EMPTY_SELECTION)
@@ -185,9 +190,10 @@ export function useBulkActionsSlot({
 
   return {
     selectedIds,
+    selection,
     onSelectionChanged: setSelection,
     clearSelection,
-    enableSelection: canBulkDelete || Boolean(getBulkActions),
+    enableSelection: canBulkDelete || Boolean(getBulkActions) || enableRowSelection,
     bulkActionsSlot,
   }
 }

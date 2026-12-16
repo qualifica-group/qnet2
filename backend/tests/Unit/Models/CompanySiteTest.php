@@ -28,11 +28,13 @@ it('creates the company_sites table with the expected columns (no flat contact c
     expect(Schema::hasTable('company_sites'))->toBeTrue();
     expect(Schema::hasColumns('company_sites', [
         'id', 'old_id', 'name', 'notes', 'is_default', 'company_id', 'created_at', 'updated_at',
+        // REQUIREMENT CHANGED (spec 0462 D-1): the six responsibles are native again.
+        'accounting_manager_id', 'responsible_rda_id', 'responsible_tickets_id',
+        'responsible_validation_contracts_id', 'responsible_validation_contracts_two_id', 'responsible_proforma_id',
     ]))->toBeTrue();
 
     // The former "Altro" columns are gone: those attributes are now universal
     // custom fields (spec 0021, QualificaTemplateSeeder), not flat columns.
-    expect(Schema::hasColumn('company_sites', 'accounting_manager_id'))->toBeFalse();
     expect(Schema::hasColumn('company_sites', 'company_type'))->toBeFalse();
     expect(Schema::hasColumn('company_sites', 'surface_sqm'))->toBeFalse();
     expect(Schema::hasColumn('company_sites', 'other_category_id'))->toBeFalse();
@@ -40,10 +42,7 @@ it('creates the company_sites table with the expected columns (no flat contact c
 
     // De-verticalization: the former client-specific ERP settings columns are
     // gone too (dropped by 2026_07_24_100000, re-provisioned as custom fields).
-    expect(Schema::hasColumn('company_sites', 'responsible_rda_id'))->toBeFalse();
-    expect(Schema::hasColumn('company_sites', 'responsible_tickets_id'))->toBeFalse();
-    expect(Schema::hasColumn('company_sites', 'responsible_validation_contracts_id'))->toBeFalse();
-    expect(Schema::hasColumn('company_sites', 'responsible_validation_contracts_two_id'))->toBeFalse();
+    // REQUIREMENT CHANGED (spec 0462 D-1): the responsibles are native again, asserted above.
     expect(Schema::hasColumn('company_sites', 'proforma_progressive'))->toBeFalse();
     expect(Schema::hasColumn('company_sites', 'invoice_progressive'))->toBeFalse();
     expect(Schema::hasColumn('company_sites', 'quotation_layout_id'))->toBeFalse();

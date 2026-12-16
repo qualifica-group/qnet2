@@ -69,7 +69,8 @@ final class CommissionTablesWriter
         $row++;
 
         foreach ($rows as [$partner, $count, $amount]) {
-            $sheet->fromArray([$partner, $count, $amount], null, 'D'.$row);
+            // Strict null comparison: a loose one drops a 0.00 amount, which the legacy prints.
+            $sheet->fromArray([$partner, $count, $amount], null, 'D'.$row, true);
             $sheet->getStyle('F'.$row)->getNumberFormat()->setFormatCode(StatementSheet::CURRENCY);
             $sheet->getStyle('D'.$row.':F'.$row)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $row++;

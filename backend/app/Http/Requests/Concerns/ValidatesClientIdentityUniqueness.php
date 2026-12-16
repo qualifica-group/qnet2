@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Concerns;
 
+use App\Models\Referent;
 use App\Models\Registry;
 use App\Rules\UniquePersonalDataIdentifier;
 use App\Support\IdentityUniquenessScope;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -59,6 +61,22 @@ trait ValidatesClientIdentityUniqueness
     protected function phoneUniquenessContactsKey(): string
     {
         return 'client_contacts';
+    }
+
+    /**
+     * The referents submitted with the new client may already hold the number
+     * it is given (user directive 2026-11-11), counted as they will be once
+     * linked — the same exemption StoreRegistryRequest grants its
+     * `referent_ids` (support request 2026-12-16).
+     *
+     * @return array<class-string<Model>, array<int, int>>
+     */
+    protected function phoneSharingOwners(): array
+    {
+        return [Referent::class => array_map('intval', array_filter(
+            (array) $this->input('client_referent_ids', []),
+            is_numeric(...),
+        ))];
     }
 
     /**

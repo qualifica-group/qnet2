@@ -26,6 +26,7 @@ const CONFIG: TableFieldConfig = {
     user_ids: [7],
     role_ids: [2],
     emails: ['audit@example.com'],
+    site_responsibles: ['accounting_manager_id'],
   },
 }
 
@@ -53,6 +54,12 @@ describe('table notification bag', () => {
     expect(bag.notify_trigger).toBe('')
     expect(buildTableConfig(bag).notify?.trigger).toBeNull()
     expect(buildTableConfig({ ...bag, notify_enabled: false })).not.toHaveProperty('notify')
+  })
+
+  it('treats a row saved before site responsibles existed as an empty list', () => {
+    const legacy = { ...CONFIG.notify!, site_responsibles: undefined }
+
+    expect(hydrateTableDefinition({ ...CONFIG, notify: legacy }).notify_site_responsibles).toEqual([])
   })
 
   it('defaults a new notification to the record team', () => {
@@ -86,9 +93,11 @@ describe('table notification validation', () => {
       notify_user_ids: [],
       notify_role_ids: [],
       notify_emails: [],
+      notify_site_responsibles: [],
     }
 
     expect(issues(bag)).toEqual(['table.notify_record_team:customFields.tableEditor.notify.errors.noRecipient'])
     expect(issues({ ...bag, notify_enabled: false })).toEqual([])
+    expect(issues({ ...bag, notify_site_responsibles: ['responsible_proforma_id'] })).toEqual([])
   })
 })

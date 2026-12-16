@@ -55,6 +55,12 @@ const formValues: CompanySiteFormValues = {
   name: 'Sede Nord',
   notes: '',
   company_id: null,
+  accounting_manager_id: null,
+  responsible_rda_id: null,
+  responsible_tickets_id: null,
+  responsible_validation_contracts_id: null,
+  responsible_validation_contracts_two_id: null,
+  responsible_proforma_id: null,
   custom_fields: {},
 }
 
@@ -74,6 +80,18 @@ function original(
     personal_data: card(),
     banks: [{ id: 1, name: 'Banca Test', iban: 'IT60X0542811101000000123456', notes: null, is_primary: false }],
     company: null,
+    accounting_manager_id: null,
+    responsible_rda_id: null,
+    responsible_tickets_id: null,
+    responsible_validation_contracts_id: null,
+    responsible_validation_contracts_two_id: null,
+    responsible_proforma_id: null,
+    accounting_manager: null,
+    responsible_rda: null,
+    responsible_tickets: null,
+    responsible_validation_contracts: null,
+    responsible_validation_contracts_two: null,
+    responsible_proforma: null,
     created_at: '2026-01-01T00:00:00Z',
     permissions: {
       resource: { view: true, create: true, update: true, delete: true, export: true, import: true },
@@ -95,6 +113,17 @@ describe('buildCreatePayload', () => {
     expect(payload.banks).toEqual([
       { id: 1, name: 'Banca Test', iban: 'IT60X0542811101000000123456', notes: null, is_primary: false },
     ])
+  })
+
+  it('carries the six responsible ids', () => {
+    const payload = buildCreatePayload(
+      { ...formValues, responsible_rda_id: 12, responsible_proforma_id: 9 },
+      banks,
+      companyDraft(),
+    )
+    expect(payload.responsible_rda_id).toBe(12)
+    expect(payload.responsible_proforma_id).toBe(9)
+    expect(payload.accounting_manager_id).toBeNull()
   })
 
   it('maps a blank notes string to null', () => {
@@ -210,5 +239,20 @@ describe('buildUpdatePayload', () => {
       companyDraft(),
     )
     expect(changed.company_id).toBe(5)
+  })
+
+  it('sends a responsible id only when it changed', () => {
+    const unchanged = buildUpdatePayload(formValues, original(), banks, companyDraft())
+    expect('responsible_rda_id' in unchanged).toBe(false)
+
+    const changed = buildUpdatePayload(
+      { ...formValues, responsible_rda_id: 12, responsible_proforma_id: null },
+      original({ responsible_proforma_id: 4, responsible_proforma: { id: 4, label: 'Anna' } }),
+      banks,
+      companyDraft(),
+    )
+    expect(changed.responsible_rda_id).toBe(12)
+    expect(changed.responsible_proforma_id).toBeNull()
+    expect('accounting_manager_id' in changed).toBe(false)
   })
 })

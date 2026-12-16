@@ -81,6 +81,25 @@ export const companySites = {
       banks: {
         title: 'Banks',
       },
+      responsibles: {
+        title: 'Responsibles',
+      },
+    },
+    siteResponsibles: {
+      label: 'Site responsibles',
+      hint: 'of the site of the offer or work order',
+    },
+    responsibles: {
+      accounting_manager: 'Accounting manager',
+      responsible_rda: 'RDA manager',
+      responsible_tickets: 'Tickets manager',
+      responsible_validation_contracts: 'Contract validation manager',
+      responsible_validation_contracts_two: 'Contract validation manager 2',
+      responsible_proforma: 'Proforma issuing manager',
+      placeholder: 'Select a user…',
+      search: 'Search users…',
+      empty: 'No users found.',
+      error: 'Unable to load users.',
     },
     banks: {
       name: 'Name',

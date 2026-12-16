@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0460-formalab-learner-statements-bulk-export" status="approved" owner="utente" date="2026-12-15">
+
+  <goal>
+    Richiesta utente 2026-12-15: replicare l'export "Prospetto Contabilità Discenti" che il legacy scarica dalle commesse
+    selezionate della tabella `commesse_formazione`, come voce del menu export della tabella Commesse, accanto al
+    "Riepilogo corsi formazione" (spec 0456). La voce compare solo quando i record selezionati sono di formazione e hanno
+    un prospetto discenti. File il piu' vicino possibile al legacy.
+  </goal>
+
+  <context>
+    - Legacy: `app/Jobs/ProspettoContabileDiscentiExportJob.php` (Livewire `Orders::prospettoContabileDiscentiExport`,
+      voce "Prospetto Contabilità Discenti (commesse selezionate)"): foglio "Riepilogo" (ID commessa, Progressivo,
+      Titolo, Classe Formalab, Foglio, Esito; intestazione in grassetto; larghezze 12/12/60/15/32/50) e un foglio per
+      commessa scritto da `ProspettoContabileDiscenti::scriviFoglioProspetto` (lo stesso dell'"Esporta Excel" del
+      prospetto). Commesse in ordine di id; nome foglio `{id} {codice classe}` (31 caratteri, `\ / ? * [ ] :` -> `_`,
+      univoco con suffisso " (n)"). Esiti: `OK`, `Nessuna classe Formalab collegata: saltata`,
+      `Nessun discente in Formalab: saltata`, `Errore: {messaggio}` (una commessa in errore non blocca le altre).
+    - qnet-2: il foglio del prospetto singolo e' gia' replicato (spec 0427, `LearnerStatementExporter`, foglio
+      "Prospetto Contabile"); il prospetto si carica con `LearnerStatementLoader` (classe letta da Formalab, in cache).
+      Il progressivo legacy (`orders.progressive`) non e' migrato: il codice `COM-xxxx` della commessa rispecchia l'id
+      legacy.
+    - Menu export di dominio: `TableView.exportMenu` (spec 0365), estensione `IntegrationDefinition.WorkOrderExportItems`
+      (spec 0456).
+  </context>
+
+  <decisions>
+    D-1 Il report appartiene all'integrazione Formalab: rotte in `backend/integrations/Formalab`, voce in
+        `frontend/src/integrations/formalab`. Integrazione spenta = rotte assenti e nessuna voce.
+    D-2 Righe = le commesse SELEZIONATE nella griglia (checkbox), non lo stato dei filtri. Il contesto del menu export
+        riceve la selezione corrente (`TableExportMenuContext.selection`); la griglia Commesse mostra le caselle di
+        selezione anche a chi non puo' eliminare (`TableView.enableRowSelection`).
+    D-3 La voce "Prospetto contabilità discenti" compare con almeno una riga selezionata e se almeno una delle selezionate
+        ha un prospetto (decisione utente: selezione mista ammessa, le altre finiscono nel Riepilogo con il motivo, come
+        nel legacy). Lo decide `POST .../learner-statements/eligible`, chiamato all'apertura del menu. Funziona da
+        qualsiasi pagina delle Commesse (anche "Tutte"): conta la commessa, non la pagina.
+    D-4 "Ha un prospetto" = categoria collegata a Formalab con la classe mappata (`CourseFieldWriter::isEligible`) e
+        classe scelta (select della classe, altrimenti il collegamento), come il prospetto singolo.
+    D-5 Visibilita': si considerano solo le commesse su cui l'utente ha `viewCosts` (Policy, perimetro incluso); le altre
+        id sono ignorate senza segnalarle (niente informazioni su record non visibili).
+    D-6 File: foglio "Riepilogo" con colonne Commessa (codice `COM-`), Titolo, Classe Formalab (id edizione), Foglio,
+        Esito; il "Progressivo" del legacy non esiste in qnet-2 ed e' tolto. Intestazione grassetto, larghezze del legacy.
+        Poi un foglio per commessa con prospetto, identico al foglio "Prospetto Contabile" dell'export singolo. Commesse
+        in ordine di codice. Nome foglio `{codice} {codice classe}` con le regole del legacy.
+        Esiti: `OK`; `Commessa non di formazione: saltata` (categoria non collegata); `Nessuna classe Formalab collegata:
+        saltata`; `Classe non disponibile in Formalab: saltata` (Formalab non risponde, il legacy lo confondeva con
+        "nessun discente"); `Nessun discente in Formalab: saltata`; `Errore: {messaggio}` (troncato a 300 caratteri,
+        warning nel log). Nome file `prospetto_contabile_discenti_{Y-m-d_His}.xlsx`.
+    D-7 Download sincrono (PhpSpreadsheet, come l'export singolo), al massimo
+        `config('formalab.learner_statement.bulk_export_max')` commesse (default 100, env
+        `FORMALAB_LEARNER_STATEMENT_BULK_MAX`) per `eligible` ed `export`; oltre -> 422 con messaggio. FE: con 422 la voce
+        resta visibile ma disabilitata con il motivo.
+    D-8 Autorizzazione: `work-orders.export` (Policy `export`) E `work-orders.viewCosts`; altrimenti 403. FE: voce
+        mostrata solo con `work-orders.viewCosts` (il menu richiede gia' `work-orders.export`).
+    D-9 (dal confronto col file legacy su COM-12085/12574/20125) Il foglio del prospetto, condiviso con l'export
+        singolo (spec 0427), si riallinea al legacy di oggi: colonna "Segnalatore" dopo le provvigioni, prima di "ODA"
+        (legacy c2dbd7d3 del 2026-12-01); "% Provv." con due decimali ("50.00%", decimal(6,2) del legacy); nelle tabelle
+        provvigioni un totale 0,00 si scrive (prima `fromArray` lo scartava). Differenze residue = solo dati (partner e
+        segnalatori recuperati, costi modificati in qnet-2, spazi finali nei nomi legacy).
+  </decisions>
+
+  <data_contract>
+    <endpoint method="POST" path="/api/integrations/formalab/work-orders/learner-statements/eligible">
+      <request>`ids: int[]` (1..max, distinti).</request>
+      <response>200 `data.work_order_ids: int[]` = le selezionate visibili con un prospetto (D-4/D-5); 403 senza i
+        permessi di D-8; 422 ids mancanti o oltre il limite (`message` tradotto); 404 integrazione spenta.</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/integrations/formalab/work-orders/learner-statements/export">
+      <request>`ids: int[]` (1..max, distinti).</request>
+      <response>200 file xlsx (D-6); 403 senza i permessi di D-8; 422 ids mancanti, oltre il limite o nessuna commessa
+        selezionata con un prospetto; 404 integrazione spenta.</response>
+    </endpoint>
+  </data_contract>
+
+  <acceptance>
+    <criterion id="AC-001">Due commesse con prospetto producono il Riepilogo con due righe `OK` e un foglio ciascuna, con
+      lo stesso contenuto del foglio "Prospetto Contabile" dell'export singolo.</criterion>
+    <criterion id="AC-002">Una selezione mista elenca nel Riepilogo la commessa non di formazione, quella senza classe,
+      quella con la classe non disponibile e quella senza discenti, ciascuna col suo esito e senza foglio.</criterion>
+    <criterion id="AC-003">Una commessa non visibile all'utente (fuori perimetro) non compare ne' nel file ne' in eligible.</criterion>
+    <criterion id="AC-004">eligible restituisce solo le selezionate con un prospetto.</criterion>
+    <criterion id="AC-005">403 senza `work-orders.viewCosts` o senza `work-orders.export`; 422 oltre il limite; 422 se
+      nessuna selezionata ha un prospetto; 404 con Formalab spento.</criterion>
+    <criterion id="AC-006">Nomi foglio: al massimo 31 caratteri, caratteri vietati sostituiti, duplicati con " (2)".</criterion>
+    <criterion id="AC-007">FE: con righe selezionate di cui almeno una con prospetto il menu mostra "Prospetto contabilità
+      discenti", che invia gli id selezionati; senza selezione, senza `viewCosts` o con nessuna idonea la voce non c'e';
+      con 422 su eligible la voce e' disabilitata col motivo.</criterion>
+    <criterion id="AC-008">FE: la griglia Commesse ha le caselle di selezione anche senza il permesso di eliminazione.</criterion>
+    <criterion id="AC-009">Guide in-app IT/EN (Commesse, Formalab) e manuale aggiornati.</criterion>
+  </acceptance>
+</spec>

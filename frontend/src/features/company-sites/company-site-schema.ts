@@ -25,6 +25,13 @@ function baseFields(t: TFunction) {
     // Settings tab: the owning company. The preferred bank is a per-row flag
     // on the banks list, not a field here.
     company_id: z.number().nullable(),
+    // The six native responsibles (spec 0462): a user id or nobody.
+    accounting_manager_id: z.number().nullable(),
+    responsible_rda_id: z.number().nullable(),
+    responsible_tickets_id: z.number().nullable(),
+    responsible_validation_contracts_id: z.number().nullable(),
+    responsible_validation_contracts_two_id: z.number().nullable(),
+    responsible_proforma_id: z.number().nullable(),
   }
 }
 

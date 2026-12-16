@@ -56,6 +56,32 @@ describe('WorkflowStatusNotifyControl', () => {
         user_ids: [31],
         role_ids: [],
         emails: [],
+        site_responsibles: [],
+      }),
+    )
+  })
+
+  it('the site responsibles go into the payload and alone satisfy the recipient check', async () => {
+    const onChange = renderControl(null)
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Send an email notification' }))
+    await screen.findByRole('dialog')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Subject' }), { target: { value: 'Waiting for a quote' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Prepare the quote.' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'People on the offer' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Proforma issuing manager' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Accounting manager' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save notification' }))
+
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith({
+        subject: 'Waiting for a quote',
+        message: 'Prepare the quote.',
+        record_team: false,
+        user_ids: [],
+        role_ids: [],
+        emails: [],
+        site_responsibles: ['accounting_manager_id', 'responsible_proforma_id'],
       }),
     )
   })

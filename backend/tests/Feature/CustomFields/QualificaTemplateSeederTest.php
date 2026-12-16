@@ -31,7 +31,7 @@ beforeEach(function (): void {
     Storage::fake(config('attachments.disk'));
 });
 
-it('provisions the 10 de-verticalized ERP fields for company-sites, idempotently', function (): void {
+it('provisions the company-sites template with qnet-2 references, names and flags, idempotently', function (): void {
     test()->seed(QualificaTemplateSeeder::class);
     test()->seed(QualificaTemplateSeeder::class); // re-run: updateOrCreate, no duplicates.
 
@@ -40,27 +40,35 @@ it('provisions the 10 de-verticalized ERP fields for company-sites, idempotently
         ->get()
         ->keyBy('key');
 
-    expect($definitions)->toHaveCount(37);
+    // REQUIREMENT CHANGED (spec 0462): the six responsibles are native columns,
+    // `company_type` and `status` are gone; the legacy references became relations.
+    expect($definitions)->toHaveCount(29)
+        ->and($definitions->keys()->intersect([
+            'accounting_manager_id', 'responsible_rda', 'responsible_tickets', 'responsible_proforma',
+            'responsible_validation_contracts', 'responsible_validation_contracts_two', 'company_type', 'status',
+        ]))->toBeEmpty();
 
-    $relations = [
-        'responsible_rda', 'responsible_tickets', 'responsible_proforma',
-        'responsible_validation_contracts', 'responsible_validation_contracts_two',
-    ];
-
-    foreach ($relations as $key) {
+    foreach ([
+        'default_payment_id' => 'payment-methods',
+        'default_vat_id' => 'vat-rates',
+        'iso_category_id' => 'product-categories',
+        'payment_status_deposit' => 'work-order-payment-statuses',
+    ] as $key => $target) {
         expect($definitions[$key]->type)->toBe('relation')
             ->and($definitions[$key]->relation_target)->toBe([
-                'entity_type' => 'users',
+                'entity_type' => $target,
                 'cardinality' => 'one',
-                'for_select_resource' => 'users',
-            ])
-            ->and($definitions[$key]->is_active)->toBeTrue();
+                'for_select_resource' => $target,
+            ]);
     }
 
-    foreach (['proforma_progressive', 'invoice_progressive', 'quotation_layout', 'quotation_header', 'quotation_footer'] as $key) {
-        expect($definitions[$key]->type)->toBe('integer')
-            ->and($definitions[$key]->is_active)->toBeTrue();
+    foreach (['quotation_layout', 'quotation_header', 'quotation_footer', 'store_id'] as $key) {
+        expect($definitions[$key]->type)->toBe('text');
     }
+
+    expect($definitions['commissions']->type)->toBe('boolean')
+        ->and($definitions['order_sites']->type)->toBe('boolean')
+        ->and($definitions['proforma_progressive']->type)->toBe('integer');
 });
 
 it('provisions the product template: months of validity plus the folder enum, idempotently', function (): void {

@@ -16,6 +16,8 @@ export interface TableExportMenuContext {
   search: string
   advancedFilters: AdvancedFilterValues
   customFilterRules: FilterRules | null
+  /** The rows ticked in the grid (current page), for a report over the selection (spec 0460). */
+  selection: TableSelection
   /** Opens the generic export dialog (`POST /exports/{domain}`). */
   openGenericExport: () => void
   /** The toolbar's own "Esporta" entry (null without the export permission), for a menu that keeps it (spec 0456). */
@@ -111,6 +113,11 @@ export interface TableViewProps extends RowActionsOptions {
   onRowGroupColumnsChange?: (columnIds: string[]) => void
   /** Suppresses the generic built-in "delete selected" bulk action (spec 0156 D-6); see `useBulkActionsSlot`. */
   disableBuiltinDelete?: boolean
+  /**
+   * Shows the checkbox column even when no bulk action is offered, e.g. for an export menu
+   * that works on the selected rows (spec 0460: the Commesse grid). Omitted, today's rule.
+   */
+  enableRowSelection?: boolean
   /**
    * Enables AG Grid's Master/Detail (spec 0059 D-4), forwarded verbatim to
    * `DataTable`. Additive opt-in: omitted, every other domain is unaffected.

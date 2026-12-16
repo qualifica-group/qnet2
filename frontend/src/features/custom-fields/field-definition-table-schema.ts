@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { TFunction } from 'i18next'
+import { responsibleIdSchema } from '@/features/company-sites/types'
 import {
   TABLE_COLUMN_TYPES,
   TABLE_GRID_LABEL_MAX_LENGTH,
@@ -46,6 +47,7 @@ export function fieldDefinitionTableFields() {
     notify_user_ids: z.array(z.number().int().positive()).max(TABLE_NOTIFY_MAX_IDS),
     notify_role_ids: z.array(z.number().int().positive()).max(TABLE_NOTIFY_MAX_IDS),
     notify_emails: z.array(z.string().email()).max(TABLE_NOTIFY_MAX_EMAILS),
+    notify_site_responsibles: z.array(responsibleIdSchema),
   })
 }
 
@@ -122,7 +124,8 @@ function checkNotify(bag: TableDefinitionBag, t: TFunction, ctx: z.RefinementCtx
     bag.notify_record_team ||
     bag.notify_user_ids.length > 0 ||
     bag.notify_role_ids.length > 0 ||
-    bag.notify_emails.length > 0
+    bag.notify_emails.length > 0 ||
+    bag.notify_site_responsibles.length > 0
   if (!hasRecipient) {
     ctx.addIssue({ code: 'custom', path: ['table', 'notify_record_team'], message: t('customFields.tableEditor.notify.errors.noRecipient') })
   }

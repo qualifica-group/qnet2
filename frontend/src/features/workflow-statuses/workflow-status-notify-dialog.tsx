@@ -10,6 +10,7 @@ import { EmailRecipientsInput } from '@/components/ui/email-recipients-input'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { SiteResponsiblesCheckboxes } from '@/features/company-sites/site-responsibles-checkboxes'
 import type { WorkflowStatusNotify } from '@/features/workflow-statuses/types'
 import {
   blankStatusNotify,
@@ -113,6 +114,18 @@ function NotifyForm({ value, onCancel, onSave }: NotifyFormProps) {
                 {t('workflowStatuses.notify.recordTeam')}
               </label>
               <FormDescription className="text-xs">{t('workflowStatuses.notify.recordTeamHint')}</FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="site_responsibles"
+          render={({ field }) => (
+            <FormItem>
+              <span className="text-xs">{t('companySites.siteResponsibles.label')}</span>
+              <SiteResponsiblesCheckboxes value={field.value ?? []} onChange={field.onChange} />
+              <FormDescription className="text-xs">{t('companySites.siteResponsibles.hint')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}

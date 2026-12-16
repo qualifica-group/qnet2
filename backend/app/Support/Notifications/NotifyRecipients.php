@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Who an administrator-configured notification reaches: the record's team
- * (`record_team`), chosen users (`user_ids`), the holders of chosen roles
- * (`role_ids`) and free addresses (`emails`). Shared by the table row events
+ * (`record_team`), chosen responsibles of the record's site
+ * (`site_responsibles`, spec 0463), chosen users (`user_ids`), the holders of
+ * chosen roles (`role_ids`) and free addresses (`emails`). Shared by the table row events
  * (spec 0390 D-3) and the working status emails of the offer (spec 0419 D-3):
  * active users only, the author excluded, a free address already reached as
  * a user never mailed twice.
@@ -26,6 +27,7 @@ final class NotifyRecipients
     {
         $ids = [
             ...(($notify['record_team'] ?? false) === true ? RecordTeam::userIds($record) : []),
+            ...SiteResponsibles::userIds($record, (array) ($notify['site_responsibles'] ?? [])),
             ...($notify['user_ids'] ?? []),
         ];
         $roleIds = $notify['role_ids'] ?? [];

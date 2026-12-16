@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CompanySite;
 use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
@@ -59,6 +60,8 @@ if (! function_exists('statusNotifyPayload')) {
             'subject' => 'Offerta in attesa di preventivo',
             'message' => "Preparare il preventivo.\nGrazie.",
             'record_team' => false,
+            // REQUIREMENT CHANGED (spec 0463): the stored notify always carries the site responsibles.
+            'site_responsibles' => [],
             'user_ids' => [],
             'role_ids' => [],
             'emails' => ['backoffice@example.com'],
@@ -139,6 +142,9 @@ it('AC-002: an invalid notify is refused with the contract key', function (array
     'duplicate role' => [statusNotifyPayload(['role_ids' => [1, 1]]), 'statuses.N.notify.role_ids'],
     'invalid email' => [statusNotifyPayload(['emails' => ['not-an-email']]), 'statuses.N.notify.emails.0'],
     'duplicate email' => [statusNotifyPayload(['emails' => ['a@example.com', 'A@example.com']]), 'statuses.N.notify.emails'],
+    // Spec 0463 AC-003.
+    'unknown site responsible' => [statusNotifyPayload(['site_responsibles' => ['owner_id']]), 'statuses.N.notify.site_responsibles.0'],
+    'duplicate site responsible' => [statusNotifyPayload(['site_responsibles' => ['responsible_rda_id', 'responsible_rda_id']]), 'statuses.N.notify.site_responsibles'],
 ]);
 
 it('AC-003: POST quote-workflows stores notify on a custom row and on a pinned row', function () {
@@ -236,4 +242,18 @@ it('AC-006: nothing is sent without notify, on a resend, when muted or when the 
     $this->patchJson("/api/quotes/{$quote->id}", ['quote_workflow_status_id' => $refusing->id])->assertStatus(422);
 
     Notification::assertNothingSent();
+});
+
+it('spec 0463 AC-002: the chosen responsibles of the offer\'s site receive the status email', function () {
+    Notification::fake();
+    $actor = statusNotifyQuoteActor();
+    $validator = User::factory()->create();
+    $site = CompanySite::factory()->create(['responsible_validation_contracts_id' => $validator->id]);
+    $quote = Quote::factory()->create(['opportunity_id' => Opportunity::factory(), 'company_site_id' => $site->id]);
+    $target = statusNotifyTarget(statusNotifyPayload(['site_responsibles' => ['responsible_validation_contracts_id'], 'emails' => []]));
+    Sanctum::actingAs($actor);
+
+    $this->patchJson("/api/quotes/{$quote->id}", ['quote_workflow_status_id' => $target->id])->assertOk();
+
+    Notification::assertSentToTimes($validator, QuoteStatusNotification::class, 1);
 });

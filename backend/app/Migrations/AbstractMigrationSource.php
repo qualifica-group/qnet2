@@ -197,6 +197,24 @@ abstract class AbstractMigrationSource implements MigrationSource
     }
 
     /**
+     * Import only the records the caller already fetched (e.g. by `only_ids`), each
+     * through the same per-row path as import(). No afterImport() pass: it may walk
+     * the whole external listing.
+     *
+     * @param  list<array<string, mixed>>  $records
+     */
+    public function importRecords(MigrationImportContext $context, array $records): void
+    {
+        try {
+            foreach ($records as $record) {
+                $this->importRow($context, $record);
+            }
+        } finally {
+            $this->flushReport($context->run);
+        }
+    }
+
+    /**
      * Page size eachRecord() requests during import (independent of the
      * user-controlled preview `per_page`). Overridable per source:
      * config('migrations.import_batch_size') (default 100) is right for a

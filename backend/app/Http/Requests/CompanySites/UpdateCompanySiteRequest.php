@@ -52,7 +52,20 @@ class UpdateCompanySiteRequest extends FormRequest
             'banks.*.is_primary' => ['sometimes', 'boolean'],
 
             'company_id' => ['sometimes', 'nullable', 'integer', Rule::exists('companies', 'id')],
-        ], $this->cappedProfileRules());
+        ], $this->responsibleRules(), $this->cappedProfileRules());
+    }
+
+    /**
+     * The six responsibles (spec 0462): each one user, or none; partial like every field.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function responsibleRules(): array
+    {
+        return array_fill_keys(
+            array_keys(CompanySite::RESPONSIBLES),
+            ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')],
+        );
     }
 
     /**

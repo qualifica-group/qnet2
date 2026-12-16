@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Authorization;
 
+use App\Models\CompanySite;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,9 +12,10 @@ use Illuminate\Database\Eloquent\Model;
  * ResourceAuthorization for the `company-sites` resource (spec 0020).
  *
  * The former "Altro" section AND the client-specific ERP settings
- * (responsible_*, proforma/invoice progressives, quotation_*) are gone: those
- * attributes are now universal custom fields (spec 0021, QualificaTemplateSeeder),
- * authorized generically by the custom-fields layer — not listed here. Every
+ * (proforma/invoice progressives, quotation_*) are universal custom fields
+ * (spec 0021, QualificaTemplateSeeder), authorized generically by the
+ * custom-fields layer — not listed here. The six responsibles are native
+ * (spec 0462), group `responsibles`. Every
  * native field's ceiling is the usual visible+editable-when-may-write /
  * visible+readonly-otherwise (mirrors CompaniesAuthorization).
  */
@@ -54,6 +56,10 @@ class CompanySitesAuthorization extends AbstractResourceAuthorization
             new FieldDefinition('banks', 'collection', 'banks'),
         ];
 
+        foreach (array_keys(CompanySite::RESPONSIBLES) as $column) {
+            $fields[] = new FieldDefinition($column, 'select', 'responsibles');
+        }
+
         return $fields;
     }
 
@@ -84,6 +90,10 @@ class CompanySitesAuthorization extends AbstractResourceAuthorization
             'company_id' => $this->writableOrReadonly($actor, $model),
             'banks' => $this->writableOrReadonly($actor, $model),
         ];
+
+        foreach (array_keys(CompanySite::RESPONSIBLES) as $column) {
+            $ceiling[$column] = $this->writableOrReadonly($actor, $model);
+        }
 
         return $ceiling;
     }

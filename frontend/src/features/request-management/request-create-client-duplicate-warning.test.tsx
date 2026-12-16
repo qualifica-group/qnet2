@@ -49,6 +49,12 @@ vi.mock('@/components/ui/async-paginated-select', () => ({
   AsyncPaginatedSelect: () => <div />,
 }))
 
+vi.mock('@/components/ui/async-paginated-multi-select', () => ({
+  AsyncPaginatedMultiSelect: ({ value }: { value: number[] }) => (
+    <input aria-label="client_referent_ids" readOnly value={value.join(',')} />
+  ),
+}))
+
 const PHONE_CONTACT: ContactDraft[] = [
   { _key: 'phone-1', type: 'phone', value: '3331234567', label: null, is_primary: true },
 ]
@@ -61,7 +67,9 @@ interface HarnessProps {
 }
 
 function Harness({ identity, usingExistingRegistry }: HarnessProps) {
-  const form = useForm<RequestCreateFormValues>()
+  // The real form seeds the new client's referents with `[]` (support
+  // request 2026-12-16): the harness mirrors that default.
+  const form = useForm<RequestCreateFormValues>({ defaultValues: { client_referent_ids: [] } })
   const registryId = useWatch({ control: form.control, name: 'registry_id' })
 
   return (
@@ -135,6 +143,31 @@ describe('RequestCreateClientSection — duplicate warning', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Use Alfa Srl' }))
 
     expect(screen.getByLabelText('registry_id')).toHaveValue('42')
+  })
+
+  it('links a matched referent in one click and drops its phone-only match (support request 2026-12-16)', async () => {
+    checkIdentityDuplicatesMock.mockResolvedValue({
+      matches: [{ owner_type: 'referent', owner_id: 9, name: 'Mario Rossi', matched_on: ['phone'], registries: [{ id: 42, name: 'Alfa Srl' }] }],
+    })
+
+    render(<Harness identity={completeIdentity()} usingExistingRegistry={false} />, { wrapper: wrapper() })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Link Mario Rossi as referent' }))
+
+    expect(screen.getByLabelText('client_referent_ids')).toHaveValue('9')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('keeps warning about a linked referent matched on a fiscal identifier', async () => {
+    checkIdentityDuplicatesMock.mockResolvedValue({
+      matches: [{ owner_type: 'referent', owner_id: 9, name: 'Mario Rossi', matched_on: ['phone', 'tax_code'], registries: [] }],
+    })
+
+    render(<Harness identity={completeIdentity()} usingExistingRegistry={false} />, { wrapper: wrapper() })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Link Mario Rossi as referent' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('Mario Rossi')
   })
 
   it('does not check once an existing anagrafica is picked', async () => {

@@ -72,7 +72,19 @@ dataset('invalid notifications', [
     'duplicate emails' => [['emails' => ['a@example.com', 'A@example.com']], 'config.notify.emails'],
     'unknown template' => [['email_template_id' => 999999], 'config.notify.email_template_id'],
     'record team not boolean' => [['record_team' => 'yes'], 'config.notify.record_team'],
+    // Spec 0463 AC-003.
+    'unknown site responsible' => [['site_responsibles' => ['owner_id']], 'config.notify.site_responsibles'],
+    'duplicate site responsibles' => [['site_responsibles' => ['accounting_manager_id', 'accounting_manager_id']], 'config.notify.site_responsibles'],
 ]);
+
+it('spec 0463 AC-003: the site responsibles alone are a valid recipient', function (): void {
+    Sanctum::actingAs(notifyConfigAdmin());
+
+    $this->postJson('/api/attributes', notifyAttributePayload(['record_team' => false, 'site_responsibles' => ['accounting_manager_id']]))
+        ->assertCreated();
+
+    expect(Attribute::query()->sole()->config['notify']['site_responsibles'])->toBe(['accounting_manager_id']);
+});
 
 it('AC-002: rejects an invalid notification', function (array $notify, string $errorKey): void {
     Sanctum::actingAs(notifyConfigAdmin());

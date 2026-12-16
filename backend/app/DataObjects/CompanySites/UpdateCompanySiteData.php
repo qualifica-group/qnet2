@@ -2,6 +2,8 @@
 
 namespace App\DataObjects\CompanySites;
 
+use App\Models\CompanySite;
+
 /**
  * Validated payload for a partial (PATCH) company site update
  * (PUT/PATCH /api/company-sites/{companySite}, spec 0020).
@@ -14,14 +16,15 @@ namespace App\DataObjects\CompanySites;
  * handed to CompanySiteService as a ProfileData, mirroring Registry. `banks`
  * present is the AUTHORITATIVE list (add/update/delete diff, BankService::sync);
  * the "preferred bank" now lives on the bank rows themselves (`is_primary`),
- * not on the site. "Altro", the former ERP settings (responsible_*,
- * proforma/invoice progressives, quotation_*) and `is_default` are never
- * accepted here (see CreateCompanySiteData).
+ * not on the site. "Altro", the former ERP settings (proforma/invoice
+ * progressives, quotation_*) and `is_default` are never accepted here (see
+ * CreateCompanySiteData). `responsibles` holds only the submitted ones.
  */
 final readonly class UpdateCompanySiteData
 {
     /**
      * @param  array<int, BankInput>  $banks
+     * @param  array<string, int|null>  $responsibles  submitted responsible column => user id
      */
     public function __construct(
         public ?string $name = null,
@@ -31,6 +34,7 @@ final readonly class UpdateCompanySiteData
         public bool $companyIdSubmitted = false,
         public array $banks = [],
         public bool $banksSubmitted = false,
+        public array $responsibles = [],
     ) {}
 
     /**
@@ -48,6 +52,10 @@ final readonly class UpdateCompanySiteData
             companyIdSubmitted: array_key_exists('company_id', $data),
             banks: array_key_exists('banks', $data) ? self::buildBanks((array) $data['banks']) : [],
             banksSubmitted: array_key_exists('banks', $data),
+            responsibles: array_map(
+                static fn (mixed $id): ?int => $id === null ? null : (int) $id,
+                array_intersect_key($data, CompanySite::RESPONSIBLES),
+            ),
         );
     }
 
@@ -75,7 +83,7 @@ final readonly class UpdateCompanySiteData
             }
         }
 
-        return $attributes;
+        return [...$attributes, ...$this->responsibles];
     }
 
     private static function nullableInt(array $data, string $key): ?int

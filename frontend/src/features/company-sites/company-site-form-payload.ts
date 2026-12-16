@@ -10,12 +10,14 @@ import type {
   PersonalDataDraft,
   PersonalDataFieldPermissionResolver,
 } from '@/features/personal-data/types'
-import type {
-  BankDraft,
-  CompanySiteDetailWithPermissions,
-  CreateCompanySiteBankPayload,
-  CreateCompanySitePayload,
-  UpdateCompanySitePayload,
+import {
+  RESPONSIBLE_FIELDS,
+  type BankDraft,
+  type CompanySiteDetailWithPermissions,
+  type CompanySiteResponsibleIds,
+  type CreateCompanySiteBankPayload,
+  type CreateCompanySitePayload,
+  type UpdateCompanySitePayload,
 } from '@/features/company-sites/types'
 import type { CompanySiteFormValues } from '@/features/company-sites/use-company-site-form'
 
@@ -54,6 +56,13 @@ function toPersonalDataPayload(
   return payload
 }
 
+/** The six responsible ids of the form, as the create payload carries them. */
+function responsibleIdsOf(values: CompanySiteFormValues): CompanySiteResponsibleIds {
+  return Object.fromEntries(
+    RESPONSIBLE_FIELDS.map((field) => [`${field}_id`, values[`${field}_id`]]),
+  ) as CompanySiteResponsibleIds
+}
+
 /**
  * Builds the create payload: the site's own scalars (`name` required, `notes`)
  * plus the nested `personal_data` tree (REQUIRED, always `type: 'company'`) and
@@ -73,6 +82,7 @@ export function buildCreatePayload(
     personal_data: toPersonalDataPayload(profileDraft, fieldPermission),
     ...(banks.length > 0 ? { banks: toBanksPayload(banks) } : {}),
     company_id: values.company_id,
+    ...responsibleIdsOf(values),
     ...(Object.keys(customFields).length > 0 ? { custom_fields: customFields } : {}),
   }
 }
@@ -114,6 +124,10 @@ export function buildUpdatePayload(
   }
 
   assignIfChanged(payload, 'company_id', values.company_id, original.company?.id ?? null)
+
+  for (const field of RESPONSIBLE_FIELDS) {
+    assignIfChanged(payload, `${field}_id`, values[`${field}_id`], original[`${field}_id`])
+  }
 
   const customFields = buildCustomFieldsUpdate(values.custom_fields, original.custom_fields ?? {})
   if (Object.keys(customFields).length > 0) {

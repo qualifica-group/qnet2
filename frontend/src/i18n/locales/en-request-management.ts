@@ -127,9 +127,12 @@ export const requestManagement = {
         registrySearch: 'Search a registry',
         registryEmpty: 'No results',
         registryError: 'Could not load the options.',
-        registryHint: 'Picking an existing registry hides the identity/contacts/address fields below and links the request to it.',
+        registryHint: 'Picking an existing registry hides the identity/contacts/referents/address fields below and links the request to it.',
         identityGroup: 'Identity',
         contactsGroup: 'Contacts',
+        referentsGroup: 'Referents',
+        referentsLabel: 'Linked referents',
+        referentsHint: "Link the referents already in QNet (e.g. the owner). A referent can be linked to several companies, and their phone can also be used in the new registry's contacts.",
         addressGroup: 'Address',
       },
       generalNotes: {

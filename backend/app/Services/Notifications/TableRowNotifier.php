@@ -13,10 +13,13 @@ use App\Models\Quote;
 use App\Models\Registry;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Notifications\InspectionCustomerCheckNotification;
 use App\Notifications\TableRowNotification;
 use App\RequestManagement\ApplicableAttribute;
+use App\Services\WorkOrders\WorkOrderReferences;
 use App\Support\Notifications\NotifyRecipients;
 use App\Support\Notifications\RecordDetails;
+use App\Support\Notifications\SiteResponsibles;
 use App\Support\Notifications\TableRowDetails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -34,6 +37,10 @@ use Illuminate\Support\Facades\Notification;
  * Silent for system writes (D-5): under AssignmentNotifier::muted() (legacy
  * migration, realign, imports) or with nobody authenticated (jobs, console).
  * Notifications leave only once the write is durable, the author excluded.
+ *
+ * The ISO inspections field of a work order also tells the Responsabile
+ * amministrativo of its site to check the customer (spec 0463 D-6,
+ * `work-orders.inspection_customer_check`).
  */
 final class TableRowNotifier
 {
@@ -98,6 +105,7 @@ final class TableRowNotifier
         DB::afterCommit(function () use ($record, $actor, $events): void {
             foreach ($events as $event) {
                 $this->dispatch($record, $actor, $event['field'], $event['row']);
+                $this->dispatchCustomerCheck($record, $actor, $event['field']['key']);
             }
         });
     }
@@ -137,6 +145,38 @@ final class TableRowNotifier
         foreach ($emails as $email) {
             Notification::route('mail', $email)->notify($notification);
         }
+    }
+
+    /**
+     * The legacy VerificaPagamentoIso (spec 0463 D-6). Nothing for another
+     * field or record, or when the site has no such responsible (or only the
+     * author, or an inactive user).
+     */
+    private function dispatchCustomerCheck(Model $record, User $actor, string $fieldKey): void
+    {
+        $check = config('work-orders.inspection_customer_check');
+
+        if (! $record instanceof WorkOrder || $fieldKey !== $check['field']) {
+            return;
+        }
+
+        $users = User::query()
+            ->whereKey(SiteResponsibles::userIds($record, [$check['site_responsible']]))
+            ->whereKeyNot($actor->id)
+            ->where('is_active', true)
+            ->get();
+
+        if ($users->isEmpty()) {
+            return;
+        }
+
+        Notification::send($users, new InspectionCustomerCheckNotification(
+            workOrderId: (int) $record->id,
+            workOrderCode: (string) $record->code,
+            workOrderTitle: (string) $record->title,
+            customerName: app(WorkOrderReferences::class)->registry($record)?->name,
+            details: RecordDetails::for($record),
+        ));
     }
 
     private function target(Model $record): ?AssignmentTargetEnum

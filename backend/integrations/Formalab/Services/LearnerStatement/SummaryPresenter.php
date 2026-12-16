@@ -19,7 +19,7 @@ final class SummaryPresenter
 
         return [
             'learners' => $calc->learnerCosts(),
-            'other_lines' => $statement->quote->otherCostLines(),
+            'other_lines' => $statement->costs->otherCostLines(),
             'other_total' => $calc->otherCosts(),
             'total' => $calc->totalCosts(),
         ];

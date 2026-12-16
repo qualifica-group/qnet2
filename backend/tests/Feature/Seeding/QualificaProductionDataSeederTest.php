@@ -61,11 +61,11 @@ it('composes structure, catalogue and operators in one run, with a super-admin a
     test()->seed(QualificaProductionDataSeeder::class);
 
     // was: 'composes structure, catalogue and operators in one run'
-    expect(CustomFieldDefinition::query()->where('entity_type', 'company-sites')->count())->toBe(37) // REQUIREMENT CHANGED: +responsible_proforma (spec 0421)
+    expect(CustomFieldDefinition::query()->where('entity_type', 'company-sites')->count())->toBe(29) // REQUIREMENT CHANGED: +responsible_proforma (spec 0421); -6 responsibles, -company_type, -status (spec 0462)
         ->and(CustomFieldDefinition::query()->where('entity_type', 'products')->count())->toBe(2)
         ->and(Source::query()->where('name', 'Passaparola')->count())->toBe(1)
         ->and(ProductCategory::query()->where('name', 'GOL - Molise')->count())->toBe(1)
-        ->and(Product::query()->count())->toBe(1000) // REQUIREMENT CHANGED: +33 Gare, +16 GDPR, +47 Finanza Agevolata, +2 Autofinanziato - Campania, +18 Istruzione and +1 Accreditamenti products (2026-10-20), +322 ISO products (2026-10-21), +11 Progettazione products (2026-11-03).
+        ->and(Product::query()->count())->toBe(997) // REQUIREMENT CHANGED: +33 Gare, +16 GDPR, +47 Finanza Agevolata, +2 Autofinanziato - Campania, +18 Istruzione and +1 Accreditamenti products (2026-10-20), +322 ISO products (2026-10-21), +11 Progettazione products (2026-11-03), -3 training cost items merged into the legacy FOR_* (2026-12-15).
         // Before the legacy import: its products are filed by typology NAME.
         ->and(ProductTypology::query()->orderBy('name')->pluck('name')->all())->toBe(['Consulenza', 'Ente'])
         ->and(Workspace::query()->orderBy('sort_order')->pluck('slug')->all())->toBe(['contabilita', 'hr', 'sales'])
@@ -146,7 +146,7 @@ it('seeds no fabricated row on the first run, and duplicates nothing on a re-run
 
     expect(Source::query()->count())->toBe(10)
         ->and(Workspace::query()->count())->toBe(3)
-        ->and(Product::query()->count())->toBe(1000) // REQUIREMENT CHANGED: +33 Gare, +16 GDPR, +47 Finanza Agevolata, +2 Autofinanziato - Campania, +18 Istruzione and +1 Accreditamenti products (2026-10-20), +322 ISO products (2026-10-21), +11 Progettazione products (2026-11-03).
+        ->and(Product::query()->count())->toBe(997) // REQUIREMENT CHANGED: +33 Gare, +16 GDPR, +47 Finanza Agevolata, +2 Autofinanziato - Campania, +18 Istruzione and +1 Accreditamenti products (2026-10-20), +322 ISO products (2026-10-21), +11 Progettazione products (2026-11-03), -3 training cost items merged into the legacy FOR_* (2026-12-15).
         // Before the legacy import: its products are filed by typology NAME.
         ->and(ProductTypology::query()->orderBy('name')->pluck('name')->all())->toBe(['Consulenza', 'Ente'])
         ->and(ProductCategory::query()->where('name', 'Formazione')->count())->toBe(1)

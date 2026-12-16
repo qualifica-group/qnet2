@@ -16,8 +16,9 @@
     Sotto-task:
     - ST-1 (questa consegna) Prospetto in lettura con tutti i calcoli, modifica di % / importo provvigione
       per discente, fornitore del partner, scenario provvigioni Economico/Finanziario, i due export Excel.
-    - ST-2 [ritirato 2026-12-03, D-8] Il recupero di Partner commerciale e provvigioni dal legacy tramite
-      il G.A.3 (seeder `LearnerCommercialPartnerSeeder`, mai eseguito) e' stato rimosso: refuso di sviluppo.
+    - ST-2 [ritirato 2026-12-03, ripreso 2026-12-15, D-8 revised] Recupero di Partner commerciale e
+      provvigioni dei discenti: endpoint legacy `learner-commercial-partners` + file dei collaboratori, seeder
+      one-shot `Database\Seeders\QualificaLegacyCommercialPartnerSeeder`.
     - ST-3 Azioni di scrittura del legacy: "Genera Notula/e" (fornitore privato + riga di costo notula sul
       preventivo + ricevuta PDF), "Genera ODA Partner" (ordine fornitore con scadenze), "Importa Discenti
       da Formalab" (anagrafica + opportunita' + offerta per discente), selezione discenti/partner.
@@ -68,19 +69,71 @@
       generico delle integrazioni (`WorkOrderAccountingActions`).
     - D-5 Classe non leggibile da Formalab (errore o 404) = prospetto con avviso "Dati classe non
       disponibili" e solo l'avanzamento, come il legacy; classe senza discenti = avviso "Nessun discente".
-    - D-6 Colonna ODA del discente: riga di costo notula (prodotto spesa 8) del preventivo con fornitore =
+    - D-6 [costi dalla commessa: vedi D-10] Colonna ODA del discente: riga di costo notula (prodotto spesa 8) del preventivo con fornitore =
       anagrafica con quel codice fiscale; mostra numero e data. Lo stato (attesa IBAN/ricevuta/pagamento)
       arriva con ST-4.
     - D-7 Stato ODA del partner: ultimo `purchase_orders` della commessa con quel fornitore.
     - D-8 [ritirata 2026-12-03, richiesta utente: "si tratta di un refuso di sviluppo"] La regola "testo
       `pre_info_formaziones.partner_commerciale` = G.A.3 dell'opportunita'" e il seeder che la applicava
-      (`LearnerCommercialPartnerSeeder` + `UserReferentResolver`, mai eseguiti) non esistono piu'. Nessun
-      endpoint legacy `learner-commercial-partners`.
+      (`LearnerCommercialPartnerSeeder` + `UserReferentResolver`, mai eseguiti) non esistono piu'.
+      [REVISED 2026-12-15, REQUIREMENT CHANGED, richiesta utente: "se il dato sta su qnet e' buono, altrimenti
+      prendiamo il file dei collaboratori, le provvigioni devi riportarle esattamente anche nel qnet2"]
+      Seeder one-shot `QualificaLegacyCommercialPartnerSeeder` (scritture solo dove qnet-2 e' vuoto, senza
+      `updated_at` ne' activity log, nessun ricalcolo delle provvigioni di riga: non esistono regole
+      COMMERCIAL_PARTNER su queste offerte; ri-eseguibile senza effetti):
+      (a) Partner dal legacy: endpoint `learner-commercial-partners` (contratto sotto); il legacy manda il G.A.3
+      solo se il testo e' la stessa persona. Utente per `old_id` (alias di account doppio:
+      `LegacyCommercialPartnerCatalogue::USER_ALIASES`) -> referente con `user_id` = utente, altrimenti quello
+      scelto dai collaboratori per la stessa persona (`USER_REFERENTS`), altrimenti nuovo referente interno
+      collegato all'utente (nome e cognome dalla sua scheda). Partner sui preventivi dell'opportunita' (per
+      `old_id`); l'opportunita' non viene toccata.
+      (b) Partner dal file per le offerte rimaste vuote: `qnet2-partner-segnalatore-commesse-2026-12-03.xlsx`
+      (offerta -> nome legacy in `database/seeders/assets/legacy-commercial-partners.json`, nome -> referente in
+      `LegacyCommercialPartnerCatalogue::REFERENTS`/`USERS`, scelte utente 2026-12-15 sugli omonimi).
+      Verificato sui dati: dove legacy e file indicano entrambi un referente coincidono sempre. Nomi senza
+      referente in qnet-2 (richiesta utente 2026-12-15 "se non esistono su qnet2 creali"): Anna Vitale e
+      Arianna = referente collegato al loro account (utenti #424, #209), CAF Gianluca Casoria = nuovo referente
+      interno di tipo Commerciale (`NEW_REFERENTS`, creato una volta).
+      (b2) [2026-12-15, richiesta utente "voglio tutti i referenti che mancano, o li associ o li ricrei"]
+      Le offerte non presenti nel file (avevano un segnalatore) prendono il partner dal nome scritto nel legacy
+      sulla scheda del discente (`database/seeders/assets/legacy-opportunity-partners.json`, nome -> id
+      opportunita' legacy), con lo stesso catalogo; nuovi nomi: refusi -> referente ovvio, Anna Formisano ->
+      #241, Nicoletta -> referente dell'utente #122, Benevento -> nuovo referente interno Commerciale. Il
+      referente si risolve solo se c'e' un'offerta ancora vuota.
+      (b3) [2026-12-15, richiesta utente] I discenti la cui scheda (cliente, opportunita', offerta) il legacy ha creato
+      dopo l'ultima importazione si importano con `QualificaLegacyLearnerOpportunitySeeder` (id in
+      `assets/legacy-learner-opportunities.json`, letti per `only_ids` e passati alle sorgenti di migrazione), che poi
+      rilancia i seeder di partner e segnalatori. Immacolata Cioffi (due omonime sullo stesso cliente legacy) resta
+      senza abbinamento per scelta utente.
+      (c) Provvigioni: % / importo / fornitore della riga che il prospetto legacy legge (la prima per CF),
+      copiati esattamente in `formalab_learner_commissions` (anche l'importo negativo che il legacy calcola su
+      una classe in perdita; % fuori 0-100 scartata con avviso), fornitore per `old_id`; un CF che ha gia' una
+      riga in qnet-2 la tiene.
+      (d) [2026-12-15, decisione utente "direttamente in qnet-2", eccezione a backend.md §9] Il prospetto
+      aggancia il discente alla sua offerta tramite il codice fiscale dell'anagrafica: dove la scheda
+      dell'anagrafica del discente (opportunita' per `old_id` -> `registry_id`) non ha `tax_code`, prende quello
+      della scheda Info Preliminari del legacy (`tax_code` dell'endpoint), cosi' com'e': anche se non valido
+      (`ItalianTaxCode::isValid`) o gia' su un'altra anagrafica (doppione; `tax_code` non e' unico e il
+      prospetto cerca l'offerta su tutte le anagrafiche con quel codice), con avviso [richiesta utente
+      2026-12-15 "importa lo stesso anche le altre"]. Saltata solo l'anagrafica con piu' codici nel legacy.
+      Senza activity log ne' `updated_at`.
     - D-9 [2026-12-03, richiesta utente: "come fatto per la colonna partner commerciale, bisogna fare la
       stessa cosa per segnalatore"] Colonna "Segnalatore" nell'elenco discenti e nei fogli Excel (completo e
       per partner): Segnalatore (`quotes.reporter_id`) dell'offerta del discente, stessa regola del partner
       (offerta piu' recente che ne ha uno, nessun fallback sull'anagrafica). Solo informativa: nessuna
       provvigione, nessun effetto su MOL e riepiloghi. Il prospetto legacy non mostra il segnalatore.
+    - D-10 [2026-12-15, REQUIREMENT CHANGED, richiesta utente: "il prospetto discenti prende i costi
+      dell'offerta (come fa il vecchio qnet), ma nel nuovo qnet dovrebbe prendere i costi effettivi della
+      commessa"; caso COM-12457: docente LOSCO nell'offerta, Isco Simona nei costi effettivi] I costi del
+      prospetto (Totale Costo Discenti, altri costi con titolo e nota, TOTALE COSTI, colonna ODA del discente,
+      "Importo Oda" dell'Excel) vengono dai costi effettivi della commessa (`work_order_costs`, scheda
+      Amministrazione > Costi), imponibile (`net_amount`), in ordine `sort_order`, `id` (`CostFigures`).
+      Stessi criteri del legacy: costo discente = prodotto spesa 8 imputato (`quote_line_id`) alla riga di
+      ricavo del servizio 1326; spesa 9 fuori dai costi; costi del personale per primi e senza nota; importi
+      a zero non elencati. ODA del discente (D-6) = primo costo discente con fornitore = anagrafica del
+      discente, con la sua data (`incurred_on`). Ordini fornitore e fatture passive non entrano (come
+      nell'export Riepilogo corsi formazione). I ricavi restano quelli delle righe REVENUE del preventivo
+      (`QuoteFigures`).
   </context>
 
   <contract>
@@ -145,6 +198,17 @@
       balance_attribute gol_importo_saldo, learner_revenue_product {services, 1326},
       learner_cost_product {expense_reports, 8}, partner_commission_product {expense_reports, 9}
     </config>
+    <endpoint method="GET" path="(legacy) /api/v2/migration/learner-commercial-partners" auth="migration token">
+      query: offset?, limit? (1-100, default 50). Righe di `pre_info_formaziones` con testo partner, %, importo
+      o fornitore, in ordine di id.
+      200 { items: [{ id, opportunity_id, tax_code: string|null,
+                      commercial_partner_user_id: int|null (G.A.3 solo se il testo e' la stessa persona),
+                      commission: null | { percentage: float|null, amount: float|null,
+                                           supplier_registry_id: int|null (id legacy companies) }
+                        (solo sulla prima riga per codice fiscale e se ha almeno un valore),
+                      warnings: list&lt;string&gt; }],
+            pagination: { total, offset, limit, total_pages } }
+    </endpoint>
   </contract>
 
   <acceptance>
@@ -166,5 +230,10 @@
     - AC-009 Export Excel completo e per partner con il layout del legacy; per partner senza righe MOL.
     - AC-010 Avanzamento: percentuali per mese e ricavo del servizio 1326 ripartito.
     - AC-011 Classe non leggibile = class_status unavailable; senza discenti = empty.
+    - AC-012 [revised 2026-12-15] Seeder: partner dal G.A.3 (referente collegato, poi quello del catalogo, poi
+      creato una volta; account alias sul referente dell'account principale), poi dal file; partner gia' presente
+      non sovrascritto, `updated_at` e activity log invariati; provvigioni copiate esattamente per CF (importo
+      negativo compreso), fornitore per `old_id`, riga qnet-2 esistente tenuta; codice fiscale legacy sulla
+      scheda anagrafica che non lo ha (anche non valido o gia' usato, con avviso); seconda esecuzione senza cambiamenti.
   </acceptance>
 </spec>
