@@ -6,35 +6,28 @@ use App\Enums\ExportFormat;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\Export\CreateExportRequest;
 use App\Http\Resources\ExportRunResource;
-use App\Models\ExportRun;
 use App\Models\User;
 use App\RequestManagement\RequestModule;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunner;
 use App\Tables\TableDefinition;
 use App\Tables\TableRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * Generic, domain-driven export endpoints (spec 0014). One controller serves
+ * Start of the generic table export (spec 0014, 0465). One controller serves
  * every domain with a registered TableDefinition; {domain} resolves it
- * through the TableRegistry (unknown → 404), mirroring
- * App\Http\Controllers\Import\ImportController. Every action re-authorizes
- * (deny → 403) via `authorizeExport()`: for a domain that maps onto a
+ * through the TableRegistry (unknown → 404). Status, download and the list of
+ * the runs are the unified ExportRunController's. Authorization (deny → 403)
+ * via `authorizeExport()`: for a domain that maps onto a
  * `RequestModule` case (`request-management`/`enrollee-management`, spec 0130
  * D-7) that means the module's OWN `{domain}.export` ability, never
  * `quotes.export` — every other domain keeps the pre-existing behaviour,
- * `Gate::allows('export', $definition->modelClass())`. A bound {exportRun}
- * that does not belong to the actor OR whose resource does not match
- * {domain} 404s (never 403), mirroring ImportController::assertOwnedRun.
+ * `Gate::allows('export', $definition->modelClass())`.
  *
- * @see ExportService
+ * @see ExportRunner
  */
 class ExportController extends BaseApiController
 {
@@ -43,71 +36,34 @@ class ExportController extends BaseApiController
 
     public function __construct(
         private readonly TableRegistry $registry,
-        private readonly ExportService $service,
+        private readonly ExportRunner $runner,
     ) {}
 
     /**
-     * POST /api/exports/{domain} — create the ExportRun (status=processing)
-     * and dispatch the async GenerateExportJob.
+     * POST /api/exports/{domain}: start the export of the grid (spec 0465: inside the request when small, on the
+     * exports queue otherwise).
      */
     public function store(CreateExportRequest $request, string $domain): JsonResponse
     {
         try {
+            // Step 1: the grid and the export permission
             $definition = $this->registry->resolve($domain); // 404 if unknown
             /** @var User $actor */
             $actor = $request->user();
             $this->authorizeExport($definition, $actor, $domain);
 
+            // Step 2: the grid state frozen for the run (the row scopes must survive the hop into the job)
             $format = ExportFormat::from($request->validated('format'));
-            // `opportunityId` (spec 0067, D-5)/`quoteId` (spec 0095, D-8)/`registryId` (spec 0199) are
-            // frozen alongside the rest of the grid state so
-            // GenerateExportJob can re-apply them — the scope must survive
-            // the async hop, it cannot live only on this request.
             $state = $request->safe()->only(['columns', 'sortModel', 'filterModel', 'advancedFilters', 'customFilterRules', 'search', 'opportunityId', 'quoteId', 'registryId', 'referentId', 'work_order_type', 'productCategoryId', 'productCategoryBranchId']);
+            $basename = "{$definition->domain()}-".now()->format('Y-m-d');
+            $label = trim((string) $request->validated('label')) ?: $basename;
 
-            $run = $this->service->start($actor, $definition, $state, $format);
+            // Step 3: the run, keyed by the grid DOMAIN (a grid may share its permission resource with another)
+            $run = $this->runner->start($actor, $definition->domain(), $label, $format, $basename.'.'.$format->extension(), $state);
 
             return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
-        }
-    }
-
-    /**
-     * GET /api/exports/{domain}/{exportRun} — poll the run's status.
-     */
-    public function show(Request $request, string $domain, ExportRun $exportRun): JsonResponse
-    {
-        try {
-            $definition = $this->registry->resolve($domain); // 404 if unknown
-            $this->authorizeExport($definition, $request->user(), $domain);
-            $this->assertOwnedRun($exportRun, $request->user(), $domain);
-
-            return $this->ok(['export_run' => new ExportRunResource($exportRun)]);
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__, ['exportRun' => $exportRun->id]);
-        }
-    }
-
-    /**
-     * GET /api/exports/{domain}/{exportRun}/download — stream the generated
-     * file. 404 when the run has no completed file yet.
-     */
-    public function download(Request $request, string $domain, ExportRun $exportRun): StreamedResponse|JsonResponse
-    {
-        try {
-            $definition = $this->registry->resolve($domain); // 404 if unknown
-            $this->authorizeExport($definition, $request->user(), $domain);
-            $this->assertOwnedRun($exportRun, $request->user(), $domain);
-            $this->assertHasFile($exportRun);
-
-            return Storage::disk('local')->download(
-                $exportRun->file_path,
-                $exportRun->original_filename,
-                ['Content-Type' => $exportRun->format->contentType()],
-            );
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__, ['exportRun' => $exportRun->id]);
         }
     }
 
@@ -137,30 +93,5 @@ class ExportController extends BaseApiController
         };
 
         Gate::allowIf($allowed);
-    }
-
-    /**
-     * A bound {exportRun} that is not owned by the actor, or whose resource
-     * does not match the route {domain}, must never leak cross-user/cross-
-     * domain: surfaced as 404 (not 403), identical to an unknown id.
-     *
-     * @throws ModelNotFoundException
-     */
-    private function assertOwnedRun(ExportRun $exportRun, User $actor, string $domain): void
-    {
-        if ($exportRun->user_id !== $actor->id || $exportRun->resource !== $domain) {
-            throw (new ModelNotFoundException)->setModel(ExportRun::class, [$exportRun->id]);
-        }
-    }
-
-    /**
-     * @throws ModelNotFoundException when the run has no completed file to
-     *                                download yet.
-     */
-    private function assertHasFile(ExportRun $exportRun): void
-    {
-        if ($exportRun->file_path === null || ! Storage::disk('local')->exists($exportRun->file_path)) {
-            throw (new ModelNotFoundException)->setModel(ExportRun::class, [$exportRun->id]);
-        }
     }
 }

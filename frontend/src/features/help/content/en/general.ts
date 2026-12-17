@@ -99,7 +99,7 @@ const guide: HelpGuide = {
         { type: 'warning', text: 'Bulk deletion is final and cannot be undone.' },
         { type: 'note', text: 'A configuration entry (statuses, types, templates, categories…) used by some record cannot be deleted: the message says what uses it. In bulk deletion those rows are skipped and counted among the ones that **could not be deleted**.' },
         { type: 'paragraph', text: 'To export the data you see in the list:' },
-        { type: 'steps', items: ['Set search, filters, sorting and columns the way you need them.', 'Open **Table options** and choose **Export**.', 'In the **Export data** panel choose **CSV** or **Excel (XLSX)**.', 'Check the summary and press **Export**.', 'When processing finishes, press **Download file**.'] },
+        { type: 'steps', items: ['Set search, filters, sorting and columns the way you need them.', 'Open **Table options** and choose **Export**.', 'In the **Export data** panel choose **CSV** or **Excel (XLSX)**.', 'Check the summary and press **Export**: the panel closes.', 'A small file downloads at once; a large one is prepared by QNet in the background: you can keep working, the bell (and an email, if you turned them on) tells you when it is ready and you find it in **My exports**.'] },
         { type: 'note', text: 'The file contains exactly what you see in the list, including the applied advanced filters. The summary counts them among the active filters.' },
       ],
     },
@@ -181,7 +181,7 @@ const guide: HelpGuide = {
           rows: [
             ['**Preview**', 'Opens the file in a window inside QNet, without downloading it: a PDF to browse with zoom, images, the text of Word, OpenDocument and .txt files, the first rows and columns of Excel, OpenDocument and CSV files (one tab per sheet). For other formats, or over 20 MB, the window says so and offers Download.'],
             ['**Download**', 'Saves the file to your computer.'],
-            ['**Download all**', 'Shown above the list when there are at least two documents: saves them all at once in a single ZIP file. Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP.'],
+            ['**Download all**', 'Shown above the list when there are at least two documents: saves them all at once in a single ZIP file (with many documents the ZIP is prepared in the background and you find it in **My exports**). Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP.'],
             ['**Delete document**', 'Removes the file, after confirmation and with no way to undo it.'],
           ],
         },

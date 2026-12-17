@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Jobs\Concerns;
 
-use App\Enums\ExportStatus;
 use App\Models\ExportRun;
+use App\Services\Exports\ExportRunGenerator;
 use Throwable;
 
 /**
- * Queue settings shared by the jobs that write an ExportRun file
- * (GenerateExportJob, GenerateRequestManagementReportJob): the dedicated
- * `exports.queue`, the `exports.job_timeout` limit and a single attempt.
+ * Queue settings of the job that writes an ExportRun file in background
+ * (GenerateExportJob, spec 0465): the dedicated `exports.queue`, the
+ * `exports.job_timeout` limit and a single attempt.
  *
- * A worker that kills the job at the timeout never reaches handle()'s catch:
+ * A worker that kills the job at the timeout never reaches the generator:
  * only failed() runs, so without it the run would stay `processing` forever
- * and the client would poll it endlessly.
+ * and its author would never be told.
  *
  * The host job provides `$exportRunId` and calls useExportQueue() from its constructor.
  */
@@ -35,8 +35,8 @@ trait GeneratesExportRun
     {
         $run = ExportRun::query()->find($this->exportRunId);
 
-        if ($run?->status === ExportStatus::Processing) {
-            $run->update(['status' => ExportStatus::Failed]);
+        if ($run !== null) {
+            app(ExportRunGenerator::class)->fail($run);
         }
     }
 }

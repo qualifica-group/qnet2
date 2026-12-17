@@ -42,6 +42,8 @@ use Illuminate\Validation\Validator;
  */
 class CreateExportRequest extends FormRequest
 {
+    private const int LABEL_MAX_LENGTH = 120;
+
     private ?TableDefinition $resolvedDefinition = null;
 
     public function authorize(): bool
@@ -58,6 +60,8 @@ class CreateExportRequest extends FormRequest
 
         return [
             'format' => ['required', 'string', Rule::in(config('exports.formats'))],
+            // Spec 0465: the name shown in "I miei export" (the client's module label); the file name when absent.
+            'label' => ['nullable', 'string', 'max:'.self::LABEL_MAX_LENGTH],
 
             'columns' => ['required', 'array', 'min:1'],
             'columns.*.colId' => ['required', 'string', Rule::in($this->columnIds($definition))],

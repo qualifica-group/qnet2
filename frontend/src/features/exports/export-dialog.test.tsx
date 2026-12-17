@@ -1,13 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { AxiosError } from 'axios'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColumnState, GridApi } from 'ag-grid-community'
 import i18n from '@/i18n'
-import { ExportDialog, type ExportDialogProps } from '@/features/exports/export-dialog'
-import { useExport, type ExternalExport } from '@/features/exports/use-export'
-import { useTableExport } from '@/features/exports/use-table-export'
+import { ExportDialog } from '@/features/exports/export-dialog'
 import type { ExportRun } from '@/features/exports/types'
 import type { FilterRules, TableColumn, TableRow } from '@/features/table/types'
 
@@ -19,13 +16,14 @@ import type { FilterRules, TableColumn, TableRow } from '@/features/table/types'
  */
 
 const createExportMock = vi.fn()
-const getExportRunMock = vi.fn()
-const downloadExportMock = vi.fn()
 
 vi.mock('@/features/exports/api', () => ({
   createExport: (...args: unknown[]) => createExportMock(...args),
-  getExportRun: (...args: unknown[]) => getExportRunMock(...args),
-  downloadExport: (...args: unknown[]) => downloadExportMock(...args),
+}))
+
+// The start flow (download, toasts) has its own test: here `start` just runs the create call.
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 
 const COLUMNS: TableColumn[] = [
@@ -46,32 +44,13 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  downloadExportMock.mockResolvedValue(undefined)
+  createExportMock.mockReset()
 })
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  )
-}
-
-/** The dialog with the flow its table owns (`useExport`), as `TableView` mounts it. */
-function ExportDialogHarness({ domain, ...props }: Omit<ExportDialogProps, 'exportState'> & { domain: string }) {
-  const exportState = useExport({ domain })
-  return <ExportDialog exportState={exportState} {...props} />
-}
-
-/** A report of the export menu (e.g. a Formalab workbook), started into the same sheet. */
-function ExternalReportHarness({ report }: { report: ExternalExport }) {
-  const { exportState, open, setOpen, startExport } = useTableExport('work-orders')
-  return (
-    <>
-      <button type="button" onClick={() => startExport(report)}>
-        start report
-      </button>
-      <ExportDialog exportState={exportState} open={open} onOpenChange={setOpen} gridApi={null} columns={COLUMNS} search="" />
-    </>
   )
 }
 
@@ -90,12 +69,18 @@ function baseRun(overrides: Partial<ExportRun> = {}): ExportRun {
   return {
     id: 1,
     resource: 'companies',
+    label: 'Export Companies',
     status: 'processing',
+    mode: 'async',
     format: 'csv',
     original_filename: 'companies-2026-07-03.csv',
     row_count: null,
     has_file: false,
+    error_message: null,
     created_at: '2026-07-03T00:00:00Z',
+    completed_at: null,
+    downloaded_at: null,
+    expires_at: null,
     ...overrides,
   }
 }
@@ -108,7 +93,7 @@ function renderDialog(
   customFilterRules?: FilterRules | null,
 ) {
   render(
-    <ExportDialogHarness
+    <ExportDialog
       domain="companies"
       open
       onOpenChange={onOpenChange}
@@ -124,13 +109,11 @@ function renderDialog(
 }
 
 describe('ExportDialog', () => {
-  it('creates the export with the chosen format and current grid state, then polls to completed (AC-010)', async () => {
-    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(
-      baseRun({ status: 'completed', row_count: 42, has_file: true }),
-    )
+  it('starts the export with the chosen format, name and current grid state, then closes (AC-010)', async () => {
+    createExportMock.mockResolvedValue(baseRun())
+    const onOpenChange = vi.fn()
 
-    renderDialog()
+    renderDialog(undefined, onOpenChange)
 
     fireEvent.click(screen.getByRole('radio', { name: /excel/i }))
     fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
@@ -138,86 +121,18 @@ describe('ExportDialog', () => {
     await waitFor(() =>
       expect(createExportMock).toHaveBeenCalledWith('companies', {
         format: 'xlsx',
+        label: 'Export Companies',
         columns: [{ colId: 'name', header: 'Denomination' }],
         sortModel: undefined,
         filterModel: undefined,
         search: undefined,
       }),
     )
-
-    expect(await screen.findByText('Completed', {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(screen.getByText('42 rows exported')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /download file/i })).toBeInTheDocument()
-  }, 10000)
-
-  it('downloads the generated file once the run is completed', async () => {
-    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(
-      baseRun({ status: 'completed', row_count: 5, has_file: true }),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    await screen.findByRole('button', { name: /download file/i }, { timeout: 3000 })
-    fireEvent.click(screen.getByRole('button', { name: /download file/i }))
-
-    await waitFor(() => expect(downloadExportMock).toHaveBeenCalledWith('companies', 1))
-  }, 10000)
-
-  it('names the missing permission and module on a 403 create response (AC-002, AC-014)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Forbidden', '403', undefined, undefined, {
-        status: 403,
-        data: {
-          success: false,
-          message: 'Forbidden',
-          authorization: { reason: 'missing_permission', permission: 'companies.export' },
-        },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You do not have the «Export» permission on the «Companies» module.',
-    )
-  })
-
-  it('keeps the generic message on a 500 create response (AC-014)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Server error', '500', undefined, undefined, {
-        status: 500,
-        data: { success: false, message: 'Boom' },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('exports.errors.generic'))
-  })
-
-  it('surfaces a localized error on a 422 create response (AC-004)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Unprocessable', '422', undefined, undefined, {
-        status: 422,
-        data: { success: false, message: 'Invalid' },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The export request could not be validated. Please try again.',
-    )
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it('reads the grid state when it opens, not when the grid became ready', async () => {
     createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(baseRun({ status: 'processing' }))
     let columnState: ColumnState[] = [{ colId: 'name', hide: true } as ColumnState]
     const gridApi = {
       getColumnState: () => columnState,
@@ -225,10 +140,10 @@ describe('ExportDialog', () => {
       getGridOption: () => undefined,
     } as unknown as GridApi<TableRow>
     const props = { domain: 'companies', onOpenChange: vi.fn(), gridApi, columns: COLUMNS, search: '' }
-    const { rerender } = render(<ExportDialogHarness {...props} open={false} />, { wrapper: wrapper() })
+    const { rerender } = render(<ExportDialog {...props} open={false} />, { wrapper: wrapper() })
 
     columnState = [{ colId: 'name', hide: false, sort: 'asc', sortIndex: 0 } as ColumnState]
-    rerender(<ExportDialogHarness {...props} open />)
+    rerender(<ExportDialog {...props} open />)
     fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
 
     await waitFor(() =>
@@ -271,7 +186,7 @@ describe('ExportDialog', () => {
     createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
 
     render(
-      <ExportDialogHarness
+      <ExportDialog
         domain="request-management"
         open
         onOpenChange={vi.fn()}
@@ -344,45 +259,5 @@ describe('ExportDialog', () => {
     await waitFor(() =>
       expect(createExportMock.mock.calls[0][1]).not.toHaveProperty('customFilterRules'),
     )
-  })
-
-  describe('a report started from the export menu (user request 2026-12-17)', () => {
-    function report(start: () => Promise<ExportRun>) {
-      const source = {
-        key: 'formalab-work-orders',
-        getRun: vi.fn(async () => baseRun({ resource: 'formalab-course-summary', status: 'completed', row_count: 3, has_file: true })),
-        download: vi.fn(async () => undefined),
-      }
-      return { source, start: vi.fn(start) }
-    }
-
-    it('opens the sheet on its progress and downloads the file from its own source', async () => {
-      createExportMock.mockClear()
-      const external = report(async () => baseRun({ resource: 'formalab-course-summary' }))
-      render(<ExternalReportHarness report={external} />, { wrapper: wrapper() })
-
-      fireEvent.click(screen.getByRole('button', { name: 'start report' }))
-      fireEvent.click(await screen.findByRole('button', { name: /download file/i }, { timeout: 3000 }))
-
-      await waitFor(() => expect(external.source.download).toHaveBeenCalledWith(expect.objectContaining({ id: 1, status: 'completed' })))
-      expect(external.start).toHaveBeenCalledTimes(1)
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-      expect(createExportMock).not.toHaveBeenCalled()
-    }, 10000)
-
-    it('shows the report\'s own refusal instead of the form', async () => {
-      const external = report(async () => {
-        throw new AxiosError('Unprocessable', '422', undefined, undefined, {
-          status: 422,
-          data: { success: false, message: 'Nessuna delle commesse selezionate ha un prospetto.' },
-        } as never)
-      })
-      render(<ExternalReportHarness report={external} />, { wrapper: wrapper() })
-
-      fireEvent.click(screen.getByRole('button', { name: 'start report' }))
-
-      expect(await screen.findByRole('alert')).toHaveTextContent('Nessuna delle commesse selezionate ha un prospetto.')
-      expect(screen.queryByRole('button', { name: /^export$/i })).not.toBeInTheDocument()
-    })
   })
 })

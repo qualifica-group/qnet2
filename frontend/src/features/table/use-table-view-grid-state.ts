@@ -130,7 +130,7 @@ export function useTableViewGridState(
   } = args
 
   // Export is generic (spec 0014): TableView owns the grid api, so it gates,
-  // builds and mounts the export affordance itself (`useTableExport`) — no per-module wiring.
+  // builds and mounts the export dialog itself — no per-module wiring.
   const { can } = useAbilities()
   const canExport = can(`${domain}.export`)
   // Spec 0158 D-3: `shared` visibility on a filter view of ANY domain

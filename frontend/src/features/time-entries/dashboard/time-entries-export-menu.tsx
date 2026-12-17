@@ -52,7 +52,7 @@ export function TimeEntriesExportMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
-            disabled={!canExport || defaultUserId === null || exportState.isExportingFiltered}
+            disabled={!canExport || defaultUserId === null || exportState.isStarting}
             onSelect={() => exportState.exportFiltered()}
           >
             {t('timeEntries.export.filtered')}
@@ -62,7 +62,7 @@ export function TimeEntriesExportMenu({
           </DropdownMenuItem>
           {canExportActiveUsers ? (
             <DropdownMenuItem
-              disabled={exportState.isExportingActiveUsers}
+              disabled={exportState.isStarting}
               onSelect={() => exportState.exportActiveUsers()}
             >
               {t('timeEntries.export.activeUsers')}

@@ -1,7 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import type { ExportRun, ExportSortModelItem } from '@/features/exports/types'
-import type { ExportRunResponse } from '@/integrations/formalab/export-run/api'
+import type { ExportRun, ExportRunDetail, ExportSortModelItem } from '@/features/exports/types'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
 import type { WorkOrderTypeScope } from '@/features/table/rows-types'
 import type { FilterRules } from '@/features/table/types'
@@ -21,7 +20,7 @@ export interface CourseSummaryExportPayload {
 
 /** Starts the "Riepilogo corsi formazione" workbook in the background (`POST .../work-orders/course-summary/export`). */
 export async function startCourseSummary(payload: CourseSummaryExportPayload): Promise<ExportRun> {
-  const { data } = await apiClient.post<ExportRunResponse>(`${COURSE_SUMMARY_BASE}/export`, payload)
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>(`${COURSE_SUMMARY_BASE}/export`, payload)
   return data.data.export_run
 }
 

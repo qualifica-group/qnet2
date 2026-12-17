@@ -6,7 +6,6 @@ use Integrations\Formalab\Http\Controllers\CategorySettingsController;
 use Integrations\Formalab\Http\Controllers\ClassForSelectController;
 use Integrations\Formalab\Http\Controllers\CourseSummaryExportController;
 use Integrations\Formalab\Http\Controllers\FormalabAdminController;
-use Integrations\Formalab\Http\Controllers\FormalabExportRunController;
 use Integrations\Formalab\Http\Controllers\LearnerStatementController;
 use Integrations\Formalab\Http\Controllers\LearnerStatementsExportController;
 use Integrations\Formalab\Http\Controllers\WebhookController;
@@ -38,10 +37,6 @@ Route::prefix('api/integrations/formalab')->middleware('api')->group(function ()
         // "Prospetto contabilita' discenti" of the commesse selected in the Commesse grid (spec 0460).
         Route::post('work-orders/learner-statements/eligible', [LearnerStatementsExportController::class, 'eligible']);
         Route::post('work-orders/learner-statements/export', [LearnerStatementsExportController::class, 'export']);
-
-        // Status and download of the two workbooks above, generated on the exports queue.
-        Route::get('work-orders/exports/{exportRun}', [FormalabExportRunController::class, 'show']);
-        Route::get('work-orders/exports/{exportRun}/download', [FormalabExportRunController::class, 'download']);
 
         Route::get('work-orders/{workOrder}', [WorkOrderLinkController::class, 'show']);
         Route::post('work-orders/{workOrder}/sync', [WorkOrderLinkController::class, 'sync']);

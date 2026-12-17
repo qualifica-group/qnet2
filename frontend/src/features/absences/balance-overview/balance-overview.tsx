@@ -42,8 +42,8 @@ export function BalanceOverview() {
               type="button"
               size="sm"
               variant="secondary"
-              disabled={exporter.isPending}
-              onClick={() => exporter.mutate(format)}
+              disabled={exporter.isStarting}
+              onClick={() => exporter.exportOverview(format)}
             >
               <Download className="size-3.5" aria-hidden="true" />
               {t(`absences.balances.overview.export.${format}`)}

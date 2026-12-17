@@ -8,11 +8,14 @@ use App\Models\OperationalSite;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
 // Spec 0304 D-14 — a holiday closure is a non-working day for the people it applies to.
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Storage::fake('local'));
 
 function closureTimeEntryPerson(OperationalSite $site): User
 {
@@ -100,5 +103,5 @@ it('AC-017: the filtered export keeps the entries of a closure day', function ()
     [$inA] = closureScenario();
     TimeEntry::factory()->forUser($inA)->onDate('2026-09-16')->create(['minutes' => 60]);
 
-    $this->get("/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-18&user_id={$inA->id}")->assertOk();
+    downloadStartedExport($this->postJson('/api/time-entries/exports/filtered', ['date_from' => '2026-09-14', 'date_to' => '2026-09-18', 'user_id' => $inA->id]));
 });

@@ -31,7 +31,7 @@ return [
     ],
     'POST /request-management/report' => [
         'summary' => 'Start the generation of the request statistics report',
-        'description' => 'Queues the statistics report over the requests visible to the actor and answers 201 with the export run (id, status processing, file name). Inputs: optional date_from/date_to (Y-m-d), category_keys (from report/categories), row_mode (total_only, operators_only or all), optional operator_keys and site_keys (from report/operators and report/sites) and format (csv or xlsx). Poll GET /request-management/report/{exportRun} until completed, then download. Requires request-statistics.view.',
+        'description' => 'Starts the statistics report over the requests visible to the actor, always generated in background, and answers 201 with export_run (status processing, mode async); its author is notified when it ends. Inputs: optional date_from/date_to (Y-m-d), category_keys (from report/categories), row_mode (total_only, operators_only or all), optional operator_keys and site_keys (from report/operators and report/sites) and format (csv or xlsx). Read GET /exports/runs/{id} until completed, then download from GET /exports/runs/{id}/download. Requires request-statistics.view.',
     ],
     'GET /request-management/report/categories' => [
         'summary' => 'List the categories available to the statistics',
@@ -64,14 +64,6 @@ return [
     'GET /request-management/report/sites' => [
         'summary' => 'List the operational sites available to the statistics',
         'description' => 'Returns the operational sites of the operators of the requests visible to the actor (key and address label), regardless of dates, categories and operators; their keys are the valid site_keys of the report and dashboard. Requires request-statistics.view.',
-    ],
-    'GET /request-management/report/{exportRun}' => [
-        'summary' => 'Get the status of a statistics report run',
-        'description' => 'Returns the report run with its status (processing, completed or failed) and file name. 404 when the run belongs to another user or is not a request statistics report. Requires request-statistics.view.',
-    ],
-    'GET /request-management/report/{exportRun}/download' => [
-        'summary' => 'Download a generated statistics report',
-        'description' => 'Streams the generated CSV or XLSX file with its own content type and file name. 404 when the run is not completed, its file is missing, or it belongs to another user. Requires request-statistics.view.',
     ],
     'POST /request-management/transfer' => [
         'summary' => 'Transfer requests to another operational site',

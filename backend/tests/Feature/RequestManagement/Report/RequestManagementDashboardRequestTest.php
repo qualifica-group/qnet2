@@ -197,16 +197,16 @@ it('applied reflects exactly the filters received (AC-003)', function () {
 });
 
 // ---------------------------------------------------------------------------
-// AC-013 — routing: dashboard must not be swallowed by report/{exportRun}
+// AC-013 — routing: dashboard must not be swallowed by the {quote} wildcard
 // ---------------------------------------------------------------------------
 
-it('resolves to its own controller, declared before report/{exportRun} (AC-013)', function () {
+it('resolves to its own controller, declared before the {quote} wildcard (AC-013)', function () {
     $routes = collect(Route::getRoutes())
         ->filter(fn ($route) => str_starts_with($route->uri(), 'api/request-management'))
         ->values();
 
     $dashboardIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report/dashboard');
-    $showIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report/{exportRun}');
+    $showIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/{quote}' && in_array('GET', $route->methods(), true));
 
     expect($dashboardIndex)->not->toBeFalse()
         ->and($showIndex)->not->toBeFalse()
@@ -215,7 +215,7 @@ it('resolves to its own controller, declared before report/{exportRun} (AC-013)'
     expect($routes[$dashboardIndex]->getActionName())->toContain('RequestManagementDashboardController');
 });
 
-it('a real HTTP round-trip actually resolves the dashboard, never show(exportRun="dashboard") (AC-013)', function () {
+it('a real HTTP round-trip actually resolves the dashboard, never the {quote} wildcard (AC-013)', function () {
     dashboardCategoryTree();
     $actor = dashboardActorWith(['statistics', 'viewAll']);
     Sanctum::actingAs($actor);

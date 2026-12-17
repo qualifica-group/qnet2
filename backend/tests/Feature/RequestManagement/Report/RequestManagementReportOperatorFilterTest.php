@@ -2,7 +2,7 @@
 
 use App\Enums\ExportFormat;
 use App\Enums\RequestManagementReportRowMode;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -10,6 +10,7 @@ use App\Models\OpportunityProductLine;
 use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\User;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\Dashboard\RequestManagementDashboardBuilder;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
 use App\Services\RequestManagement\Report\ReportOperatorFilter;
@@ -353,17 +354,17 @@ it('generates on every operator for a run whose state has no operator_keys (AC-0
     $run = ExportRun::factory()->create([
         'user_id' => operatorFilterActor()->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'state' => [
             'date_from' => now()->subDay()->toDateString(),
             'date_to' => now()->addDay()->toDateString(),
-            'locale' => 'it',
             'category_keys' => app(ReportBranchResolver::class)->keys(),
             'row_mode' => 'all',
             // no operator_keys: the shape every run frozen before spec 0108 has
         ],
     ]);
 
-    (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $rows = array_map(
         static fn (string $line): array => str_getcsv($line, ',', '"', ''),
@@ -381,17 +382,17 @@ it('re-reads the frozen operator_keys when the job runs (AC-015)', function () {
     $run = ExportRun::factory()->create([
         'user_id' => operatorFilterActor()->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'state' => [
             'date_from' => now()->subDay()->toDateString(),
             'date_to' => now()->addDay()->toDateString(),
-            'locale' => 'it',
             'category_keys' => app(ReportBranchResolver::class)->keys(),
             'row_mode' => 'all',
             'operator_keys' => [(string) $fixture['zoe']->id],
         ],
     ]);
 
-    (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $rows = array_map(
         static fn (string $line): array => str_getcsv($line, ',', '"', ''),

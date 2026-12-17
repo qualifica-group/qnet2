@@ -1,6 +1,7 @@
 <?php
 
 use App\Exports\CsvExportWriter;
+use App\Exports\Runs\Kinds;
 use App\Exports\XlsxExportWriter;
 
 return [
@@ -38,7 +39,7 @@ return [
     // writer, keeping memory constant regardless of dataset size.
     'chunk_size' => (int) env('EXPORT_CHUNK_SIZE', 1000),
 
-    // GenerateExportJob/GenerateRequestManagementReportJob `$timeout`: what
+    // GenerateExportJob `$timeout`: what
     // Laravel's worker actually enforces per job (Worker::timeoutForJob favors
     // it over `queue:work --timeout`). A run killed at this limit lands in the
     // job's failed() and moves to `failed`, never stays `processing`. Must
@@ -62,6 +63,38 @@ return [
     'writers' => [
         'csv' => CsvExportWriter::class,
         'xlsx' => XlsxExportWriter::class,
+    ],
+
+    // Spec 0465, D-2: an export whose estimate fits its kind's limit is written
+    // inside the request and downloaded at once; a larger one goes on the
+    // exports queue and its author is notified. PHP-FPM ends a request at 60 s
+    // in production: the defaults stay well below it.
+    'sync_max_rows' => (int) env('EXPORT_SYNC_MAX_ROWS', 2000),
+
+    // The Formalab workbooks read each commessa's class from Formalab.
+    'sync_max_work_orders' => (int) env('EXPORT_SYNC_MAX_WORK_ORDERS', 20),
+
+    // The attachments archive copies every file into the zip.
+    'sync_max_files' => (int) env('EXPORT_SYNC_MAX_FILES', 20),
+
+    // Spec 0465, D-6: days a generated file stays downloadable (exports:prune).
+    'retention_days' => (int) env('EXPORT_RETENTION_DAYS', 7),
+
+    // Spec 0465, D-1: the export kinds that are not a table of
+    // config/tables.php, by ExportRun `resource`. Integrations add theirs from
+    // their service provider (e.g. Formalab).
+    'kinds' => [
+        'request-management-report' => Kinds\RequestManagementReportExport::class,
+        'enrollee-management-report' => Kinds\RequestManagementReportExport::class,
+        'time-entries-filtered' => Kinds\TimeEntriesFilteredExport::class,
+        'time-entries-monthly' => Kinds\TimeEntriesMonthlyExport::class,
+        'time-entries-active-users' => Kinds\TimeEntriesActiveUsersExport::class,
+        'account-statement' => Kinds\AccountStatementExport::class,
+        'agent-sales-report-details' => Kinds\AgentSalesReportDetailsExport::class,
+        'agent-sales-report-lines' => Kinds\AgentSalesReportLinesExport::class,
+        'chart-of-accounts' => Kinds\ChartOfAccountsExport::class,
+        'absence-balances' => Kinds\AbsenceBalancesExport::class,
+        'attachments-archive' => Kinds\AttachmentsArchiveExport::class,
     ],
 
 ];

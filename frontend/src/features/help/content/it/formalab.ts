@@ -169,7 +169,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come per l\'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**.',
+          text: 'Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**.',
         },
         {
           type: 'list',
@@ -193,7 +193,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come per l\'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**. È un Excel come quello del QNet precedente:',
+          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**. È un Excel come quello del QNet precedente:',
         },
         {
           type: 'list',

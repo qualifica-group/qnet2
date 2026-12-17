@@ -1,14 +1,14 @@
 <?php
 
 use App\Enums\RequestManagementReportRowMode;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\OperationalSite;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\Dashboard\RequestManagementDashboardBuilder;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
 use App\Services\RequestManagement\Report\ReportOperatorFilter;
 use App\Services\RequestManagement\Report\ReportSiteFilter;
-use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\RequestManagement\Report\Support\SiteFilterFixture as Fixture;
@@ -212,17 +212,17 @@ it('generates on every Sede for a run whose state has no site_keys (AC-013)', fu
     $run = ExportRun::factory()->create([
         'user_id' => Fixture::actor()->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'state' => [
             'date_from' => now()->subDay()->toDateString(),
             'date_to' => now()->addDay()->toDateString(),
-            'locale' => 'it',
             'category_keys' => app(ReportBranchResolver::class)->keys(),
             'row_mode' => 'all',
             // no site_keys: the shape every run frozen before spec 0112 has
         ],
     ]);
 
-    (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $rows = Fixture::parse(Storage::disk('local')->get($run->fresh()->file_path));
 
@@ -236,17 +236,17 @@ it('re-reads the frozen site_keys when the job runs (AC-013)', function () {
     $run = ExportRun::factory()->create([
         'user_id' => Fixture::actor()->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'state' => [
             'date_from' => now()->subDay()->toDateString(),
             'date_to' => now()->addDay()->toDateString(),
-            'locale' => 'it',
             'category_keys' => app(ReportBranchResolver::class)->keys(),
             'row_mode' => 'all',
             'site_keys' => [(string) $fixture['b']->id],
         ],
     ]);
 
-    (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $rows = Fixture::parse(Storage::disk('local')->get($run->fresh()->file_path));
 

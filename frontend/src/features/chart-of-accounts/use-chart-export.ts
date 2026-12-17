@@ -1,19 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
-import { exportChartOfAccounts } from '@/features/chart-of-accounts/api'
+import { startChartOfAccountsExport } from '@/features/chart-of-accounts/api'
 import type { ChartExportFormat } from '@/features/chart-of-accounts/types'
-import { saveBlob } from '@/lib/download'
+import { useStartExport } from '@/features/exports/use-start-export'
 
-/** Downloads the whole plan as XLSX or CSV. */
+/** Starts the export of the whole plan as XLSX or CSV. */
 export function useChartExport() {
-  const { t } = useTranslation()
-
-  return useMutation({
-    mutationFn: async (format: ChartExportFormat) => {
-      const file = await exportChartOfAccounts(format)
-      saveBlob(file.blob, file.filename ?? `chart-of-accounts.${format}`)
-    },
-    onError: () => toast.error(t('chartOfAccounts.export.error')),
-  })
+  const { start, isStarting } = useStartExport()
+  return { exportPlan: (format: ChartExportFormat) => start(() => startChartOfAccountsExport(format)), isStarting }
 }

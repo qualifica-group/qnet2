@@ -16,6 +16,7 @@ use App\Models\TimeEntryDayNote;
 use App\Models\User;
 use App\Services\Absences\Calendar\PersonWorkCalendar;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -83,6 +84,21 @@ final class TimeEntryActiveUsersReportBuilder
         )->all(), $this->isFiltered($filter));
     }
 
+    /**
+     * The days the report covers: the filtered period up to today, or the whole period when it is all in the future.
+     */
+    public function reportPeriod(TimeEntryFilterData $filter): TimeEntryPeriod
+    {
+        $period = $this->periodResolver->resolve($filter);
+
+        return $this->checkedPeriod($period) ?? $period;
+    }
+
+    public function activeUserCount(): int
+    {
+        return $this->activeUsersQuery()->count();
+    }
+
     private function isFiltered(TimeEntryFilterData $filter): bool
     {
         return $filter->taskTypeIds !== [] || $filter->registryIds !== [] || $filter->opportunityIds !== []
@@ -97,9 +113,7 @@ final class TimeEntryActiveUsersReportBuilder
      */
     private function loadActiveUsers(): Collection
     {
-        return User::query()
-            ->where('is_active', true)
-            ->excludingServiceAccounts()
+        return $this->activeUsersQuery()
             ->with([
                 'employment.primaryOperationalSite',
                 'employment.reportsTo:id,name',
@@ -108,6 +122,14 @@ final class TimeEntryActiveUsersReportBuilder
             ])
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function activeUsersQuery(): Builder
+    {
+        return User::query()->where('is_active', true)->excludingServiceAccounts();
     }
 
     private function checkedPeriod(TimeEntryPeriod $period): ?TimeEntryPeriod

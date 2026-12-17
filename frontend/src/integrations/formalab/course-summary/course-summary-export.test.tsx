@@ -9,8 +9,6 @@ import type { TableExportMenuContext } from '@/features/table/table-view-props'
 import type { TableRow } from '@/features/table/types'
 import { useIntegrationWorkOrderExportMenu } from '@/integrations/use-integration-work-order-export-menu'
 import type { WorkOrderExportScope } from '@/integrations/types'
-import type { ExternalExport } from '@/features/exports/use-export'
-import { formalabExportSource } from '@/integrations/formalab/export-run/api'
 
 /**
  * Spec 0456 AC-008/AC-010: the Commesse export menu keeps the generic entry and
@@ -29,6 +27,9 @@ const activeMock = vi.fn()
 vi.mock('@/integrations/formalab/course-summary/api', () => ({
   startCourseSummary: (...args: unknown[]) => startMock(...args),
   fetchCourseSummaryCategories: () => categoriesMock(),
+}))
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (...args: unknown[]) => startExportMock(...args), isStarting: false }),
 }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: (permission: string) => canMock(permission), hasRole: () => false, roles: [], isLoading: false }),
@@ -62,7 +63,6 @@ const CONTEXT: TableExportMenuContext = {
   customFilterRules: null,
   selection: { ids: [], rows: [] },
   openGenericExport: vi.fn(),
-  startExport: (...args: unknown[]) => startExportMock(...args),
   genericExportItem: <DropdownMenuItem>generic-export</DropdownMenuItem>,
 }
 
@@ -98,7 +98,7 @@ beforeEach(() => {
 })
 
 describe('Commesse export menu with Formalab (spec 0456)', () => {
-  it('keeps the generic entry and starts the summary in the export sheet with grid state and page scope', async () => {
+  it('keeps the generic entry and starts the summary through useStartExport with grid state and page scope', async () => {
     startMock.mockResolvedValue(STARTED_RUN)
     renderMenu()
 
@@ -106,9 +106,8 @@ describe('Commesse export menu with Formalab (spec 0456)', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Riepilogo corsi formazione' }))
 
     await waitFor(() => expect(startExportMock).toHaveBeenCalledTimes(1))
-    const [report] = startExportMock.mock.calls[0] as [ExternalExport]
-    expect(report.source).toBe(formalabExportSource)
-    await expect(report.start()).resolves.toBe(STARTED_RUN)
+    const [begin] = startExportMock.mock.calls[0] as [() => Promise<unknown>]
+    await expect(begin()).resolves.toBe(STARTED_RUN)
     expect(startMock).toHaveBeenCalledWith({
       sortModel: [{ colId: 'code', sort: 'desc' }],
       filterModel: { code: { filterType: 'text', type: 'contains', filter: 'COM-1' } },

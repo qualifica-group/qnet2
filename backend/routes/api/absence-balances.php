@@ -19,4 +19,4 @@ Route::get('absence-balances', [AbsenceBalanceController::class, 'index']);
 Route::put('absence-allowances', [AbsenceAllowanceController::class, 'upsert']);
 Route::put('absence-allowances/bulk', [AbsenceAllowanceController::class, 'bulk']);
 Route::get('absence-balances/overview', [AbsenceBalanceOverviewController::class, 'index']);
-Route::get('absence-balances/overview/export', [AbsenceBalanceOverviewController::class, 'export']);
+Route::post('absence-balances/overview/export', [AbsenceBalanceOverviewController::class, 'export']);

@@ -7,6 +7,7 @@
 export const navigation = {
   dashboard: 'Dashboard',
   notifications: 'Notifications',
+  exports: 'My exports',
   users: 'Users',
   roles: 'Roles',
   companies: 'Companies',

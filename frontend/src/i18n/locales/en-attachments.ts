@@ -32,6 +32,5 @@ export const attachments = {
     },
     delete: 'Unable to delete the document. Please try again.',
     download: 'Unable to download the document. Please try again.',
-    downloadAll: 'Unable to download the documents. Please try again.',
   },
 }

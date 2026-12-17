@@ -99,7 +99,7 @@ const guide: HelpGuide = {
         { type: 'warning', text: 'L’eliminazione multipla è definitiva e non si può annullare.' },
         { type: 'note', text: 'Una voce di configurazione (stati, tipi, modelli, template, categorie…) usata da qualche record non si può eliminare: il messaggio dice da cosa è usata. Nell’eliminazione multipla queste righe vengono saltate e contate tra le **non eliminabili**.' },
         { type: 'paragraph', text: 'Per esportare i dati che vedi nell’elenco:' },
-        { type: 'steps', items: ['Imposta ricerca, filtri, ordinamento e colonne come ti servono.', 'Apri **Opzioni tabella** e scegli **Esporta**.', 'Nel pannello **Esporta dati** scegli **CSV** o **Excel (XLSX)**.', 'Controlla il riepilogo e premi **Esporta**.', 'A elaborazione completata premi **Scarica il file**.'] },
+        { type: 'steps', items: ['Imposta ricerca, filtri, ordinamento e colonne come ti servono.', 'Apri **Opzioni tabella** e scegli **Esporta**.', 'Nel pannello **Esporta dati** scegli **CSV** o **Excel (XLSX)**.', 'Controlla il riepilogo e premi **Esporta**: il pannello si chiude.', 'Se il file è piccolo si scarica subito; se è grande QNet lo prepara in background: puoi continuare a lavorare, ti avvisa con la campanella (e con un’email, se le hai attivate) e lo trovi in **I miei export**.'] },
         { type: 'note', text: 'Il file contiene esattamente quello che vedi nell’elenco, compresi i filtri avanzati applicati. Il riepilogo li conta tra i filtri attivi.' },
       ],
     },
@@ -181,7 +181,7 @@ const guide: HelpGuide = {
           rows: [
             ['**Anteprima**', 'Apre il file in una finestra dentro QNet, senza scaricarlo: PDF sfogliabile con lo zoom, immagini, il testo di Word, OpenDocument e .txt, le prime righe e colonne di Excel, OpenDocument e CSV (un tab per foglio). Per gli altri formati, o oltre 20 MB, la finestra lo dice e offre Scarica.'],
             ['**Scarica**', 'Salva il file sul computer.'],
-            ['**Scarica tutti**', 'Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP. I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP.'],
+            ['**Scarica tutti**', 'Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP (con molti documenti lo ZIP si prepara in background e lo trovi in **I miei export**). I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP.'],
             ['**Elimina documento**', 'Rimuove il file, dopo conferma e senza possibilità di annullare.'],
           ],
         },

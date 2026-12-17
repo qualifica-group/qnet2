@@ -54,6 +54,8 @@ if (! function_exists('projectExportPayload')) {
 
 it('201 creates the ExportRun and dispatches GenerateExportJob with projects.export', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = projectUserWith(['export']);
     Sanctum::actingAs($actor);
 

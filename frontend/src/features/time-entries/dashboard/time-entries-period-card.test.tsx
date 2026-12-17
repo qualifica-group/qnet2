@@ -17,15 +17,12 @@ const fetchFilteredExportMock = vi.fn()
 const fetchMonthlyExportMock = vi.fn()
 const fetchActiveUsersExportMock = vi.fn()
 vi.mock('@/features/time-entries/api', () => ({
-  fetchFilteredTimeEntriesExport: (...args: unknown[]) => fetchFilteredExportMock(...args),
-  fetchMonthlyTimeEntriesExport: (...args: unknown[]) => fetchMonthlyExportMock(...args),
-  fetchActiveUsersTimeEntriesExport: (...args: unknown[]) => fetchActiveUsersExportMock(...args),
+  startFilteredTimeEntriesExport: (...args: unknown[]) => fetchFilteredExportMock(...args),
+  startMonthlyTimeEntriesExport: (...args: unknown[]) => fetchMonthlyExportMock(...args),
+  startActiveUsersTimeEntriesExport: (...args: unknown[]) => fetchActiveUsersExportMock(...args),
 }))
-
-const saveBlobMock = vi.fn()
-vi.mock('@/lib/download', () => ({
-  saveBlob: (...args: unknown[]) => saveBlobMock(...args),
-  filenameFromContentDisposition: () => null,
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 
 const META: TimeEntriesListMeta = {
@@ -52,10 +49,9 @@ beforeAll(async () => {
 
 beforeEach(() => {
   window.localStorage.clear()
-  fetchFilteredExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'export.xlsx' })
-  fetchMonthlyExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'monthly.xlsx' })
-  fetchActiveUsersExportMock.mockReset().mockResolvedValue({ blob: new Blob(['x']), fileName: 'verifica.xlsx' })
-  saveBlobMock.mockReset()
+  fetchFilteredExportMock.mockReset().mockResolvedValue({ status: 'completed' })
+  fetchMonthlyExportMock.mockReset().mockResolvedValue({ status: 'completed' })
+  fetchActiveUsersExportMock.mockReset().mockResolvedValue({ status: 'completed' })
 })
 
 function Harness({ meta = META }: { meta?: TimeEntriesListMeta }) {
@@ -202,29 +198,28 @@ describe('TimeEntriesPeriodCard — export menu (AC-039)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Export filtered report of all users' })).not.toBeInTheDocument()
   })
 
-  it('spec 0444: downloads the report of all users with the dashboard filters, without the user', async () => {
+  it('spec 0444: starts the report of all users with the dashboard filters, without the user', async () => {
     renderCard({ ...META, can_export: false, can_export_monthly: false, can_export_active_users: true })
     fireEvent.click(screen.getByRole('button', { name: 'Next period' }))
     openDropdownMenu('Export options')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Export filtered report of all users' }))
 
-    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(expect.any(Blob), 'verifica.xlsx'))
+    await waitFor(() => expect(fetchActiveUsersExportMock).toHaveBeenCalledTimes(1))
     const nextRange = getPeriodRange('week', shiftAnchor('week', new Date(), 1))
     const params = fetchActiveUsersExportMock.mock.calls[0][0]
     expect(params).toEqual(expect.objectContaining({ date_from: nextRange.from, date_to: nextRange.to }))
     expect(params).not.toHaveProperty('user_id')
   })
 
-  it('downloads the monthly report using the response filename', async () => {
+  it('starts the monthly report with the chosen user', async () => {
     renderCard()
     openDropdownMenu('Export options')
     fireEvent.click(screen.getByRole('menuitem', { name: 'Export monthly report' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Export' }))
 
-    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(expect.any(Blob), 'monthly.xlsx'))
-    expect(fetchMonthlyExportMock).toHaveBeenCalledWith(
+    await waitFor(() => expect(fetchMonthlyExportMock).toHaveBeenCalledWith(
       expect.objectContaining({ user_ids: [META.selected_user.id] }),
-    )
+    ))
   })
 })

@@ -933,7 +933,7 @@
                 "items": [
                   "Applica i filtri che ti servono.",
                   "Apri il menu con i tre puntini della barra e scegli una voce sotto **Esporta**.",
-                  "Per **Dettagli** e **Righe dettaglio** il file Excel parte subito; per **Sommario** scegli il formato e attendi la preparazione."
+                  "Per **Dettagli** e **Righe dettaglio** l’export parte subito; per **Sommario** scegli prima il formato. Un file piccolo si scarica subito, uno grande QNet lo prepara in background e lo trovi in **I miei export**, con una notifica quando è pronto."
                 ]
               },
               {
@@ -5193,6 +5193,102 @@
           }
         ]
       },
+      "exports": {
+        "key": "exports",
+        "title": "I miei export",
+        "summary": "L’elenco degli export che hai avviato: stato, scarico del file, eliminazione e scadenza. I file grandi si preparano in background e ti avvisano a fine lavoro.",
+        "sections": [
+          {
+            "id": "overview",
+            "title": "Cosa mostra la pagina",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La pagina elenca solo i TUOI export, dal più recente: nome, stato, formato, numero di righe, data di avvio, data del primo scarico e data di scadenza. Si apre dal link **I miei export** in fondo al menu laterale, accanto a **Notifiche**."
+              },
+              {
+                "type": "note",
+                "text": "Accanto al link nel menu compare il numero degli export pronti che non hai ancora scaricato."
+              }
+            ]
+          },
+          {
+            "id": "sync-and-background",
+            "title": "Export immediati e in background",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Un export piccolo si scarica subito, appena lo avvii. Uno grande viene preparato in background: puoi continuare a lavorare, e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina."
+              },
+              {
+                "type": "note",
+                "text": "Anche gli export scaricati subito compaiono in elenco, ma non generano notifica."
+              }
+            ]
+          },
+          {
+            "id": "new-badge",
+            "title": "Il badge \"Nuovo\"",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Il badge **Nuovo** accanto al nome segna un export completato che non hai ancora scaricato. Sparisce al primo scarico, quando si valorizza la colonna **Scaricato il**."
+              }
+            ]
+          },
+          {
+            "id": "download",
+            "title": "Scaricare un export",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Trova la riga dell’export completato.",
+                  "Premi l’icona **Scarica** (la freccia in giù) nella colonna delle azioni."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Mentre l’export è in corso (stato **In corso**) non c’è nulla da scaricare: la pagina si aggiorna da sola ogni pochi secondi finché c’è un export in lavorazione."
+              }
+            ]
+          },
+          {
+            "id": "delete",
+            "title": "Eliminare gli export",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "L’icona **Elimina** (il cestino) sulla riga cancella quell’export e il suo file, dopo conferma. Non è disponibile finché l’export è in corso.",
+                  "Come nelle altre tabelle, puoi spuntare più righe e scegliere **Elimina selezionati** dalle azioni sulla selezione: gli export ancora in corso vengono saltati.",
+                  "**Elimina già scaricati**, in alto a destra, cancella in un colpo solo tutti i tuoi export già scaricati, dopo conferma; un messaggio dice quanti ne ha eliminati."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "expiry",
+            "title": "Scadenza dei file",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "I file restano disponibili per **7 giorni** dal completamento (colonna **Scade il**). Passato il termine il file viene cancellato e la riga resta in elenco con stato **Scaduto**: per riaverlo, rilancia l’export dalla pagina d’origine."
+              }
+            ]
+          },
+          {
+            "id": "failed",
+            "title": "Export non riusciti",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Se un export non riesce, la riga ha stato **Fallito** e mostra il motivo accanto al nome; ricevi anche la notifica \"Export non riuscito\". Non esiste un \"riprova\": rilancia l’export dalla pagina d’origine. Le righe fallite più vecchie di 7 giorni vengono eliminate in automatico."
+              }
+            ]
+          }
+        ]
+      },
       "field-change-requests": {
         "key": "field-change-requests",
         "title": "Richieste di modifica",
@@ -5585,7 +5681,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come per l'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**."
+                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**."
               },
               {
                 "type": "list",
@@ -5609,7 +5705,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come per l'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**. È un Excel come quello del QNet precedente:"
+                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**. È un Excel come quello del QNet precedente:"
               },
               {
                 "type": "list",
@@ -5968,8 +6064,8 @@
                   "Imposta ricerca, filtri, ordinamento e colonne come ti servono.",
                   "Apri **Opzioni tabella** e scegli **Esporta**.",
                   "Nel pannello **Esporta dati** scegli **CSV** o **Excel (XLSX)**.",
-                  "Controlla il riepilogo e premi **Esporta**.",
-                  "A elaborazione completata premi **Scarica il file**."
+                  "Controlla il riepilogo e premi **Esporta**: il pannello si chiude.",
+                  "Se il file è piccolo si scarica subito; se è grande QNet lo prepara in background: puoi continuare a lavorare, ti avvisa con la campanella (e con un’email, se le hai attivate) e lo trovi in **I miei export**."
                 ]
               },
               {
@@ -6214,7 +6310,7 @@
                   ],
                   [
                     "**Scarica tutti**",
-                    "Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP. I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP."
+                    "Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP (con molti documenti lo ZIP si prepara in background e lo trovi in **I miei export**). I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP."
                   ],
                   [
                     "**Elimina documento**",
@@ -15554,8 +15650,8 @@
                 "items": [
                   "Controlla i filtri in **Filtri applicati**.",
                   "Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**. In cima al menu è indicata la vista con cui verrà creato il file.",
-                  "Attendi il messaggio \"Generazione in corso…\": resta sulla pagina.",
-                  "Al termine compare \"Report generato: il download è partito automaticamente.\""
+                  "Il report si prepara sempre in background: puoi continuare a lavorare o chiudere la pagina.",
+                  "Quando è pronto ti avvisa la campanella (e un’email, se le hai attivate): lo scarichi da **I miei export**."
                 ]
               },
               {
@@ -21505,7 +21601,7 @@
                 "items": [
                   "Apply the filters you need.",
                   "Open the three-dot menu of the bar and choose an entry under **Export**.",
-                  "For **Details** and **Detail lines** the Excel file starts downloading right away; for **Summary** pick the format and wait for it to be prepared."
+                  "For **Details** and **Detail lines** the export starts right away; for **Summary** pick the format first. A small file downloads at once; a large one is prepared by QNet in the background and you find it in **My exports**, with a notification when it is ready."
                 ]
               },
               {
@@ -25761,6 +25857,102 @@
           }
         ]
       },
+      "exports": {
+        "key": "exports",
+        "title": "My exports",
+        "summary": "The list of the exports you started: status, file download, deletion and expiry. Large files are prepared in the background and you are notified when done.",
+        "sections": [
+          {
+            "id": "overview",
+            "title": "What the page shows",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The page lists only YOUR exports, newest first: name, status, format, number of rows, start date, first download date and expiry date. It opens from the **My exports** link at the bottom of the side menu, next to **Notifications**."
+              },
+              {
+                "type": "note",
+                "text": "Next to the link in the menu you see the number of ready exports you have not downloaded yet."
+              }
+            ]
+          },
+          {
+            "id": "sync-and-background",
+            "title": "Immediate and background exports",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "A small export downloads at once, as soon as you start it. A large one is prepared in the background: you can keep working, and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page."
+              },
+              {
+                "type": "note",
+                "text": "Exports downloaded at once also appear in the list, but they send no notification."
+              }
+            ]
+          },
+          {
+            "id": "new-badge",
+            "title": "The \"New\" badge",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **New** badge next to the name marks a completed export you have not downloaded yet. It goes away on the first download, when the **Downloaded on** column is filled in."
+              }
+            ]
+          },
+          {
+            "id": "download",
+            "title": "Downloading an export",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Find the row of the completed export.",
+                  "Press the **Download** icon (the down arrow) in the actions column."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "While an export is running (status **In progress**) there is nothing to download yet: the page refreshes by itself every few seconds as long as an export is being prepared."
+              }
+            ]
+          },
+          {
+            "id": "delete",
+            "title": "Deleting exports",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "The **Delete** icon (the bin) on a row removes that export and its file, after confirmation. It is not available while the export is running.",
+                  "As in the other tables, you can tick several rows and choose **Delete selected** from the selection actions: exports still running are skipped.",
+                  "**Delete already downloaded**, top right, removes all your already downloaded exports in one go, after confirmation; a message tells how many were deleted."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "expiry",
+            "title": "File expiry",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Files stay available for **7 days** after completion (**Expires on** column). After that the file is deleted and the row stays in the list with status **Expired**: to get it again, run the export again from the page it came from."
+              }
+            ]
+          },
+          {
+            "id": "failed",
+            "title": "Failed exports",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "When an export fails, the row has status **Failed** and shows the reason next to the name; you also get an \"Export failed\" notification. There is no \"retry\": run the export again from the page it came from. Failed rows older than 7 days are removed automatically."
+              }
+            ]
+          }
+        ]
+      },
       "field-change-requests": {
         "key": "field-change-requests",
         "title": "Change Requests",
@@ -26153,7 +26345,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**."
+                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**."
               },
               {
                 "type": "list",
@@ -26177,7 +26369,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**. It is an Excel file like the one of the previous QNet:"
+                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**. It is an Excel file like the one of the previous QNet:"
               },
               {
                 "type": "list",
@@ -26536,8 +26728,8 @@
                   "Set search, filters, sorting and columns the way you need them.",
                   "Open **Table options** and choose **Export**.",
                   "In the **Export data** panel choose **CSV** or **Excel (XLSX)**.",
-                  "Check the summary and press **Export**.",
-                  "When processing finishes, press **Download file**."
+                  "Check the summary and press **Export**: the panel closes.",
+                  "A small file downloads at once; a large one is prepared by QNet in the background: you can keep working, the bell (and an email, if you turned them on) tells you when it is ready and you find it in **My exports**."
                 ]
               },
               {
@@ -26782,7 +26974,7 @@
                   ],
                   [
                     "**Download all**",
-                    "Shown above the list when there are at least two documents: saves them all at once in a single ZIP file. Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP."
+                    "Shown above the list when there are at least two documents: saves them all at once in a single ZIP file (with many documents the ZIP is prepared in the background and you find it in **My exports**). Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP."
                   ],
                   [
                     "**Delete document**",
@@ -36122,8 +36314,8 @@
                 "items": [
                   "Check the filters in **Applied filters**.",
                   "Click **Generate report** and pick **CSV** or **Excel (XLSX)**. The top of the menu shows the view the file will be created with.",
-                  "Wait for the \"Generating…\" message: stay on the page.",
-                  "When done, \"Report generated: the download started automatically.\" appears."
+                  "The report is always prepared in the background: you can keep working or close the page.",
+                  "When it is ready the bell (and an email, if you turned them on) tells you: download it from **My exports**."
                 ]
               },
               {

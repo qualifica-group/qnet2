@@ -102,7 +102,7 @@ it('writes one row per commessa with class, advance, balance and costs per produ
     csCost($workOrder, $teachers, 900.85);
     csCost($workOrder, $platform, 180);
 
-    $response = formalabRunDownload(csDownload());
+    $response = downloadStartedExport(csDownload());
 
     expect($response->headers->get('content-disposition'))->toContain('Riepilogo Corsi Formazione');
     $rows = csSheet($response);
@@ -121,7 +121,7 @@ it('leaves the class columns empty for a commessa without class and fills 0 for 
     csCost($withoutClass, Product::factory()->costOnly()->create(['name' => 'B costo']), 50);
     csCost($other, Product::factory()->costOnly()->create(['name' => 'a costo']), 20);
 
-    $rows = csSheet(formalabRunDownload(csDownload(['sortModel' => [['colId' => 'code', 'sort' => 'asc']]])));
+    $rows = csSheet(downloadStartedExport(csDownload(['sortModel' => [['colId' => 'code', 'sort' => 'asc']]])));
 
     expect($rows[0])->toBe([...CS_FIXED_HEADERS, 'a costo', 'B costo', 'TOTALE COSTI'])
         ->and($rows[1])->toBe(['COM-1', 'Senza classe', null, null, null, null, null, null, 0, 50, 50])
@@ -133,7 +133,7 @@ it('exports only the commesse the grid filters select (AC-004)', function (): vo
     csWorkOrder('COM-100', 'Corso uno');
     csWorkOrder('COM-200', 'Corso due');
 
-    $rows = csSheet(formalabRunDownload(csDownload(['filterModel' => ['code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'COM-200']]])));
+    $rows = csSheet(downloadStartedExport(csDownload(['filterModel' => ['code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'COM-200']]])));
 
     expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-200']);
 });
@@ -143,7 +143,7 @@ it('leaves out the commesse of another parent category (AC-004)', function (): v
     csWorkOrder('COM-100', 'Corso');
     csWorkOrder('COM-200', 'Consulenza ISO', category: ProductCategory::factory()->create(['parent_id' => null]));
 
-    $rows = csSheet(formalabRunDownload(csDownload()));
+    $rows = csSheet(downloadStartedExport(csDownload()));
 
     expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-100']);
 });
@@ -181,7 +181,7 @@ it('leaves out the commesse the actor cannot see (AC-005)', function (): void {
     $user->givePermissionTo(['work-orders.viewAny', 'work-orders.export', 'work-orders.viewCosts']);
     Sanctum::actingAs($user);
 
-    $rows = csSheet(formalabRunDownload(csDownload()));
+    $rows = csSheet(downloadStartedExport(csDownload()));
 
     expect($rows)->toHaveCount(1);
 });

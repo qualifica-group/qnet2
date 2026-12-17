@@ -13,7 +13,6 @@ export const accountStatements = {
   loadError: 'Impossibile caricare i dati. Riprova.',
   retry: 'Riprova',
   tooManyRows: 'Troppe righe: restringi il periodo.',
-  exportError: 'Esportazione non riuscita. Riprova.',
   export: 'Esporta',
   filteredNotice: 'Filtri attivi: il saldo progressivo è quello reale del conto, non solo delle righe mostrate.',
   filters: {

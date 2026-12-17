@@ -30,13 +30,17 @@ const fetchTimeEntriesOverviewMock = vi.fn()
 const fetchTimeEntriesPulseMock = vi.fn()
 const fetchTimeEntriesTeamMock = vi.fn()
 
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
+}))
 vi.mock('@/features/time-entries/api', () => ({
   fetchTimeEntries: (params: TimeEntriesListParams) => fetchTimeEntriesMock(params),
   fetchTimeEntriesOverview: () => fetchTimeEntriesOverviewMock(),
   fetchTimeEntriesPulse: () => fetchTimeEntriesPulseMock(),
   fetchTimeEntriesTeam: () => fetchTimeEntriesTeamMock(),
-  fetchFilteredTimeEntriesExport: vi.fn(),
-  fetchMonthlyTimeEntriesExport: vi.fn(),
+  startFilteredTimeEntriesExport: vi.fn(),
+  startMonthlyTimeEntriesExport: vi.fn(),
+  startActiveUsersTimeEntriesExport: vi.fn(),
 }))
 
 // The real header renders router-bound breadcrumbs; only its actions slot matters here.

@@ -391,6 +391,8 @@ if (! function_exists('opportunityExportPayload')) {
 
 it('201 creates the ExportRun and dispatches GenerateExportJob with opportunities.export (AC-042)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = opportunityTableUserWith(['export']);
     Sanctum::actingAs($actor);
 

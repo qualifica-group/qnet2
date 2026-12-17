@@ -28,6 +28,5 @@ export const agentSalesReport = {
     summary: 'Sommario',
     details: 'Dettagli',
     lines: 'Righe dettaglio',
-    error: 'Esportazione non riuscita. Riprova.',
   },
 }

@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Testing\TestResponse;
 use Integrations\Formalab\FormalabServiceProvider;
 use Integrations\Formalab\Models\FormalabCallLog;
 use Integrations\Formalab\Models\FormalabCategorySetting;
@@ -276,18 +275,5 @@ if (! function_exists('formalabGolWorkOrder')) {
         }
 
         return $workOrder->refresh();
-    }
-}
-
-if (! function_exists('formalabRunDownload')) {
-    /**
-     * The file of a Formalab workbook started in the background: the start answers 201 with the run
-     * (finished already under the sync queue of the tests), the file comes from its download.
-     */
-    function formalabRunDownload(TestResponse $started): TestResponse
-    {
-        $run = $started->assertCreated()->assertJsonPath('data.export_run.status', 'completed')->json('data.export_run.id');
-
-        return test()->get("/api/integrations/formalab/work-orders/exports/{$run}/download")->assertOk();
     }
 }

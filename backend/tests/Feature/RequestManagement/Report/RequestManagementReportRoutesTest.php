@@ -8,54 +8,41 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
-// AC-024: the three report routes must resolve to
+// AC-024: the report routes must resolve to
 // RequestManagementReportController, never be swallowed by the
 // `request-management/{quote}` wildcard, and must be registered BEFORE it.
-// AC-036 (rev-2): `report/categories` must resolve to its OWN action, never
-// to `show` with `exportRun = "categories"`.
+// Spec 0465: status and download of a run are the unified /api/exports/runs
+// endpoints, the report has no {exportRun} route any more.
 
 uses(RefreshDatabase::class);
 
-it('resolves the four report routes to their own controller, declared before the {quote} wildcard', function () {
+it('resolves the report routes to their own controller, declared before the {quote} wildcard', function () {
     $routes = collect(Route::getRoutes())
         ->filter(fn ($route) => str_starts_with($route->uri(), 'api/request-management'))
         ->values();
 
     $reportIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report');
     $categoriesIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report/categories');
-    $showIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report/{exportRun}');
-    $downloadIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/report/{exportRun}/download');
     $quoteShowIndex = $routes->search(fn ($route) => $route->uri() === 'api/request-management/{quote}' && in_array('GET', $route->methods(), true));
 
     expect($reportIndex)->not->toBeFalse()
         ->and($categoriesIndex)->not->toBeFalse()
-        ->and($showIndex)->not->toBeFalse()
-        ->and($downloadIndex)->not->toBeFalse()
         ->and($quoteShowIndex)->not->toBeFalse()
-        ->and($categoriesIndex)->toBeLessThan($showIndex) // AC-036: declared BEFORE {exportRun}
         ->and($reportIndex)->toBeLessThan($quoteShowIndex)
-        ->and($categoriesIndex)->toBeLessThan($quoteShowIndex)
-        ->and($showIndex)->toBeLessThan($quoteShowIndex)
-        ->and($downloadIndex)->toBeLessThan($quoteShowIndex);
+        ->and($categoriesIndex)->toBeLessThan($quoteShowIndex);
 
     expect($routes[$reportIndex]->getActionName())->toContain('RequestManagementReportController')
-        ->and($routes[$categoriesIndex]->getActionName())->toContain('RequestManagementReportController@categories')
-        ->and($routes[$showIndex]->getActionName())->toContain('RequestManagementReportController@show')
-        ->and($routes[$downloadIndex]->getActionName())->toContain('RequestManagementReportController@download');
+        ->and($routes[$categoriesIndex]->getActionName())->toContain('RequestManagementReportController@categories');
 });
 
-it('constrains {exportRun} to numbers on show/download, so a non-numeric segment 404s instead of binding (AC-036)', function () {
-    $routes = collect(Route::getRoutes())
-        ->filter(fn ($route) => in_array($route->uri(), ['api/request-management/report/{exportRun}', 'api/request-management/report/{exportRun}/download'], true));
+it('has no per-module status or download route for a run any more', function () {
+    $uris = collect(Route::getRoutes())->map(fn ($route) => $route->uri());
 
-    expect($routes)->toHaveCount(2);
-
-    foreach ($routes as $route) {
-        expect($route->wheres['exportRun'] ?? null)->not->toBeNull();
-    }
+    expect($uris->contains('api/request-management/report/{exportRun}'))->toBeFalse()
+        ->and($uris->contains('api/request-management/report/{exportRun}/download'))->toBeFalse();
 });
 
-it('GET report/categories actually resolves to the categories list, never to show(exportRun="categories") (AC-036)', function () {
+it('GET report/categories actually resolves to the categories list, never to the {quote} wildcard (AC-036)', function () {
     // The endpoint resolves all six report branches (ReportBranchResolver),
     // so the config-bound category tree must exist for it to answer at all.
     $formazione = ProductCategory::factory()->create(['name' => 'Formazione']);
@@ -77,7 +64,7 @@ it('GET report/categories actually resolves to the categories list, never to sho
         ->assertJsonMissingPath('data.export_run');
 });
 
-it('never applies throttle middleware to the three report routes (AC-025)', function () {
+it('never applies throttle middleware to the report routes (AC-025)', function () {
     $routes = collect(Route::getRoutes())
         ->filter(fn ($route) => str_starts_with($route->uri(), 'api/request-management/report'));
 

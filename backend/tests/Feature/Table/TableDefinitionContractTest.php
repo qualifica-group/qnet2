@@ -75,11 +75,13 @@ it('never maps any model hidden field into a row, for every definition', functio
  * Spatie permission of its own by design — every user browses their OWN
  * notifications, and the real fail-closed boundary is row-level, enforced
  * unconditionally by NotificationsTableDefinition::baseQuery() (scoped to the
- * actor's own notifiable; a null actor sees zero rows), not this gate.
+ * actor's own notifiable; a null actor sees zero rows), not this gate. The
+ * same for `export-runs` (spec 0465, D-8): every user lists their OWN exports,
+ * ExportRunsTableDefinition::baseQuery() scoped to the actor, fail-closed.
  *
  * @var array<int, string>
  */
-const PERMISSIONLESS_VIEW_ANY_DOMAINS = ['notifications'];
+const PERMISSIONLESS_VIEW_ANY_DOMAINS = ['notifications', 'export-runs'];
 
 it('denies viewAny for a permissionless actor, for every definition (not trivially true)', function () {
     foreach (allRegisteredDefinitions() as $domain => $definition) {

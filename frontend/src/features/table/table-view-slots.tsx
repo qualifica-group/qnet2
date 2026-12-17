@@ -4,7 +4,6 @@ import type { GridApi } from 'ag-grid-community'
 import { Download } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { ExportDialog } from '@/features/exports/export-dialog'
-import type { ExportState, ExternalExport } from '@/features/exports/use-export'
 import { SavedViewsSlot } from '@/features/table/saved-views-slot'
 import { RuleBuilderDialog } from '@/features/table/custom-filters/rule-builder-dialog'
 import type { UseTableCustomFiltersResult } from '@/features/table/custom-filters/use-table-custom-filters'
@@ -25,13 +24,9 @@ interface TableViewSlotsArgs {
   customFilters: UseTableCustomFiltersResult
   canPublishFilterViews: boolean
   canExport: boolean
-  /** The export flow the sheet renders (`useTableExport`). */
-  exportState: ExportState
   exportOpen: boolean
   onExportOpen: () => void
   onExportOpenChange: (open: boolean) => void
-  /** Starts a report of the export menu and opens the sheet on its progress. */
-  onStartExport: (external: ExternalExport) => void
   getSearchTerm: () => string
   opportunityId?: number
   quoteId?: number
@@ -70,11 +65,9 @@ export function buildTableViewSlots({
   customFilters,
   canPublishFilterViews,
   canExport,
-  exportState,
   exportOpen,
   onExportOpen,
   onExportOpenChange,
-  onStartExport,
   getSearchTerm,
   opportunityId,
   quoteId,
@@ -123,7 +116,6 @@ export function buildTableViewSlots({
         customFilterRules: customFilters.active.state?.rules ?? null,
         selection,
         openGenericExport: onExportOpen,
-        startExport: onStartExport,
         genericExportItem,
       })
     : genericExportItem
@@ -132,7 +124,7 @@ export function buildTableViewSlots({
     <>
       {exportEnabled && config ? (
         <ExportDialog
-          exportState={exportState}
+          domain={domain}
           open={exportOpen}
           onOpenChange={onExportOpenChange}
           gridApi={gridApi}

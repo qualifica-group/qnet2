@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\GenerateExportJob;
 use App\Models\EmploymentProfile;
 use App\Models\Registry;
 use App\Models\Task;
@@ -9,6 +10,8 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -18,9 +21,11 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => Storage::fake('local'));
+
 /*
 |--------------------------------------------------------------------------
-| GET /api/time-entries/exports/{filtered,monthly} (spec 0122, MT-B5,
+| POST /api/time-entries/exports/{filtered,monthly} (spec 0122, MT-B5,
 | AC-024, AC-025)
 |--------------------------------------------------------------------------
 */
@@ -43,6 +48,17 @@ if (! function_exists('timeEntryActorWith')) {
 
         return $user;
     }
+}
+
+/**
+ * POST of an export start with the parameters of the former GET query string in the JSON body (spec 0465).
+ */
+function timeEntryExportRequest(string $url): TestResponse
+{
+    [$path, $query] = explode('?', $url.'?');
+    parse_str($query, $body);
+
+    return test()->postJson($path, $body);
 }
 
 function readXlsxFromResponse(TestResponse $response): Spreadsheet
@@ -87,11 +103,11 @@ function readRows(Worksheet $worksheet, int $fromRow, int $toRow, int $columns):
 // AC-024 — authorization: export permission, rule R
 // ---------------------------------------------------------------------------
 
-it('AC-024: without time-entries.export, GET exports/filtered is 403', function () {
+it('AC-024: without time-entries.export, POST exports/filtered is 403', function () {
     $actor = timeEntryActorWith([]);
     Sanctum::actingAs($actor);
 
-    $this->getJson('/api/time-entries/exports/filtered')->assertForbidden();
+    timeEntryExportRequest('/api/time-entries/exports/filtered')->assertForbidden();
 });
 
 it('AC-024: the filtered export enforces rule R — a stranger user_id is 403', function () {
@@ -99,15 +115,15 @@ it('AC-024: the filtered export enforces rule R — a stranger user_id is 403', 
     $stranger = User::factory()->create();
     Sanctum::actingAs($actor);
 
-    $this->getJson("/api/time-entries/exports/filtered?user_id={$stranger->id}")->assertForbidden();
+    timeEntryExportRequest("/api/time-entries/exports/filtered?user_id={$stranger->id}")->assertForbidden();
 });
 
-it('AC-024: with the permission, GET exports/filtered is 200 xlsx with the expected filename', function () {
+it('AC-024: with the permission, POST exports/filtered is 200 xlsx with the expected filename', function () {
     $actor = timeEntryActorWith(['viewAny', 'export']);
     TimeEntry::factory()->forUser($actor)->onDate('2026-09-14')->create();
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14'));
 
     expect($response->headers->get('Content-Type'))->toContain('spreadsheetml.sheet')
         ->and($response->headers->get('Content-Disposition'))->toContain('segnatempo_2026-09-14_2026-09-14.xlsx');
@@ -146,9 +162,7 @@ it('AC-024: the Segnatempo sheet has the header, the tipo/commessa sections and 
     ]);
     Sanctum::actingAs($actor);
 
-    $response = $this->get(
-        "/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14&task_type_ids[]={$typeA->id}&task_type_ids[]={$typeB->id}"
-    )->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest("/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14&task_type_ids[]={$typeA->id}&task_type_ids[]={$typeB->id}"));
 
     $sheet = readXlsxFromResponse($response)->getActiveSheet();
 
@@ -202,11 +216,9 @@ it('AC-024: entry-level AND day-level filters (task_type_ids, registry_ids, dail
     // Day 3 (Wednesday): no entries at all, excluded by is_active.
     Sanctum::actingAs($actor);
 
-    $response = $this->get(
-        '/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-16'
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-16'
         ."&task_type_ids[]={$matchingType->id}&registry_ids[]={$registry->id}"
-        .'&daily_statuses[]=over_target&is_active=true'
-    )->assertOk();
+        .'&daily_statuses[]=over_target&is_active=true'));
 
     $sheet = readXlsxFromResponse($response)->getActiveSheet();
     $overviewHeaderRow = findRowByLabel($sheet, 'Panoramica dei segnatempo') + 1;
@@ -224,7 +236,7 @@ it('spec 0444 D-9: the filtered export counts the entries from a task or a work 
     TimeEntry::factory()->forUser($actor)->onDate('2026-09-14')->create();
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14'));
     $sheet = readXlsxFromResponse($response)->getActiveSheet();
 
     $headerRow = findRowByLabel($sheet, 'Registrazioni da task/commesse') + 1;
@@ -238,7 +250,7 @@ it('AC-024: with no matching segnatempo, every section shows a "-" placeholder r
     $actor = timeEntryActorWith(['viewAny', 'export']);
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14'));
     $sheet = readXlsxFromResponse($response)->getActiveSheet();
 
     $typeHeaderRow = findRowByLabel($sheet, 'Carico di lavoro per tipo') + 1;
@@ -259,11 +271,11 @@ it('AC-024: with no matching segnatempo, every section shows a "-" placeholder r
 // AC-025 — authorization, future month
 // ---------------------------------------------------------------------------
 
-it('AC-025: without time-entries.exportMonthly, GET exports/monthly is 403', function () {
+it('AC-025: without time-entries.exportMonthly, POST exports/monthly is 403', function () {
     $actor = timeEntryActorWith(['viewAny']);
     Sanctum::actingAs($actor);
 
-    $this->getJson('/api/time-entries/exports/monthly?month=9&year=2026')->assertForbidden();
+    timeEntryExportRequest('/api/time-entries/exports/monthly?month=9&year=2026')->assertForbidden();
 });
 
 it('AC-025: a future month is 422 on month', function () {
@@ -271,7 +283,7 @@ it('AC-025: a future month is 422 on month', function () {
     Sanctum::actingAs($actor);
     $future = CarbonImmutable::now('Europe/Rome')->addYear();
 
-    $this->getJson("/api/time-entries/exports/monthly?month={$future->month}&year={$future->year}")
+    timeEntryExportRequest("/api/time-entries/exports/monthly?month={$future->month}&year={$future->year}")
         ->assertStatus(422)->assertJsonValidationErrors('month');
 });
 
@@ -288,7 +300,7 @@ it('AC-025: two users and no user_ids produce one sheet each with the correct TO
     TimeEntry::factory()->forUser($userB)->onDate('2026-09-10')->create(['minutes' => 45]);
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/monthly?month=9&year=2026')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/monthly?month=9&year=2026'));
     expect($response->headers->get('Content-Disposition'))->toContain('report_segnatempo_202609.xlsx');
 
     $spreadsheet = readXlsxFromResponse($response);
@@ -311,7 +323,7 @@ it('AC-025: user_ids narrows the report to the given users only', function () {
     TimeEntry::factory()->forUser($userB)->onDate('2026-09-06')->create();
     Sanctum::actingAs($actor);
 
-    $response = $this->get("/api/time-entries/exports/monthly?month=9&year=2026&user_ids[]={$userA->id}")->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest("/api/time-entries/exports/monthly?month=9&year=2026&user_ids[]={$userA->id}"));
     $spreadsheet = readXlsxFromResponse($response);
 
     expect($spreadsheet->getSheetCount())->toBe(1)
@@ -322,7 +334,7 @@ it('AC-025: a month with no time entries produces a single "Nessun dato" sheet',
     $actor = timeEntryActorWith(['viewAny', 'exportMonthly']);
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/monthly?month=9&year=2026')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/monthly?month=9&year=2026'));
     $spreadsheet = readXlsxFromResponse($response);
     $sheet = $spreadsheet->getActiveSheet();
 
@@ -339,7 +351,7 @@ it('gives duplicate-named users unique monthly sheet titles', function () {
     TimeEntry::factory()->forUser($userB)->onDate('2026-09-06')->create();
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/monthly?month=9&year=2026')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/monthly?month=9&year=2026'));
     $spreadsheet = readXlsxFromResponse($response);
 
     $sheetNames = array_map(fn ($sheet) => $sheet->getTitle(), $spreadsheet->getAllSheets());
@@ -356,7 +368,7 @@ it('spec 0444 D-9: each monthly sheet shows the work order of every entry and th
     TimeEntry::factory()->forUser($user)->onDate('2026-09-06')->create(['minutes' => 30]);
     Sanctum::actingAs($actor);
 
-    $response = $this->get('/api/time-entries/exports/monthly?month=9&year=2026')->assertOk();
+    $response = downloadStartedExport(timeEntryExportRequest('/api/time-entries/exports/monthly?month=9&year=2026'));
     $sheet = readXlsxFromResponse($response)->getActiveSheet();
 
     expect(readRows($sheet, 4, 6, 9))->sequence(
@@ -372,3 +384,18 @@ it('spec 0444 D-9: each monthly sheet shows the work order of every entry and th
         ['% da task/commesse', null, null, null, null, null, null, '50%'],
     ]);
 });
+
+it('spec 0465: above exports.sync_max_rows the filtered and monthly exports start in the background', function (string $url) {
+    Queue::fake();
+    config(['exports.sync_max_rows' => -1]);
+    Sanctum::actingAs(timeEntryActorWith(['viewAny', 'export', 'exportMonthly']));
+
+    timeEntryExportRequest($url)->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
+
+    Queue::assertPushed(GenerateExportJob::class);
+})->with([
+    'filtered' => '/api/time-entries/exports/filtered?date_from=2026-09-14&date_to=2026-09-14',
+    'monthly' => '/api/time-entries/exports/monthly?month=9&year=2026',
+]);

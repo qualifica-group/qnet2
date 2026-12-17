@@ -91,14 +91,10 @@ foreach (RequestModule::cases() as $module) {
     // Richieste only — Gestione Iscritti registers none of these routes, so
     // they 404 there instead of answering an unused surface.
     if ($module->hasStatistics()) {
-        // Spec 0106: the CSV report's own create/poll/download endpoints. Same
-        // "declared before the wildcard" rule as every literal segment above.
+        // Spec 0106: the report's own start endpoint (status and download: /api/exports/runs, spec 0465).
         Route::post("{$module->value}/report", [RequestManagementReportController::class, 'store'])
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
-        // Spec 0106 rev-2 (D-14): the branch picker's data source. Declared
-        // BEFORE report/{exportRun} below — otherwise this literal segment is
-        // swallowed by that route's own wildcard, resolving to show() with
-        // exportRun="categories".
+        // Spec 0106 rev-2 (D-14): the branch picker's data source.
         Route::get("{$module->value}/report/categories", [RequestManagementReportController::class, 'categories'])
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         // Spec 0107 (D-1/D-5): the dashboard's own synchronous endpoint — same
@@ -141,15 +137,6 @@ foreach (RequestModule::cases() as $module) {
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
         Route::delete("{$module->value}/report/filter-views/{reportFilterView}", [RequestStatisticsFilterViewsController::class, 'destroy'])
             ->whereNumber('reportFilterView')
-            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
-        // ->whereNumber() on top of the declaration order (rev-2 routing_trap):
-        // the order alone works until the file gets reorganised, the constraint
-        // does not.
-        Route::get("{$module->value}/report/{exportRun}", [RequestManagementReportController::class, 'show'])
-            ->whereNumber('exportRun')
-            ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
-        Route::get("{$module->value}/report/{exportRun}/download", [RequestManagementReportController::class, 'download'])
-            ->whereNumber('exportRun')
             ->defaults(RequestModule::ROUTE_DEFAULT, $module->value);
     }
 

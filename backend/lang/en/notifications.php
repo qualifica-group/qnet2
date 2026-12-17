@@ -119,6 +119,7 @@ return [
         'purchase-requests' => 'Open purchase request',
         'proforma-requests' => 'Open proforma request',
         'absences' => 'Open absences',
+        'exports' => 'Open My exports',
         'field-change-requests' => 'Open change request',
         'default' => 'Open in QNet',
     ],

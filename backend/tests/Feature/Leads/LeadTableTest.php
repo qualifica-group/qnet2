@@ -307,6 +307,8 @@ if (! function_exists('leadExportPayload')) {
 
 it('201 creates the ExportRun and dispatches GenerateExportJob with leads.export (AC-044)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = leadUserWith(['export']);
     Sanctum::actingAs($actor);
 

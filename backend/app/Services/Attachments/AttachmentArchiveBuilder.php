@@ -30,9 +30,9 @@ final class AttachmentArchiveBuilder
 
     /**
      * @param  Collection<int, Attachment>  $attachments
-     * @return string absolute path of the ZIP; the caller deletes it after sending
+     * @param  string  $zipPath  absolute path the ZIP is written at
      */
-    public function build(Collection $attachments): string
+    public function build(Collection $attachments, string $zipPath): void
     {
         // Step 1: private work directory for the local copies
         $workDir = $this->makeWorkDir();
@@ -53,7 +53,7 @@ final class AttachmentArchiveBuilder
             }
 
             // Step 3: write the archive (ZipArchive reads the files on close)
-            return $this->writeZip($entries, $missing);
+            $this->writeZip($entries, $missing, $zipPath);
         } finally {
             File::deleteDirectory($workDir);
         }
@@ -129,12 +129,11 @@ final class AttachmentArchiveBuilder
      * @param  array<string, string>  $entries  entry name => local path
      * @param  array<int, string>  $missing
      */
-    private function writeZip(array $entries, array $missing): string
+    private function writeZip(array $entries, array $missing, string $zipPath): void
     {
-        $zipPath = tempnam(sys_get_temp_dir(), 'attachment-archive-');
         $zip = new ZipArchive;
 
-        if ($zipPath === false || $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Unable to create the documents archive.');
         }
 
@@ -151,7 +150,5 @@ final class AttachmentArchiveBuilder
         }
 
         $zip->close();
-
-        return $zipPath;
     }
 }

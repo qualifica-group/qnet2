@@ -1,7 +1,7 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
 import { todayIso } from '@/features/invoices/invoice-format'
-import { filenameFromContentDisposition } from '@/lib/download'
+import type { ExportRun, ExportRunDetail } from '@/features/exports/types'
 import type {
   AccountBalances,
   BankReconciliation,
@@ -26,7 +26,6 @@ export const accountStatementKeys = {
 }
 
 const SERIALIZER = { indexes: false } as const
-const FALLBACK_EXPORT_NAME = 'account-statement.xlsx'
 
 /** Default period: first day of the current month to today (spec 0360). */
 export function defaultStatementFilters(reconciled: ReconciledFilter = 'all'): StatementFilters {
@@ -74,20 +73,13 @@ export async function fetchStatement(accountId: number, params: StatementParams)
   return data.data
 }
 
-/** Same filters as the statement; the server answers an xlsx file. */
-export async function exportStatement(
-  accountId: number,
-  params: StatementParams,
-): Promise<{ blob: Blob; filename: string }> {
-  const response = await apiClient.get<Blob>(`/financial-accounts/${accountId}/statement/export`, {
+/** Same filters as the statement; starts the xlsx export run. */
+export async function startStatementExport(accountId: number, params: StatementParams): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>(
+    `/financial-accounts/${accountId}/statement/export`,
     params,
-    paramsSerializer: SERIALIZER,
-    responseType: 'blob',
-  })
-  return {
-    blob: response.data,
-    filename: filenameFromContentDisposition(response.headers['content-disposition']) ?? FALLBACK_EXPORT_NAME,
-  }
+  )
+  return data.data.export_run
 }
 
 /** Max keys per marks request (contract: 1..500). */

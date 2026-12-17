@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { RequestDashboard } from '@/features/request-management/request-dashboard'
 import type { RequestReportCategory, RequestReportSite } from '@/features/request-management/report-api'
@@ -33,8 +34,6 @@ vi.mock('@/features/request-management/report-api', () => ({
     fetchRequestManagementReportOperatorsMock(...args),
   fetchRequestManagementReportSites: (...args: unknown[]) => fetchRequestManagementReportSitesMock(...args),
   createRequestManagementReport: (...args: unknown[]) => createRequestManagementReportMock(...args),
-  getRequestManagementReport: vi.fn(),
-  downloadRequestManagementReport: vi.fn(),
 }))
 
 vi.mock('@/features/auth/use-abilities', () => ({
@@ -89,7 +88,9 @@ beforeEach(() => {
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
   )
 }
 

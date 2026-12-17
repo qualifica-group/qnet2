@@ -7,7 +7,7 @@ use App\Models\ExportRun;
 use App\Models\Task;
 use App\Models\TaskPriority;
 use App\Models\TaskStatus;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -22,7 +22,7 @@ uses(RefreshDatabase::class);
  */
 function runTaskExportJob(ExportRun $run): void
 {
-    (new GenerateExportJob($run->id))->handle(app(ExportService::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 }
 
 afterEach(function () {

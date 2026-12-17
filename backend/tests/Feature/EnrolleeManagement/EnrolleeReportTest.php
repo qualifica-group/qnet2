@@ -1,7 +1,6 @@
 <?php
 
-use App\Enums\ExportStatus;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Opportunity;
 use App\Models\OpportunityProductLine;
@@ -10,7 +9,7 @@ use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\User;
 use App\RequestManagement\RequestModule;
-use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -135,37 +134,20 @@ it('a run frozen with no module key (pre-0130) is generated as request-managemen
     $run = ExportRun::factory()->create([
         'user_id' => $actor->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'state' => [
             'date_from' => '2026-09-01',
             'date_to' => '2026-09-30',
-            'locale' => 'it',
             'category_keys' => [(string) $category->id],
             'row_mode' => 'total_only',
             // No 'module' key: the run predates spec 0130.
         ],
     ]);
 
-    (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $csv = Storage::disk('local')->get($run->fresh()->file_path);
     $lines = array_filter(explode("\n", trim($csv, "\xEF\xBB\xBF\n")));
     // The 'open' quote is visible: no D-2 status filter under request-management.
     expect($lines)->toHaveCount(2);
-});
-
-// ---------------------------------------------------------------------------
-// An ExportRun of another resource is not readable through the
-// request-management route
-// ---------------------------------------------------------------------------
-
-it('404s (never 403) polling an enrollee-management report run through the request-management route', function () {
-    $actor = enrolleeStatisticsActor();
-    $run = ExportRun::factory()->create([
-        'user_id' => $actor->id,
-        'resource' => 'enrollee-management-report',
-        'status' => ExportStatus::Processing,
-    ]);
-    Sanctum::actingAs($actor);
-
-    $this->getJson("/api/request-management/report/{$run->id}")->assertNotFound();
 });

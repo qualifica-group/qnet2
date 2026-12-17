@@ -11,12 +11,14 @@ enum ExportFormat: string
 {
     case Csv = 'csv';
     case Xlsx = 'xlsx';
+    case Zip = 'zip';
 
     public function extension(): string
     {
         return match ($this) {
             self::Csv => 'csv',
             self::Xlsx => 'xlsx',
+            self::Zip => 'zip',
         };
     }
 
@@ -25,6 +27,7 @@ enum ExportFormat: string
         return match ($this) {
             self::Csv => 'text/csv',
             self::Xlsx => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            self::Zip => 'application/zip',
         };
     }
 }

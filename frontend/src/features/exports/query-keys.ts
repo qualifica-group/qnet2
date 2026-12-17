@@ -1,9 +1,6 @@
-/**
- * Query keys for the generic exports module (spec 0014). Scoped per domain and
- * per run id so polling a given run never collides with another domain/run.
- */
+/** Query keys of the unified export runs (spec 0465): the summary behind the sidebar counter and the runs page. */
 export const exportKeys = {
   all: ['exports'] as const,
-  domain: (domain: string) => ['exports', domain] as const,
-  run: (domain: string, exportRunId: number) => ['exports', domain, exportRunId] as const,
+  runsSummary: ['exports', 'runs', 'summary'] as const,
+  run: (exportRunId: number) => ['exports', 'runs', exportRunId] as const,
 }

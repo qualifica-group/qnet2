@@ -2,7 +2,6 @@
 
 use App\Enums\ExportStatus;
 use App\Jobs\GenerateExportJob;
-use App\Jobs\GenerateRequestManagementReportJob;
 use App\Models\ExportRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\TimeoutExceededException;
@@ -11,7 +10,6 @@ uses(RefreshDatabase::class);
 
 dataset('export jobs', [
     GenerateExportJob::class,
-    GenerateRequestManagementReportJob::class,
 ]);
 
 it('is pushed on the dedicated exports queue, never on default', function (string $jobClass) {

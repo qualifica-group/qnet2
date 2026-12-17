@@ -11,6 +11,7 @@ describe('footerHelpGuides', () => {
 
     expect(guides.map(({ key, route, label }) => ({ key, route, label }))).toEqual([
       { key: 'notifications', route: '/notifications', label: 'navigation.notifications' },
+      { key: 'exports', route: '/exports', label: 'navigation.exports' },
       { key: 'settings', route: '/settings', label: 'navigation.settings' },
     ])
     for (const guide of guides) {
@@ -23,5 +24,6 @@ describe('footerHelpGuides', () => {
 
     expect(resolveCurrentHelpGuideKey(guides, '/settings')).toBe('settings')
     expect(resolveCurrentHelpGuideKey(guides, '/notifications')).toBe('notifications')
+    expect(resolveCurrentHelpGuideKey(guides, '/exports')).toBe('exports')
   })
 })

@@ -72,6 +72,8 @@ it('supports authorized CRUD with cross-field validation and protected deletion'
 
 it('registers metadata, backend-driven table, search, export and activity log', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = commissionConfigurationActor(['viewAny', 'view', 'create', 'export', 'viewActivity']);
     Sanctum::actingAs($actor);
     $configuration = CommissionConfiguration::factory()->create(['name' => 'Searchable sales rule']);

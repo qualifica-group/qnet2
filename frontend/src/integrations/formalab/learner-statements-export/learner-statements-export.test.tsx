@@ -7,8 +7,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import type { TableExportMenuContext } from '@/features/table/table-view-props'
 import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
 import { LearnerStatementsExportItem } from '@/integrations/formalab/learner-statements-export/learner-statements-export-item'
-import type { ExternalExport } from '@/features/exports/use-export'
-import { formalabExportSource } from '@/integrations/formalab/export-run/api'
 
 /**
  * Spec 0460 AC-007: "Prospetto contabilità discenti" shows only with ticked commesse of which at
@@ -25,6 +23,9 @@ vi.mock('@/integrations/formalab/learner-statements-export/api', async (importOr
   ...(await importOriginal<typeof import('@/integrations/formalab/learner-statements-export/api')>()),
   fetchEligibleWorkOrderIds: (...args: unknown[]) => eligibleMock(...args),
   startLearnerStatements: (...args: unknown[]) => startMock(...args),
+}))
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (...args: unknown[]) => startExportMock(...args), isStarting: false }),
 }))
 vi.mock('@/features/auth/use-abilities', () => ({
   useAbilities: () => ({ can: (permission: string) => canMock(permission), hasRole: () => false, roles: [], isLoading: false }),
@@ -45,7 +46,6 @@ function contextWith(selection: TableSelection): TableExportMenuContext {
     customFilterRules: null,
     selection,
     openGenericExport: vi.fn(),
-    startExport: (...args: unknown[]) => startExportMock(...args),
     genericExportItem: null,
   }
 }
@@ -76,16 +76,15 @@ beforeEach(() => {
 })
 
 describe('Prospetto contabilità discenti in the Commesse export menu (spec 0460)', () => {
-  it('starts the whole selection in the export sheet when at least one commessa has a prospetto', async () => {
+  it('starts the whole selection through useStartExport when at least one commessa has a prospetto', async () => {
     eligibleMock.mockResolvedValue([3])
     renderItem([7, 3])
 
     fireEvent.click(await screen.findByRole('menuitem', { name: ACTION }))
 
     await waitFor(() => expect(startExportMock).toHaveBeenCalledTimes(1))
-    const [report] = startExportMock.mock.calls[0] as [ExternalExport]
-    expect(report.source).toBe(formalabExportSource)
-    await expect(report.start()).resolves.toBe(STARTED_RUN)
+    const [begin] = startExportMock.mock.calls[0] as [() => Promise<unknown>]
+    await expect(begin()).resolves.toBe(STARTED_RUN)
     expect(startMock).toHaveBeenCalledWith([3, 7])
     expect(eligibleMock).toHaveBeenCalledWith([3, 7])
   })

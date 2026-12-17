@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { FileSpreadsheet, Loader2 } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useStartExport } from '@/features/exports/use-start-export'
 import { useLearnerStatementsExport } from '@/integrations/formalab/learner-statements-export/use-learner-statements-export'
 import type { IntegrationWorkOrderExportItemsProps } from '@/integrations/types'
 
@@ -11,7 +12,9 @@ import type { IntegrationWorkOrderExportItemsProps } from '@/integrations/types'
  */
 export function LearnerStatementsExportItem({ context }: IntegrationWorkOrderExportItemsProps) {
   const { t } = useTranslation('formalab')
-  const { visible, isChecking, report } = useLearnerStatementsExport(context.selection)
+  const { visible, isChecking, begin } = useLearnerStatementsExport(context.selection)
+
+  const { start } = useStartExport()
 
   if (!visible) {
     return null
@@ -20,7 +23,7 @@ export function LearnerStatementsExportItem({ context }: IntegrationWorkOrderExp
   return (
     <DropdownMenuItem
       disabled={isChecking}
-      onSelect={() => context.startExport(report)}
+      onSelect={() => start(begin)}
     >
       {isChecking ? <Loader2 className="animate-spin" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />}
       {isChecking ? t('learnerStatementsExport.checking') : t('learnerStatementsExport.action')}

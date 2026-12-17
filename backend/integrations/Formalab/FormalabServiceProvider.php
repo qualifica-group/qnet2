@@ -9,6 +9,8 @@ use App\Models\WorkOrder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Integrations\Formalab\Console\SyncClassesCommand;
+use Integrations\Formalab\Exports\Runs\CourseSummaryExport;
+use Integrations\Formalab\Exports\Runs\LearnerStatementsExport;
 use Integrations\Formalab\Health\FormalabHealthCheck;
 use Integrations\Formalab\Listeners\FollowClassSelect;
 use Integrations\Formalab\Models\FormalabCallLog;
@@ -83,6 +85,7 @@ class FormalabServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/routes/api.php');
         $this->registerNavigation();
         $this->registerTableDefinitions();
+        $this->registerExportKinds();
         $this->registerClassRelationTarget();
         $this->app->tag([FormalabHealthCheck::class], 'system-health.checks');
         $this->app->tag([MappedFieldLock::class], 'work-orders.attribute-locks');
@@ -123,6 +126,16 @@ class FormalabServiceProvider extends ServiceProvider
             ...config('tables.definitions', []),
             'formalab-call-logs' => FormalabCallLogsTableDefinition::class,
             'formalab-classes' => FormalabClassesTableDefinition::class,
+        ]]);
+    }
+
+    /** The two workbooks generated through the unified exports flow (spec 0465, D-1). */
+    private function registerExportKinds(): void
+    {
+        config(['exports.kinds' => [
+            ...config('exports.kinds', []),
+            'formalab-learner-statements' => LearnerStatementsExport::class,
+            'formalab-course-summary' => CourseSummaryExport::class,
         ]]);
     }
 

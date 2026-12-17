@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FileSpreadsheet } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useStartExport } from '@/features/exports/use-start-export'
 import { useAbilities } from '@/features/auth/use-abilities'
 import { fetchCourseSummaryCategories } from '@/integrations/formalab/course-summary/api'
 import { useCourseSummaryExport } from '@/integrations/formalab/course-summary/use-course-summary-export'
@@ -21,7 +22,8 @@ const TRAINING_CATEGORIES_STALE_MS = 10 * 60 * 1000
 export function CourseSummaryExportItem({ context, scope }: IntegrationWorkOrderExportItemsProps) {
   const { t } = useTranslation('formalab')
   const { can } = useAbilities()
-  const report = useCourseSummaryExport(context, scope)
+  const begin = useCourseSummaryExport(context, scope)
+  const { start } = useStartExport()
   const branchId = scope.productCategoryBranchId
   const allowed = branchId !== null && can(VIEW_COSTS_PERMISSION)
   const trainingRoots = useQuery({
@@ -36,7 +38,7 @@ export function CourseSummaryExportItem({ context, scope }: IntegrationWorkOrder
   }
 
   return (
-    <DropdownMenuItem onSelect={() => context.startExport(report)}>
+    <DropdownMenuItem onSelect={() => start(begin)}>
       <FileSpreadsheet aria-hidden="true" />
       {t('courseSummary.action')}
     </DropdownMenuItem>

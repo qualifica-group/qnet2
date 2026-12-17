@@ -1,6 +1,5 @@
 import type { ICellRendererParams } from 'ag-grid-community'
 import type { ReactNode } from 'react'
-import type { ExternalExport } from '@/features/exports/use-export'
 import type { AdvancedFiltersRedirect, AdvancedFilterValues, PageAdvancedFilter } from '@/features/table/advanced-filters/types'
 import type { BulkAction, TableSelection } from '@/features/table/use-bulk-actions-slot'
 import type { RowActionHandler, RowActionsOptions } from '@/features/table/row-actions'
@@ -21,11 +20,6 @@ export interface TableExportMenuContext {
   selection: TableSelection
   /** Opens the generic export dialog (`POST /exports/{domain}`). */
   openGenericExport: () => void
-  /**
-   * Starts a report of the domain's own (e.g. a Formalab workbook) and follows it in the same export
-   * sheet: status, then "Scarica il file" (user request 2026-12-17).
-   */
-  startExport: (external: ExternalExport) => void
   /** The toolbar's own "Esporta" entry (null without the export permission), for a menu that keeps it (spec 0456). */
   genericExportItem: ReactNode
 }

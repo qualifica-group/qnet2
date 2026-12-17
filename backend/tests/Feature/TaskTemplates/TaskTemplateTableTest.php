@@ -151,6 +151,8 @@ it('rows expose id/name/description/items_count/is_active + per-row actions', fu
 
 it('export: task-templates is registered in the generic export engine, no dedicated code (AC-008)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = taskTemplateUserWith(['export']);
     Sanctum::actingAs($actor);
 

@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { presetRange } from '@/features/request-management/dashboard-period-presets'
 import { RequestDashboardFilterBar } from '@/features/request-management/request-dashboard-filter-bar'
@@ -13,9 +14,9 @@ import {
 import type {
   RequestReportCategory,
   RequestReportOperator,
-  RequestReportRun,
   RequestReportSite,
 } from '@/features/request-management/report-api'
+import type { ExportRun } from '@/features/exports/types'
 import type { RequestReportLayout } from '@/features/request-management/report-layout'
 
 /**
@@ -31,14 +32,21 @@ import type { RequestReportLayout } from '@/features/request-management/report-l
  */
 
 const createRequestManagementReportMock = vi.fn()
-const getRequestManagementReportMock = vi.fn()
-const downloadRequestManagementReportMock = vi.fn()
+const downloadExportRunMock = vi.fn()
+const toastMock = vi.fn()
+const toastErrorMock = vi.fn()
 
 vi.mock('@/features/request-management/report-api', () => ({
   createRequestManagementReport: (...args: unknown[]) => createRequestManagementReportMock(...args),
-  getRequestManagementReport: (...args: unknown[]) => getRequestManagementReportMock(...args),
-  downloadRequestManagementReport: (...args: unknown[]) => downloadRequestManagementReportMock(...args),
   fetchRequestManagementReportCategories: vi.fn(),
+}))
+vi.mock('@/features/exports/api', () => ({
+  downloadExportRun: (...args: unknown[]) => downloadExportRunMock(...args),
+}))
+vi.mock('sonner', () => ({
+  toast: Object.assign((...args: unknown[]) => toastMock(...args), {
+    error: (...args: unknown[]) => toastErrorMock(...args),
+  }),
 }))
 
 // The saved-filters menu has its own test (spec 0454); here it is out of the way.
@@ -80,16 +88,27 @@ beforeAll(async () => {
 
 beforeEach(() => {
   createRequestManagementReportMock.mockReset()
-  getRequestManagementReportMock.mockReset()
-  downloadRequestManagementReportMock.mockReset().mockResolvedValue(undefined)
+  downloadExportRunMock.mockReset().mockResolvedValue(undefined)
+  toastMock.mockReset()
+  toastErrorMock.mockReset()
 })
 
-function run(overrides: Partial<RequestReportRun> = {}): RequestReportRun {
+function run(overrides: Partial<ExportRun> = {}): ExportRun {
   return {
     id: 1,
+    resource: 'request-management-report',
+    label: 'Report',
     status: 'processing',
-    file_name: 'request-management-report-2026-09-01_2026-09-30.csv',
+    mode: 'async',
+    format: 'csv',
+    original_filename: 'request-management-report-2026-09-01_2026-09-30.csv',
+    row_count: null,
+    has_file: false,
+    error_message: null,
     created_at: '2026-09-01T00:00:00Z',
+    completed_at: null,
+    downloaded_at: null,
+    expires_at: null,
     ...overrides,
   }
 }
@@ -97,7 +116,9 @@ function run(overrides: Partial<RequestReportRun> = {}): RequestReportRun {
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
   )
 }
 
@@ -243,9 +264,10 @@ describe('RequestDashboardFilterBar', () => {
     )
   })
 
-  it('runs the full create -> poll -> download cycle on the applied filters (AC-045/AC-045-ter)', async () => {
-    createRequestManagementReportMock.mockResolvedValue(run({ status: 'processing' }))
-    getRequestManagementReportMock.mockResolvedValue(run({ status: 'completed' }))
+  it('starts the report on the applied filters and downloads a small one at once (AC-045/AC-045-ter)', async () => {
+    createRequestManagementReportMock.mockResolvedValue(
+      run({ status: 'completed', mode: 'sync', has_file: true }),
+    )
 
     renderBar()
     generate('CSV')
@@ -259,29 +281,33 @@ describe('RequestDashboardFilterBar', () => {
         format: 'csv',
       }),
     )
-
-    // While processing, the action is disabled — a second click cannot open a
-    // second run.
-    expect(screen.getByRole('button', { name: /generating/i })).toBeDisabled()
-
-    await waitFor(
-      () => expect(downloadRequestManagementReportMock).toHaveBeenCalledWith('/request-management', 1),
-      { timeout: 3000 },
+    await waitFor(() =>
+      expect(downloadExportRunMock).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 1, original_filename: 'request-management-report-2026-09-01_2026-09-30.csv' }),
+      ),
     )
-    expect(await screen.findByText(/download started automatically/)).toBeInTheDocument()
-  }, 10000)
+  })
 
-  it('stops polling and shows a readable error on a failed run, without downloading (AC-045-bis)', async () => {
+  it('announces a queued report instead of polling for it (spec 0465 D-7)', async () => {
     createRequestManagementReportMock.mockResolvedValue(run({ status: 'processing' }))
-    getRequestManagementReportMock.mockResolvedValue(run({ status: 'failed' }))
 
     renderBar()
     generate('CSV')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Report generation failed. Please try again.',
+    await waitFor(() => expect(toastMock).toHaveBeenCalledTimes(1))
+    expect(downloadExportRunMock).not.toHaveBeenCalled()
+  })
+
+  it('shows the message of a failed run, without downloading', async () => {
+    createRequestManagementReportMock.mockResolvedValue(
+      run({ status: 'failed', error_message: 'Report generation failed.' }),
     )
-    expect(downloadRequestManagementReportMock).not.toHaveBeenCalled()
+
+    renderBar()
+    generate('CSV')
+
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('Report generation failed.'))
+    expect(downloadExportRunMock).not.toHaveBeenCalled()
   })
 
   it('surfaces a localized error on a 403 create response (AC-046)', async () => {
@@ -299,23 +325,25 @@ describe('RequestDashboardFilterBar', () => {
     renderBar()
     generate('CSV')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You do not have the «Export» permission on the «Request Management» module.',
+    await waitFor(() =>
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        'You do not have the «Export» permission on the «Request Management» module.',
+      ),
     )
   })
 
-  it('surfaces a localized error on a 422 create response (AC-046)', async () => {
+  it('surfaces the server message on a 422 create response (AC-046)', async () => {
     createRequestManagementReportMock.mockRejectedValue(
       new AxiosError('Unprocessable', '422', undefined, undefined, {
         status: 422,
-        data: { success: false, message: 'Invalid' },
+        data: { success: false, message: 'The dates entered are invalid.' },
       } as never),
     )
 
     renderBar()
     generate('CSV')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The dates entered are invalid.')
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('The dates entered are invalid.'))
   })
 
   it('asks the backend for xlsx when Excel is picked (user directive 2026-09-08)', async () => {

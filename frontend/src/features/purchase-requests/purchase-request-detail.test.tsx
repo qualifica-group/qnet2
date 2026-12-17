@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { ConfirmDialogProvider } from '@/components/confirm-dialog'
 import { seedLineStatusCatalog } from '@/features/purchase-request-line-statuses/line-status-catalog-fixtures'
@@ -52,7 +53,9 @@ function renderDetail(request: PurchaseRequest = makeRequest()) {
   return render(
     <QueryClientProvider client={client}>
       <ConfirmDialogProvider>
-        <PurchaseRequestDetailView request={request} onBack={vi.fn()} onDeleted={vi.fn()} />
+        <MemoryRouter>
+          <PurchaseRequestDetailView request={request} onBack={vi.fn()} onDeleted={vi.fn()} />
+        </MemoryRouter>
       </ConfirmDialogProvider>
     </QueryClientProvider>,
   )

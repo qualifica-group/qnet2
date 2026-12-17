@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * GET /api/time-entries/exports/filtered (spec 0122, data_contract,
+ * POST /api/time-entries/exports/filtered (spec 0122, data_contract,
  * AC-024): F, exactly — same shape/rules as `TimeEntryStatsRequest`, kept as
  * its own class since the `time-entries.export` ability check lives in the
  * controller (mirrors `ListTimeEntriesRequest`'s own split between

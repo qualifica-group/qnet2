@@ -169,7 +169,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**.',
+          text: 'On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**.',
         },
         {
           type: 'list',
@@ -193,7 +193,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners\' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners\' accounting statement**. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**. It is an Excel file like the one of the previous QNet:',
+          text: 'In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners\' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners\' accounting statement**. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**. It is an Excel file like the one of the previous QNet:',
         },
         {
           type: 'list',

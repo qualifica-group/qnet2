@@ -5,15 +5,17 @@ declare(strict_types=1);
 use App\Enums\ExportFormat;
 use App\Enums\ExportStatus;
 use App\Enums\QuoteLineType;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductTypology;
 use App\Models\Quote;
 use App\Models\User;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -26,6 +28,8 @@ use Spatie\Permission\Models\Permission;
  */
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => Storage::fake('local'));
+
 /**
  * Every row of the first sheet of the downloaded xlsx, read back from the file.
  *
@@ -33,8 +37,10 @@ uses(RefreshDatabase::class);
  */
 function agentSalesReportSheet(TestResponse $response): array
 {
+    $path = Storage::disk('local')->path('agent-sales-report-test.xlsx');
+    Storage::disk('local')->put('agent-sales-report-test.xlsx', $response->streamedContent());
     $reader = new Reader;
-    $reader->open($response->baseResponse->getFile()->getPathname());
+    $reader->open($path);
     $rows = [];
 
     foreach ($reader->getSheetIterator() as $sheet) {
@@ -113,7 +119,7 @@ it('AC-011: Dettagli writes blocks (a)-(d) per offer with commissions, net and t
     ['first' => $first, 'second' => $second] = agentSalesReportFixture();
     Sanctum::actingAs(agentSalesReportActor());
 
-    $response = $this->postJson('/api/agent-sales-report/exports/details', [])->assertOk();
+    $response = downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', []));
     $sheet = agentSalesReportSheet($response);
 
     expect($response->headers->get('Content-Disposition'))->toContain('report-vendite-dettagli-'.now()->format('Ymd').'.xlsx')
@@ -146,7 +152,7 @@ it('AC-012: Righe dettaglio writes the header and one flat row per REVENUE line 
     ['first' => $first] = agentSalesReportFixture();
     Sanctum::actingAs(agentSalesReportActor());
 
-    $response = $this->postJson('/api/agent-sales-report/exports/lines', [])->assertOk();
+    $response = downloadStartedExport($this->postJson('/api/agent-sales-report/exports/lines', []));
     $sheet = agentSalesReportSheet($response);
 
     expect($response->headers->get('Content-Disposition'))->toContain('report-vendite-righe-'.now()->format('Ymd').'.xlsx')
@@ -164,12 +170,12 @@ it('AC-013: only the grid offers, in the grid order, follow the filter and the s
     ['first' => $first, 'second' => $second] = agentSalesReportFixture();
     Sanctum::actingAs(agentSalesReportActor());
 
-    $filtered = agentSalesReportSheet($this->postJson('/api/agent-sales-report/exports/details', [
+    $filtered = agentSalesReportSheet(downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', [
         'filterModel' => ['registry' => ['filterType' => 'set', 'values' => ['Beta Srl']]],
-    ])->assertOk());
-    $ascending = agentSalesReportSheet($this->postJson('/api/agent-sales-report/exports/details', [
+    ])));
+    $ascending = agentSalesReportSheet(downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', [
         'sortModel' => [['colId' => 'quote_date', 'sort' => 'asc']],
-    ])->assertOk());
+    ])));
 
     expect($filtered)->toHaveCount(4)
         ->and($filtered[1][0])->toBe($second->code)
@@ -186,7 +192,7 @@ it('AC-006: the exports never carry an offer outside the actor visibility', func
     agentSalesReportQuote(attributes: ['title' => 'Altrui']);
     Sanctum::actingAs($actor);
 
-    $details = agentSalesReportSheet($this->postJson('/api/agent-sales-report/exports/details', [])->assertOk());
+    $details = agentSalesReportSheet(downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', [])));
 
     expect($details)->toHaveCount(4)
         ->and($details[1][0])->toBe($mine->code);
@@ -201,7 +207,7 @@ it('AC-006: Righe dettaglio never carries a line of an offer outside the actor v
     }
     Sanctum::actingAs($actor);
 
-    $sheet = agentSalesReportSheet($this->postJson('/api/agent-sales-report/exports/lines', [])->assertOk());
+    $sheet = agentSalesReportSheet(downloadStartedExport($this->postJson('/api/agent-sales-report/exports/lines', [])));
 
     expect($sheet)->toHaveCount(2)
         ->and($sheet[1][0])->toBe($mine->code);
@@ -221,7 +227,7 @@ it('AC-006: the generic Sommario export, run as the queue does, holds only the a
     // No authenticated user in the job, as on a real queue worker.
     ExportRun::query()->whereKey($runId)->update(['status' => ExportStatus::Processing, 'file_path' => null]);
     Auth::forgetGuards();
-    app(ExportService::class)->generate(ExportRun::query()->findOrFail($runId));
+    app(ExportRunGenerator::class)->generate(ExportRun::query()->findOrFail($runId));
 
     $run = ExportRun::query()->findOrFail($runId);
     $reader = new Reader;
@@ -253,7 +259,7 @@ it('AC-014: above exports.max_rows both endpoints answer 422 with the too_many m
     }
 
     config(['exports.max_rows' => 2]);
-    $this->postJson('/api/agent-sales-report/exports/lines', [])->assertOk();
+    downloadStartedExport($this->postJson('/api/agent-sales-report/exports/lines', []));
 });
 
 it('reads the offers in chunks without a query per offer', function () {
@@ -268,15 +274,28 @@ it('reads the offers in chunks without a query per offer', function () {
     DB::listen(function () use (&$queries): void {
         $queries++;
     });
-    $this->postJson('/api/agent-sales-report/exports/details', [])->assertOk();
+    downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', []));
     $withFour = $queries;
 
     foreach (range(5, 8) as $index) {
         agentSalesReportLine(agentSalesReportQuote(agentSalesReportRegistry("Cliente {$index}")), ['product_id' => agentSalesReportProduct("P{$index}", 'consultancy')->id], ['COMMERCIAL' => 1]);
     }
     $queries = 0;
-    $this->postJson('/api/agent-sales-report/exports/details', [])->assertOk();
+    downloadStartedExport($this->postJson('/api/agent-sales-report/exports/details', []));
 
     expect(Quote::query()->count())->toBe(8)
         ->and($queries)->toBeLessThanOrEqual($withFour + 2);
 });
+
+it('spec 0465: above exports.sync_max_rows Dettagli and Righe dettaglio start in the background', function (string $endpoint) {
+    agentSalesReportQuote();
+    Queue::fake();
+    config(['exports.sync_max_rows' => 0]);
+    Sanctum::actingAs(agentSalesReportActor());
+
+    $this->postJson("/api/agent-sales-report/exports/{$endpoint}", [])->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
+
+    Queue::assertPushed(GenerateExportJob::class);
+})->with(['details', 'lines']);

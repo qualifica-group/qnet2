@@ -2,24 +2,24 @@
 
 namespace App\Http\Controllers\AbsenceBalances;
 
-use App\Exports\AbsenceBalances\AbsenceBalanceOverviewExporter;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AbsenceBalances\AbsenceBalanceOverviewRequest;
 use App\Http\Requests\AbsenceBalances\ExportAbsenceBalanceOverviewRequest;
+use App\Http\Resources\ExportRunResource;
 use App\Services\Absences\Balances\AbsenceBalanceOverviewBuilder;
+use App\Services\Exports\ExportRunner;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
  * HR overview of the balances of every person (spec 0304 D-3, D-12):
- * GET /api/absence-balances/overview (paginated) and its file export.
+ * GET /api/absence-balances/overview (paginated) and its export run.
  */
 class AbsenceBalanceOverviewController extends BaseApiController
 {
     public function __construct(
         private readonly AbsenceBalanceOverviewBuilder $overview,
-        private readonly AbsenceBalanceOverviewExporter $exporter,
+        private readonly ExportRunner $runner,
     ) {}
 
     public function index(AbsenceBalanceOverviewRequest $request): JsonResponse
@@ -49,18 +49,25 @@ class AbsenceBalanceOverviewController extends BaseApiController
         }
     }
 
-    public function export(ExportAbsenceBalanceOverviewRequest $request): BinaryFileResponse|JsonResponse
+    /**
+     * POST /api/absence-balances/overview/export (spec 0465): starts the export run of the filtered overview.
+     */
+    public function export(ExportAbsenceBalanceOverviewRequest $request): JsonResponse
     {
         try {
             $format = $request->exportFormat();
             $year = $request->year();
-            $path = tempnam(sys_get_temp_dir(), 'absence-balances-');
 
-            $this->exporter->write($format, $path, $year, $request->filters());
+            $run = $this->runner->start(
+                $request->user(),
+                'absence-balances',
+                __('exports.labels.absence-balances'),
+                $format,
+                "absence-balances-{$year}.{$format->extension()}",
+                ['year' => $year, 'filters' => $request->filters()],
+            );
 
-            return response()
-                ->download($path, "absence-balances-{$year}.{$format->extension()}", ['Content-Type' => $format->contentType()])
-                ->deleteFileAfterSend();
+            return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }

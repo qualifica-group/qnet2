@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validates GET /api/chart-of-accounts/export (spec 0349): the file format.
+ * Validates POST /api/chart-of-accounts/export (spec 0349): the file format.
  */
 class ExportChartOfAccountsRequest extends FormRequest
 {
@@ -21,7 +21,7 @@ class ExportChartOfAccountsRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['format' => ['required', Rule::enum(ExportFormat::class)]];
+        return ['format' => ['required', Rule::enum(ExportFormat::class)->only([ExportFormat::Csv, ExportFormat::Xlsx])]];
     }
 
     public function exportFormat(): ExportFormat

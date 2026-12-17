@@ -1,6 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { AxiosError, AxiosHeaders } from 'axios'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColumnState, GridApi } from 'ag-grid-community'
@@ -13,16 +12,16 @@ import type { TableRow } from '@/features/table/types'
 /**
  * Spec 0365 AC-015: the three-entry export menu. Sommario opens the generic
  * dialog; Dettagli and Righe dettaglio post the live grid state to their
- * endpoint and a 422 surfaces as a toast. The download call is mocked.
+ * endpoint (the start call is mocked; failures are `useStartExport`'s).
  */
 
 const downloadMock = vi.fn()
-const toastError = vi.fn()
-
-vi.mock('sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }))
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
+}))
 vi.mock('@/features/agent-sales-report/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent-sales-report/api')>()),
-  downloadAgentSalesReportExport: (...args: unknown[]) => downloadMock(...args),
+  startAgentSalesReportExport: (...args: unknown[]) => downloadMock(...args),
 }))
 
 beforeAll(async () => {
@@ -31,7 +30,6 @@ beforeAll(async () => {
 
 beforeEach(() => {
   downloadMock.mockReset()
-  toastError.mockReset()
 })
 
 function stubGridApi(): GridApi<TableRow> {
@@ -58,7 +56,6 @@ function renderMenu(openGenericExport = vi.fn()) {
     customFilterRules: null,
     selection: { ids: [], rows: [] },
     openGenericExport,
-    startExport: vi.fn(),
     genericExportItem: null,
   }
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
@@ -93,8 +90,8 @@ describe('AgentSalesReportExportMenu (spec 0365)', () => {
   it.each([
     ['Details', 'details'],
     ['Detail lines', 'lines'],
-  ])('%s downloads from its endpoint with the live grid state', async (label, kind) => {
-    downloadMock.mockResolvedValue(undefined)
+  ])('%s starts its export with the live grid state', async (label, kind) => {
+    downloadMock.mockResolvedValue({ status: 'completed' })
     renderMenu()
 
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
@@ -107,34 +104,5 @@ describe('AgentSalesReportExportMenu (spec 0365)', () => {
       advancedFilters: {},
       customFilterRules: null,
     })
-  })
-
-  it('shows the server message (already translated) when the server answers 422', async () => {
-    const body = new Blob([JSON.stringify({ success: false, message: 'Too many quotes to export.' })])
-    downloadMock.mockRejectedValue(
-      new AxiosError('fail', 'ERR_BAD_REQUEST', undefined, undefined, {
-        status: 422,
-        statusText: 'Unprocessable',
-        data: body,
-        headers: {},
-        config: { headers: new AxiosHeaders() },
-      }),
-    )
-    renderMenu()
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Details' }))
-
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Too many quotes to export.'),
-    )
-  })
-
-  it('shows a generic error for any other failure', async () => {
-    downloadMock.mockRejectedValue(new Error('boom'))
-    renderMenu()
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Detail lines' }))
-
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Export failed. Try again.'))
   })
 })

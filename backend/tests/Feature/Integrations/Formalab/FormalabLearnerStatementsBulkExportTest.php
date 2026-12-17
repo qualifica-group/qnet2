@@ -104,7 +104,7 @@ it('writes the Riepilogo and one sheet per commessa, the same as the single pros
     lsbActor();
 
     $ids = [$first->id, $second->id, $notTraining->id, $noClass->id, $unavailable->id, $noLearners->id];
-    $response = formalabRunDownload(lsbPost('export', $ids));
+    $response = downloadStartedExport(lsbPost('export', $ids));
     $book = lsbBook($response);
 
     expect($response->headers->get('content-disposition'))->toContain('prospetto_contabile_discenti_')
@@ -195,7 +195,7 @@ it('names sheets like the legacy: forbidden characters replaced, at most 31 char
     $second = lsbWorkOrder('COM-'.$long.'2', ['gol_corso' => 901]);
     lsbActor();
 
-    $names = lsbBook(formalabRunDownload(lsbPost('export', [$short->id, $first->id, $second->id])))->getSheetNames();
+    $names = lsbBook(downloadStartedExport(lsbPost('export', [$short->id, $first->id, $second->id])))->getSheetNames();
 
     expect($names)->toBe(['Riepilogo', 'COM-0001 A_B_C_D__E__UN_CODICE_', 'COM-'.$long, 'COM-'.str_repeat('A', 23).' (2)']);
 });

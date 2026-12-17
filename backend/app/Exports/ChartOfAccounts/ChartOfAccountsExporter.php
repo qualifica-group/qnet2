@@ -22,7 +22,10 @@ final class ChartOfAccountsExporter
         private readonly ExportWriterFactory $writers,
     ) {}
 
-    public function write(ExportFormat $format, string $path, User $actor): void
+    /**
+     * @return int the rows written, header excluded
+     */
+    public function write(ExportFormat $format, string $path, User $actor): int
     {
         // Step 1: header row in the user's language
         $writer = $this->writers->make($format);
@@ -30,11 +33,29 @@ final class ChartOfAccountsExporter
         $writer->writeHeaders(array_map(ChartOfAccountsLayout::header(...), ChartOfAccountsLayout::COLUMNS));
 
         // Step 2: one row per entry, in tree order
+        $rows = 0;
+
         foreach ($this->tree->build($actor)['groups'] as $group) {
             $this->writeBranch($writer, $group);
+            $rows += $this->branchRows($group);
         }
 
         $writer->close();
+
+        return $rows;
+    }
+
+    public function rowCount(User $actor): int
+    {
+        return array_sum(array_map($this->branchRows(...), $this->tree->build($actor)['groups']));
+    }
+
+    /**
+     * @param  array<string, mixed>  $group
+     */
+    private function branchRows(array $group): int
+    {
+        return 1 + array_sum(array_map(static fn (array $account): int => 1 + count($account['sub_accounts']), $group['accounts']));
     }
 
     /**

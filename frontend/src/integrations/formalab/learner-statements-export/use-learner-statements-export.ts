@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useAbilities } from '@/features/auth/use-abilities'
-import type { ExternalExport } from '@/features/exports/use-export'
+import type { ExportRun } from '@/features/exports/types'
 import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
-import { formalabExportSource } from '@/integrations/formalab/export-run/api'
 import { fetchEligibleWorkOrderIds, startLearnerStatements } from '@/integrations/formalab/learner-statements-export/api'
 import { formalabKeys } from '@/integrations/formalab/query-keys'
 
@@ -14,14 +13,14 @@ export interface LearnerStatementsExportState {
   visible: boolean
   /** The selection is still loading, or the server is still checking it: the entry waits, disabled. */
   isChecking: boolean
-  /** The workbook of the selection, started and followed in the table's export sheet. */
-  report: ExternalExport
+  /** Starts the workbook of the whole selection (handed to `useStartExport`). */
+  begin: () => Promise<ExportRun>
 }
 
 /**
  * "Prospetto contabilità discenti" of the commesse ticked in the Commesse grid (spec 0460 D-3):
  * asks the server which of them have a prospetto, then starts the workbook of the whole selection,
- * written in the background and downloaded from the export sheet like a table export (the ones
+ * started through `useStartExport` (the ones
  * without a prospetto are listed in its Riepilogo, as in the legacy).
  */
 export function useLearnerStatementsExport(selection: TableSelection): LearnerStatementsExportState {
@@ -43,7 +42,7 @@ export function useLearnerStatementsExport(selection: TableSelection): LearnerSt
   return {
     visible: isChecking || (allowed && (eligible.data?.length ?? 0) > 0),
     isChecking,
-    // Step 3: the workbook, followed in the export sheet
-    report: { source: formalabExportSource, start: () => startLearnerStatements(ids) },
+    // Step 3: the workbook of the whole selection
+    begin: () => startLearnerStatements(ids),
   }
 }
