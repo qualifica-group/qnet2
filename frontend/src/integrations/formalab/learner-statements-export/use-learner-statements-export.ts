@@ -3,11 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAbilities } from '@/features/auth/use-abilities'
 import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
-import {
-  downloadLearnerStatements,
-  fetchEligibleWorkOrderIds,
-  selectionRefusal,
-} from '@/integrations/formalab/learner-statements-export/api'
+import { downloadLearnerStatements, fetchEligibleWorkOrderIds } from '@/integrations/formalab/learner-statements-export/api'
 import { formalabKeys } from '@/integrations/formalab/query-keys'
 import { readErrorMessage } from '@/lib/download'
 
@@ -15,10 +11,8 @@ import { readErrorMessage } from '@/lib/download'
 const VIEW_COSTS_PERMISSION = 'work-orders.viewCosts'
 
 export interface LearnerStatementsExportState {
-  /** Whether the menu shows the entry: a selection with at least one prospetto, or a refusal to explain. */
+  /** Whether the menu shows the entry: a selection with at least one prospetto. */
   visible: boolean
-  /** Why the entry is disabled (the server refused the selection, e.g. too many commesse). */
-  refusal: string | null
   isPending: boolean
   run: () => void
 }
@@ -51,11 +45,8 @@ export function useLearnerStatementsExport(selection: TableSelection): LearnerSt
     },
   })
 
-  const refusal = allowed ? selectionRefusal(eligible.error) : null
-
   return {
-    visible: allowed && (refusal !== null || (eligible.data?.length ?? 0) > 0),
-    refusal,
+    visible: allowed && (eligible.data?.length ?? 0) > 0,
     isPending: mutation.isPending,
     run: mutation.mutate,
   }

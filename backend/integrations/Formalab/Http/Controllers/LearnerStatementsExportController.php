@@ -56,7 +56,9 @@ class LearnerStatementsExportController extends BaseApiController
                 return $this->fail(__('formalab::messages.learner_statements.none_eligible'), 422);
             }
 
-            // Step 2: the workbook
+            // Step 2: the workbook; the selection has no cap and each commessa may read its class
+            // from Formalab, so a large one can outlast PHP's max_execution_time
+            set_time_limit(0);
             $path = (string) tempnam(sys_get_temp_dir(), 'learner-statements-');
             $this->exporter->write($workOrders, $path);
 

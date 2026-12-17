@@ -205,7 +205,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page.',
+          text: 'It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. There is no maximum number of work orders: with many selected the file takes longer. The box in the table header selects every work order of the search and the filters, on all pages (at most 5,000).',
         },
       ],
     },

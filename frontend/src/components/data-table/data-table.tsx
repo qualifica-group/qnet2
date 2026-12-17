@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgGridReact } from 'ag-grid-react'
 import {
@@ -12,7 +12,6 @@ import {
   type ICellRendererParams,
   type ModelUpdatedEvent,
   type RowSelectionOptions,
-  type SelectionChangedEvent,
   type StateUpdatedEvent,
 } from 'ag-grid-community'
 import {
@@ -43,7 +42,8 @@ import { hookSetFilterServerSearch } from '@/components/data-table/set-filter-se
 import { buildRowGroupingGridOptions, resolveRowId } from '@/components/data-table/row-grouping-grid-options'
 import { buildTreeDataGridOptions } from '@/components/data-table/tree-data-grid-options'
 import { syncCacheBlockToPageSize } from '@/components/data-table/pagination-block-size'
-import { buildRowSelectionOptions, collectSelectedRows } from '@/components/data-table/row-selection'
+import { buildRowSelectionOptions } from '@/components/data-table/row-selection'
+import { useGridRowSelection } from '@/components/data-table/use-grid-row-selection'
 import type { TableRow } from '@/features/table/types'
 import { resolveTreeGroupColumnId } from '@/features/table/row-grouping'
 import { MAX_COLUMN_WIDTH } from '@/features/table/use-table-preferences'
@@ -205,32 +205,25 @@ export function DataTable({
     [onColumnStateChanged],
   )
 
+  const { handleSelectionChanged, syncSelectAll } = useGridRowSelection({ datasource, onSelectionChanged, isRowSelectable })
+
   // Report the grid's total known row count on every model update. For the SSRM
   // this is the `rowCount` the datasource last reported (the query total), which
-  // is exactly the "N rows" figure the toolbar shows.
+  // is exactly the "N rows" figure the toolbar shows. A header "select all" follows
+  // a new query here (filters, search), since AG Grid keeps its flag across them.
   const handleModelUpdated = useCallback(
-    (event: ModelUpdatedEvent) => {
+    (event: ModelUpdatedEvent<TableRow>) => {
       onRowCountChanged?.(event.api.getDisplayedRowCount())
+      if (enableSelection) {
+        syncSelectAll(event)
+      }
     },
-    [onRowCountChanged],
+    [onRowCountChanged, enableSelection, syncSelectAll],
   )
 
   // Required by SSRM for stable row identity across block reloads, and by the
   // selection feature to track selected rows by id rather than row index.
   const getRowId = useCallback((params: GetRowIdParams<TableRow>) => resolveRowId(params), [])
-
-  // The selection survives a search or a filter change: the rows picked before
-  // it stay counted though no longer loaded (see `collectSelectedRows`).
-  const selectedRowsRef = useRef<Map<string, TableRow>>(new Map())
-  const handleSelectionChanged = useCallback(
-    (event: SelectionChangedEvent<TableRow>) => {
-      const selected = collectSelectedRows(event.api, selectedRowsRef.current)
-      selectedRowsRef.current = selected
-      const rows = [...selected.values()]
-      onSelectionChanged?.({ ids: rows.map((row) => row.id), rows })
-    },
-    [onSelectionChanged],
-  )
 
   // The row-selection config, gated on `isRowSelectable` when the caller
   // supplies one (spec 0048 AC-040) — see `buildRowSelectionOptions`. Omitted

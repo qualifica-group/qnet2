@@ -5621,7 +5621,7 @@
               },
               {
                 "type": "note",
-                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina."
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Non c'è un numero massimo di commesse: con molte commesse selezionate il file richiede più tempo. La casella nell'intestazione della tabella seleziona tutte le commesse di ricerca e filtri, su tutte le pagine (al massimo 5.000)."
               }
             ]
           },
@@ -5948,7 +5948,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**. Le righe spuntate restano scelte anche se poi cerchi o cambi i filtri: puoi selezionare righe da ricerche diverse e il conteggio le somma."
+                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**. Le righe spuntate restano scelte anche se poi cerchi o cambi i filtri: puoi selezionare righe da ricerche diverse e il conteggio le somma. La casella nell'intestazione seleziona tutte le righe che rispettano ricerca e filtri, su tutte le pagine (al massimo 5.000): mentre le carica il pulsante mostra **Selezione in corso…**, poi **Azioni** con il totale. Puoi togliere la spunta a singole righe; se cambi ricerca o filtri, la selezione segue le nuove righe. Oltre 5.000 righe la selezione si annulla con un avviso: restringi i filtri."
               },
               {
                 "type": "warning",
@@ -26185,7 +26185,7 @@
               },
               {
                 "type": "note",
-                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page."
+                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. There is no maximum number of work orders: with many selected the file takes longer. The box in the table header selects every work order of the search and the filters, on all pages (at most 5,000)."
               }
             ]
           },
@@ -26512,7 +26512,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**. Checked rows stay chosen when you then search or change the filters: you can select rows from different searches and the count adds them up."
+                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**. Checked rows stay chosen when you then search or change the filters: you can select rows from different searches and the count adds them up. The box in the header selects every row matching the search and the filters, on all pages (at most 5,000): while they load the button shows **Selecting…**, then **Actions** with the total. You can untick single rows; if you change the search or the filters, the selection follows the new rows. Above 5,000 rows the selection is cancelled with a warning: narrow the filters."
               },
               {
                 "type": "warning",

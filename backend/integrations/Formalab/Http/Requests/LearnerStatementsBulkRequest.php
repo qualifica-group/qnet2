@@ -30,18 +30,8 @@ class LearnerStatementsBulkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ids' => ['required', 'array', 'min:1', 'max:'.self::max()],
+            'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'distinct'],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'ids.max' => __('formalab::messages.learner_statements.too_many', ['max' => self::max()]),
         ];
     }
 
@@ -51,10 +41,5 @@ class LearnerStatementsBulkRequest extends FormRequest
     public function ids(): array
     {
         return array_values(array_map('intval', (array) $this->validated('ids')));
-    }
-
-    private static function max(): int
-    {
-        return (int) config('formalab.learner_statement.bulk_export_max');
     }
 }

@@ -42,8 +42,6 @@ return [
         'cost_per_hour' => 1.0,
         'revenue_per_hour' => 0.85,
         'cache_minutes' => (int) env('FORMALAB_LEARNER_STATEMENT_CACHE_MINUTES', 360),
-        // Commesse per file of the bulk prospetto export (spec 0460 D-7): each one may read its class from Formalab.
-        'bulk_export_max' => (int) env('FORMALAB_LEARNER_STATEMENT_BULK_MAX', 100),
         'advance_attribute' => 'gol_importo_anticipo',
         'balance_attribute' => 'gol_importo_saldo',
         'learner_revenue_product' => ['old_source' => 'services', 'old_id' => 1326],

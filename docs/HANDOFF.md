@@ -9,6 +9,22 @@
 - Test: `tests/Pest.php` accende lo switch per `tests/Feature/Migration` (950 verdi); `MigrationsSwitchTest.php` lo copre spento; `DevelopSectionTest` REQUIREMENT CHANGED (8 -> 7 voci). FE `migrations-switch-guard.test.tsx`. Guide IT/EN `migrations.ts`/`roles.ts`, `guides.json` e manuale Claude Docs aggiornati.
 - Server: nessuna azione richiesta (default spento). Un eventuale worker `queue:work --queue=migrations` non serve piu' (non verificato se esiste sui server).
 
+## Tabelle: "Seleziona tutti" su tutte le righe della query (segnalazione utente 2026-12-17) - COMMITTATO
+
+- Causa: `ROW_SELECTION.selectAll: 'currentPage'` non e' supportato in SSRM (AG Grid warning 195) e agiva come `'all'`: griglia tutta spuntata su ogni pagina, toolbar/azioni con le sole 25 righe caricate, togliere la spunta in testata deselezionava tutto.
+- Ora `selectAll: 'all'` (`row-selection.ts`). `useGridRowSelection` (nuovo, estratto da `data-table.tsx`): con il flag acceso carica le righe della query via `datasource.fetchMatchingRows(SELECT_ALL_MAX_ROWS = 5000)` (`features/table/matching-rows.ts`: blocchi da 100, 4 richieste in parallelo, `knownTotal` dopo il primo blocco), toglie le righe deselezionate dopo (`toggledNodes`) e quelle non selezionabili (`isRowSelectable`); oltre 5000 -> toast + `deselectAll`; errore -> toast + `deselectAll`. AG Grid tiene il flag anche cambiando filtri/ricerca: `syncSelectAll` su `onModelUpdated` ricarica quando cambia `matchingRowsSignature()` (filtri, ricerca, scope; non l'ordinamento).
+- `ssrm-datasource.ts` ricorda l'ultima query di primo livello, piatta (senza `rowGroupCols`/`groupKeys`/`tree`; con raggruppamento ordinamento vuoto). `TableSelection.loading` = caricamento in corso: lo slot Azioni mostra un pulsante disabilitato "Selezione in corso…" (`table.selectingAll`; `selectAllTooMany`, `selectAllFailed` IT/EN).
+- Nessun endpoint backend nuovo. Le azioni massive con un tetto proprio lato server (es. `BulkTaskRequest::MAX_TASK_IDS`) rispondono 422 col loro messaggio come prima.
+- Test: `use-grid-row-selection.test.ts`, `matching-rows.test.ts`, slot in `use-bulk-actions-slot.test.tsx`; `row-selection.test.ts` aggiornato (REQUIREMENT CHANGED: il caso "legge la pagina caricata" codificava il bug). Guide `general.ts`/`formalab.ts` IT/EN, manuale Claude Docs, note in spec 0048/0198.
+- Suite frontend: 12033/12034; l'unico rosso e' `dashboard-screen.test.tsx` (attende 6 blocchi, ne trova 8 con "Overview"/"Operational pulse" del Segnatempo gia' committato), estraneo a questa modifica.
+
+## Prospetto contabilita' discenti: tolto il limite di 100 commesse (spec 0460 D-7, decisione utente 2026-12-17) - COMMITTATO
+
+- BE: `LearnerStatementsBulkRequest` senza `max` (via `messages()`/`max()`), tolti config `formalab.learner_statement.bulk_export_max` (env `FORMALAB_LEARNER_STATEMENT_BULK_MAX`) e il messaggio `learner_statements.too_many` IT/EN (resta quello di `course_summary`). `LearnerStatementsExportController::export` chiama `set_time_limit(0)` prima del workbook (ogni commessa puo' leggere la classe da Formalab). Test AC-005 riscritto (REQUIREMENT CHANGED): selezione vuota/senza prospetto -> 422, 150+ id -> 200.
+- FE: tolto lo stato "voce disabilitata col motivo" (`refusal`, `selectionRefusal` in `api.ts`) e il suo test. Guide IT/EN `formalab.ts`, `guides.json`, manuale Claude Docs e spec D-7/AC-005/AC-007 aggiornati.
+- Da verificare: con selezioni molto grandi il download sincrono puo' superare il timeout del proxy (nginx `fastcgi_read_timeout`) in staging/prod.
+- Nota ambiente: il `.env` locale ha `FORMALAB_ENABLED=true`, quindi i test "Formalab spento" falliscono in locale (3 file Formalab); con `FORMALAB_ENABLED=false` passano. Non dipende da questa modifica.
+
 ## Spec 0464 — richieste WeA del 2026-12-17 (D-16, D-17) - VERDE, COMMITTATO
 
 - `/orders*`: 7 chiavi su ogni commessa, qualunque `filter_service` (`OrderExtraKeys`, unite con `$block + $extras` in `OrderListService::rows`: il blocco legacy vince). `stato_pagamento` letto da `OrderPayments` (estratto da `AttributeBlock::payments`). `gia_incassato` = `fin_incassi_tot`, `da_incassare` = ricavi stimati - incassato, `link` = `app.frontend_url` + `WorkOrderTypeAccess::pathFor`.

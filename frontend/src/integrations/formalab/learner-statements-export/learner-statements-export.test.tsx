@@ -2,7 +2,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AxiosError, type AxiosResponse } from 'axios'
 import i18n from '@/i18n'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { TableExportMenuContext } from '@/features/table/table-view-props'
@@ -11,8 +10,7 @@ import { LearnerStatementsExportItem } from '@/integrations/formalab/learner-sta
 
 /**
  * Spec 0460 AC-007: "Prospetto contabilità discenti" shows only with ticked commesse of which at
- * least one has a prospetto, and downloads the whole selection; a refused selection keeps the
- * entry disabled with the server's reason.
+ * least one has a prospetto, and downloads the whole selection.
  */
 
 const eligibleMock = vi.fn()
@@ -32,8 +30,6 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 const ACTION = 'Prospetto contabilità discenti'
 
 const SCOPE = { productCategoryBranchId: null, workOrderType: null }
-
-const TOO_MANY = 'Troppe commesse selezionate per il prospetto contabilita\' discenti (massimo 100).'
 
 function contextWith(selection: TableSelection): TableExportMenuContext {
   return {
@@ -98,16 +94,5 @@ describe('Prospetto contabilità discenti in the Commesse export menu (spec 0460
 
     expect(screen.queryByRole('menuitem', { name: ACTION })).not.toBeInTheDocument()
     expect(eligibleMock).not.toHaveBeenCalled()
-  })
-
-  it('keeps the entry disabled with the reason when the server refuses the selection', async () => {
-    eligibleMock.mockRejectedValue(
-      new AxiosError('Unprocessable', 'ERR_BAD_REQUEST', undefined, undefined, { status: 422, data: { success: false, message: TOO_MANY } } as AxiosResponse),
-    )
-    renderItem([1, 2])
-
-    const item = await screen.findByRole('menuitem', { name: ACTION })
-    expect(item).toHaveAttribute('aria-disabled', 'true')
-    expect(item.parentElement).toHaveAttribute('title', TOO_MANY)
   })
 })

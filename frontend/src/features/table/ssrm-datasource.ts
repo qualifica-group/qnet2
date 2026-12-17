@@ -3,6 +3,7 @@ import type {
   IServerSideGetRowsParams,
 } from 'ag-grid-community'
 import { fetchTableRows } from '@/features/table/api'
+import { fetchMatchingRows, type MatchingRows, type MatchingRowsQuery } from '@/features/table/matching-rows'
 import type { FilterRules, SsrmSortModelItem, TableRow, TableRowsAggregates, WorkOrderTypeScope } from '@/features/table/types'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
 import {
@@ -43,8 +44,17 @@ interface KnownTotalMemo {
   total: number
 }
 
-/** Datasource plus the reset hook `refreshGrid` calls before a purge (spec 0178 D-2). */
-export type SsrmDatasource = IServerSideDatasource<TableRow> & { resetKnownTotal(): void }
+/**
+ * Datasource plus the reset hook `refreshGrid` calls before a purge (spec 0178 D-2), and the
+ * rows behind the header "select all": AG Grid's SSRM selects every row of the query, loaded or not.
+ */
+export type SsrmDatasource = IServerSideDatasource<TableRow> & {
+  resetKnownTotal(): void
+  /** Identifies the row set of the grid's current query (filters, search, scope); null before the first load. */
+  matchingRowsSignature(): string | null
+  /** Every row of the grid's current query, flat (no grouping or tree levels), up to `limit`. */
+  fetchMatchingRows(limit: number): Promise<MatchingRows>
+}
 
 /**
  * Options accepted by `createSsrmDatasource`. Every entry beyond `domain` is a
@@ -128,11 +138,21 @@ export function createSsrmDatasource(
   // Spec 0178 D-1: the block-0 total, valid only for the signature it was
   // counted under. Lives in the closure: one datasource per domain/scope.
   let memo: KnownTotalMemo | null = null
+  // The last root-level query, flat: what the header "select all" covers.
+  let matchingQuery: { query: MatchingRowsQuery; signature: string } | null = null
 
   return {
     // Spec 0178 D-2: after a write, even a page > 1 must recount.
     resetKnownTotal(): void {
       memo = null
+    },
+
+    matchingRowsSignature(): string | null {
+      return matchingQuery?.signature ?? null
+    },
+
+    async fetchMatchingRows(limit: number): Promise<MatchingRows> {
+      return matchingQuery ? fetchMatchingRows(domain, matchingQuery.query, limit) : { status: 'loaded', rows: [] }
     },
 
     async getRows(params: IServerSideGetRowsParams<TableRow>): Promise<void> {
@@ -207,22 +227,33 @@ export function createSsrmDatasource(
       // when it was counted under the same signature.
       const knownTotal = startRow > 0 && memo?.signature === signature ? memo.total : undefined
 
+      // The query without grouping or tree levels: its rows are the leaves "select all" picks
+      // (a grouped grid's sort may name its group column, which a flat query cannot take).
+      const flatQuery: MatchingRowsQuery = {
+        sortModel: grouped ? [] : sortModel,
+        filterModel,
+        ...(search !== '' ? { search } : {}),
+        ...(Object.keys(advancedFilters).length > 0 ? { advancedFilters } : {}),
+        ...(customFilterRules ? { customFilterRules } : {}),
+        ...(productCategoryId != null ? { productCategoryId } : {}),
+        ...(productCategoryBranchId != null ? { productCategoryBranchId } : {}),
+        ...(opportunityId != null ? { opportunityId } : {}),
+        ...(quoteId != null ? { quoteId } : {}),
+        ...(registryId != null ? { registryId } : {}),
+        ...(referentId != null ? { referentId } : {}),
+        ...(workOrderType != null ? { work_order_type: workOrderType } : {}),
+      }
+      if (groupKeys.length === 0 && treeParentId === undefined) {
+        // The order never changes which rows match, so the signature leaves the sort out.
+        matchingQuery = { query: flatQuery, signature: stableStringify({ ...flatQuery, sortModel: undefined }) }
+      }
+
       try {
         const response = await fetchTableRows(domain, {
           startRow,
           endRow,
+          ...flatQuery,
           sortModel,
-          filterModel,
-          ...(search !== '' ? { search } : {}),
-          ...(Object.keys(advancedFilters).length > 0 ? { advancedFilters } : {}),
-          ...(customFilterRules ? { customFilterRules } : {}),
-          ...(productCategoryId != null ? { productCategoryId } : {}),
-          ...(productCategoryBranchId != null ? { productCategoryBranchId } : {}),
-          ...(opportunityId != null ? { opportunityId } : {}),
-          ...(quoteId != null ? { quoteId } : {}),
-          ...(registryId != null ? { registryId } : {}),
-          ...(referentId != null ? { referentId } : {}),
-          ...(workOrderType != null ? { work_order_type: workOrderType } : {}),
           ...(grouped ? { rowGroupCols, groupKeys } : {}),
           ...(treeData ? { tree: true } : {}),
           ...(treeParentId != null ? { treeParentId } : {}),

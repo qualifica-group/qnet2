@@ -3,16 +3,16 @@ import type { TableRow } from '@/features/table/types'
 
 /**
  * Row-selection config shared by every domain that opts in (`enableSelection`).
- * Multi-row checkboxes with a header "select all"; `selectAll: 'currentPage'`
- * caps select-all at the loaded page instead of every row across the SSRM
- * dataset, matching the bulk-delete contract (explicit ids only, no
- * server-side "select all" semantics).
+ * Multi-row checkboxes with a header "select all" over every row of the query:
+ * the SSRM supports no other mode (`'currentPage'` is client-side only, AG Grid
+ * warning 195, and behaved as this one while the toolbar counted the loaded page).
+ * `useGridRowSelection` loads those rows, so the bulk actions still get explicit ids.
  */
 const ROW_SELECTION = {
   mode: 'multiRow',
   checkboxes: true,
   headerCheckbox: true,
-  selectAll: 'currentPage',
+  selectAll: 'all',
 } satisfies RowSelectionOptions<TableRow>
 
 /**
@@ -36,29 +36,36 @@ export function buildRowSelectionOptions(
   }
 }
 
+/** The SSRM selection as a flag plus the rows toggled against it; null when the grid holds none. */
+function readSelectionState(api: GridApi<TableRow>): { selectAll: boolean; toggledNodes: string[] } | null {
+  const state = api.getServerSideSelectionState()
+  return state && 'selectAll' in state ? { selectAll: state.selectAll, toggledNodes: state.toggledNodes } : null
+}
+
+/** Whether the header "select all" is on: every row of the query, but the ones unticked since. */
+export function isSelectAllOn(api: GridApi<TableRow>): boolean {
+  return readSelectionState(api)?.selectAll === true
+}
+
+/** The rows of a "select all" without the ones unticked afterwards. */
+export function rowsWithoutExcluded(api: GridApi<TableRow>, rows: readonly TableRow[]): TableRow[] {
+  const excluded = new Set(readSelectionState(api)?.toggledNodes ?? [])
+  return rows.filter((row) => !excluded.has(String(row.id)))
+}
+
 /**
- * The selected rows keyed by node id, in selection order. The SSRM keeps a row's selection by id
- * across a search or a filter change, but only the loaded nodes carry data: `known` (the previous
+ * The rows ticked one by one, keyed by node id, in selection order. The SSRM keeps a row's selection
+ * by id across a search or a filter change, but only the loaded nodes carry data: `known` (the previous
  * result) supplies the rows picked before the filter changed, which reading the loaded nodes alone
- * dropped from the count (user report 2026-12-16, Commesse). With the header "select all" on, the
- * state is a flag plus exceptions: the loaded page decides, per the current-page select-all contract.
+ * dropped from the count (user report 2026-12-16, Commesse).
  */
 export function collectSelectedRows(api: GridApi<TableRow>, known: ReadonlyMap<string, TableRow>): Map<string, TableRow> {
   const selected = new Map<string, TableRow>()
-  const state = api.getServerSideSelectionState()
-  if (state && 'selectAll' in state && !state.selectAll) {
-    for (const id of state.toggledNodes) {
-      const row = api.getRowNode(id)?.data ?? known.get(id)
-      if (row) {
-        selected.set(id, row)
-      }
+  for (const id of readSelectionState(api)?.toggledNodes ?? []) {
+    const row = api.getRowNode(id)?.data ?? known.get(id)
+    if (row) {
+      selected.set(id, row)
     }
-    return selected
   }
-  api.forEachNode((node) => {
-    if (node.isSelected() && node.data && node.id !== undefined) {
-      selected.set(node.id, node.data)
-    }
-  })
   return selected
 }

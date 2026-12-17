@@ -147,17 +147,18 @@ it('refuses without viewCosts or without export (AC-005)', function (array $abil
     'no export' => [['view', 'viewCosts']],
 ]);
 
-it('refuses an empty selection, one above the cap and one without any prospetto (AC-005)', function (): void {
+it('refuses an empty selection and one without any prospetto, with no cap on its size (AC-005)', function (): void {
     lsbSetup();
-    config(['formalab.learner_statement.bulk_export_max' => 1]);
     $eligible = lsbWorkOrder('COM-0001', ['gol_corso' => 901]);
     $noClass = lsbWorkOrder('COM-0002');
     lsbActor();
 
     lsbPost('export', [])->assertUnprocessable()->assertJsonValidationErrors('ids');
-    lsbPost('eligible', [$eligible->id, $noClass->id])
-        ->assertUnprocessable()->assertJsonPath('errors.ids.0', 'Troppe commesse selezionate per il prospetto contabilita\' discenti (massimo 1).');
     lsbPost('export', [$noClass->id])->assertUnprocessable();
+
+    $unknownIds = range(1_000_000, 1_000_150);
+    lsbPost('eligible', [$eligible->id, $noClass->id, ...$unknownIds])
+        ->assertOk()->assertJsonPath('data.work_order_ids', [$eligible->id]);
 });
 
 it('does not exist while Formalab is disabled (AC-005)', function (): void {
