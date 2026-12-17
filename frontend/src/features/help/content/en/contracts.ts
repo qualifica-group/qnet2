@@ -15,7 +15,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations.",
+          text: "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. Only a manager who may open that contract receives it (permission and visibility, for instance the competence): whoever would not see it gets neither bell nor email. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations.",
         },
         {
           type: 'paragraph',

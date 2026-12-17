@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## "Nuovo contratto da validare" solo a chi puo' aprire il contratto (spec 0463 D-8, segnalazione Consiglia Cosentino 2026-12-17) - VERDE, NON COMMITTATO
+
+- Causa (prod, sola lettura): sedi HQ 17/40/43 hanno come Responsabili validazione contratti Cosentino (101) e Palumbo (162), reparto ISO con solo `contracts.viewCompetence`. Dal 2026-12-16 ricevevano ogni contratto nuovo del gruppo (12 a testa, nessuno visibile): link -> 403, l'email mostrava comunque scheda offerta e cliente.
+- Fix: `ContractValidationNotifier` filtra i destinatari con `$recipient->can('view', $contract)` (ContractPolicy: permesso + visibilita'). AC-001 aggiornato (REQUIREMENT CHANGED), test D-8 in `ContractToValidateNotificationTest` (fallisce senza fix). Guide IT/EN contracts + company-sites, `guides.json`, manuale Claude Docs aggiornati.
+- Effetto: con la configurazione attuale delle sedi HQ i contratti di formazione/orientamento/gare non avvisano nessuno: serve un validatore che veda quei contratti (es. nel campo "Responsabile validazione contratti 2").
+- Da valutare (fuori scope): `NotifyRecipients` (destinatario "Responsabili della sede" in email stati offerta ed eventi di riga) non filtra per visibilita' del record.
+
 ## Societa', Sede e Sede operativa delle offerte dal file commesse 2026-12-09 + one-shot `QualificaWorkOrderCompanySitesSeeder` (richiesta utente 2026-12-17) - COMMITTATO; APPLICATO AL DB LOCALE (16:22, 1.160 offerte), DA ESEGUIRE IN PRODUZIONE
 
 - Fonte di verita' (utente): `~/Downloads/commesse-2026-12-09_tutte_2026-12-09.xlsx` (16.461 commesse, chiave "ID Qnet" = `work_orders.old_id`). Colonne: "Societa'" -> `company_id`; "Filiale" -> `operational_site_id` (la colonna "Sede operativa" e' identica a "Filiale (testo Qnet)", cioe' il valore attuale di Qnet: NON e' la verita'); la Societa' sede deve appartenere alla societa': unica sede della societa', HQ (id 17) per Formazione e Lavoro (decisione utente). Filiali generiche (Comiso, Melfi, Riesi, Benevento) accettano ogni sede della citta'. Filiale vuota = sede operativa invariata.

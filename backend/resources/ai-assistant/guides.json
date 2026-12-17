@@ -3461,7 +3461,7 @@
               },
               {
                 "type": "note",
-                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
+                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo, solo se possono aprire quel contratto: scegli persone che vedono i contratti della sede. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
               }
             ]
           },
@@ -3617,7 +3617,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
+                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. La riceve solo il responsabile che può aprire quel contratto (permesso e visibilità, per esempio la competenza): chi non lo vedrebbe non riceve né campanella né email. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
               },
               {
                 "type": "paragraph",
@@ -24129,7 +24129,7 @@
               },
               {
                 "type": "note",
-                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
+                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it, only if they may open that contract: choose people who see the contracts of the site. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
               }
             ]
           },
@@ -24285,7 +24285,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
+                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. Only a manager who may open that contract receives it (permission and visibility, for instance the competence): whoever would not see it gets neither bell nor email. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
               },
               {
                 "type": "paragraph",

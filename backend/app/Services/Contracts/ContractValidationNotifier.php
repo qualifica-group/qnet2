@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Notification;
  * contract is to be validated (spec 0463 D-1). Silent for system writes
  * (import, realign) and with nobody behind the write, like
  * TeamActivityNotifier; sent once the write is durable, actor excluded.
+ * Only a manager who may open the contract hears of it (D-8): the email
+ * carries the offer's card, which must not reach anyone outside its scope.
  */
 final class ContractValidationNotifier
 {
@@ -41,7 +43,8 @@ final class ContractValidationNotifier
                 ->whereKey(SiteResponsibles::userIds($contract, self::RESPONSIBLES))
                 ->whereKeyNot($actor->id)
                 ->where('is_active', true)
-                ->get();
+                ->get()
+                ->filter(fn (User $recipient): bool => $recipient->can('view', $contract));
 
             if ($recipients->isEmpty()) {
                 return;
