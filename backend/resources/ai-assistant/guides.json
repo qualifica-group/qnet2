@@ -8667,12 +8667,16 @@
       "migrations": {
         "key": "migrations",
         "title": "Migrazioni",
-        "summary": "Il modulo Migrazioni importa nel gestionale i dati di un sistema esterno, di solito all’avvio: ruoli, utenti, società, sedi, referenti, prodotti, anagrafiche, opportunità, offerte e commesse.",
+        "summary": "Il modulo Migrazioni importa nel gestionale i dati di un sistema esterno, di solito all’avvio: ruoli, utenti, società, sedi, referenti, prodotti, anagrafiche, opportunità, offerte e commesse. La migrazione dal QNet legacy è conclusa, quindi il modulo è **disattivato**.",
         "sections": [
           {
             "id": "overview",
             "title": "Panoramica",
             "blocks": [
+              {
+                "type": "note",
+                "text": "Il modulo è **disattivato**: la migrazione dal QNet legacy è conclusa. La voce **Develop › Migrazioni** non compare nel menu e chi apre l’indirizzo della pagina torna alla dashboard. I dati già importati restano in QNet. Il modulo si riattiva solo dalla configurazione del server, su richiesta agli sviluppatori. Le istruzioni che seguono valgono quando il modulo è attivo."
+              },
               {
                 "type": "paragraph",
                 "text": "Il modulo si trova in **Develop › Migrazioni** ed è riservato al ruolo **super-admin**. Ogni **Sorgente** rappresenta un tipo di dato da importare: Ruoli, Utenti, Funzioni aziendali, Società aziendali, Società sedi, Sedi operative, Tipi di referente, Referenti, Fonti, Tag, Settori, Modelli di task, Aliquote IVA, Modalità di pagamento, Attributi, Categorie prodotto, Layout attributi, Prodotti, Prodotti di costo, Modelli email, Modelli documenti, Anagrafiche, Opportunità, Offerte, Commesse, Task, Configuratore commissioni, Richieste di acquisto (RDA), Ordini di acquisto (ODA), Conti finanziari, Fatture passive, Richieste proforma, Fatture attive, Incassi, Note e Segnatempo."
@@ -16078,7 +16082,7 @@
                 "items": [
                   "Solo un super-admin vede il ruolo super-admin e può assegnarlo.",
                   "Non si può togliere il ruolo all’ultimo super-admin rimasto, né eliminarlo.",
-                  "Solo un super-admin accede al modulo **Migrazioni**."
+                  "Solo un super-admin accede al modulo **Migrazioni**, quando è attivo."
                 ]
               }
             ]
@@ -29227,12 +29231,16 @@
       "migrations": {
         "key": "migrations",
         "title": "Migrations",
-        "summary": "The Migrations module imports data from an external system into qnet, usually at startup: roles, users, companies, sites, referents, products, registries, opportunities, quotes and work orders.",
+        "summary": "The Migrations module imports data from an external system into qnet, usually at startup: roles, users, companies, sites, referents, products, registries, opportunities, quotes and work orders. The migration from the legacy QNet is complete, so the module is **switched off**.",
         "sections": [
           {
             "id": "overview",
             "title": "Overview",
             "blocks": [
+              {
+                "type": "note",
+                "text": "The module is **switched off**: the migration from the legacy QNet is complete. The **Develop › Migrations** entry is not in the menu and opening the page address takes you back to the dashboard. The data already imported stays in QNet. The module can be switched back on only from the server configuration, on request to the developers. The instructions below apply while the module is on."
+              },
               {
                 "type": "paragraph",
                 "text": "The module is found in **Develop › Migrations** and is restricted to the **super-admin** role. Each **Source** represents a type of data to import: Roles, Users, Business functions, Companies, Company sites, Operational sites, Referent types, Referents, Sources, Tags, Sectors, Task templates, VAT rates, Payment methods, Attributes, Product categories, Attribute layouts, Products, Cost products, Email templates, Document bundles, Registries, Opportunities, Quotes, Work orders, Tasks, Commission configurations, Purchase requests, Purchase orders, Financial accounts, Purchase invoices, Proforma requests, Invoices, Collections, Notes and Time entries."
@@ -36638,7 +36646,7 @@
                 "items": [
                   "Only a super-admin sees the super-admin role and can assign it.",
                   "The role cannot be taken away from the last remaining super-admin, nor can it be deleted.",
-                  "Only a super-admin accesses the **Migrations** module."
+                  "Only a super-admin accesses the **Migrations** module, while it is switched on."
                 ]
               }
             ]

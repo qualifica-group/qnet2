@@ -37,6 +37,7 @@ use App\Http\Controllers\Table\TableController;
 use App\Http\Controllers\Users\UserBulkActivationController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Controllers\Users\UserForSelectController;
+use App\Http\Middleware\EnsureMigrationsEnabled;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -181,8 +182,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // the whole group — the `super-admin` middleware alias (EnsureSuperAdmin,
     // fail-closed via UserService::PRIVILEGED_ROLE): 401 anonymous, 403
     // non-super-admin. A bound {migrationRun} that does not belong to the
-    // actor OR whose source != {source} 404s (never 403).
-    Route::middleware('super-admin')->group(function () {
+    // actor OR whose source != {source} 404s (never 403). MIGRATIONS_ENABLED
+    // off -> 404 on the whole group (EnsureMigrationsEnabled).
+    Route::middleware(['super-admin', EnsureMigrationsEnabled::class])->group(function () {
         Route::get('migrations', [MigrationController::class, 'index']);
 
         // Mass-import plan (spec 0046): the app-wide singleton ordering which

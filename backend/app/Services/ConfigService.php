@@ -74,15 +74,19 @@ class ConfigService
      */
     /**
      * Installation-wide feature switches the client needs to shape its chrome
-     * (spec 0432: the project chat, CHAT_ENABLED). SECURITY: static booleans
+     * (spec 0432: the project chat, CHAT_ENABLED; the Migrazioni page,
+     * MIGRATIONS_ENABLED). SECURITY: static booleans
      * from server config, safe on this PUBLIC endpoint; the API enforces them
      * on its own (404 when off).
      *
-     * @return array{chat: bool}
+     * @return array{chat: bool, migrations: bool}
      */
     private function features(): array
     {
-        return ['chat' => WorkOrderChatAccess::isEnabled()];
+        return [
+            'chat' => WorkOrderChatAccess::isEnabled(),
+            'migrations' => (bool) config('migrations.enabled'),
+        ];
     }
 
     private function treasury(): array

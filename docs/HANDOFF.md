@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Modulo Migrazioni disattivato (decisione utente 2026-12-17: la migrazione dal legacy e' conclusa) - VERDE, NON COMMITTATO
+
+- Switch `config('migrations.enabled')` (env `MIGRATIONS_ENABLED`, default **false**, in `.env.example`). Spento: `api/migrations/*` -> 404 (`EnsureMigrationsEnabled`, dopo `super-admin`: 401/403 restano), voce Develop nascosta (`'feature' => 'migrations.enabled'` in `config/navigation/develop.php`), `/api/config` espone `features.migrations`, la rotta `/dev/migrations` rimanda alla dashboard (`MigrationsSwitchGuard`). Codice del motore conservato: comandi artisan `migrations:*` e seeder one-shot girano ancora; `true` riaccende tutto.
+- Test: `tests/Pest.php` accende lo switch per `tests/Feature/Migration` (950 verdi); `MigrationsSwitchTest.php` lo copre spento; `DevelopSectionTest` REQUIREMENT CHANGED (8 -> 7 voci). FE `migrations-switch-guard.test.tsx`. Guide IT/EN `migrations.ts`/`roles.ts`, `guides.json` e manuale Claude Docs aggiornati.
+- Server: nessuna azione richiesta (default spento). Un eventuale worker `queue:work --queue=migrations` non serve piu' (non verificato se esiste sui server).
+
 ## Spec 0464 — adapter `/api/wea/*` per WeA (2026-12-17, non committato)
 
 - Replica in sola lettura 8 endpoint dell'API v2 legacy per il servizio esterno WeA, calcolati dai dati qnet-2: `customers`, `offers`, `opportunities/formazione`, `orders`, `orders/{id}`, `orders/by-qnet2/{qnet2Id}`, `orders/{id}/students`, `orders/by-qnet2/{qnet2Id}/students`. Spec `docs/specs/0464-wea-legacy-adapter.xml` (D-1..D-14). Ripartito da zero: il tentativo del 2026-12-16 (snapshot legacy) e' scartato.
