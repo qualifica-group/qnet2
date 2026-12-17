@@ -250,7 +250,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Nella scheda **Offerta** il catalogo mostra i prodotti delle categorie dell'opportunità, con la chip **Tutte** e una chip per categoria. La chip **Tutto il catalogo** chiede conferma e poi mostra tutto il catalogo (la nuova categoria viene aggiunta all'opportunità); cliccando **Tutte** o una categoria si torna al filtro. Un prodotto già nelle righe è **Già aggiunto** e non si può selezionare. Se l'opportunità è gestita su una sola categoria non ci sono le caselle: il clic su un prodotto sostituisce quello della riga (con conferma se le provvigioni vanno rigenerate).",
+          text: "Nella scheda **Offerta** il catalogo mostra i prodotti delle categorie dell'opportunità, con la chip **Tutte** e una chip per categoria. La chip **Tutto il catalogo** chiede conferma e poi mostra tutto il catalogo (la nuova categoria viene aggiunta all'opportunità); cliccando **Tutte** o una categoria si torna al filtro. Lo stesso prodotto si può aggiungere più volte: ogni riga ha la sua quantità, il suo prezzo e la sua **Descrizione aggiuntiva**, utile quando lo stesso prodotto va descritto in modo diverso. Se l'opportunità è gestita su una sola categoria non ci sono le caselle: il clic su un prodotto sostituisce quello della riga (con conferma se le provvigioni vanno rigenerate).",
         },
         {
           type: 'paragraph',

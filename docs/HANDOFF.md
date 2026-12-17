@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Offerta: stesso prodotto su piu' righe nella scheda Prodotti (richiesta utente 2026-12-17) - COMMITTATO
+
+- Prima la scheda Prodotti del preventivo bloccava un prodotto gia' in riga ("Gia' aggiunto", spec 0269 D-3), quindi non si potevano avere due righe dello stesso prodotto con descrizione aggiuntiva diversa. Ora `QuoteOfferTab` passa `allowDuplicates` a `QuoteLineEditor` (come la scheda Costi): ogni pick aggiunge una riga con `client_key` propria, e quantita', prezzo, fornitore, provvigioni e descrizione aggiuntiva restano separati per riga.
+- Backend invariato: le righe si riconciliano per id, nessun vincolo di unicita' sul prodotto. Nuovo test in `QuoteLineAdditionalDescriptionTest` (due righe dello stesso prodotto con descrizioni diverse). Test `quote-offer-tab.test.tsx` AC-006 aggiornato (REQUIREMENT CHANGED) + nuovo caso di duplicazione.
+- Gestione Richieste (0268) blocca ancora i duplicati: li' non c'e' la descrizione aggiuntiva. Spec 0269 D-3 rivista; guide IT/EN `quotes.ts` + `guides.json` aggiornate.
+
 ## Commessa: data della richiesta proforma anche dopo l'emissione (segnalazione 2026-12-17, COM-20726 / id 16986) - COMMITTATO
 
 - Causa: `ProformaRequestDialog` mostrava `last_requested_at` solo con stato `pending`; evasa la richiesta, la data spariva (il legacy la mostrava sempre). In piu' "Invia richiesta" restava attivo con stato `issued`, ma il server rifiuta sempre (409 `already_issued`, spec 0243 D-2).

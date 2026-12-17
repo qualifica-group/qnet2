@@ -309,15 +309,38 @@ describe('QuoteOfferTab — righe e provvigioni (spec 0269)', () => {
     expect(screen.getByRole('option', { name: /Widget Pro/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('AC-006/AC-007: a row card blocks its product in the catalogue and carries commissions and the additional description', async () => {
+  // REQUIREMENT CHANGED (user decision 2026-12-17, spec 0269 D-3): the Offer tab no
+  // longer blocks a product already on a row, so each repeat gets its own description.
+  it('AC-006/AC-007: a row card leaves its product pickable and carries commissions and the additional description', async () => {
     const row = { product_id: 20, quantity: 1, unit_price: 50, vat_rate_id: null, commissions: [], client_key: 'k1' }
     render(<Harness values={{ ...EMPTY_VALUES, offer_lines: [row] } as unknown as QuoteFormValues} />, { wrapper: wrapper() })
     await screen.findByText('Widget Lite')
 
-    expect(screen.getByRole('option', { name: /Widget Pro/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('option', { name: /Widget Pro/ })).toHaveAttribute('aria-disabled', 'false')
     expect(screen.getByRole('button', { name: 'Additional description' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Commissions for line 1' }))
     expect(await screen.findByRole('dialog', { name: /Widget Pro.*1/ })).toBeInTheDocument()
+  })
+
+  it('spec 0269 D-3: the same product added again takes a new row, each with its own additional description', async () => {
+    const row = { product_id: 20, quantity: 1, unit_price: 50, vat_rate_id: null, commissions: [], client_key: 'k1', additional_description: 'Edizione di marzo' }
+    render(<Harness values={{ ...EMPTY_VALUES, offer_lines: [row] } as unknown as QuoteFormValues} />, { wrapper: wrapper() })
+    await screen.findByText('Widget Lite')
+
+    fireEvent.click(screen.getByRole('option', { name: /Widget Pro/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 selected' }))
+
+    await waitFor(() => expect(rowsSpy.mock.lastCall?.[0]).toHaveLength(2))
+    const rows = rowsSpy.mock.lastCall?.[0] ?? []
+    expect(rows.map((line) => line.product_id)).toEqual([20, 20])
+    expect(rows[1].client_key).not.toBe(rows[0].client_key)
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Additional description' })[0])
+    fireEvent.change(screen.getByRole('textbox', { name: 'Row 2 additional description' }), { target: { value: 'Edizione di maggio' } })
+
+    await waitFor(() =>
+      expect(rowsSpy.mock.lastCall?.[0].map((line) => line.additional_description)).toEqual(['Edizione di marzo', 'Edizione di maggio']),
+    )
   })
 
   it('spec 0360 D-4: a row assigned to a work order locks its additional description, the server would reject the change', async () => {
