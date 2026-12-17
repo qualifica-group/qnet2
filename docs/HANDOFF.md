@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Societa', Sede e Sede operativa delle offerte dal file commesse 2026-12-09 + one-shot `QualificaWorkOrderCompanySitesSeeder` (richiesta utente 2026-12-17) - COMMITTATO; APPLICATO AL DB LOCALE (16:22, 1.160 offerte), DA ESEGUIRE IN PRODUZIONE
+
+- Fonte di verita' (utente): `~/Downloads/commesse-2026-12-09_tutte_2026-12-09.xlsx` (16.461 commesse, chiave "ID Qnet" = `work_orders.old_id`). Colonne: "Societa'" -> `company_id`; "Filiale" -> `operational_site_id` (la colonna "Sede operativa" e' identica a "Filiale (testo Qnet)", cioe' il valore attuale di Qnet: NON e' la verita'); la Societa' sede deve appartenere alla societa': unica sede della societa', HQ (id 17) per Formazione e Lavoro (decisione utente). Filiali generiche (Comiso, Melfi, Riesi, Benevento) accettano ogni sede della citta'. Filiale vuota = sede operativa invariata.
+- Esito: 1.220 commesse / 1.160 offerte (1.118 societa'+sede, 102 sede operativa); 138 commesse del file non in qnet-2. Report: `~/Downloads/report-commesse-societa-sedi-2026-12-17.xlsx`. Proforma/fatture (157+4 su 148 commesse) restano intestate alla vecchia societa' (decisione utente).
+- Si scrive solo l'offerta (la commessa legge societa'/sedi dall'offerta, `WorkOrderReferenceQuote`). Dati: `database/seeders/assets/work-order-company-sites-2026-12-09.json` (una riga per offerta: codice, commesse, campi `from`/`to` letti sulla copia di produzione). Scrive solo se i campi sono ancora `from` (gia' `to` = fatto, altro = lasciata e segnalata); id target verificati per nome (`COMPANIES`/`COMPANY_SITES`/`OPERATIONAL_SITES`), altrimenti si ferma senza scrivere. Update via model (activity log).
+- Il seeder NON genera file e non c'e' un seeder di rollback (decisione utente). Backup di precauzione fatto a mano: `~/Downloads/backup-offerte-societa-sedi-2026-12-17.xlsx` (prima/dopo per offerta + UPDATE di ripristino condizionati ai valori "dopo", foglio SQL in transazione).
+- Verifiche: Pest `QualificaWorkOrderCompanySitesSeederTest` 4/4, Pint pulito; prova in sola lettura sul DB locale prima dell'esecuzione: 1.160 da correggere, 0 mancanti, 0 cambiate. Manuale: nessun impatto (correzione dati).
+- Locale: eseguito alle 16:22 con la versione intermedia (che scriveva ancora un CSV, rimasto in `storage/app/one-shot/` e `~/Downloads/offerte-societa-sedi-backup-2026-12-17_152214.csv`, identico al backup xlsx). Dopo: 1.160/1.160 offerte gia' corrette.
+- Controllo dopo l'esecuzione locale (2026-12-17): file vs DB 0 differenze; activity log 1.160 update, uno per offerta, old/new identici al file dati, solo i campi previsti (societa'+sede 1.061, sede operativa 99).
+- Prossimo passo: in produzione `php artisan db:seed --class=QualificaWorkOrderCompanySitesSeeder --force` (dopo un backup del DB).
+
 ## Form "Nuova commessa di progetto" tutto disabilitato senza `work-orders.create` (segnalazione Valentina Sorrentino, 2026-12-17) - NON COMMITTATO
 
 - Causa: il form (anche quello di progetto) legge `GET /meta/work-orders`; in creazione `WorkOrdersAuthorization` rendeva i campi modificabili solo con `work-orders.create`. Il ruolo `reparto-hr` (e `reparto-hr-senior`) ha `project-work-orders.create` ma non `work-orders.create` -> 22 campi su 22 in sola lettura. Il salvataggio invece passava gia' (policy per tipo).
