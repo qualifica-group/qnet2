@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Form "Nuova commessa di progetto" tutto disabilitato senza `work-orders.create` (segnalazione Valentina Sorrentino, 2026-12-17) - NON COMMITTATO
+
+- Causa: il form (anche quello di progetto) legge `GET /meta/work-orders`; in creazione `WorkOrdersAuthorization` rendeva i campi modificabili solo con `work-orders.create`. Il ruolo `reparto-hr` (e `reparto-hr-senior`) ha `project-work-orders.create` ma non `work-orders.create` -> 22 campi su 22 in sola lettura. Il salvataggio invece passava gia' (policy per tipo).
+- Fix: `WorkOrdersAuthorization::actorMayWrite` in creazione ($model null) accetta anche `project-work-orders.create`. I permessi restano separati dove decidono: `WorkOrderPolicy::create` autorizza il tipo inviato (processing = `work-orders.create`, project = `project-work-orders.create`), la modifica resta `work-orders.update`.
+- Test: 2 nuovi in `WorkOrderMetaTest`. Cartelle WorkOrders + ProjectWorkOrders: 812 ok, 5 errori preesistenti di schema in `QuoteLineWorkOrderMigrationTest`/`WorkOrderAttributeLocksTest` (non toccano il meta).
+- Aperto (segnalato, non fatto): un utente con solo permessi `project-work-orders.*` senza `work-orders.view|viewAny` riceverebbe 403 su `meta/work-orders` e non potrebbe aprire il form. Oggi nessun ruolo e' in questa situazione.
+- Manuale: nessun impatto (la guida dice gia' che basta Crea di Commesse di Progetto).
+- Decisione utente 2026-12-17 (supera in parte quella del 2026-12-09): per ora `project-work-orders.create` va anche a ogni ruolo con `work-orders.create` o `work-orders.update`; "poi saranno gestite diversamente" (si toglie dal form Ruoli). Fatto nel seeder esistente `ProjectWorkOrderPermissionsAlignmentSeeder` (`creatorRoleIds()`, costante `WORK_ORDER_WRITE_PERMISSIONS`); test seeder aggiornato (REQUIREMENT CHANGED). Sul DB locale tocca 37 ruoli / 127 utenti. NON lanciato (ne' in locale ne' sui server): va lanciato dall'utente con `php artisan db:seed --class=ProjectWorkOrderPermissionsAlignmentSeeder --force`. Attenzione: ogni rilancio ricalcola l'elenco dai permessi Commesse e toglie i grant dati a mano ad altri ruoli.
+
 ## Stato pagamento nelle note della commessa + anteprima email delle menzioni (segnalazione Francesca Russo Del Prete, 2026-12-17) - COMMITTATO
 
 - Legacy: `Orders/Detail::saveStatoPagamento` scriveva `activity('Commessa')->log(' ha cambiato lo stato pagamento in: X')`, mostrato nello storico note; l'email `LogNote` aveva oggetto "Hai una nota da <autore>".
