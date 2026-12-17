@@ -9,6 +9,13 @@
 - Test: `tests/Pest.php` accende lo switch per `tests/Feature/Migration` (950 verdi); `MigrationsSwitchTest.php` lo copre spento; `DevelopSectionTest` REQUIREMENT CHANGED (8 -> 7 voci). FE `migrations-switch-guard.test.tsx`. Guide IT/EN `migrations.ts`/`roles.ts`, `guides.json` e manuale Claude Docs aggiornati.
 - Server: nessuna azione richiesta (default spento). Un eventuale worker `queue:work --queue=migrations` non serve piu' (non verificato se esiste sui server).
 
+## Spec 0464 — richieste WeA del 2026-12-17 (D-16, D-17) - VERDE, COMMITTATO
+
+- `/orders*`: 7 chiavi su ogni commessa, qualunque `filter_service` (`OrderExtraKeys`, unite con `$block + $extras` in `OrderListService::rows`: il blocco legacy vince). `stato_pagamento` letto da `OrderPayments` (estratto da `AttributeBlock::payments`). `gia_incassato` = `fin_incassi_tot`, `da_incassare` = ricavi stimati - incassato, `link` = `app.frontend_url` + `WorkOrderTypeAccess::pathFor`.
+- `/offers`: `per_page` sinonimo di `limit`, massimo 500 (`OfferIndexRequest::MAX_LIMIT`).
+- Test: `OrderExtraKeysTest` (nuovo); REQUIREMENT CHANGED `WEA_ORDER_KEYS` (+7), `OrderTrainingBlockTest` (chiavi dopo il blocco, liste senza blocco), `OffersTest` (limite 500, `per_page`). `blocksPaymentLine` spostato in `tests/Helpers/WeaHelpers.php`. `tests/Feature/Wea` 157 verdi.
+- Produzione (verificato 2026-12-17): `FRONTEND_URL=https://app.qualifica.cloud`; il client "Nuova chiave Api per WeA" (id 6) ha 320/min, a 120 ci sono "Accesso per WEB APP" (3) e "Collegamento alla Web APP" (4): chiedere a WeA quale chiave usa. Limite alzabile da Client API (max 1000).
+
 ## Spec 0464 — adapter `/api/wea/*` per WeA (2026-12-17, non committato)
 
 - Replica in sola lettura 8 endpoint dell'API v2 legacy per il servizio esterno WeA, calcolati dai dati qnet-2: `customers`, `offers`, `opportunities/formazione`, `orders`, `orders/{id}`, `orders/by-qnet2/{qnet2Id}`, `orders/{id}/students`, `orders/by-qnet2/{qnet2Id}/students`. Spec `docs/specs/0464-wea-legacy-adapter.xml` (D-1..D-14). Ripartito da zero: il tentativo del 2026-12-16 (snapshot legacy) e' scartato.

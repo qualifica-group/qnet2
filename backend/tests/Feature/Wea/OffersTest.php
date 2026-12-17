@@ -222,6 +222,17 @@ it('pages like the legacy: limit, page and the page number in pagination.offset'
     expect($default['limit'])->toBe(50)->and($default['offset'])->toBe(1);
 });
 
+// D-16
+it('takes per_page as a synonym of limit, per_page winning, up to 500 offers a page', function () {
+    foreach ([1, 2, 3] as $id) {
+        weaOffer($id, ['quote_date' => "2026-01-0{$id}"]);
+    }
+
+    expect(weaGetOffers($this->key, ['per_page' => 2])->assertOk()->json('pagination.limit'))->toBe(2)
+        ->and(weaGetOffers($this->key, ['per_page' => 1, 'limit' => 2])->json('items'))->toHaveCount(1)
+        ->and(weaGetOffers($this->key, ['per_page' => 500])->assertOk()->json('pagination.limit'))->toBe(500);
+});
+
 it('orders the offers by date, newest first', function () {
     weaOffer(1, ['quote_date' => '2026-01-01']);
     weaOffer(2, ['quote_date' => '2026-05-01']);
@@ -255,7 +266,8 @@ it('filters by search text on the title', function () {
 it('rejects the parameters the legacy rejects', function (array $query) {
     weaGetOffers($this->key, $query)->assertUnprocessable();
 })->with([
-    'limit over 100' => [['limit' => 101]],
+    'limit over 500' => [['limit' => 501]],
+    'per_page over 500' => [['per_page' => 501]],
     'page zero' => [['page' => 0]],
     'unknown status' => [['status_quotation' => 7]],
     'bad date' => [['date_from' => 'not-a-date']],

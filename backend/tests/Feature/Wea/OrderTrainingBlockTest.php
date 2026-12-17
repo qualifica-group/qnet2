@@ -66,7 +66,7 @@ it('adds the 31 formation keys after the common ones, empty when the commessa ha
     $keys = array_keys($item);
 
     expect(array_slice($keys, 50, 31))->toBe(WEA_TRAINING_BLOCK_KEYS)
-        ->and(array_slice($keys, 81))->toBe(['qnet2_id', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at'])
+        ->and(array_slice($keys, 81))->toBe(['stato_pagamento', 'link', 'qnet2_id', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at'])
         ->and($item['edition_id'])->toBeNull()
         ->and($item['codice'])->toBeNull()
         ->and($item['importo_anticipo'])->toBeNull()
@@ -129,13 +129,13 @@ it('takes the edition from the Formalab link when the attribute is empty, and th
 });
 
 // D-10
-it('answers the formation block only to filter_service=16, the other lists carry the common keys', function () {
+it('answers the formation block only to filter_service=16, the other lists carry the common and the WeA keys', function () {
     weaTrainingOrder(5000);
 
     $other = callWithToken('GET', '/api/wea/orders', $this->key)->assertOk()->json('items.0');
 
     expect(array_keys($other))->not->toContain('edition_id')
-        ->and(count($other))->toBe(55);
+        ->and(array_keys($other))->toBe(WEA_ORDER_KEYS);
 });
 
 // AC-004

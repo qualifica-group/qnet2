@@ -4,11 +4,15 @@ use App\Models\Product;
 use App\Models\ProductTypology;
 use App\Models\QuoteLine;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderLinePayment;
+use App\Models\WorkOrderPaymentStatus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 // Shared by the WeA orders tests, loaded once by tests/Pest.php (the suite runs in parallel).
 
-// The 50 keys of the legacy `GET /api/v2/orders` row, in its order (spec 0464, AC-003), then the five WeA additions (D-2).
+// The 50 keys of the legacy `GET /api/v2/orders` row, in its order (spec 0464, AC-003), then the seven keys WeA reads
+// on every commessa (D-17) and the five WeA identity keys (D-2).
 const WEA_ORDER_KEYS = [
     'id', 'title', 'description', 'note', 'contratto_id', 'contratto', 'customer_name', 'customer_id', 'contact_name', 'contact_id',
     'datestart', 'dateend', 'site_address', 'city', 'status', 'status_label', 'stato_consulenza_label', 'date_assigned',
@@ -17,6 +21,7 @@ const WEA_ORDER_KEYS = [
     'funzione_aziendale', 'nota_contabile', 'importo_ente', 'importo_consulenza', 'avanzamento_commessa', 'ricavi_stimati',
     'costi_stimati', 'mol_stimato', 'ricavi_documentali', 'costi_documentali', 'mol_documentale', 'avanzamento_percentuale',
     'ricavi_economici_perc', 'costi_economici_perc', 'mol_economico_perc', 'fin_incassi_tot', 'fin_uscite_tot', 'fin_delta_tot',
+    'totale_ricavi', 'totale_costi', 'mol_effettivo', 'gia_incassato', 'da_incassare', 'stato_pagamento', 'link',
     'qnet2_id', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at',
 ];
 
@@ -61,4 +66,27 @@ function weaOrdLine(WorkOrder $order, string $typology, float $quantity, float $
 function weaOrdGet(string $key, array $query = []): TestResponse
 {
     return callWithToken('GET', '/api/wea/orders?'.http_build_query($query), $key);
+}
+
+/** A payment line of the commessa with the legacy status code (created when missing). */
+function blocksPaymentLine(WorkOrder $workOrder, ?int $statusCode, ?string $agreement = null, bool $unpaid = false): WorkOrderLinePayment
+{
+    $statusId = null;
+
+    if ($statusCode !== null) {
+        $statusId = DB::table('work_order_payment_statuses')->where('old_id', $statusCode)->value('id');
+
+        if ($statusId === null) {
+            $statusId = WorkOrderPaymentStatus::factory()->create()->id;
+            DB::table('work_order_payment_statuses')->where('id', $statusId)->update(['old_id' => $statusCode]);
+        }
+    }
+
+    return WorkOrderLinePayment::factory()->create([
+        'work_order_id' => $workOrder->id,
+        'quote_line_id' => QuoteLine::factory()->create(['quote_id' => $workOrder->quote_id])->id,
+        'work_order_payment_status_id' => $statusId,
+        'payment_agreement' => $agreement,
+        'has_unpaid' => $unpaid,
+    ]);
 }

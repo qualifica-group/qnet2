@@ -6,6 +6,7 @@ namespace App\Services\Wea\Orders\Blocks\Support;
 
 use App\Models\WorkOrder;
 use App\Services\Wea\Orders\Blocks\ServiceBlock;
+use App\Services\Wea\Orders\OrderPayments;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -63,7 +64,10 @@ abstract class AttributeBlock implements ServiceBlock
 
     private const string ISO_STANDARD_SEPARATOR = ', ';
 
-    public function __construct(protected readonly BlockAttributes $attributes) {}
+    public function __construct(
+        protected readonly BlockAttributes $attributes,
+        private readonly OrderPayments $payments,
+    ) {}
 
     /**
      * Keys in legacy order.
@@ -137,43 +141,10 @@ abstract class AttributeBlock implements ServiceBlock
         $paymentKinds = [self::PAYMENT_STATUS, self::PAYMENT_AGREEMENT, self::PAYMENT_UNPAID];
 
         return [
-            'payments' => array_intersect($kinds, $paymentKinds) === [] ? [] : $this->payments($workOrders),
+            'payments' => array_intersect($kinds, $paymentKinds) === [] ? [] : $this->payments->of($workOrders),
             'users' => in_array(self::USER_LEGACY_ID, $kinds, true) ? $this->legacyUserIds($workOrders) : [],
             'standards' => in_array(self::ISO_STANDARDS, $kinds, true) ? $this->isoStandardLabels() : [],
         ];
-    }
-
-    /**
-     * Per commessa: the first status set among its lines, the first payment agreement,
-     * "unpaid" if any line is (the import writes the same value on every line).
-     *
-     * @param  Collection<int, WorkOrder>  $workOrders
-     * @return array<int, array{status: string, agreement: ?string, unpaid: bool}>
-     */
-    private function payments(Collection $workOrders): array
-    {
-        $lines = DB::table('work_order_line_payments as line')
-            ->leftJoin('work_order_payment_statuses as status', 'status.id', '=', 'line.work_order_payment_status_id')
-            ->whereIn('line.work_order_id', $workOrders->pluck('id')->all())
-            ->orderBy('line.id')
-            ->get(['line.work_order_id', 'status.old_id as status_code', 'line.payment_agreement', 'line.has_unpaid']);
-
-        $payments = [];
-
-        foreach ($lines as $line) {
-            $payment = &$payments[$line->work_order_id];
-            $payment ??= ['status' => '', 'agreement' => null, 'unpaid' => false];
-
-            if ($payment['status'] === '' && $line->status_code !== null) {
-                $payment['status'] = LegacyOrderLabels::PAYMENT_STATUS[(int) $line->status_code] ?? '';
-            }
-
-            $payment['agreement'] ??= $line->payment_agreement === '' ? null : $line->payment_agreement;
-            $payment['unpaid'] = $payment['unpaid'] || (bool) $line->has_unpaid;
-            unset($payment);
-        }
-
-        return $payments;
     }
 
     /**

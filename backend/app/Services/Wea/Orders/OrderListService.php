@@ -19,6 +19,7 @@ final class OrderListService
         private readonly OrderListQuery $query,
         private readonly OrderPageLoader $loader,
         private readonly OrderPresenter $presenter,
+        private readonly OrderExtraKeys $extraKeys,
     ) {}
 
     /**
@@ -40,7 +41,7 @@ final class OrderListService
     }
 
     /**
-     * The row of one commessa: the common keys only, as the legacy `getSingleOrderById`.
+     * The row of one commessa: the common keys, as the legacy `getSingleOrderById`, then the keys WeA adds.
      *
      * @return array<string, mixed>
      */
@@ -71,11 +72,18 @@ final class OrderListService
             $common[$order->id] = $this->presenter->common($order, $data, $money);
         }
 
-        // Step 3: the block of the service (one query per source), then the keys WeA adds
+        // Step 3: the block of the service (one query per source)
         $blocks = ServiceBlocks::for($serviceCode)?->rows($orders, $common) ?? [];
 
+        // Step 4: the keys WeA adds: the extra ones a block lacks, then the identity
+        $extras = $this->extraKeys->rows($orders, $common);
+
         return $orders
-            ->map(fn (WorkOrder $order): array => [...$common[$order->id], ...($blocks[$order->id] ?? []), ...$this->presenter->identity($order, $data)])
+            ->map(fn (WorkOrder $order): array => [
+                ...$common[$order->id],
+                ...(($blocks[$order->id] ?? []) + $extras[$order->id]),
+                ...$this->presenter->identity($order, $data),
+            ])
             ->values()
             ->all();
     }

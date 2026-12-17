@@ -2,11 +2,8 @@
 
 use App\Models\Attribute;
 use App\Models\AttributeOption;
-use App\Models\QuoteLine;
 use App\Models\User;
 use App\Models\WorkOrder;
-use App\Models\WorkOrderLinePayment;
-use App\Models\WorkOrderPaymentStatus;
 use App\Services\Wea\Orders\Blocks\ActiveLabourPolicyBlock;
 use App\Services\Wea\Orders\Blocks\GdprBlock;
 use App\Services\Wea\Orders\Blocks\IsoBlock;
@@ -41,28 +38,6 @@ function blocksRows(string $block, WorkOrder ...$workOrders): array
 function blocksRow(string $block, WorkOrder $workOrder): array
 {
     return blocksRows($block, $workOrder)[$workOrder->id];
-}
-
-function blocksPaymentLine(WorkOrder $workOrder, ?int $statusCode, ?string $agreement = null, bool $unpaid = false): WorkOrderLinePayment
-{
-    $statusId = null;
-
-    if ($statusCode !== null) {
-        $statusId = DB::table('work_order_payment_statuses')->where('old_id', $statusCode)->value('id');
-
-        if ($statusId === null) {
-            $statusId = WorkOrderPaymentStatus::factory()->create()->id;
-            DB::table('work_order_payment_statuses')->where('id', $statusId)->update(['old_id' => $statusCode]);
-        }
-    }
-
-    return WorkOrderLinePayment::factory()->create([
-        'work_order_id' => $workOrder->id,
-        'quote_line_id' => QuoteLine::factory()->create(['quote_id' => $workOrder->quote_id])->id,
-        'work_order_payment_status_id' => $statusId,
-        'payment_agreement' => $agreement,
-        'has_unpaid' => $unpaid,
-    ]);
 }
 
 const BLOCK_KEYS = [

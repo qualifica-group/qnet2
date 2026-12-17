@@ -7,14 +7,15 @@ namespace App\Http\Requests\Wea;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Parameters of GET /api/wea/offers: the same names, rules and limits as the
- * legacy `OfferController::index` (spec 0464, D-7).
+ * Parameters of GET /api/wea/offers: the names and rules of the legacy
+ * `OfferController::index` (spec 0464, D-7), plus `per_page` as a synonym of `limit`
+ * and a page of up to 500, as `/orders` (D-16, WeA request 2026-12-17).
  */
 class OfferIndexRequest extends FormRequest
 {
     public const int DEFAULT_LIMIT = 50;
 
-    public const int MAX_LIMIT = 100;
+    public const int MAX_LIMIT = 500;
 
     public function authorize(): bool
     {
@@ -38,6 +39,7 @@ class OfferIndexRequest extends FormRequest
             'date_to' => ['sometimes', 'nullable', 'date'],
             'page' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
+            'per_page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.self::MAX_LIMIT],
         ];
     }
 
@@ -46,8 +48,9 @@ class OfferIndexRequest extends FormRequest
         return (int) ($this->validated('page') ?? 1);
     }
 
+    /** `per_page` wins over `limit` when both are sent, as in `/customers`. */
     public function limit(): int
     {
-        return (int) ($this->validated('limit') ?? self::DEFAULT_LIMIT);
+        return (int) ($this->validated('per_page') ?? $this->validated('limit') ?? self::DEFAULT_LIMIT);
     }
 }
