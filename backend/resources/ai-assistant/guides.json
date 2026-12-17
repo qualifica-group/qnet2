@@ -5585,7 +5585,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet."
+                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come per l'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**."
               },
               {
                 "type": "list",
@@ -5609,7 +5609,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:"
+                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come per l'export della tabella si apre il pannello **Esporta dati**: il file si prepara in background, il pannello ne mostra lo stato e, quando è pronto, premi **Scarica il file**. È un Excel come quello del QNet precedente:"
               },
               {
                 "type": "list",
@@ -5621,7 +5621,7 @@
               },
               {
                 "type": "note",
-                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Non c'è un numero massimo di commesse: con molte commesse selezionate il file richiede più tempo. La casella nell'intestazione della tabella seleziona tutte le commesse di ricerca e filtri, su tutte le pagine (al massimo 5.000)."
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Non c'è un numero massimo di commesse: con molte commesse selezionate il file richiede più tempo. La casella nell'intestazione della tabella seleziona tutte le commesse di ricerca e filtri, su tutte le pagine (al massimo 5.000). Con molte commesse selezionate la voce compare subito, grigia con la scritta **verifica delle commesse…**, finché QNet non ha controllato quali hanno il prospetto."
               }
             ]
           },
@@ -19698,7 +19698,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+                "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Come per l'export della tabella, il pannello **Esporta dati** mostra lo stato e poi **Scarica il file**. Dettagli nella guida **Formalab**."
               }
             ]
           },
@@ -19708,7 +19708,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto, preparato in background: il pannello **Esporta dati** ne mostra lo stato e poi **Scarica il file**, come per l'export della tabella. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
               }
             ]
           },
@@ -26149,7 +26149,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads straight away an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data."
+                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**."
               },
               {
                 "type": "list",
@@ -26173,7 +26173,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:"
+                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. As with the table export, the **Export data** panel opens: the file is prepared in the background, the panel shows its status and, when it is ready, press **Download file**. It is an Excel file like the one of the previous QNet:"
               },
               {
                 "type": "list",
@@ -26185,7 +26185,7 @@
               },
               {
                 "type": "note",
-                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. There is no maximum number of work orders: with many selected the file takes longer. The box in the table header selects every work order of the search and the filters, on all pages (at most 5,000)."
+                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. There is no maximum number of work orders: with many selected the file takes longer. The box in the table header selects every work order of the search and the filters, on all pages (at most 5,000). With many work orders selected the entry shows at once, grey with **checking the work orders…**, until QNet has checked which ones have the statement."
               }
             ]
           },
@@ -40262,7 +40262,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+                "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. As with the table export, the **Export data** panel shows its status and then **Download file**. Details in the **Formalab** guide."
               }
             ]
           },
@@ -40272,7 +40272,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement. It also needs the permission to view costs. Details in the **Formalab** guide."
+                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement, prepared in the background: the **Export data** panel shows its status and then **Download file**, as with the table export. It also needs the permission to view costs. Details in the **Formalab** guide."
               }
             ]
           },

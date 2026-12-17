@@ -58,6 +58,7 @@ function renderMenu(openGenericExport = vi.fn()) {
     customFilterRules: null,
     selection: { ids: [], rows: [] },
     openGenericExport,
+    startExport: vi.fn(),
     genericExportItem: null,
   }
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })

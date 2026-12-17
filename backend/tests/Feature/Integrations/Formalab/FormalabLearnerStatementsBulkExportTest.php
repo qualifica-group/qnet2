@@ -3,13 +3,19 @@
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    Storage::fake((string) config('exports.disk'));
+});
 
 /*
 | Spec 0460: the "Prospetto contabilita' discenti" of the commesse selected in the Commesse grid,
@@ -73,9 +79,18 @@ function lsbPost(string $action, array $ids): TestResponse
     return test()->postJson(LSB_BASE.'/'.$action, ['ids' => $ids], ['Accept-Language' => 'it']);
 }
 
+/** The workbook of a download: the single prospetto is a file response, the background run a stream. */
 function lsbBook(TestResponse $response): Spreadsheet
 {
-    return IOFactory::load($response->baseResponse->getFile()->getPathname());
+    if ($response->baseResponse instanceof BinaryFileResponse) {
+        return IOFactory::load($response->baseResponse->getFile()->getPathname());
+    }
+    $path = (string) tempnam(sys_get_temp_dir(), 'lsb-test-');
+    file_put_contents($path, $response->streamedContent());
+    $book = IOFactory::load($path);
+    unlink($path);
+
+    return $book;
 }
 
 it('writes the Riepilogo and one sheet per commessa, the same as the single prospetto (AC-001, AC-002)', function (): void {
@@ -89,7 +104,7 @@ it('writes the Riepilogo and one sheet per commessa, the same as the single pros
     lsbActor();
 
     $ids = [$first->id, $second->id, $notTraining->id, $noClass->id, $unavailable->id, $noLearners->id];
-    $response = lsbPost('export', $ids)->assertOk();
+    $response = formalabRunDownload(lsbPost('export', $ids));
     $book = lsbBook($response);
 
     expect($response->headers->get('content-disposition'))->toContain('prospetto_contabile_discenti_')
@@ -180,7 +195,7 @@ it('names sheets like the legacy: forbidden characters replaced, at most 31 char
     $second = lsbWorkOrder('COM-'.$long.'2', ['gol_corso' => 901]);
     lsbActor();
 
-    $names = lsbBook(lsbPost('export', [$short->id, $first->id, $second->id])->assertOk())->getSheetNames();
+    $names = lsbBook(formalabRunDownload(lsbPost('export', [$short->id, $first->id, $second->id])))->getSheetNames();
 
     expect($names)->toBe(['Riepilogo', 'COM-0001 A_B_C_D__E__UN_CODICE_', 'COM-'.$long, 'COM-'.str_repeat('A', 23).' (2)']);
 });

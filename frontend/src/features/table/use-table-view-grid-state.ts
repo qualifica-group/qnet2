@@ -67,8 +67,6 @@ export interface UseTableViewGridStateArgs {
 
 export interface UseTableViewGridStateResult {
   canExport: boolean
-  exportOpen: boolean
-  setExportOpen: (open: boolean) => void
   canPublishFilterViews: boolean
   initialFilterModel: Record<string, unknown>
   gridApi: GridApi | null
@@ -132,10 +130,9 @@ export function useTableViewGridState(
   } = args
 
   // Export is generic (spec 0014): TableView owns the grid api, so it gates,
-  // builds and mounts the export affordance itself — no per-module wiring.
+  // builds and mounts the export affordance itself (`useTableExport`) — no per-module wiring.
   const { can } = useAbilities()
   const canExport = can(`${domain}.export`)
-  const [exportOpen, setExportOpen] = useState(false)
   // Spec 0158 D-3: `shared` visibility on a filter view of ANY domain
   // requires this one, domain-agnostic permission.
   const canPublishFilterViews = can('table-filter-views.publish')
@@ -361,8 +358,6 @@ export function useTableViewGridState(
 
   return {
     canExport,
-    exportOpen,
-    setExportOpen,
     canPublishFilterViews,
     initialFilterModel,
     gridApi,

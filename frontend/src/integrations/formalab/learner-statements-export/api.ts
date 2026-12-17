@@ -1,10 +1,9 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
+import type { ExportRun } from '@/features/exports/types'
+import type { ExportRunResponse } from '@/integrations/formalab/export-run/api'
 
 const LEARNER_STATEMENTS_BASE = '/integrations/formalab/work-orders/learner-statements'
-
-const FALLBACK_FILENAME = 'prospetto-contabile-discenti.xlsx'
 
 /** The selected commesse that have a learners' statement (spec 0460 D-3/D-4). */
 export async function fetchEligibleWorkOrderIds(ids: readonly number[]): Promise<number[]> {
@@ -12,8 +11,8 @@ export async function fetchEligibleWorkOrderIds(ids: readonly number[]): Promise
   return data.data.work_order_ids
 }
 
-/** Downloads the workbook of the selected commesse (`POST .../learner-statements/export`, spec 0460 D-6). */
-export async function downloadLearnerStatements(ids: readonly number[]): Promise<void> {
-  const response = await apiClient.post<Blob>(`${LEARNER_STATEMENTS_BASE}/export`, { ids }, { responseType: 'blob' })
-  saveBlob(response.data, filenameFromContentDisposition(response.headers['content-disposition']) ?? FALLBACK_FILENAME)
+/** Starts the workbook of the selected commesse in the background (`POST .../learner-statements/export`, spec 0460 D-6). */
+export async function startLearnerStatements(ids: readonly number[]): Promise<ExportRun> {
+  const { data } = await apiClient.post<ExportRunResponse>(`${LEARNER_STATEMENTS_BASE}/export`, { ids })
+  return data.data.export_run
 }

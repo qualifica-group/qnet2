@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Integrations\Formalab\Exports\CourseSummary\ClassEdition;
 use Integrations\Formalab\Models\FormalabClass;
@@ -26,6 +27,7 @@ const CS_URL = '/api/integrations/formalab/work-orders/course-summary/export';
 const CS_FIXED_HEADERS = ['Numero Commessa', 'Titolo Commessa', 'Codice Classe', 'Edizione', 'Nome Corso', 'Sede', 'Anticipo', 'Saldo'];
 
 beforeEach(function (): void {
+    Storage::fake((string) config('exports.disk'));
     formalabEnable();
     // The training branch: a root linked to Formalab, whose page offers the summary (D-8).
     $this->training = ProductCategory::factory()->create(['parent_id' => null]);
@@ -100,7 +102,7 @@ it('writes one row per commessa with class, advance, balance and costs per produ
     csCost($workOrder, $teachers, 900.85);
     csCost($workOrder, $platform, 180);
 
-    $response = csDownload()->assertOk();
+    $response = formalabRunDownload(csDownload());
 
     expect($response->headers->get('content-disposition'))->toContain('Riepilogo Corsi Formazione');
     $rows = csSheet($response);
@@ -119,7 +121,7 @@ it('leaves the class columns empty for a commessa without class and fills 0 for 
     csCost($withoutClass, Product::factory()->costOnly()->create(['name' => 'B costo']), 50);
     csCost($other, Product::factory()->costOnly()->create(['name' => 'a costo']), 20);
 
-    $rows = csSheet(csDownload(['sortModel' => [['colId' => 'code', 'sort' => 'asc']]])->assertOk());
+    $rows = csSheet(formalabRunDownload(csDownload(['sortModel' => [['colId' => 'code', 'sort' => 'asc']]])));
 
     expect($rows[0])->toBe([...CS_FIXED_HEADERS, 'a costo', 'B costo', 'TOTALE COSTI'])
         ->and($rows[1])->toBe(['COM-1', 'Senza classe', null, null, null, null, null, null, 0, 50, 50])
@@ -131,7 +133,7 @@ it('exports only the commesse the grid filters select (AC-004)', function (): vo
     csWorkOrder('COM-100', 'Corso uno');
     csWorkOrder('COM-200', 'Corso due');
 
-    $rows = csSheet(csDownload(['filterModel' => ['code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'COM-200']]])->assertOk());
+    $rows = csSheet(formalabRunDownload(csDownload(['filterModel' => ['code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'COM-200']]])));
 
     expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-200']);
 });
@@ -141,7 +143,7 @@ it('leaves out the commesse of another parent category (AC-004)', function (): v
     csWorkOrder('COM-100', 'Corso');
     csWorkOrder('COM-200', 'Consulenza ISO', category: ProductCategory::factory()->create(['parent_id' => null]));
 
-    $rows = csSheet(csDownload()->assertOk());
+    $rows = csSheet(formalabRunDownload(csDownload()));
 
     expect(array_column(array_slice($rows, 1), 0))->toBe(['COM-100']);
 });
@@ -179,7 +181,7 @@ it('leaves out the commesse the actor cannot see (AC-005)', function (): void {
     $user->givePermissionTo(['work-orders.viewAny', 'work-orders.export', 'work-orders.viewCosts']);
     Sanctum::actingAs($user);
 
-    $rows = csSheet(csDownload()->assertOk());
+    $rows = csSheet(formalabRunDownload(csDownload()));
 
     expect($rows)->toHaveCount(1);
 });

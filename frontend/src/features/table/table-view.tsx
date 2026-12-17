@@ -17,6 +17,7 @@ import {
 import { RowGroupingBar } from '@/features/table/row-grouping-bar'
 import { useRowGroupColumns } from '@/features/table/use-row-group-columns'
 import { ActiveFilterChips } from '@/features/table/custom-filters/active-filter-chips'
+import { useTableExport } from '@/features/exports/use-table-export'
 import { buildTableViewSlots } from '@/features/table/table-view-slots'
 import { useTableViewController, type TableViewHandle } from '@/features/table/use-table-view-controller'
 import { gridMountKey } from '@/features/table/grid-mount-key'
@@ -160,6 +161,8 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       ref,
     )
 
+    const tableExport = useTableExport(domain)
+
     const { filterModel } = view
     useEffect(() => {
       onFilterModelChange?.(filterModel)
@@ -250,9 +253,11 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       customFilters: view.customFilters,
       canPublishFilterViews: view.canPublishFilterViews,
       canExport: view.canExport,
-      exportOpen: view.exportOpen,
-      onExportOpen: () => view.setExportOpen(true),
-      onExportOpenChange: view.setExportOpen,
+      exportState: tableExport.exportState,
+      exportOpen: tableExport.open,
+      onExportOpen: () => tableExport.setOpen(true),
+      onExportOpenChange: tableExport.setOpen,
+      onStartExport: tableExport.startExport,
       getSearchTerm: view.toolbar.getSearchTerm,
       opportunityId,
       quoteId,

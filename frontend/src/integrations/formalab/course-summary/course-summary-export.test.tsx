@@ -9,6 +9,8 @@ import type { TableExportMenuContext } from '@/features/table/table-view-props'
 import type { TableRow } from '@/features/table/types'
 import { useIntegrationWorkOrderExportMenu } from '@/integrations/use-integration-work-order-export-menu'
 import type { WorkOrderExportScope } from '@/integrations/types'
+import type { ExternalExport } from '@/features/exports/use-export'
+import { formalabExportSource } from '@/integrations/formalab/export-run/api'
 
 /**
  * Spec 0456 AC-008/AC-010: the Commesse export menu keeps the generic entry and
@@ -17,13 +19,15 @@ import type { WorkOrderExportScope } from '@/integrations/types'
  * the entry posts grid state and page scope.
  */
 
-const downloadMock = vi.fn()
+const startMock = vi.fn()
+const STARTED_RUN = { id: 41, resource: 'formalab-x', status: 'processing', format: 'xlsx', original_filename: 'f.xlsx', row_count: null, has_file: false, created_at: '' }
+const startExportMock = vi.fn()
 const categoriesMock = vi.fn()
 const canMock = vi.fn()
 const activeMock = vi.fn()
 
 vi.mock('@/integrations/formalab/course-summary/api', () => ({
-  downloadCourseSummary: (...args: unknown[]) => downloadMock(...args),
+  startCourseSummary: (...args: unknown[]) => startMock(...args),
   fetchCourseSummaryCategories: () => categoriesMock(),
 }))
 vi.mock('@/features/auth/use-abilities', () => ({
@@ -32,7 +36,6 @@ vi.mock('@/features/auth/use-abilities', () => ({
 vi.mock('@/integrations/use-active-integrations', () => ({
   useActiveIntegrations: () => ({ active: activeMock(), isLoading: false }),
 }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 const TRAINING_ROOT = 1
 
@@ -59,6 +62,7 @@ const CONTEXT: TableExportMenuContext = {
   customFilterRules: null,
   selection: { ids: [], rows: [] },
   openGenericExport: vi.fn(),
+  startExport: (...args: unknown[]) => startExportMock(...args),
   genericExportItem: <DropdownMenuItem>generic-export</DropdownMenuItem>,
 }
 
@@ -86,22 +90,26 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  downloadMock.mockReset()
+  startMock.mockReset()
+  startExportMock.mockReset()
   categoriesMock.mockReset().mockResolvedValue([TRAINING_ROOT])
   activeMock.mockReturnValue(['formalab'])
   grantOnly(['work-orders.export', 'work-orders.viewCosts'])
 })
 
 describe('Commesse export menu with Formalab (spec 0456)', () => {
-  it('keeps the generic entry and downloads the summary with grid state and page scope', async () => {
-    downloadMock.mockResolvedValue(undefined)
+  it('keeps the generic entry and starts the summary in the export sheet with grid state and page scope', async () => {
+    startMock.mockResolvedValue(STARTED_RUN)
     renderMenu()
 
     expect(screen.getByRole('menuitem', { name: 'generic-export' })).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Riepilogo corsi formazione' }))
 
-    await waitFor(() => expect(downloadMock).toHaveBeenCalledTimes(1))
-    expect(downloadMock).toHaveBeenCalledWith({
+    await waitFor(() => expect(startExportMock).toHaveBeenCalledTimes(1))
+    const [report] = startExportMock.mock.calls[0] as [ExternalExport]
+    expect(report.source).toBe(formalabExportSource)
+    await expect(report.start()).resolves.toBe(STARTED_RUN)
+    expect(startMock).toHaveBeenCalledWith({
       sortModel: [{ colId: 'code', sort: 'desc' }],
       filterModel: { code: { filterType: 'text', type: 'contains', filter: 'COM-1' } },
       search: null,

@@ -4,11 +4,10 @@ export const formalabEn = {
   learnerStatement: learnerStatementEn,
   courseSummary: {
     action: 'Training courses summary',
-    error: 'Could not download the courses summary.',
   },
   learnerStatementsExport: {
     action: 'Learners\' accounting statement',
-    error: 'Could not download the learners\' accounting statement.',
+    checking: 'Learners\' accounting statement: checking the work orders…',
   },
   nav: { label: 'Formalab', status: 'Status and settings', classes: 'Classes' },
   classes: {

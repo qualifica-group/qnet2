@@ -36,6 +36,7 @@ export const exports = {
     downloading: 'Downloading…',
     close: 'Close',
   },
+  starting: 'Starting the export…',
   status: {
     processing: 'Processing',
     completed: 'Completed',

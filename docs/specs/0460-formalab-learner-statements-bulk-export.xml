@@ -46,10 +46,17 @@
         saltata`; `Classe non disponibile in Formalab: saltata` (Formalab non risponde, il legacy lo confondeva con
         "nessun discente"); `Nessun discente in Formalab: saltata`; `Errore: {messaggio}` (troncato a 300 caratteri,
         warning nel log). Nome file `prospetto_contabile_discenti_{Y-m-d_His}.xlsx`.
-    D-7 Download sincrono (PhpSpreadsheet, come l'export singolo), senza limite al numero di commesse (decisione utente
+    D-7 File PhpSpreadsheet (come l'export singolo), senza limite al numero di commesse (decisione utente
         2026-12-17: il tetto di 100 bloccava le selezioni grandi; tolti config `bulk_export_max`, messaggio e stato
-        "voce disabilitata con motivo" nel FE). `export` toglie il `max_execution_time` di PHP (`set_time_limit(0)`):
-        ogni commessa puo' leggere la classe da Formalab.
+        "voce disabilitata con motivo" nel FE). Le commesse visibili sono scelte alla richiesta (422 se nessuna ha
+        il prospetto) e il job ricontrolla `viewCosts`.
+        Rev. 2026-12-17 (richiesta utente: niente timeout): generato in background sulla coda `exports`
+        (`ExportRun` resource `formalab-learner-statements`, `GenerateFormalabExportJob` + `FormalabExportWriter`, ids frozen con il locale).
+        POST -> 201 `data.export_run` (ExportRunResource); stato `GET /api/integrations/formalab/work-orders/exports/{id}`,
+        file `GET .../exports/{id}/download` (solo il proprietario con `export`+`viewCosts`, altrimenti 404/403). FE:
+        la voce chiama `TableExportMenuContext.startExport` e si apre il pannello "Esporta dati" della tabella
+        (`useExport`/`ExportProgress`): stato, poi "Scarica il file" (`formalabExportSource`, decisione utente
+        2026-12-17: stesso flusso dell'export tabella).
     D-8 Autorizzazione: `work-orders.export` (Policy `export`) E `work-orders.viewCosts`; altrimenti 403. FE: voce
         mostrata solo con `work-orders.viewCosts` (il menu richiede gia' `work-orders.export`).
     D-9 (dal confronto col file legacy su COM-12085/12574/20125) Il foglio del prospetto, condiviso con l'export
@@ -67,8 +74,8 @@
     </endpoint>
     <endpoint method="POST" path="/api/integrations/formalab/work-orders/learner-statements/export">
       <request>`ids: int[]` (1..max, distinti).</request>
-      <response>200 file xlsx (D-6); 403 senza i permessi di D-8; 422 ids mancanti, oltre il limite o nessuna commessa
-        selezionata con un prospetto; 404 integrazione spenta.</response>
+      <response>201 `data.export_run` (D-7, il file xlsx di D-6 si scarica dal run); 403 senza i permessi di D-8;
+        422 ids mancanti o nessuna commessa selezionata con un prospetto; 404 integrazione spenta.</response>
     </endpoint>
   </data_contract>
 

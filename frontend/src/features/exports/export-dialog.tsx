@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridApi } from 'ag-grid-community'
-import { Download, FileSpreadsheet, FileText } from 'lucide-react'
+import { Download, FileSpreadsheet, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,7 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { buildExportGridState } from '@/features/exports/build-export-grid-state'
-import { useExport } from '@/features/exports/use-export'
+import type { ExportState } from '@/features/exports/use-export'
 import { ExportProgress } from '@/features/exports/export-progress'
 import type { ExportFormat } from '@/features/exports/types'
 import type { FilterRules, TableColumn, TableRow, WorkOrderTypeScope } from '@/features/table/types'
@@ -32,8 +32,11 @@ const EXPORT_SHEET_DEFAULT_WIDTH = 448
 const NO_ADVANCED_FILTERS: AdvancedFilterValues = {}
 
 export interface ExportDialogProps {
-  /** Resource key that selects the backend `TableDefinition` (`/exports/{domain}`). */
-  domain: string
+  /**
+   * The export flow (`useExport`), owned by the table so the export menu can
+   * start a report of its own and follow it here (user request 2026-12-17).
+   */
+  exportState: ExportState
   open: boolean
   onOpenChange: (open: boolean) => void
   /** The live grid API, or null before the grid is ready. */
@@ -79,13 +82,14 @@ export interface ExportDialogProps {
 }
 
 /**
- * Generic per-table export wizard (spec 0014), parametrized on `domain`.
- * Orchestration (create/poll/download) lives in `useExport`; this component
- * only captures the format choice, shows a summary of the grid state that
- * will be sent, and routes to the progress/download step once a run exists.
+ * Generic per-table export wizard (spec 0014). Orchestration
+ * (create/poll/download) lives in `useExport`; this component only captures
+ * the format choice, shows a summary of the grid state that will be sent, and
+ * routes to the progress/download step once a run exists. A report started
+ * from the export menu skips the form and waits for its run.
  */
 export function ExportDialog({
-  domain,
+  exportState,
   open,
   onOpenChange,
   gridApi,
@@ -102,7 +106,6 @@ export function ExportDialog({
   productCategoryBranchId,
 }: ExportDialogProps) {
   const { t } = useTranslation()
-  const exportState = useExport({ domain })
   const [format, setFormat] = useState<ExportFormat>('csv')
 
   // Read on every render while open, never memoized: the dialog stays mounted
@@ -161,6 +164,12 @@ export function ExportDialog({
               onDownload={exportState.download}
               isDownloading={exportState.isDownloading}
               downloadError={exportState.downloadError}
+              onClose={() => handleOpenChange(false)}
+            />
+          ) : exportState.isExternal ? (
+            <ExternalExportStart
+              isStarting={exportState.isCreating}
+              error={exportState.createError}
               onClose={() => handleOpenChange(false)}
             />
           ) : (
@@ -249,5 +258,40 @@ export function ExportDialog({
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+interface ExternalExportStartProps {
+  isStarting: boolean
+  error: string | null
+  onClose: () => void
+}
+
+/** A report started from the export menu, before its run exists: starting, or refused with the reason. */
+function ExternalExportStart({ isStarting, error, onClose }: ExternalExportStartProps) {
+  const { t } = useTranslation()
+
+  if (isStarting) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        {t('exports.starting')}
+      </p>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" onClick={onClose}>
+          {t('exports.buttons.close')}
+        </Button>
+      </div>
+    </div>
   )
 }

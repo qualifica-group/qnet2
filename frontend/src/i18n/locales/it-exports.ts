@@ -29,6 +29,7 @@ export const exports = {
     downloading: 'Download in corso…',
     close: 'Chiudi',
   },
+  starting: "Avvio dell'esportazione…",
   status: {
     processing: 'Elaborazione in corso',
     completed: 'Completato',

@@ -5,7 +5,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ColumnState, GridApi } from 'ag-grid-community'
 import i18n from '@/i18n'
-import { ExportDialog } from '@/features/exports/export-dialog'
+import { ExportDialog, type ExportDialogProps } from '@/features/exports/export-dialog'
+import { useExport, type ExternalExport } from '@/features/exports/use-export'
+import { useTableExport } from '@/features/exports/use-table-export'
 import type { ExportRun } from '@/features/exports/types'
 import type { FilterRules, TableColumn, TableRow } from '@/features/table/types'
 
@@ -54,6 +56,25 @@ function wrapper() {
   )
 }
 
+/** The dialog with the flow its table owns (`useExport`), as `TableView` mounts it. */
+function ExportDialogHarness({ domain, ...props }: Omit<ExportDialogProps, 'exportState'> & { domain: string }) {
+  const exportState = useExport({ domain })
+  return <ExportDialog exportState={exportState} {...props} />
+}
+
+/** A report of the export menu (e.g. a Formalab workbook), started into the same sheet. */
+function ExternalReportHarness({ report }: { report: ExternalExport }) {
+  const { exportState, open, setOpen, startExport } = useTableExport('work-orders')
+  return (
+    <>
+      <button type="button" onClick={() => startExport(report)}>
+        start report
+      </button>
+      <ExportDialog exportState={exportState} open={open} onOpenChange={setOpen} gridApi={null} columns={COLUMNS} search="" />
+    </>
+  )
+}
+
 function stubGridApi(
   columnState: ColumnState[],
   filterModel: Record<string, unknown> = {},
@@ -87,7 +108,7 @@ function renderDialog(
   customFilterRules?: FilterRules | null,
 ) {
   render(
-    <ExportDialog
+    <ExportDialogHarness
       domain="companies"
       open
       onOpenChange={onOpenChange}
@@ -204,10 +225,10 @@ describe('ExportDialog', () => {
       getGridOption: () => undefined,
     } as unknown as GridApi<TableRow>
     const props = { domain: 'companies', onOpenChange: vi.fn(), gridApi, columns: COLUMNS, search: '' }
-    const { rerender } = render(<ExportDialog {...props} open={false} />, { wrapper: wrapper() })
+    const { rerender } = render(<ExportDialogHarness {...props} open={false} />, { wrapper: wrapper() })
 
     columnState = [{ colId: 'name', hide: false, sort: 'asc', sortIndex: 0 } as ColumnState]
-    rerender(<ExportDialog {...props} open />)
+    rerender(<ExportDialogHarness {...props} open />)
     fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
 
     await waitFor(() =>
@@ -250,7 +271,7 @@ describe('ExportDialog', () => {
     createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
 
     render(
-      <ExportDialog
+      <ExportDialogHarness
         domain="request-management"
         open
         onOpenChange={vi.fn()}
@@ -323,5 +344,45 @@ describe('ExportDialog', () => {
     await waitFor(() =>
       expect(createExportMock.mock.calls[0][1]).not.toHaveProperty('customFilterRules'),
     )
+  })
+
+  describe('a report started from the export menu (user request 2026-12-17)', () => {
+    function report(start: () => Promise<ExportRun>) {
+      const source = {
+        key: 'formalab-work-orders',
+        getRun: vi.fn(async () => baseRun({ resource: 'formalab-course-summary', status: 'completed', row_count: 3, has_file: true })),
+        download: vi.fn(async () => undefined),
+      }
+      return { source, start: vi.fn(start) }
+    }
+
+    it('opens the sheet on its progress and downloads the file from its own source', async () => {
+      createExportMock.mockClear()
+      const external = report(async () => baseRun({ resource: 'formalab-course-summary' }))
+      render(<ExternalReportHarness report={external} />, { wrapper: wrapper() })
+
+      fireEvent.click(screen.getByRole('button', { name: 'start report' }))
+      fireEvent.click(await screen.findByRole('button', { name: /download file/i }, { timeout: 3000 }))
+
+      await waitFor(() => expect(external.source.download).toHaveBeenCalledWith(expect.objectContaining({ id: 1, status: 'completed' })))
+      expect(external.start).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(createExportMock).not.toHaveBeenCalled()
+    }, 10000)
+
+    it('shows the report\'s own refusal instead of the form', async () => {
+      const external = report(async () => {
+        throw new AxiosError('Unprocessable', '422', undefined, undefined, {
+          status: 422,
+          data: { success: false, message: 'Nessuna delle commesse selezionate ha un prospetto.' },
+        } as never)
+      })
+      render(<ExternalReportHarness report={external} />, { wrapper: wrapper() })
+
+      fireEvent.click(screen.getByRole('button', { name: 'start report' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Nessuna delle commesse selezionate ha un prospetto.')
+      expect(screen.queryByRole('button', { name: /^export$/i })).not.toBeInTheDocument()
+    })
   })
 })

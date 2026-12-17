@@ -6,11 +6,12 @@ import type { IntegrationWorkOrderExportItemsProps } from '@/integrations/types'
 
 /**
  * "Prospetto contabilità discenti" in the Commesse grid's export menu (spec 0460): only with
- * ticked commesse of which at least one has a prospetto.
+ * ticked commesse of which at least one has a prospetto. While a large selection loads or the
+ * server checks it, the entry is already there, disabled with a spinner.
  */
 export function LearnerStatementsExportItem({ context }: IntegrationWorkOrderExportItemsProps) {
   const { t } = useTranslation('formalab')
-  const { visible, isPending, run } = useLearnerStatementsExport(context.selection)
+  const { visible, isChecking, report } = useLearnerStatementsExport(context.selection)
 
   if (!visible) {
     return null
@@ -18,14 +19,11 @@ export function LearnerStatementsExportItem({ context }: IntegrationWorkOrderExp
 
   return (
     <DropdownMenuItem
-      disabled={isPending}
-      onSelect={(event) => {
-        event.preventDefault()
-        run()
-      }}
+      disabled={isChecking}
+      onSelect={() => context.startExport(report)}
     >
-      {isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />}
-      {t('learnerStatementsExport.action')}
+      {isChecking ? <Loader2 className="animate-spin" aria-hidden="true" /> : <FileSpreadsheet aria-hidden="true" />}
+      {isChecking ? t('learnerStatementsExport.checking') : t('learnerStatementsExport.action')}
     </DropdownMenuItem>
   )
 }

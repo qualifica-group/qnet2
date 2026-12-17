@@ -1,14 +1,12 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
-import type { ExportSortModelItem } from '@/features/exports/types'
+import type { ExportRun, ExportSortModelItem } from '@/features/exports/types'
+import type { ExportRunResponse } from '@/integrations/formalab/export-run/api'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
 import type { WorkOrderTypeScope } from '@/features/table/rows-types'
 import type { FilterRules } from '@/features/table/types'
 
 const COURSE_SUMMARY_BASE = '/integrations/formalab/work-orders/course-summary'
-
-const FALLBACK_FILENAME = 'riepilogo-corsi-formazione.xlsx'
 
 /** The Commesse grid state and page scope the report selects its rows with (spec 0456). */
 export interface CourseSummaryExportPayload {
@@ -21,10 +19,10 @@ export interface CourseSummaryExportPayload {
   work_order_type: WorkOrderTypeScope | null
 }
 
-/** Downloads the "Riepilogo corsi formazione" workbook (`POST .../work-orders/course-summary/export`). */
-export async function downloadCourseSummary(payload: CourseSummaryExportPayload): Promise<void> {
-  const response = await apiClient.post<Blob>(`${COURSE_SUMMARY_BASE}/export`, payload, { responseType: 'blob' })
-  saveBlob(response.data, filenameFromContentDisposition(response.headers['content-disposition']) ?? FALLBACK_FILENAME)
+/** Starts the "Riepilogo corsi formazione" workbook in the background (`POST .../work-orders/course-summary/export`). */
+export async function startCourseSummary(payload: CourseSummaryExportPayload): Promise<ExportRun> {
+  const { data } = await apiClient.post<ExportRunResponse>(`${COURSE_SUMMARY_BASE}/export`, payload)
+  return data.data.export_run
 }
 
 /** The training parent categories (roots linked to Formalab): only their pages offer the summary (spec 0456 D-8). */
