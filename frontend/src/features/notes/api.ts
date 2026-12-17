@@ -8,6 +8,7 @@ import type {
   Note,
   NoteMutationResult,
   NoteQuoteScope,
+  NoteSubject,
   NotesPage,
   NotesPageMeta,
   UpdateNotePayload,
@@ -67,6 +68,17 @@ export async function markNotesRead(entityType: string, entityId: number, quoteS
     quote_scope: quoteScope === 'all' ? undefined : String(quoteScope),
   })
   return data.data.marked
+}
+
+/**
+ * Spec 0466: the card of the record a notes dialog is open on. `quoteId` is the
+ * Offerta the dialog is locked on, if any (the card then names it).
+ */
+export async function fetchNoteSubject(entityType: string, entityId: number, quoteId: number | null): Promise<NoteSubject> {
+  const { data } = await apiClient.get<ApiResponse<NoteSubject>>('/notes/subject', {
+    params: { entity_type: entityType, entity_id: entityId, quote_id: quoteId ?? undefined },
+  })
+  return data.data
 }
 
 /** Envelope di create/update (spec 0353): la nota e, in `meta`, gli id aggiunti al record dalle menzioni. */

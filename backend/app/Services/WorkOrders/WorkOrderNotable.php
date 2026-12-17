@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\WorkOrders;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use App\Support\ManagerPositions;
+use App\Support\Notes\NoteSubjectFields;
 use App\Support\PeopleChangeLog;
 use App\Support\PositionalPivotSync;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,7 +33,7 @@ use Spatie\Permission\Models\Permission;
  * AC-021): the module declares how it wants to be treated, the notes core
  * never names the module. Mirrors App\Services\Tasks\TaskNotable.
  */
-final class WorkOrderNotable implements EnlistsMentionedUsers, NotableEntity
+final class WorkOrderNotable implements DescribesNoteSubject, EnlistsMentionedUsers, NotableEntity
 {
     /** The "Commesse" viewing permission; a project commessa asks for its own (WorkOrderTypeAccess). */
     public const string VIEW_PERMISSION = 'work-orders.view';
@@ -139,6 +142,29 @@ final class WorkOrderNotable implements EnlistsMentionedUsers, NotableEntity
     {
         /** @var WorkOrder $record */
         return "{$record->code} — {$record->title}";
+    }
+
+    /**
+     * Spec 0466: the referent is the one of the opportunity the commessa's
+     * offer belongs to (a commessa has none of its own).
+     */
+    public function subject(Model $record, User $viewer, ?int $quoteId): NoteSubject
+    {
+        /** @var WorkOrder $record */
+        $record->loadMissing([
+            'workOrderWorkflowStatus:id,name,color',
+            'registry:id,name',
+            'quote:id,code,title,opportunity_id',
+            'quote.opportunity:id,referent_id',
+            'quote.opportunity.referent',
+        ]);
+
+        return new NoteSubject($this->label($record), [
+            'status' => $record->workOrderWorkflowStatus?->name,
+            'quote' => NoteSubjectFields::codeAndTitle($record->quote?->code, $record->quote?->title),
+            'registry' => $record->registry?->name,
+            ...NoteSubjectFields::referent($record->quote?->opportunity?->referent, $viewer),
+        ], ['status' => $record->workOrderWorkflowStatus?->color]);
     }
 
     /**

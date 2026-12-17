@@ -13,6 +13,10 @@ return [
         'summary' => 'List the users that can be mentioned in a note',
         'description' => 'Returns the users that can be @mentioned in the notes of the record given by entity_type and entity_id, as id, label (name), subtitle (email), avatar, in_record and has_module_access, searchable and paginated (items + pagination). scope record (default) lists the people who can read the record; scope extended lists every active user, and is 403 unless the caller may mention people outside the record. Requires read access to the record.',
     ],
+    'GET /notes/subject' => [
+        'summary' => 'Describe the record of a notes thread',
+        'description' => 'Returns the short card the notes dialog shows above the thread of the record given by entity_type and entity_id: title and a list of fields as {key, value, color} (keys: status, due_date as Y-m-d, quote, quote_status, opportunity, work_order, registry, vat_number, phone, email, referent, referent_phone, referent_email, supplier, customer, registries); color is the stored color token of a status, only when it has one; empty fields are left out. quote_id, optional, is a quote of the record the dialog is locked on. Contacts of a referent need referents.view, those of a registry registries.view. 404 when the record does not exist, 403 when the caller cannot read its notes, 422 for a quote of another record.',
+    ],
     'PATCH /notes/{note}' => [
         'summary' => 'Edit a note',
         'description' => 'Replaces the body and the mentions of a note and marks it as edited; the record, parent and quote cannot change. Images no longer in the body are deleted, newly mentioned users are notified and people outside the record may be added to it (meta.enlisted_user_ids). 403 when the caller is not the author or has lost read access to the record.',

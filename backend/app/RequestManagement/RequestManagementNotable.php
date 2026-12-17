@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\RequestManagement;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Models\Opportunity;
 use App\Models\Quote;
 use App\Models\User;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use App\Services\Assignment\OperatorCompetence;
 use App\Services\Opportunities\OpportunityVisibilityScope;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Services\TimeEntries\TimeEntrySubordinateResolver;
+use App\Support\Notes\NoteSubjectFields;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -47,7 +50,7 @@ use Spatie\Permission\Models\Permission;
  * module() (mirrors EnrolleeManagementPolicy extends
  * RequestManagementPolicy). No method body is duplicated.
  */
-class RequestManagementNotable implements EnlistsMentionedUsers, NotableEntity
+class RequestManagementNotable implements DescribesNoteSubject, EnlistsMentionedUsers, NotableEntity
 {
     private const OPPORTUNITY_VIEW_PERMISSION = 'opportunities.view';
 
@@ -375,6 +378,28 @@ class RequestManagementNotable implements EnlistsMentionedUsers, NotableEntity
     {
         /** @var Opportunity $record */
         return (string) $record->name;
+    }
+
+    /**
+     * Spec 0466: with $quoteId (a dialog locked on one Offerta) the card also
+     * names that offer and its workflow status.
+     */
+    public function subject(Model $record, User $viewer, ?int $quoteId): NoteSubject
+    {
+        /** @var Opportunity $record */
+        $record->loadMissing(['registry:id,name', 'referent']);
+
+        $quote = $quoteId === null ? null : Quote::query()
+            ->with('quoteWorkflowStatus:id,name,color')
+            ->where('opportunity_id', $record->getKey())
+            ->find($quoteId, ['id', 'code', 'title', 'quote_workflow_status_id']);
+
+        return new NoteSubject($this->label($record), [
+            'quote' => NoteSubjectFields::codeAndTitle($quote?->code, $quote?->title),
+            'quote_status' => $quote?->quoteWorkflowStatus?->name,
+            'registry' => $record->registry?->name,
+            ...NoteSubjectFields::referent($record->referent, $viewer),
+        ], ['quote_status' => $quote?->quoteWorkflowStatus?->color]);
     }
 
     /**

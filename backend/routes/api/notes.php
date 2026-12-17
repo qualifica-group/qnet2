@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Notes\MentionableUserController;
 use App\Http\Controllers\Notes\NoteController;
+use App\Http\Controllers\Notes\NoteSubjectController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 | credential endpoints).
 */
 Route::get('notes/mentionable-users', [MentionableUserController::class, 'index']);
+Route::get('notes/subject', [NoteSubjectController::class, 'show']);
 Route::get('notes', [NoteController::class, 'index']);
 Route::post('notes', [NoteController::class, 'store']);
 Route::post('notes/read', [NoteController::class, 'markRead']);

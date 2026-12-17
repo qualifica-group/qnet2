@@ -6154,6 +6154,10 @@
                 "text": "Le note servono a discutere un record con i colleghi, per esempio in **Opportunità**, **Offerte**, **Commesse**, **Task**, **Gestione Richieste**, **Anagrafiche**, **Referenti** e **RDA**. Si aprono dall’azione **Note** nella riga o dalla sezione **Note** della scheda."
               },
               {
+                "type": "paragraph",
+                "text": "La finestra **Note** aperta da una riga mostra sotto il titolo una scheda del record su cui stai scrivendo, così sai sempre di quale pratica si tratta: nome o codice, stato e i dati principali del modulo (per esempio offerta, commessa o opportunità collegata, scadenza di un task, P.IVA di un’anagrafica), l’**Anagrafica** e il **Referente** con telefono ed email. Se la finestra è aperta su un’offerta, la scheda riporta anche l’offerta e il suo stato. Lo stato ha lo stesso colore che ha nelle tabelle; telefono ed email si cliccano per chiamare o scrivere. I campi vuoti non compaiono. Telefono ed email di un referente li vede solo chi può vedere i **Referenti**, quelli di un’anagrafica solo chi può vedere le **Anagrafiche**."
+              },
+              {
                 "type": "steps",
                 "items": [
                   "Scrivi nel riquadro \"Scrivi una nota, usa @ per menzionare un collega…\".",
@@ -26716,6 +26720,10 @@
               {
                 "type": "paragraph",
                 "text": "Notes are used to discuss a record with colleagues, for example in **Opportunities**, **Quotes**, **Work orders**, **Tasks**, **Request Management**, **Registries**, **Referents** and **Purchase requests**. They open from the **Notes** action on the row or the **Notes** section of the record."
+              },
+              {
+                "type": "paragraph",
+                "text": "The **Notes** window opened from a row shows, under its title, a card of the record you are writing on, so you always know which case it is about: name or code, status and the main facts of the module (for example the linked quote, work order or opportunity, the due date of a task, the VAT number of a registry), the **Registry** and the **Referent** with phone and email. When the window is open on a quote, the card also shows the quote and its status. The status has the same color it has in the tables; click the phone or the email to call or write. Empty fields are left out. The phone and email of a referent are shown only to whoever can see **Referents**, those of a registry only to whoever can see **Registries**."
               },
               {
                 "type": "steps",
