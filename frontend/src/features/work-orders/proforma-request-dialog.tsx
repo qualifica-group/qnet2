@@ -39,8 +39,11 @@ function ProformaRequestForm({ workOrderId, title, summary, onClose, onSent }: P
   // The textarea starts from the dialog title, as the legacy screen did.
   const form = useProformaNoteForm(title)
   const send = useSendProformaRequest({ workOrderId, setError: form.setError, onSent })
-  const isPending = summary.status === 'pending'
+  // A work order generates its requests once (spec 0243 D-2): pending or issued, the server refuses a new send.
+  const hasRequests = summary.status !== 'none'
   const lastRequestedAt = formatDateTime(summary.last_requested_at)
+  const lastRequestKey =
+    summary.status === 'issued' ? 'proformaRequests.dialog.lastRequestIssued' : 'proformaRequests.dialog.lastRequest'
 
   return (
     <Form {...form}>
@@ -49,9 +52,9 @@ function ProformaRequestForm({ workOrderId, title, summary, onClose, onSent }: P
           <span className="font-medium">{t('proformaRequests.dialog.paymentMethod')}:</span>{' '}
           {summary.payment_method?.name ?? t('proformaRequests.dialog.paymentMethodNone')}
         </p>
-        {isPending && lastRequestedAt ? (
+        {hasRequests && lastRequestedAt ? (
           <p role="status" className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-            {t('proformaRequests.dialog.lastRequest', { date: lastRequestedAt })}
+            {t(lastRequestKey, { date: lastRequestedAt })}
           </p>
         ) : null}
         <ProformaNoteField control={form.control} />
@@ -59,7 +62,7 @@ function ProformaRequestForm({ workOrderId, title, summary, onClose, onSent }: P
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             {t('proformaRequests.dialog.close')}
           </Button>
-          <Button type="submit" size="sm" disabled={isPending || send.isPending}>
+          <Button type="submit" size="sm" disabled={hasRequests || send.isPending}>
             {t('proformaRequests.dialog.send')}
           </Button>
         </DialogFooter>

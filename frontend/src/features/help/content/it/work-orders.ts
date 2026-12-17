@@ -394,7 +394,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Se c\'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data: non se ne può inviare un\'altra e **Invia richiesta** resta disattivato. Una commessa genera le richieste una sola volta: con le richieste già evase non se ne possono generare di nuove.',
+          text: 'Una commessa genera le richieste una sola volta. Se c\'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data; se è già evasa mostra **Proforma richiesta il** con la data e **già emessa**. In entrambi i casi non se ne può inviare un\'altra e **Invia richiesta** resta disattivato.',
         },
         {
           type: 'tip',

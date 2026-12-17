@@ -394,7 +394,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'When a request is still pending, the window shows **Last request on** and the date: another one cannot be sent and **Send request** stays disabled. A work order generates its requests only once: once they are fulfilled no new ones can be generated.',
+          text: 'A work order generates its requests only once. When a request is still pending, the window shows **Last request on** and the date; once it is fulfilled it shows **Proforma requested on** with the date and **already issued**. Either way another one cannot be sent and **Send request** stays disabled.',
         },
         {
           type: 'tip',

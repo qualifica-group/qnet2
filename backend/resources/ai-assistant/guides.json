@@ -20264,7 +20264,7 @@
               },
               {
                 "type": "note",
-                "text": "Se c'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data: non se ne può inviare un'altra e **Invia richiesta** resta disattivato. Una commessa genera le richieste una sola volta: con le richieste già evase non se ne possono generare di nuove."
+                "text": "Una commessa genera le richieste una sola volta. Se c'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data; se è già evasa mostra **Proforma richiesta il** con la data e **già emessa**. In entrambi i casi non se ne può inviare un'altra e **Invia richiesta** resta disattivato."
               },
               {
                 "type": "tip",
@@ -40828,7 +40828,7 @@
               },
               {
                 "type": "note",
-                "text": "When a request is still pending, the window shows **Last request on** and the date: another one cannot be sent and **Send request** stays disabled. A work order generates its requests only once: once they are fulfilled no new ones can be generated."
+                "text": "A work order generates its requests only once. When a request is still pending, the window shows **Last request on** and the date; once it is fulfilled it shows **Proforma requested on** with the date and **already issued**. Either way another one cannot be sent and **Send request** stays disabled."
               },
               {
                 "type": "tip",

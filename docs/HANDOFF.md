@@ -3,6 +3,12 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commessa: data della richiesta proforma anche dopo l'emissione (segnalazione 2026-12-17, COM-20726 / id 16986) - COMMITTATO
+
+- Causa: `ProformaRequestDialog` mostrava `last_requested_at` solo con stato `pending`; evasa la richiesta, la data spariva (il legacy la mostrava sempre). In piu' "Invia richiesta" restava attivo con stato `issued`, ma il server rifiuta sempre (409 `already_issued`, spec 0243 D-2).
+- Fix solo FE: data visibile con `pending` e `issued` (nuova chiave `proformaRequests.dialog.lastRequestIssued`, IT/EN), invio disattivato per ogni stato diverso da `none`. Test in `work-order-proforma-action.test.tsx`. Guide IT/EN `work-orders.ts` + `guides.json` aggiornate.
+- Aperto: la cella "€" della griglia con stato `issued` resta inerte e il tooltip non porta la data. `GuideCoverageTest` rosso per la guida mancante `formalab-classes` (preesistente, non legato a questo fix).
+
 ## Modulo Migrazioni disattivato (decisione utente 2026-12-17: la migrazione dal legacy e' conclusa) - VERDE, NON COMMITTATO
 
 - Switch `config('migrations.enabled')` (env `MIGRATIONS_ENABLED`, default **false**, in `.env.example`). Spento: `api/migrations/*` -> 404 (`EnsureMigrationsEnabled`, dopo `super-admin`: 401/403 restano), voce Develop nascosta (`'feature' => 'migrations.enabled'` in `config/navigation/develop.php`), `/api/config` espone `features.migrations`, la rotta `/dev/migrations` rimanda alla dashboard (`MigrationsSwitchGuard`). Codice del motore conservato: comandi artisan `migrations:*` e seeder one-shot girano ancora; `true` riaccende tutto.
