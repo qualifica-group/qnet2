@@ -26,7 +26,7 @@ class WorkOrderLinePayment extends BaseModel
      */
     protected function casts(): array
     {
-        return ['has_unpaid' => 'bool'];
+        return ['has_unpaid' => 'bool', 'work_order_payment_status_id' => 'integer'];
     }
 
     /** @return BelongsTo<WorkOrder, $this> */

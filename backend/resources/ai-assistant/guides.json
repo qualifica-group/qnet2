@@ -6257,7 +6257,7 @@
                 "type": "steps",
                 "items": [
                   "Scrivi nel riquadro \"Scrivi una nota, usa @ per menzionare un collega…\".",
-                  "Per coinvolgere un collega digita **@**, scegli il nome e conferma con **Tab** o **Invio**: riceverà una notifica con il tuo nome. Cliccandola si apre il record; una nota di una commessa si apre direttamente sulla scheda **Note**.",
+                  "Per coinvolgere un collega digita **@**, scegli il nome e conferma con **Tab** o **Invio**: riceverà una notifica con il tuo nome e, se ha le email attive, una email con oggetto \"<tuo nome> ti ha menzionato in <record>\": già dall’anteprima della posta vede chi ha scritto e l’inizio del messaggio. Cliccandola si apre il record; una nota di una commessa si apre direttamente sulla scheda **Note**.",
                   "Premi **Invia**."
                 ]
               },
@@ -20267,6 +20267,10 @@
               {
                 "type": "note",
                 "text": "Gli stati di pagamento si configurano in **Stati pagamento commessa**. Quando una riga passa a uno stato con **Si può consegnare**, supervisori e partecipanti della commessa (tranne chi ha fatto la modifica) ricevono una notifica nella campanella e una email **Stato pagamento ok** con il nome dell'azienda cliente. I dati di pagamento si modificano anche su una commessa completata o chiusa."
+              },
+              {
+                "type": "paragraph",
+                "text": "Ogni cambio di **Stato Pagamento** resta nelle **Note** della commessa: viene scritta in automatico una nota a tuo nome, \"Stato pagamento modificato:\", con un elenco di prodotto, stato precedente e nuovo stato (per esempio Consulenza qualità: Acconto → **Saldato**). Una modifica massiva scrive una sola nota con tutti i prodotti cambiati; accordo sui pagamenti e insoluti non scrivono note."
               }
             ]
           },
@@ -26921,7 +26925,7 @@
                 "type": "steps",
                 "items": [
                   "Type in the box \"Write a note, use @ to mention a colleague…\".",
-                  "To involve a colleague, type **@**, pick the name and confirm with **Tab** or **Enter**: they will receive a notification showing your name. Clicking it opens the record; a note on a work order opens straight on the **Notes** tab.",
+                  "To involve a colleague, type **@**, pick the name and confirm with **Tab** or **Enter**: they will receive a notification showing your name and, if their emails are on, an email titled \"<your name> mentioned you in <record>\": the inbox preview already shows who wrote and how the message starts. Clicking it opens the record; a note on a work order opens straight on the **Notes** tab.",
                   "Press **Send**."
                 ]
               },
@@ -40931,6 +40935,10 @@
               {
                 "type": "note",
                 "text": "Payment statuses are configured in **Work order payment statuses**. When a line moves to a status flagged **Can be delivered**, the work order supervisors and participants (except whoever made the change) receive a bell notification and a **Payment status OK** email with the client company name. Payment data can also be edited on a completed or closed work order."
+              },
+              {
+                "type": "paragraph",
+                "text": "Every **Payment status** change stays in the work order **Notes**: a note is written automatically in your name, \"Payment status changed:\", listing product, previous status and new status (for example Quality consultancy: Deposit → **Paid**). A bulk change writes a single note with every changed product; the payment agreement and the unpaid flag write no notes."
               }
             ]
           },

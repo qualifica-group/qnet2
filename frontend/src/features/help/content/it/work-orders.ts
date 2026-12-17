@@ -307,6 +307,10 @@ const guide: HelpGuide = {
           type: 'note',
           text: 'Gli stati di pagamento si configurano in **Stati pagamento commessa**. Quando una riga passa a uno stato con **Si può consegnare**, supervisori e partecipanti della commessa (tranne chi ha fatto la modifica) ricevono una notifica nella campanella e una email **Stato pagamento ok** con il nome dell\'azienda cliente. I dati di pagamento si modificano anche su una commessa completata o chiusa.',
         },
+        {
+          type: 'paragraph',
+          text: 'Ogni cambio di **Stato Pagamento** resta nelle **Note** della commessa: viene scritta in automatico una nota a tuo nome, "Stato pagamento modificato:", con un elenco di prodotto, stato precedente e nuovo stato (per esempio Consulenza qualità: Acconto → **Saldato**). Una modifica massiva scrive una sola nota con tutti i prodotti cambiati; accordo sui pagamenti e insoluti non scrivono note.',
+        },
       ],
     },
     {

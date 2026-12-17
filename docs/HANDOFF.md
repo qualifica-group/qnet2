@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Stato pagamento nelle note della commessa + anteprima email delle menzioni (segnalazione Francesca Russo Del Prete, 2026-12-17) - COMMITTATO
+
+- Legacy: `Orders/Detail::saveStatoPagamento` scriveva `activity('Commessa')->log(' ha cambiato lo stato pagamento in: X')`, mostrato nello storico note; l'email `LogNote` aveva oggetto "Hai una nota da <autore>".
+- Stato pagamento: `App\Services\WorkOrders\WorkOrderPaymentStatusNote::record($workOrder, $changes, $actor)` scrive UNA nota sulla commessa per salvataggio (autore = chi salva, lingua della richiesta): `<p>Stato pagamento modificato:</p><ul><li>Prodotto: Vecchio → <strong>Nuovo</strong></li></ul>`, "Nessuno stato" per null. Chiamata da `WorkOrderLinePaymentWriter` (singolo ora in transazione, massivo: solo le righe col cambio). Accordo/insoluti non scrivono note. Scrittura diretta sul model come `WorkOrderNoteSynchronizer` (niente menzioni). Cast `integer` su `WorkOrderLinePayment.work_order_payment_status_id` per il confronto stretto. Nessuna colonna nuova: la nota e' modificabile/eliminabile dall'autore come le altre.
+- Frontend: `use-work-order-contract-data.ts` invalida `notesKeys.lists('work-orders', id)` dopo il salvataggio singolo e massivo.
+- Email menzione: oggetto `:author mentioned you in :label` ("Francesca Russo ti ha menzionato in COM-… — titolo") + preheader nascosto `Autore: “estratto”`. `RecordMail::compose(..., ?string $preheader = null)` -> variabile `$preheader` nel layout `emails.layout` (div nascosto subito dopo `<body>`), riusabile dalle altre notifiche.
+- Test: `WorkOrderPaymentStatusNoteTest` (5), `NoteMentionMailPreviewTest` (3), FE `use-work-order-contract-data.test.tsx` (2). Verdi: Notes 144, Notifications 225, WorkOrderPaymentStatuses 12, WorkOrders 721/726 (5 rossi pre-esistenti noti: `QuoteLineWorkOrderMigrationTest` 2, `WorkOrderAttributeLocksTest` 3), help/contract-data/notes vitest, eslint, `tsc -b --force` EXIT 0, Pint. Rosso pre-esistente non legato: `GuideCoverageTest` (pagina di menu `formalab-classes` senza guida).
+- Manuale: guide in-app aggiornate (work-orders: paragrafo note stato pagamento; general: email della menzione) IT+EN, `guides.json` rigenerato.
+
 ## 3 layout APL sostituiti con le revisioni 03.12.2026 + one-shot `QualificaAplLayoutsRevisionSeeder` (richiesta utente 2026-12-17) - COMMITTATO, NON APPLICATO AL DB LOCALE
 
 - Fonte: cartella `~/Downloads/LAYOUT APL ` (3 `.docx` 03.12.2026). Mappa: Contratto di Formazione per Apprendistato -> `apprenticeship_contract` (id 19 locale), CONTRATTO R&S - NUOVO FORMAT -> `recruitment_contract` (25), Proposta commerciale Tirocinio Extracurriculare Privato -> `private_internship` (28).
