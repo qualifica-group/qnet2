@@ -11,6 +11,7 @@ import type { ExportRun } from '@/features/exports/types'
 const downloadMock = vi.fn()
 const toastMock = vi.fn()
 const toastErrorMock = vi.fn()
+const toastSuccessMock = vi.fn()
 const navigateMock = vi.fn()
 
 vi.mock('@/features/exports/api', () => ({
@@ -19,6 +20,7 @@ vi.mock('@/features/exports/api', () => ({
 vi.mock('sonner', () => ({
   toast: Object.assign((...args: unknown[]) => toastMock(...args), {
     error: (...args: unknown[]) => toastErrorMock(...args),
+    success: (...args: unknown[]) => toastSuccessMock(...args),
   }),
 }))
 vi.mock('react-router-dom', async (importOriginal) => ({
@@ -68,6 +70,7 @@ beforeEach(() => {
   downloadMock.mockReset().mockResolvedValue(undefined)
   toastMock.mockReset()
   toastErrorMock.mockReset()
+  toastSuccessMock.mockReset()
   navigateMock.mockReset()
 })
 

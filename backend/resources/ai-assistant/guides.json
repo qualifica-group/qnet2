@@ -5218,7 +5218,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Un export piccolo si scarica subito, appena lo avvii. Uno grande viene preparato in background: puoi continuare a lavorare, e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina."
+                "text": "Ogni export apre il pannello **Esporta dati** con **Preparazione del file in corso…**: il download parte appena il file è pronto. Se il file è grande, sotto compare una frase che ti dice che ci vorrà un po’ e che puoi chiudere il pannello. Se resti, il download parte comunque quando il file è pronto; se chiudi, l’export prosegue in background e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina."
               },
               {
                 "type": "note",
@@ -6064,8 +6064,8 @@
                   "Imposta ricerca, filtri, ordinamento e colonne come ti servono.",
                   "Apri **Opzioni tabella** e scegli **Esporta**.",
                   "Nel pannello **Esporta dati** scegli **CSV** o **Excel (XLSX)**.",
-                  "Controlla il riepilogo e premi **Esporta**: il pannello si chiude.",
-                  "Se il file è piccolo si scarica subito; se è grande QNet lo prepara in background: puoi continuare a lavorare, ti avvisa con la campanella (e con un’email, se le hai attivate) e lo trovi in **I miei export**."
+                  "Controlla il riepilogo e premi **Esporta**: il pannello mostra **Preparazione del file in corso…** e il download parte appena il file è pronto.",
+                  "Se il file è grande, una frase sotto ti dice che puoi chiudere il pannello: se aspetti il download parte comunque, se chiudi QNet ti avvisa con la campanella (e con un’email, se le hai attivate) e lo trovi in **I miei export**. Lo stesso pannello si apre per ogni export di QNet."
                 ]
               },
               {
@@ -25882,7 +25882,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "A small export downloads at once, as soon as you start it. A large one is prepared in the background: you can keep working, and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page."
+                "text": "Every export opens the **Export data** sheet with **Preparing the file…**: the download starts as soon as the file is ready. If the file is large, a line below says it will take a while and that you can close the sheet. If you stay, the download still starts when the file is ready; if you close it, the export goes on in the background and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page."
               },
               {
                 "type": "note",
@@ -26728,8 +26728,8 @@
                   "Set search, filters, sorting and columns the way you need them.",
                   "Open **Table options** and choose **Export**.",
                   "In the **Export data** panel choose **CSV** or **Excel (XLSX)**.",
-                  "Check the summary and press **Export**: the panel closes.",
-                  "A small file downloads at once; a large one is prepared by QNet in the background: you can keep working, the bell (and an email, if you turned them on) tells you when it is ready and you find it in **My exports**."
+                  "Check the summary and press **Export**: the panel shows **Preparing the file…** and the download starts as soon as the file is ready.",
+                  "If the file is large, a line below says you can close the panel: if you wait the download still starts, if you close it the bell (and an email, if you turned them on) tells you when it is ready and you find it in **My exports**. The same panel opens for every export in QNet."
                 ]
               },
               {

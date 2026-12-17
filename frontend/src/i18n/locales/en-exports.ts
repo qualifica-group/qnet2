@@ -35,6 +35,26 @@ export const exports = {
   },
   startedInBackground: 'Export started in the background: you will get a notification when it is ready, and you will find it in My exports.',
   openMyExports: 'Open My exports',
+  feedback: {
+    subtitle: 'Progress of the requested file.',
+    close: 'Close',
+    preparing: {
+      title: 'Preparing the file…',
+      description: 'The download starts as soon as the file is ready.',
+    },
+    downloaded: {
+      title: 'Export ready',
+      description: 'The download of “{{file}}” has started. You also find it in My exports.',
+      toast: 'Export ready: the download of “{{file}}” has started.',
+    },
+    background: {
+      description:
+        'The file is large and it will take a while: you can close this window and keep working. The bell (and an email, if you turned them on) tells you when it is ready to download from My exports.',
+    },
+    failed: {
+      title: 'Export failed',
+    },
+  },
   status: {
     processing: 'Processing',
     completed: 'Completed',

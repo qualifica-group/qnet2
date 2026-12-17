@@ -12,8 +12,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { resourceLabel } from '@/features/roles/permission-labels'
+import { usePageTitle } from '@/routes/use-crumbs'
 import { buildExportGridState } from '@/features/exports/build-export-grid-state'
 import { createExport } from '@/features/exports/api'
+import { EXPORT_SHEET_DEFAULT_WIDTH, EXPORT_SHEET_STORAGE_KEY } from '@/features/exports/export-feedback-context'
 import { useStartExport } from '@/features/exports/use-start-export'
 import type { CreateExportPayload, ExportFormat } from '@/features/exports/types'
 import type { FilterRules, TableColumn, TableRow, WorkOrderTypeScope } from '@/features/table/types'
@@ -27,8 +29,6 @@ const FORMAT_ICON: Record<ExportFormat, typeof FileText> = {
   xlsx: FileSpreadsheet,
 }
 
-/** Narrow form: the sheet opens at this width until the user resizes it. */
-const EXPORT_SHEET_DEFAULT_WIDTH = 448
 
 /** Backend limit of the export name (spec 0465 contract). */
 const MAX_LABEL_LENGTH = 120
@@ -114,6 +114,7 @@ export function ExportDialog({
   const gridState = open && gridApi ? buildExportGridState({ gridApi, columns, search, t }) : null
 
   const { start, isStarting } = useStartExport()
+  const pageTitle = usePageTitle()
 
   const handleOpenChange = (next: boolean) => {
     if (!next) setFormat('csv')
@@ -122,8 +123,9 @@ export function ExportDialog({
 
   const handleExport = () => {
     if (!gridState) return
-    // Name shown in "I miei export", e.g. "Esporta Aziende"
-    const exportLabel = `${t('exports.action')} ${resourceLabel(domain, i18n)}`.slice(
+    // Name shown in "I miei export", e.g. "Esporta Aziende": the module's name, else the page the user exports from
+    const moduleName = i18n.exists(`permissions.resources.${domain}`) ? resourceLabel(domain, i18n) : pageTitle
+    const exportLabel = `${t('exports.action')} ${moduleName ?? resourceLabel(domain, i18n)}`.slice(
       0,
       MAX_LABEL_LENGTH,
     )
@@ -154,7 +156,7 @@ export function ExportDialog({
       <SheetContent
         className="gap-0"
         defaultWidth={EXPORT_SHEET_DEFAULT_WIDTH}
-        storageKey="sheet-width:exports"
+        storageKey={EXPORT_SHEET_STORAGE_KEY}
       >
         <SheetHeader>
           <SheetTitle>{t('exports.title')}</SheetTitle>

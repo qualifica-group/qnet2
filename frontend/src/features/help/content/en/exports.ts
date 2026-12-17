@@ -26,7 +26,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'A small export downloads at once, as soon as you start it. A large one is prepared in the background: you can keep working, and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page.',
+          text: 'Every export opens the **Export data** sheet with **Preparing the file…**: the download starts as soon as the file is ready. If the file is large, a line below says it will take a while and that you can close the sheet. If you stay, the download still starts when the file is ready; if you close it, the export goes on in the background and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page.',
         },
         {
           type: 'note',

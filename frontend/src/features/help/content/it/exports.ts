@@ -26,7 +26,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Un export piccolo si scarica subito, appena lo avvii. Uno grande viene preparato in background: puoi continuare a lavorare, e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina.',
+          text: 'Ogni export apre il pannello **Esporta dati** con **Preparazione del file in corso…**: il download parte appena il file è pronto. Se il file è grande, sotto compare una frase che ti dice che ci vorrà un po’ e che puoi chiudere il pannello. Se resti, il download parte comunque quando il file è pronto; se chiudi, l’export prosegue in background e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina.',
         },
         {
           type: 'note',
