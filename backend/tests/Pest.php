@@ -117,6 +117,7 @@ require_once __DIR__.'/Helpers/AssignmentNotificationHelpers.php';
 require_once __DIR__.'/Helpers/FormalabHelpers.php';
 require_once __DIR__.'/Helpers/McpLinkHelpers.php';
 require_once __DIR__.'/Helpers/TimeEntryTrackingHelpers.php';
+require_once __DIR__.'/Helpers/WeaHelpers.php';
 
 /*
 |--------------------------------------------------------------------------

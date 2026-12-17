@@ -42,6 +42,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api')
                 ->group(base_path('routes/api/mcp-links.php'));
 
+            // Spec 0464: the legacy v2 API replicated for WeA, read with an API client key only.
+            Route::middleware(['api', 'auth:sanctum', EnsureApiClientKey::class])
+                ->prefix('api/wea')
+                ->group(base_path('routes/api/wea.php'));
+
             // Spec 0428: inbound webhooks, authenticated by signature, not by user token.
             Route::middleware('api')
                 ->prefix('api')

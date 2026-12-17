@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Spec 0464 - Adapter /api/wea/*: replica di alcune API v2 del QNet legacy per il servizio
+  esterno WeA, calcolate dai dati di qnet-2. Riparte da zero (decisione utente 2026-12-17):
+  il tentativo del 2026-12-16 con snapshot legacy salvato sulle commesse e' stato scartato.
+-->
+<spec id="0464-wea-legacy-adapter" status="approved" owner="utente" date="2026-12-17">
+
+  <goal>
+    WeA legge oggi sei endpoint dell'API v2 del QNet legacy. qnet-2 espone gli stessi endpoint sotto
+    `/api/wea/`, con la stessa request e la stessa response (chiavi, ordine, tipi JSON, formati di date
+    e importi), ma con i valori calcolati dai dati di qnet-2, come il legacy li ricava dai suoi.
+  </goal>
+
+  <context>
+    <item>Fonte della forma: il codice del legacy `/Users/Repository/qnet`, `routes/apiV2.php` (prefisso `api/v2`, middleware `auth:api` + `v2.access`). Ogni endpoint /wea/ replica il metodo legacy indicato in `data_contract`, compresi envelope e parametri.</item>
+    <item>Mappa delle entita' (dalla migrazione, `backend/app/Migrations/Sources/*` e i `*MigrationController` del legacy): legacy `companies` (cliente) = `registries`; `contacts` (agenti, segnalatori, referenti) = `referents`; `users` = `users`; `quotations` (offerta/contratto) = `quotes`; `opportunities` = `opportunities`; `orders` (commessa) = `work_orders`; `societa_aziendali` = `companies`; `company_profiles` (BU) e `sedi_operative` vedi le rispettive sorgenti. Ogni tabella migrata ha `old_id` = id legacy.</item>
+    <item>Discenti: qnet-2 non li salva, li legge da Formalab (`integrations/Formalab`, `ClassRoster`, `LearnerStatementLoader`), come il legacy (`FormalabService::getClasse`).</item>
+    <item>Brief WeA (2026-12-16): accesso con la chiave client di qnet-2 (spec 0210/0392), id vecchi + id qnet-2, date gg-mm-aaaa dove il legacy le da' cosi', importi come testo dove il legacy li da' come testo.</item>
+  </context>
+
+  <decisions>
+    <d id="D-1">Percorsi: `/api/wea/` + percorso legacy senza `v2`: `GET /api/wea/customers`, `/api/wea/offers`, `/api/wea/opportunities/formazione`, `/api/wea/orders`, `/api/wea/orders/{id}`, `/api/wea/orders/{id}/students`, piu' `GET /api/wea/orders/by-qnet2/{qnet2_id}` e `GET /api/wea/orders/by-qnet2/{qnet2_id}/students` per leggere una commessa nata in qnet-2 (brief WeA; i discenti di una commessa nativa hanno `order_id` null).</d>
+    <d id="D-2">Id (decisione utente 2026-12-17): ogni `id` e ogni `*_id` di un'entita' migrata contiene il numero LEGACY (`old_id`), null se il record e' nato in qnet-2; il numero qnet-2 non va mai in quei campi. Ogni item principale aggiunge, in coda alle chiavi legacy, `qnet2_id` (int) e `origine` ("legacy" | "qnet2"). Dove l'item ha `customer_id` aggiunge `customer_qnet2_id`; dove ha `contratto_id` aggiunge `contratto_qnet2_id`. Il parametro `{id}` di percorso e' il numero legacy.</d>
+    <d id="D-3">Forma: stesse chiavi nello stesso ordine del legacy, stessi tipi JSON (stringa/numero/null/booleano), stessi formati data (d-m-Y dove il legacy applica un cast `date:d-m-Y`, Y-m-d dove usa DATE_FORMAT o una colonna DATE, ISO `...000000Z` per `created_at`/`updated_at`), importi stringa con la stessa scala decimale dove il legacy restituisce DECIMAL. Una chiave senza equivalente in qnet-2 c'e' sempre, col valore vuoto che darebbe il legacy (null, "" o 0): mai omessa.</d>
+    <d id="D-4">Nomi: il prefisso `[OLD] ` che qnet-2 mette sui record legacy disattivati non compare nella response (nel legacy non c'era).</d>
+    <d id="D-5">Accesso: solo con la chiave di un client API (`auth:sanctum` + `EnsureApiClientKey`, come il modulo MCP); solo GET. Il token di un utente o di un client-login riceve 403. Il client tecnico e' super-admin: vede tutto, come l'Admin del legacy (nessuna restrizione di visibilita' "limited"). Vale il limite per client gia' esistente (`api-client`), nessun altro throttle.</d>
+    <d id="D-6">Le rotte `wea` sono escluse dalla documentazione OpenAPI (`external-api.docs.excluded_prefixes`): sono un adattatore per un solo servizio, non parte dell'API per integratori.</d>
+    <d id="D-7">Parametri: stessi nomi, default e limiti del legacy. Quelli usati da WeA (`page`, `per_page`, `limit`, `filter_service`) sono obbligatori da supportare; gli altri filtri legacy si applicano quando hanno un equivalente in qnet-2, altrimenti sono accettati e ignorati (elencati nel docblock del controller).</d>
+    <d id="D-8">Paginazione: `items` + `export_link` (null) + `pagination {total, offset, limit, total_pages}` come il legacy, comprese le sue differenze per endpoint (in `/customers` e `/orders` `offset` e' l'offset di riga, in `/offers` e `/opportunities/formazione` e' il numero di pagina). `/orders/{id}/students` usa `{success, message, data}`.</d>
+    <d id="D-9">Prestazioni: dati di una pagina caricati con una query per sorgente (nessun N+1; `preventLazyLoading` attivo nei test).</d>
+    <d id="D-10">`filter_service` per le commesse legacy (decisione utente 2026-12-17): il legacy filtra per `services.spec_service` del singolo servizio, e le categorie non bastano a ricostruirlo (misura sul DB locale: mappa per categoria sbagliata su ALTRO 27/27, FONDI 54/79, SW 10/10, GARE 21/350 commesse; per prodotto 4 su ~16.500). Nuova colonna nullable `products.legacy_service_code`, scritta dall'import prodotti dal campo `spec_service` del legacy (`ProductMigrationController`); i prodotti gia' importati la ricevono dal seeder one-shot `ProductLegacyServiceCodeSeeder` (decisione utente 2026-12-17), che la chiede al legacy per id e scrive solo quella colonna. Una commessa compare sotto il codice X se almeno una sua riga ricavo ha un prodotto di codice X; i totali restano su tutte le righe, come il legacy.</d>
+    <d id="D-11">Prodotti nati in qnet-2 (decisione utente 2026-12-17): codice dalla categoria, per nome della categoria o dell'antenato piu' vicino in `config/wea.php` `native_service_codes`: ISO 2, SOA 3, Sicurezza 4, Avvalimenti e Gare - Avvalimenti 5, GDPR 6, APL Ricerca &amp; Selezione 7, altre APL 8, FA Industria 4.0/Iperammortamento 9, FA FONDI/FNC/Formazione continua/FUNT/FRC 11, resto Finanza Agevolata 10, Gare 12, Accreditamenti 13, Istruzione 15, Formazione 16 tranne Autofinanziato e Corsi E-Campus 15.</d>
+    <d id="D-15">Blocco `regione` di `/orders/{id}/students` (decisione utente 2026-12-17): importi corretti. Il legacy legge `importo_anticipo`/`importo_saldo` salvati col punto decimale ("41280.00") come numeri italiani e li moltiplica per 100 (435 saldi su 523); l'adapter non replica l'errore. WeA va avvisato.</d>
+    <d id="D-14">Ordinamento: il legacy accetta qualsiasi colonna in `sort_by` (orderBy diretto, sink SQL); l'adapter accetta solo un'allow-list (in `/orders` 4 chiavi, vedi `OrderIndexRequest`) e risponde 422 alle altre. WeA usa l'ordinamento di default.</d>
+    <d id="D-13">`dateend` e `note` delle commesse legacy: la migrazione ha salvato `orders.dateend` come riga finale `Data fine (legacy): d/m/Y` di `work_orders.description` (decisione utente 2026-11-27). L'adapter la rilegge: `dateend` = quella data (d-m-Y), `note` = descrizione senza quella riga. Commesse native: `dateend` null.</d>
+    <d id="D-12">Categorie native senza servizio WeA (Progettazione, TRAVEL, Presa Appuntamenti, Segnalazione Commerciale, Costi): nessun codice, non compaiono sotto nessun `filter_service` (come un servizio legacy senza `spec_service`).</d>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Fase 1: `/customers`, `/offers`, `/opportunities/formazione`, `/orders/{id}/students`.</item>
+      <item>Fase 2: `/orders` (tutti i codici servizio di `filter_service`), `/orders/{id}`, `/orders/by-qnet2/{qnet2_id}`.</item>
+    </in>
+    <out>
+      <item>Scritture: l'adapter e' in sola lettura.</item>
+      <item>Gli altri endpoint dell'API v2 legacy.</item>
+      <item>Salvare in qnet-2 copie dei valori legacy (snapshot): tutto si calcola dai dati di qnet-2.</item>
+      <item>Le modifiche non committate del 2026-12-16 nel legacy (`LegacyWorkOrderWeaSnapshot`, `spec_service` in `ProductMigrationController`): non si toccano.</item>
+      <item>Interfaccia utente: nessuna schermata nuova.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/wea/customers" legacy="CompanyController::index + CompanyService::getAllCompaniesPaginated + Resources/V2/CompanyResource">
+      <response status="200">paginatedResponse; items = CompanyResource legacy + `qnet2_id`, `origine`. Solo anagrafiche non private (persona giuridica).</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/wea/offers" legacy="OfferController::index">
+      <response status="200">paginatedResponse; items = Quotation::toArray con le relazioni caricate dal legacy + `qnet2_id`, `origine`, `customer_qnet2_id`.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/wea/opportunities/formazione" legacy="OpportunityController::formazione">
+      <response status="200">paginatedResponse; items = opportunita' con relazioni, aggregati e `discenti[]` del legacy + `qnet2_id`, `origine`, `customer_qnet2_id`.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/wea/orders/{id}/students" legacy="OrderController::students">
+      <response status="200">{success, message, data: {discenti: [...], riepilogo_costi: {...}|null}} come il legacy.</response>
+      <errors>404 commessa con quel numero legacy inesistente (envelope {success:false, message}).</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/wea/orders" legacy="OrderController::index (buildCommesseQuery, buildSelectColumns)">
+      <response status="200">Fase 2: paginatedResponse; 50 chiavi comuni + blocco del servizio + `qnet2_id`, `origine`, `customer_qnet2_id`, `contratto_qnet2_id`, `updated_at`.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/wea/orders/{id}" legacy="OrderController::getSingleOrderById">
+      <response status="200">Fase 2.</response>
+    </endpoint>
+    <errors>401 senza token; 403 con un token che non e' una chiave client; 422 parametri non validi (envelope di progetto).</errors>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un token utente o di client-login, quando chiama una rotta `/api/wea/*`, allora riceve 403; senza token 401; con la chiave di un client 200.</criterion>
+    <criterion id="AC-002">Dato un record migrato, quando compare in una response /wea/, allora `id` = `old_id`, `qnet2_id` = id qnet-2, `origine` = "legacy"; dato un record nato in qnet-2, `id` = null e `origine` = "qnet2".</criterion>
+    <criterion id="AC-003">Per ogni endpoint, le chiavi di un item, il loro ordine e i tipi JSON coincidono con quelli del legacy (test con l'elenco chiavi legacy congelato nel test).</criterion>
+    <criterion id="AC-004">Per ogni endpoint, la paginazione rispetta `per_page`/`limit`/`page`, i default e i massimi del legacy e il significato legacy di `pagination.offset`.</criterion>
+    <criterion id="AC-005">Confronto sui dati reali (verifica manuale, non Pest): per un campione di record migrati, la response legacy (tinker sul DB legacy locale) e quella /wea/ (DB qnet-2 locale) coincidono chiave per chiave, salvo differenze spiegate da dati normalizzati dalla migrazione o cambiati dopo l'import; le differenze sono elencate nel riepilogo.</criterion>
+    <criterion id="AC-006">Le rotte `wea` non compaiono nel documento OpenAPI e i test della documentazione API restano verdi.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    <item>Nessuna nuova dipendenza. Unica migrazione di schema: `products.legacy_service_code` (D-10).</item>
+    <item>Dipendenza dal legacy: `ProductMigrationController` deve inviare `spec_service` (modifica gia' presente, non committata, nel repo legacy al 2026-12-17).</item>
+    <item>Codice in `backend/app/Http/Controllers/Wea/` (controller sottili + FormRequest in `app/Http/Requests/Wea/`) e `backend/app/Services/Wea/` (query e presentazione); rotte in `backend/routes/api/wea.php`.</item>
+    <item>Tabelle di etichette/costanti legacy in costanti con nome o in `config/wea.php`, mai sparse nel codice.</item>
+    <item>File sotto 300 righe (500 limite rigido).</item>
+  </constraints>
+
+</spec>

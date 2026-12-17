@@ -3,6 +3,18 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Spec 0464 — adapter `/api/wea/*` per WeA (2026-12-17, non committato)
+
+- Replica in sola lettura 8 endpoint dell'API v2 legacy per il servizio esterno WeA, calcolati dai dati qnet-2: `customers`, `offers`, `opportunities/formazione`, `orders`, `orders/{id}`, `orders/by-qnet2/{qnet2Id}`, `orders/{id}/students`, `orders/by-qnet2/{qnet2Id}/students`. Spec `docs/specs/0464-wea-legacy-adapter.xml` (D-1..D-14). Ripartito da zero: il tentativo del 2026-12-16 (snapshot legacy) e' scartato.
+- Accesso solo con chiave client API (`EnsureApiClientKey`, gruppo in `bootstrap/app.php`), rotte `routes/api/wea.php`, escluse dall'OpenAPI (`external-api.docs.excluded_prefixes`).
+- Id (D-2): `id`/`*_id` = `old_id` legacy, null per record nati in qnet-2; in coda `qnet2_id`, `origine`, `customer_qnet2_id`, `contratto_qnet2_id` (+ `updated_at` sulle commesse).
+- Codice: `app/Http/Controllers/Wea/*`, `app/Http/Requests/Wea/*`, `app/Services/Wea/{Support,Customers,Offers,TrainingOpportunities,OrderStudents,Orders}`; blocchi servizio `/orders` in `Orders/Blocks` (registro `ServiceBlocks`, codici 2,3,6,7,8,12,13,16 come il legacy). Test `tests/Feature/Wea/*` + `tests/Helpers/WeaHelpers.php`.
+- `filter_service` (D-10..D-12): nuova colonna `products.legacy_service_code` (migrazione `2027_01_21_100000`, gia' eseguita sul DB locale), scritta dall'import prodotti da `spec_service`; i prodotti gia' importati la ricevono dal seeder one-shot `ProductLegacyServiceCodeSeeder` (test `tests/Feature/Seeding/ProductLegacyServiceCodeSeederTest.php`). Prodotti nativi: mappa per nome categoria in `config/wea.php`. `ServiceCodeResolver`.
+- DA FARE prima dell'uso: (1) nel legacy committare/deployare la modifica di `ProductMigrationController` che invia `spec_service`; (2) in produzione, dopo migrate: `php artisan db:seed --class=ProductLegacyServiceCodeSeeder --force` (senza, `filter_service` trova solo le commesse native); (3) creare il client API per WeA. Nel legacy restano non committate anche le parti dell'approccio scartato (`LegacyWorkOrderWeaSnapshot`, `legacy_snapshot` in `WorkOrderMigrationController`, `buildCommesseQuery` public): da scartare.
+- Differenze note col legacy (dati, non forma): `regione` in students corretto (il legacy moltiplica x100 gli importi col punto decimale; decisione utente 2026-12-17: si tiene il valore corretto, D-15); fasi formazione quasi tutte "Nuova" (offerte GOL ferme sullo stato iniziale); `status_quotation` legacy 6 esce 0; campi non migrati vuoti (ateco, numero offerta, gruppi di lavoro, notula oda_id/progressive, id discente, documento_triennio, totale_commessa_manuale). Report dei confronti in `/private/tmp/claude-501/s/430669563449/scratchpad/wea-*`.
+- Manuale utente: nessun impatto (API tecnica, nessuna schermata).
+- Test: `tests/Feature/Wea` 150 verdi; migrazioni 946 verdi. Suite completa: 67 falliti, 18238 passati; gli stessi 47 file falliscono identici sull'ultimo commit senza queste modifiche (preesistenti, non legati a WeA).
+
 ## One-shot: pagina Assenze solo per HR e amministratori (decisione utente 2026-12-16)
 
 - `AbsencesHrOnlyAlignmentSeeder` (`php artisan db:seed --class=AbsencesHrOnlyAlignmentSeeder --force`): toglie ogni permesso `absence-requests.*`, `absence-types.*`, `company-closures.*` a tutti i ruoli tranne `KEPT_ROLES` (risorse-umane, reparto-hr, reparto-hr-senior, admin, super-admin) e a ogni permesso diretto. Rieseguibile.
