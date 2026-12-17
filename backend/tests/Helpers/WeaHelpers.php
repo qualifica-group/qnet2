@@ -22,7 +22,7 @@ const WEA_ORDER_KEYS = [
     'costi_stimati', 'mol_stimato', 'ricavi_documentali', 'costi_documentali', 'mol_documentale', 'avanzamento_percentuale',
     'ricavi_economici_perc', 'costi_economici_perc', 'mol_economico_perc', 'fin_incassi_tot', 'fin_uscite_tot', 'fin_delta_tot',
     'totale_ricavi', 'totale_costi', 'mol_effettivo', 'gia_incassato', 'da_incassare', 'stato_pagamento', 'link',
-    'qnet2_id', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at',
+    'qnet2_id', 'codice_commessa', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at',
 ];
 
 /**

@@ -28,6 +28,8 @@ it('serializes a commessa with the legacy keys, in the legacy order and with the
     expect(array_keys($item))->toBe(WEA_ORDER_KEYS)
         ->and($item['id'])->toBe(5000)
         ->and($item['qnet2_id'])->toBe($order->id)
+        ->and($item['codice_commessa'])->toBe($order->code)
+        ->and($item['codice_commessa'])->toStartWith('COM-')
         ->and($item['origine'])->toBe('legacy')
         ->and($item['contratto_id'])->toBe(6000)
         ->and($item['contratto_qnet2_id'])->toBe($order->quote_id)

@@ -79,6 +79,14 @@
 - Da verificare: con selezioni molto grandi il download sincrono puo' superare il timeout del proxy (nginx `fastcgi_read_timeout`) in staging/prod.
 - Nota ambiente: il `.env` locale ha `FORMALAB_ENABLED=true`, quindi i test "Formalab spento" falliscono in locale (3 file Formalab); con `FORMALAB_ENABLED=false` passano. Non dipende da questa modifica.
 
+## Spec 0464 — richieste WeA del 2026-12-17 bis (D-18, D-19) - VERDE, COMMITTATO
+
+- Richiesta WeA: 190 commesse (lista `~/Downloads/commesse-fuori-dagli-elenchi-adapter-2026-12-17.csv`, identiche a quelle calcolate sul DB locale) non uscivano sotto nessun `filter_service`; + campo codice COM-xxxxx su `/orders`.
+- D-18: chiave `codice_commessa` (= `work_orders.code`) dopo `qnet2_id` su `/orders`, `/orders/{id}`, `/orders/by-qnet2/{id}`. NON `codice`: il blocco Formazione (`filter_service=16`) ha gia' la chiave legacy `codice` (classe) e la sovrascriveva. Da dire a WeA.
+- D-19 (decisione utente 2026-12-17, ripiego da funzione aziendale): commessa senza righe ricavo di codice 1-13/15-18 -> codici delle sue funzioni aziendali (`config/wea.php` `business_function_service_codes`, per nome qnet-2), altrimenti 1 ALTRO. Nuova `BusinessFunctionServiceCodes`; `ServiceCodeResolver::constrain` = righe col codice OR (nessuna riga codificata AND ripiego); `ServiceCodeResolver::FILTER_CODES` sostituisce `OrderIndexRequest::SERVICES`; `OrderBusinessFunctions::categoryFunctionIds()` ora pubblico.
+- Misura DB locale: 17.008/17.008 commesse sotto almeno un codice; le 190 -> 5:71, 6:23, 12:21, 2:17, 16:3, 13:2, 3/4/8:1, ALTRO:50 (HR, Direzione generale, IT, Travel, nessuna funzione). 17 filtri < 1 s.
+- Test: `ServiceCodeResolverTest` (+4 D-19), `OrderFiltersTest` (+1: 14 -> 422), REQUIREMENT CHANGED `WEA_ORDER_KEYS` e `OrderTrainingBlockTest` (+`codice_commessa`). `tests/Feature/Wea` 162 verdi, Pint pulito. Manuale utente: nessun impatto (API tecnica).
+
 ## Spec 0464 — richieste WeA del 2026-12-17 (D-16, D-17) - VERDE, COMMITTATO
 
 - `/orders*`: 7 chiavi su ogni commessa, qualunque `filter_service` (`OrderExtraKeys`, unite con `$block + $extras` in `OrderListService::rows`: il blocco legacy vince). `stato_pagamento` letto da `OrderPayments` (estratto da `AttributeBlock::payments`). `gia_incassato` = `fin_incassi_tot`, `da_incassare` = ricavi stimati - incassato, `link` = `app.frontend_url` + `WorkOrderTypeAccess::pathFor`.

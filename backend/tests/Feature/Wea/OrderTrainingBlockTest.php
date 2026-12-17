@@ -66,7 +66,7 @@ it('adds the 31 formation keys after the common ones, empty when the commessa ha
     $keys = array_keys($item);
 
     expect(array_slice($keys, 50, 31))->toBe(WEA_TRAINING_BLOCK_KEYS)
-        ->and(array_slice($keys, 81))->toBe(['stato_pagamento', 'link', 'qnet2_id', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at'])
+        ->and(array_slice($keys, 81))->toBe(['stato_pagamento', 'link', 'qnet2_id', 'codice_commessa', 'origine', 'customer_qnet2_id', 'contratto_qnet2_id', 'updated_at'])
         ->and($item['edition_id'])->toBeNull()
         ->and($item['codice'])->toBeNull()
         ->and($item['importo_anticipo'])->toBeNull()

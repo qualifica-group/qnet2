@@ -101,6 +101,12 @@ it('lists a commessa with two services under both codes and sums every line in i
     expect(weaFilterIds($this->key, ['filter_service' => 6]))->toBe([]);
 });
 
+// D-19
+it('accepts only the legacy filter codes, 14 PROGETTI excluded', function () {
+    weaOrdGet($this->key, ['filter_service' => '14'])->assertUnprocessable();
+    weaOrdGet($this->key, ['filter_service' => '18'])->assertOk();
+});
+
 // D-3
 it('rounds half away from zero to the scale of the key', function () {
     expect(OrderDecimal::fixed('1.005', 2))->toBe('1.01')

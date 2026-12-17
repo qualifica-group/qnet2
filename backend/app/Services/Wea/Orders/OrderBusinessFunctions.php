@@ -51,7 +51,7 @@ final class OrderBusinessFunctions
             return [];
         }
 
-        $functions = $this->categoryFunctions();
+        $functions = $this->categoryFunctionIds();
         $names = BusinessFunction::query()->get(['id', 'old_id', 'name'])
             ->mapWithKeys(static fn (BusinessFunction $function): array => [$function->id => self::LEGACY_NAMES[$function->old_id] ?? LegacyFormat::name($function->name)]);
         $result = [];
@@ -94,7 +94,7 @@ final class OrderBusinessFunctions
      *
      * @return array<int, int|null>
      */
-    private function categoryFunctions(): array
+    public function categoryFunctionIds(): array
     {
         $categories = ProductCategory::query()->get(['id', 'parent_id', 'business_function_id'])->keyBy('id');
         $result = [];

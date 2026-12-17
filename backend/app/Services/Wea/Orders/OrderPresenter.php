@@ -80,7 +80,7 @@ final class OrderPresenter
     }
 
     /**
-     * The keys WeA reads to match the commessa with its qnet-2 record (spec 0464, D-2).
+     * The keys WeA reads to match the commessa with its qnet-2 record (spec 0464, D-2, D-18).
      *
      * @return array<string, mixed>
      */
@@ -88,6 +88,7 @@ final class OrderPresenter
     {
         return [
             'qnet2_id' => $order->id,
+            'codice_commessa' => $order->code,
             'origine' => LegacyFormat::origin($order->old_id),
             'customer_qnet2_id' => $data->registry($order)?->id,
             'contratto_qnet2_id' => $data->quote($order)?->id,

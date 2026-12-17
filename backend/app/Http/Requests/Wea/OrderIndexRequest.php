@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Wea;
 
 use App\Services\Wea\Orders\OrderListQuery;
+use App\Services\Wea\Orders\ServiceCodeResolver;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,9 +22,6 @@ class OrderIndexRequest extends FormRequest
 
     /** `orders.status` values the legacy accepts (-1 = all). */
     private const array STATUSES = [-1, 1, 2, 3, 4];
-
-    /** Legacy `services.spec_service` codes (OrderController::ALLOWED_SERVICES). */
-    public const array SERVICES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '15', '16', '17', '18'];
 
     /** Legacy `progress.id` values of the consultancy status (STATO_CONSULENZA_VALUES). */
     private const array CONSULTANCY_STATUSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18'];
@@ -45,7 +43,7 @@ class OrderIndexRequest extends FormRequest
             'status' => ['sometimes', 'nullable', 'integer', Rule::in(self::STATUSES)],
             'customer_id' => ['sometimes', 'nullable', 'integer'],
             'month' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:12'],
-            'filter_service' => ['sometimes', 'nullable', 'string', Rule::in(self::SERVICES)],
+            'filter_service' => ['sometimes', 'nullable', 'string', Rule::in(ServiceCodeResolver::FILTER_CODES)],
             'filter_status_consulenza' => ['sometimes', 'nullable', 'string', Rule::in(self::CONSULTANCY_STATUSES)],
             'filter_user' => ['sometimes', 'nullable', 'integer'],
             'business_unit_id' => ['sometimes', 'nullable', 'integer'],

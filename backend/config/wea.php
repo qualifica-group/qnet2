@@ -39,4 +39,25 @@ return [
         'Corsi E-Campus' => 15,
         'Formazione' => 16,
     ],
+
+    /*
+    | `business_function_service_codes` (D-19, user decision 2026-12-17): a commessa none of whose
+    | revenue lines has a `filter_service` code appears under the codes of its business functions
+    | (by qnet-2 name), and under 1 (ALTRO) when none of them is listed here.
+    */
+    'business_function_service_codes' => [
+        'ISO' => 2,
+        'SOA' => 3,
+        'Sicurezza' => 4,
+        'Avvalimenti' => 5,
+        '[OLD] AVVALIMENTI' => 5,
+        'Privacy' => 6,
+        'Agenzia per il Lavoro' => 8,
+        'Finanza Agevolata' => 10,
+        'Fondi Interprofessionali' => 11,
+        'Gare' => 12,
+        'Accreditamenti' => 13,
+        'Istruzione' => 15,
+        'Formazione' => 16,
+    ],
 ];
