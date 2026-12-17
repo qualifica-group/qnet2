@@ -3,6 +3,17 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## 3 layout APL sostituiti con le revisioni 03.12.2026 + one-shot `QualificaAplLayoutsRevisionSeeder` (richiesta utente 2026-12-17) - COMMITTATO, NON APPLICATO AL DB LOCALE
+
+- Fonte: cartella `~/Downloads/LAYOUT APL ` (3 `.docx` 03.12.2026). Mappa: Contratto di Formazione per Apprendistato -> `apprenticeship_contract` (id 19 locale), CONTRATTO R&S - NUOVO FORMAT -> `recruitment_contract` (25), Proposta commerciale Tirocinio Extracurriculare Privato -> `private_internship` (28).
+- Novita': Apprendistato "Articolo 7 - Trattamento dei Dati Personali" (7.1-7.6) + Allegato A (informativa completa, 3 tabelle statiche, presa visione del Cliente e di apprendista/tutor); R&S art. 9 "Riservatezza e Trattamento dei Dati Personali" (9.1-9.6) + Allegato A; Tirocinio clausole dati personali + Allegato A con presa visione di tirocinante/tutor, margine superiore 1985. Immagini identiche alle attuali (sha1): nessun nuovo allegato.
+- Convertitore Python una tantum riscritto (NON nel repo, scratchpad) con le convenzioni della conversione gare (vedi voce "7 layout preventivi gare", 2026-12-03): la parte invariata esce identica agli asset precedenti salvo a capo (un blocco per riga) e spaziatura contestuale. Elenchi numerati di Word -> prefisso letterale ("1)", "Art 5)"), glifi (Wingdings/check) -> "• ", immagini flottanti -> blocco immagine con l'allineamento dell'ancora, simboli `w:sym` ignorati (come prima).
+- R&S superava il limite di 200 blocchi per zona (226): solo li', ogni serie di >= 3 paragrafi vuoti consecutivi e' diventata un `spacer` di altezza equivalente (6 spacer, 191 blocchi).
+- Catalogo: file sorgente dei 3 aggiornati + docblock. One-shot `QualificaAplLayoutsRevisionSeeder` (estende `QualificaQuoteLayoutRevisionSeeder`): sovrascrive config e descrizione, lascia nome/attivo/predefinito, layout assente -> warning, idempotente. **Produzione: `php artisan db:seed --class=QualificaAplLayoutsRevisionSeeder --force`.**
+- Provato sul DB locale in transazione annullata: 3 layout sostituiti, validator `[]`, 0 nuovi allegati, render `.docx` su QUO-108627 in `~/Downloads/Anteprime_layout_APL_rev_03.12.2026/` (senza immagini: in locale i file degli allegati non ci sono).
+- Test: nuovo `tests/Feature/Seeding/QualificaAplLayoutsRevisionSeederTest.php` (5). Verdi: DocumentLayouts 149, Seeding 445/453 (rossi gia' noti e non toccati: `QualificaSampleDataSeederTest`, `SeedSampleDataCommandTest`, `QualificaCommercialBackOfficeSeederTest`, `QualificaSeniorSalesSeederTest`). Pint pulito.
+- Manuale: nessun impatto (cambia solo il contenuto dei documenti generati).
+
 ## Popup Note: scheda del record su cui si scrive (spec 0466, richiesta utente 2026-12-17) - COMMITTATO
 
 - `GET /api/notes/subject?entity_type=&entity_id=&quote_id=` -> `{title, fields:[{key,value}]}`, stesso gate di lettura delle note (403/404/422). Capacita' opzionale `App\Notes\Contracts\DescribesNoteSubject` sul descrittore (`NoteEntityRegistry::subjectFor`, senza capacita' = solo `label()`), implementata dagli 8 slug di `config/notes.php`. Helper `App\Support\Notes\NoteSubjectFields` (referente + contatti principali, `codeAndTitle`); contatti referente solo con `referents.view`, contatti anagrafica solo con `registries.view`. Task: anagrafica/referente con fallback su opportunita' poi commessa (D-6). Chiavi campo nella spec, tradotte FE in `notes.subject.fields.*`.
