@@ -14,6 +14,7 @@ use App\Services\OrgChart\ActorSubordinates;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\WorkOrderSourceQuotes;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,12 +67,26 @@ final class WorkOrderVisibilityScope
     public const COMPETENCE_VERDICT_ATTRIBUTE = 'competence_scoped';
 
     /**
+     * The list shape: the competence tier as a set of ids, materialized once
+     * per query (a correlated check would run on every scanned commessa).
+     *
      * @template TModel of WorkOrder
      *
      * @param  Builder<TModel>  $query
      * @return Builder<TModel>
      */
     public static function scopeToActor(Builder $query, ?User $user): Builder
+    {
+        return self::scoped($query, $user, false);
+    }
+
+    /**
+     * @template TModel of WorkOrder
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    private static function scoped(Builder $query, ?User $user, bool $singleRecord): Builder
     {
         if ($user === null) {
             return $query->whereNull('work_orders.id');
@@ -83,9 +98,9 @@ final class WorkOrderVisibilityScope
             return $query;
         }
 
-        return $query->where(function (Builder $scoped) use ($user, $everyProject): void {
+        return $query->where(function (Builder $scoped) use ($user, $everyProject, $singleRecord): void {
             self::whereMember($scoped, $user);
-            self::orWhereProcessingTiers($scoped, $user);
+            self::orWhereProcessingTiers($scoped, $user, $singleRecord);
 
             if ($everyProject) {
                 $scoped->orWhere('work_orders.type', WorkOrderType::Project->value);
@@ -101,7 +116,7 @@ final class WorkOrderVisibilityScope
      *
      * @param  Builder<TModel>  $scoped
      */
-    private static function orWhereProcessingTiers(Builder $scoped, User $user): void
+    private static function orWhereProcessingTiers(Builder $scoped, User $user, bool $singleRecord): void
     {
         $processing = fn (Builder $query): Builder => $query->where('work_orders.type', '!=', WorkOrderType::Project->value);
 
@@ -119,7 +134,7 @@ final class WorkOrderVisibilityScope
             return;
         }
 
-        $scoped->orWhere(fn (Builder $tiered): Builder => $processing($tiered)->where(function (Builder $tiers) use ($siteIds, $reach, $subordinateIds): void {
+        $scoped->orWhere(fn (Builder $tiered): Builder => $processing($tiered)->where(function (Builder $tiers) use ($siteIds, $reach, $subordinateIds, $singleRecord): void {
             if ($subordinateIds !== []) {
                 $tiers->orWhereHas('supervisors', fn (Builder $supervisors) => $supervisors->whereIn('users.id', $subordinateIds))
                     ->orWhereHas('participants', fn (Builder $participants) => $participants->whereIn('users.id', $subordinateIds));
@@ -129,11 +144,17 @@ final class WorkOrderVisibilityScope
                 $tiers->orWhere(fn (Builder $bySite) => $bySite->withSourceQuoteInSites($siteIds));
             }
 
-            if ($reach !== null) {
-                $reach->all
-                    ? $tiers->orWhereNotNull('work_orders.id')
-                    : $tiers->orWhereIn('work_orders.id', WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds));
+            if ($reach === null) {
+                return;
             }
+
+            // A reach covers up to half the commesse: one record checks it with indexed
+            // EXISTS (5 ms), a list with the set built once (WorkOrderSourceQuotes).
+            match (true) {
+                $reach->all => $tiers->orWhereNotNull('work_orders.id'),
+                $singleRecord => $tiers->orWhere(fn (Builder $competent): Builder => WorkOrderSourceQuotes::whereRevenueCategory($competent, $reach->categoryIds)),
+                default => $tiers->orWhereIn('work_orders.id', WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds)),
+            };
         }));
     }
 
@@ -185,8 +206,9 @@ final class WorkOrderVisibilityScope
     /**
      * Projects the competence tier's verdict on each row (spec 0340, AC-016),
      * so isVisibleTo() answers a competence-only row from the attribute instead
-     * of one query per row. Built from the SAME subquery as scopeToActor(), run
-     * once on the loaded ids (CompetenceVerdictProjector), never per scanned row.
+     * of one query per row. Built from the SAME rule as scopeToActor()
+     * (WorkOrderSourceQuotes), as indexed EXISTS run once on the loaded ids
+     * (CompetenceVerdictProjector), never per scanned row.
      * No-op when the actor has no competence tier or it covers everything, and
      * for `work-orders.viewAll`: isVisibleTo() answers before reading the verdict.
      *
@@ -210,7 +232,7 @@ final class WorkOrderVisibilityScope
         return CompetenceVerdictProjector::attach(
             $query,
             self::COMPETENCE_VERDICT_ATTRIBUTE,
-            WorkOrderSourceQuotes::withRevenueCategory($reach->categoryIds),
+            static fn (QueryBuilder $rows): QueryBuilder => WorkOrderSourceQuotes::whereRevenueCategory($rows, $reach->categoryIds),
         );
     }
 
@@ -248,7 +270,7 @@ final class WorkOrderVisibilityScope
             }
         }
 
-        return self::scopeToActor(WorkOrder::query()->whereKey($workOrder->getKey()), $user)->exists();
+        return self::scoped(WorkOrder::query()->whereKey($workOrder->getKey()), $user, true)->exists();
     }
 
     /**

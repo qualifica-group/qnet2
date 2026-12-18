@@ -3,7 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
-## Miniature avatar nelle liste (lentezza Commesse `?parent_category=30`, segnalazione utente 2026-12-18) - VERDE, NON COMMITTATO; DA DEPLOYARE + `php artisan avatars:thumbnails` IN PRODUZIONE
+## Competenza commesse: EXISTS sul singolo record (seguito della lentezza Commesse, 2026-12-18) - NON COMMITTATO
+
+- Misurato in prod (sola lettura, codice nuovo caricato solo nel processo di prova): l'insieme "commesse delle mie categorie" costa 150-450 ms ogni volta (Palumbo: 80 categorie, 1.185 prodotti, 8.051 commesse su 17.030), non si accorcia riscrivendolo (4 varianti provate). Sulla pagina Commesse lo stesso insieme compare due volte per query (competenza + "Categoria madre" predefinita dell'attore, stesse categorie).
+- Fix: `WorkOrderSourceQuotes::whereRevenueCategory()` (EXISTS indicizzati sulle 4 fonti: offerta propria, offerte delle righe pivot, righe e prodotti di una commessa senza offerta). Usato SOLO per il singolo record (`WorkOrderVisibilityScope::isVisibleTo()` -> `scoped(..., true)`) e per il verdetto sulle righe caricate (`CompetenceVerdictProjector::attach()` ora prende un vincolo, non una sottoquery di id; `QuoteVisibilityScope` adeguato). Liste e filtri restano sull'insieme `withRevenueCategory()` (originale): EXISTS su una lista costa 2,2 s su 17k righe (Giordano 132).
+- Effetto in prod: apertura commessa (policy view) 275-1000 ms -> 12-17 ms, risultati identici su 5 utenti (digest righe/azioni). Liste invariate (~1,5-2 s SQL per utenti con viewCompetence).
+- Test: `tests/Feature/WorkOrders/WorkOrderCompetenceSingleRecordTest.php`.
+- Prossimo passo proposto (non iniziato, richiede ok): tabella precalcolata commessa -> categoria per rendere le liste indicizzate.
+
+## Miniature avatar nelle liste (lentezza Commesse `?parent_category=30`, segnalazione utente 2026-12-18) - COMMITTATO (143f4a70d), IN PRODUZIONE, MINIATURE GENERATE (14/14); `rows` cat. 30 da 97 MB a 474 KB
 
 - Causa (prod, sola lettura): la `rows` di work-orders per la categoria 30 pesava 97 MB per 74 righe, di cui 97,0 MB avatar originali (PNG fino a 2,6 MB) inline in base64, ripetuti per ogni Responsabile/Partecipante di ogni riga. Lo stesso `User::avatarDataUri()` serve ~25 tabelle/resource.
 - Fix: `App\Services\AvatarThumbnail` crea una WebP 48x48 q60 (crop centrale, orientamento EXIF dei JPEG) salvata come data URI in `attachments.metadata.thumbnail` dell'avatar; `AvatarService::set()` la genera a ogni upload. `User::avatarDataUri()` = miniatura (fallback all'originale se manca); nuovo `User::originalAvatarDataUri()` usato solo da `UserResource` (profilo, scheda utente, impostazioni). Comando idempotente `avatars:thumbnails` (`--force` rigenera). Misurato sulle 14 foto di prod: 8,4 MB -> 15 KB (0,5-1,5 KB l'una).
