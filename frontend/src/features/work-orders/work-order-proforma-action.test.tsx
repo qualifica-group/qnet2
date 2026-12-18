@@ -79,6 +79,15 @@ describe('proforma request dialog (spec 0193 AC-007)', () => {
     expect(screen.getByRole('button', { name: /send request/i })).toBeDisabled()
     expect(createRequestsMock).not.toHaveBeenCalled()
   })
+
+  // Bug report 2026-12-17 (COM-20726): once issued the request date disappeared from the dialog.
+  it('keeps the request date and disables sending once the requests are issued', async () => {
+    fetchSummaryMock.mockResolvedValue(summary({ status: 'issued', last_requested_at: '2026-12-14T13:48:50Z' }))
+    renderDialog()
+
+    expect(await screen.findByText(/proforma requested on .*already issued/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /send request/i })).toBeDisabled()
+  })
 })
 
 // REQUIREMENT CHANGED (user directive 2026-11-27): the action is an item of the "..." actions menu.

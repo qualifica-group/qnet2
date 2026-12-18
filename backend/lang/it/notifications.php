@@ -116,6 +116,7 @@ return [
         'purchase-requests' => 'Apri richiesta di acquisto',
         'proforma-requests' => 'Apri richiesta proforma',
         'absences' => 'Apri assenze',
+        'exports' => 'Apri I miei export',
         'field-change-requests' => 'Apri richiesta di modifica',
         'default' => 'Apri in QNet',
     ],

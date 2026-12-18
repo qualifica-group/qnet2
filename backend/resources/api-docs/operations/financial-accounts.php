@@ -49,8 +49,8 @@ return [
         'summary' => 'Get the statement of a financial account',
         'description' => 'Returns the account statement between date_from and date_to (default: start of the current month to today): opening data, balance at the start of the period, the rows with inflow, outflow and running balance, totals, closing balance, reconciled balance, unreconciled count and today balance. Optional filters (types: manual_income, manual_expense, transfer, adjustment, collection, payment; registry_id; search; reconciled yes or no) narrow the rows only, never the balances. 422 when the period holds too many rows. Requires treasury-movements.view.',
     ],
-    'GET /financial-accounts/{financialAccount}/statement/export' => [
+    'POST /financial-accounts/{financialAccount}/statement/export' => [
         'summary' => 'Export the statement of a financial account',
-        'description' => 'Downloads the account statement as an Excel file (account-statement-{id}.xlsx), with the same period and filters as the statement endpoint. 422 when the period holds too many rows. Requires treasury-movements.export.',
+        'description' => 'Exports the account statement as an Excel file (account-statement-{id}.xlsx), with the same period and filters as the statement endpoint, sent in the JSON body. 422 when the period holds too many rows. Requires treasury-movements.export. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
 ];

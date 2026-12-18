@@ -25,12 +25,18 @@ trait ResolvesDistinctJsonValues
      */
     public function distinctValues(Builder $query, string $column, string $jsonKey): array
     {
+        $path = $this->jsonColumn($column, $jsonKey);
+
+        // A key holding a JSON null reads back as the string "null" on MySQL/
+        // MariaDB (json_unquote): the grammar's whereNull/whereNotNull treat it
+        // as blank, the same rule the set filter's "(Vuoti)" applies.
         $raw = (clone $query)
-            ->select($this->jsonColumn($column, $jsonKey).' as json_value')
+            ->whereNotNull($path)
+            ->select($path.' as json_value')
             ->pluck('json_value');
 
         $values = [];
-        $hasBlanks = false;
+        $hasBlanks = (clone $query)->whereNull($path)->exists();
 
         foreach ($raw as $item) {
             $flattened = $this->flatten($item);

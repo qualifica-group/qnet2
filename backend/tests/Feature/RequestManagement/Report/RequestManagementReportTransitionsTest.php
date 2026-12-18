@@ -3,7 +3,7 @@
 use App\Enums\PersonalDataTypeEnum;
 use App\Enums\ReportStatusColumn;
 use App\Enums\WorkflowStatusGroup;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\EmploymentProfile;
 use App\Models\ExportRun;
 use App\Models\Note;
@@ -17,6 +17,7 @@ use App\Models\QuoteWorkflow;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\Registry;
 use App\Models\User;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
 use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -139,10 +140,10 @@ if (! function_exists('createReportRun')) {
         return ExportRun::factory()->create([
             'user_id' => $actor->id,
             'resource' => 'request-management-report',
+            'locale' => $locale,
             'state' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
-                'locale' => $locale,
                 'category_keys' => $categoryKeys ?? app(ReportBranchResolver::class)->keys(),
                 'row_mode' => $rowMode,
             ],
@@ -164,7 +165,7 @@ if (! function_exists('reportViewAllActor')) {
 if (! function_exists('runReportJob')) {
     function runReportJob(ExportRun $run): void
     {
-        (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+        (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
     }
 }
 

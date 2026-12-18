@@ -39,12 +39,6 @@ export const requestManagementKeys = {
   /** Query key of the active category tab's resolved G.A. labels (spec 0080), the create form's own fetch. */
   categoryManagerLabels: (moduleKey: RequestModuleKey, categoryId: number | null) =>
     [moduleKey, 'category-manager-labels', categoryId] as const,
-  /**
-   * Query key of a CSV report run's poll (spec 0106). `null` before a run
-   * exists yet — a stable, inert key `useRequestReport` disables the query on.
-   */
-  reportRun: (moduleKey: RequestModuleKey, reportRunId: number | null) =>
-    [moduleKey, 'report', reportRunId] as const,
   /** Query key of the report's selectable branches (spec 0106 rev-2). */
   reportCategories: (moduleKey: RequestModuleKey) => [moduleKey, 'report-categories'] as const,
   /** Query key of the report's selectable GA2 operators (spec 0109). */

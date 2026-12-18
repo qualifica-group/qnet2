@@ -1,8 +1,8 @@
 import { apiClient } from '@/api/client'
-import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
+import type { ApiResponse } from '@/api/types'
 import type { FilterRules } from '@/features/table/types'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
-import type { ExportSortModelItem } from '@/features/exports/types'
+import type { ExportRun, ExportRunDetail, ExportSortModelItem } from '@/features/exports/types'
 
 export const AGENT_SALES_REPORT_DOMAIN = 'agent-sales-report'
 export const AGENT_SALES_REPORT_PERMISSION = 'agent-sales-report.view'
@@ -19,20 +19,14 @@ export interface AgentSalesReportExportPayload {
   customFilterRules?: FilterRules | null
 }
 
-const FALLBACK_FILENAME: Record<AgentSalesReportExportKind, string> = {
-  details: 'report-vendite-dettagli.xlsx',
-  lines: 'report-vendite-righe.xlsx',
-}
-
-/** Downloads the workbook for the given grid state (`POST /agent-sales-report/exports/{kind}`). */
-export async function downloadAgentSalesReportExport(
+/** Starts the workbook export for the given grid state (`POST /agent-sales-report/exports/{kind}`). */
+export async function startAgentSalesReportExport(
   kind: AgentSalesReportExportKind,
   payload: AgentSalesReportExportPayload,
-): Promise<void> {
-  const response = await apiClient.post<Blob>(`/${AGENT_SALES_REPORT_DOMAIN}/exports/${kind}`, payload, {
-    responseType: 'blob',
-  })
-  const filename =
-    filenameFromContentDisposition(response.headers['content-disposition']) ?? FALLBACK_FILENAME[kind]
-  saveBlob(response.data, filename)
+): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>(
+    `/${AGENT_SALES_REPORT_DOMAIN}/exports/${kind}`,
+    payload,
+  )
+  return data.data.export_run
 }

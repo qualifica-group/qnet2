@@ -48,6 +48,11 @@ vi.mock('@/features/notifications/use-unread-badge', () => ({
   useUnreadBadge: () => useUnreadBadgeMock(),
 }))
 
+const useReadyExportsBadgeMock = vi.fn()
+vi.mock('@/features/exports/runs/use-ready-exports-badge', () => ({
+  useReadyExportsBadge: () => useReadyExportsBadgeMock(),
+}))
+
 function renderSidebar(initialPath = '/dashboard') {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -65,6 +70,8 @@ beforeAll(async () => {
 beforeEach(() => {
   useUnreadBadgeMock.mockReset()
   useUnreadBadgeMock.mockReturnValue({ count: 0, label: null, ariaLabel: '0 unread notifications' })
+  useReadyExportsBadgeMock.mockReset()
+  useReadyExportsBadgeMock.mockReturnValue({ count: 0, label: null, ariaLabel: '0 export pronti da scaricare' })
 })
 
 describe('AppSidebar — footer "Notifiche" link (spec 0150, AC-016)', () => {
@@ -113,5 +120,35 @@ describe('AppSidebar — footer "Notifiche" link (spec 0150, AC-016)', () => {
     expect(screen.getByRole('link', { name: 'Impostazioni' })).not.toHaveAttribute(
       'aria-current',
     )
+  })
+})
+
+describe('AppSidebar — footer "I miei export" link (spec 0465, AC-013)', () => {
+  it('sits between "Notifiche" and "Impostazioni" and points to /exports', () => {
+    renderSidebar()
+
+    const links = screen.getAllByRole('link', { name: /Notifiche|I miei export|Impostazioni/ })
+    expect(links.map((link) => link.textContent)).toEqual(['Notifiche', 'I miei export', 'Impostazioni'])
+    expect(screen.getByRole('link', { name: 'I miei export' })).toHaveAttribute('href', '/exports')
+  })
+
+  it('shows no badge when nothing is ready', () => {
+    renderSidebar()
+
+    expect(screen.queryByLabelText(/export pronti/i)).not.toBeInTheDocument()
+  })
+
+  it('shows the ready count as an accessible badge', () => {
+    useReadyExportsBadgeMock.mockReturnValue({ count: 3, label: '3', ariaLabel: '3 export pronti da scaricare' })
+
+    renderSidebar()
+
+    expect(screen.getByLabelText('3 export pronti da scaricare')).toHaveTextContent('3')
+  })
+
+  it('marks the link active on /exports', () => {
+    renderSidebar('/exports')
+
+    expect(screen.getByRole('link', { name: 'I miei export' })).toHaveAttribute('aria-current', 'page')
   })
 })

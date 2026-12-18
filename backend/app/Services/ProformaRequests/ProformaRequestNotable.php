@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\ProformaRequests;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Models\ProformaRequest;
 use App\Models\User;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\Contracts\NotableEntity;
+use App\Support\Notes\NoteSubjectFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Guard;
@@ -19,7 +22,7 @@ use Spatie\Permission\Models\Permission;
  * `proforma-requests.view` permission (plus super-admins). Mirrors
  * App\Services\WorkOrders\WorkOrderNotable.
  */
-final class ProformaRequestNotable implements NotableEntity
+final class ProformaRequestNotable implements DescribesNoteSubject, NotableEntity
 {
     private const VIEW_PERMISSION = 'proforma-requests.view';
 
@@ -79,6 +82,26 @@ final class ProformaRequestNotable implements NotableEntity
         $record->loadMissing('workOrder:id,code,title');
 
         return "{$record->workOrder->code} — {$record->workOrder->title}";
+    }
+
+    /**
+     * Spec 0466: the commessa (title), its offer and anagrafica, the supplier.
+     */
+    public function subject(Model $record, User $viewer, ?int $quoteId): NoteSubject
+    {
+        /** @var ProformaRequest $record */
+        $record->loadMissing([
+            'workOrder:id,code,title,registry_id',
+            'workOrder.registry:id,name',
+            'quote:id,code,title',
+            'supplier:id,name',
+        ]);
+
+        return new NoteSubject($this->label($record), [
+            'quote' => NoteSubjectFields::codeAndTitle($record->quote?->code, $record->quote?->title),
+            'registry' => $record->workOrder?->registry?->name,
+            'supplier' => $record->supplier?->name,
+        ]);
     }
 
     public function deepLinkPath(Model $record, User $recipient, ?int $quoteId): ?string

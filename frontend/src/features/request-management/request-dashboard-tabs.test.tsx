@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { RequestDashboard } from '@/features/request-management/request-dashboard'
 import { DASHBOARD_CATEGORIES, dashboardData } from '@/features/request-management/request-dashboard-fixtures'
@@ -32,8 +33,6 @@ vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportSites: (...args: unknown[]) => fetchRequestManagementReportSitesMock(...args),
   // Pulled in by the filter sheet's `useRequestReport`; no test here drives a run.
   createRequestManagementReport: vi.fn(),
-  getRequestManagementReport: vi.fn(),
-  downloadRequestManagementReport: vi.fn(),
 }))
 
 // The filter bar renders the CSV action behind `<Can>`; without this the real
@@ -71,7 +70,9 @@ beforeEach(() => {
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
   )
 }
 

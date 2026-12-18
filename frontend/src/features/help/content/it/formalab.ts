@@ -169,7 +169,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet.',
+          text: 'Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all\'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**.',
         },
         {
           type: 'list',
@@ -193,7 +193,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:',
+          text: 'Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**. È un Excel come quello del QNet precedente:',
         },
         {
           type: 'list',
@@ -205,7 +205,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina.',
+          text: 'Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Non c\'è un numero massimo di commesse: con molte commesse selezionate il file richiede più tempo. La casella nell\'intestazione della tabella seleziona tutte le commesse di ricerca e filtri, su tutte le pagine (al massimo 5.000). Con molte commesse selezionate la voce compare subito, grigia con la scritta **verifica delle commesse…**, finché QNet non ha controllato quali hanno il prospetto.',
         },
       ],
     },

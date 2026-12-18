@@ -31,6 +31,7 @@ function bulkCompleteCommandScenario(int $taskCount = 3): array
     return [$actor, $tasks, $type];
 }
 
+// REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri (--notes in ogni invocazione).
 /**
  * @param  array<int, Task>  $tasks
  */
@@ -51,6 +52,7 @@ it('closes every task and splits the total evenly, the remainder to the first on
         'ids' => bulkCompleteIds($tasks),
         'minutes' => 100,
         '--user' => $actor->email,
+        '--notes' => 'Chiusura massiva di prova',
         '--date' => '2026-11-14',
         '--force' => true,
     ])->assertExitCode(Command::SUCCESS);
@@ -71,6 +73,7 @@ it('gives each task the next consecutive slot when a start time is given', funct
         'ids' => bulkCompleteIds($tasks),
         'minutes' => 90,
         '--user' => (string) $actor->id,
+        '--notes' => 'Chiusura massiva di prova',
         '--start' => '09:00',
         '--force' => true,
     ])->assertExitCode(Command::SUCCESS);
@@ -90,6 +93,7 @@ it('closes nothing when one task cannot be completed', function () {
         'ids' => bulkCompleteIds($tasks).','.$missingId,
         'minutes' => 60,
         '--user' => $actor->email,
+        '--notes' => 'Chiusura massiva di prova',
         '--force' => true,
     ])->expectsOutputToContain('No task closed')->assertExitCode(Command::FAILURE);
 
@@ -107,6 +111,7 @@ it('refuses a user without the tasks.complete permission', function () {
         'ids' => bulkCompleteIds($tasks),
         'minutes' => 30,
         '--user' => $outsider->email,
+        '--notes' => 'Chiusura massiva di prova',
         '--force' => true,
     ])->expectsOutputToContain('tasks.complete')->assertExitCode(Command::FAILURE);
 
@@ -120,6 +125,7 @@ it('rejects invalid input before touching anything', function (array $arguments,
         'ids' => bulkCompleteIds($tasks),
         'minutes' => 60,
         '--user' => $actor->email,
+        '--notes' => 'Chiusura massiva di prova',
         '--force' => true,
         ...$arguments,
     ])->expectsOutputToContain($message)->assertExitCode(Command::FAILURE);
@@ -140,6 +146,7 @@ it('asks for confirmation and changes nothing when declined', function () {
         'ids' => bulkCompleteIds($tasks),
         'minutes' => 30,
         '--user' => $actor->email,
+        '--notes' => 'Chiusura massiva di prova',
     ])->expectsConfirmation('Close these tasks?', 'no')
         ->expectsOutputToContain('Nothing changed')
         ->assertExitCode(Command::FAILURE);

@@ -143,3 +143,39 @@ export interface UpdateNotePayload {
   body: string
   mentions?: number[]
 }
+
+/** Spec 0466: fixed keys of the record card facts, translated client-side (`notes.subject.fields.*`). */
+export const NOTE_SUBJECT_FIELD_KEYS = [
+  'status',
+  'due_date',
+  'quote',
+  'quote_status',
+  'opportunity',
+  'work_order',
+  'registry',
+  'vat_number',
+  'phone',
+  'email',
+  'referent',
+  'referent_phone',
+  'referent_email',
+  'supplier',
+  'customer',
+  'registries',
+] as const
+
+export type NoteSubjectFieldKey = (typeof NOTE_SUBJECT_FIELD_KEYS)[number]
+
+/** One fact of the card; `due_date` travels as Y-m-d. */
+export interface NoteSubjectField {
+  key: NoteSubjectFieldKey
+  value: string
+  /** Stored color token of a status (D-8), absent when it has none. */
+  color?: string
+}
+
+/** `GET /api/notes/subject` payload (spec 0466): the record a notes dialog is open on. */
+export interface NoteSubject {
+  title: string
+  fields: NoteSubjectField[]
+}

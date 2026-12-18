@@ -100,7 +100,7 @@ const guide: HelpGuide = {
       title: 'Il ruolo super-admin',
       blocks: [
         { type: 'paragraph', text: 'Il ruolo **super-admin** è un ruolo di sistema con accesso a tutto. Non si può modificare né eliminare.' },
-        { type: 'list', items: ['Solo un super-admin vede il ruolo super-admin e può assegnarlo.', 'Non si può togliere il ruolo all’ultimo super-admin rimasto, né eliminarlo.', 'Solo un super-admin accede al modulo **Migrazioni**.'] },
+        { type: 'list', items: ['Solo un super-admin vede il ruolo super-admin e può assegnarlo.', 'Non si può togliere il ruolo all’ultimo super-admin rimasto, né eliminarlo.', 'Solo un super-admin accede al modulo **Migrazioni**, quando è attivo.'] },
       ],
     },
     {

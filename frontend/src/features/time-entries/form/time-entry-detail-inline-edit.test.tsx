@@ -63,7 +63,9 @@ const UNCHANGED_PAYLOAD = {
   title: 'Rientro cliente',
   task_type_id: 1,
   minutes: 60,
-  notes: null,
+  // REQUIREMENT CHANGED (spec 0460): the default entry carries the note of the fixture and the PUT sends its category.
+  task_category_id: null,
+  notes: 'Intervento svolto presso il cliente',
   registry_id: null,
   opportunity_id: null,
   work_order_id: null,
@@ -158,7 +160,7 @@ describe('TimeEntryDetail — rows (AC-001, AC-002)', () => {
 
 describe('TimeEntryDetail — permissions and lock (AC-003)', () => {
   it('offers no pencil and no Elimina without the entry permissions', () => {
-    renderDetail(buildEntry({ permissions: { update: false, delete: false } }))
+    renderDetail(buildEntry({ permissions: { view: false, update: false, delete: false } }))
 
     expect(pencilOf('timeEntries.form.title')).not.toBeInTheDocument()
     expect(pencilOf('timeEntries.form.notes')).not.toBeInTheDocument()

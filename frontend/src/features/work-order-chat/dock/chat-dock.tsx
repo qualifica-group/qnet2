@@ -73,6 +73,8 @@ export function ChatDock() {
   return (
     <section
       aria-label={t('workOrders.chat.dock.label')}
+      // The app layout reserves the dock bar's height at the bottom of the page while this is on screen.
+      data-chat-dock=""
       className={cn('fixed right-4 bottom-0 z-40 flex items-end gap-2', anyOpen && 'max-sm:z-50')}
     >
       {windows.map((window) => {

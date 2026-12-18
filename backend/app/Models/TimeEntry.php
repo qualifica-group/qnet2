@@ -17,12 +17,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * logged it. With `task_id` set, the server IMPOSES `title` and the three
  * record links from the Task (D-5) — this model stores whatever it is given
  * by the write path, the override itself lives in the Service layer.
+ *
+ * `owns_task` (spec 0462) is DELIBERATELY absent from #[Fillable]: set by
+ * TimeEntryService when the voce creates its own Task, never client input.
  */
 #[Fillable([
     'user_id',
     'date',
     'title',
     'task_type_id',
+    'task_category_id',
     'start_time',
     'end_time',
     'minutes',
@@ -46,6 +50,7 @@ class TimeEntry extends BaseModel
         return [
             'date' => 'date:Y-m-d',
             'minutes' => 'int',
+            'owns_task' => 'boolean',
         ];
     }
 
@@ -82,6 +87,16 @@ class TimeEntry extends BaseModel
     }
 
     /**
+     * Spec 0460 D-7: imposed from the linked Task, optional on a free voce.
+     *
+     * @return BelongsTo<TaskCategory, $this>
+     */
+    public function taskCategory(): BelongsTo
+    {
+        return $this->belongsTo(TaskCategory::class);
+    }
+
+    /**
      * @return BelongsTo<Registry, $this>
      */
     public function registry(): BelongsTo
@@ -114,12 +129,32 @@ class TimeEntry extends BaseModel
     }
 
     /**
+     * Spec 0462, D-1/D-5: the voce created its linked Task and drives it.
+     * Once that Task is deleted (`task_id` nulled by the FK) the voce is a
+     * free one again.
+     */
+    public function ownsTask(): bool
+    {
+        return $this->owns_task && $this->task_id !== null;
+    }
+
+    /**
+     * Spec 0462 D-13: the note is required on a voce of the segnatempo (free,
+     * or owning its task); a voce registered on someone else's task needs none.
+     */
+    public function requiresNote(): bool
+    {
+        return $this->task_id === null || $this->owns_task;
+    }
+
+    /**
      * Whether the entry comes from a task or a work order (spec 0444 D-9):
-     * the share counted by every segnatempo report.
+     * the share counted by every segnatempo report. A voce that created its
+     * own Task counts like a free one (spec 0462, D-6).
      */
     public function isLinkedToTaskOrWorkOrder(): bool
     {
-        return $this->task_id !== null || $this->work_order_id !== null;
+        return ($this->task_id !== null && ! $this->owns_task) || $this->work_order_id !== null;
     }
 
     /**

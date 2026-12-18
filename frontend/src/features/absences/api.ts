@@ -1,5 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
+import type { ExportRun, ExportRunDetail } from '@/features/exports/types'
 import { filenameFromContentDisposition } from '@/lib/download'
 import type {
   AbsenceBalanceOverviewFilters,
@@ -112,19 +113,16 @@ export async function bulkSaveAbsenceAllowances(payload: BulkAllowancePayload): 
   return data.data
 }
 
-/** Same filters as the overview, without paging; the server streams a CSV or XLSX file. */
-export async function exportAbsenceBalanceOverview(
+/** Same filters as the overview, without paging; starts the CSV or XLSX export run. */
+export async function startAbsenceBalanceOverviewExport(
   filters: AbsenceBalanceOverviewFilters,
   format: BalanceExportFormat,
-): Promise<AbsenceAttachmentFile> {
-  const response = await apiClient.get<Blob>('/absence-balances/overview/export', {
-    params: { ...filters, format },
-    responseType: 'blob',
+): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/absence-balances/overview/export', {
+    ...filters,
+    format,
   })
-  return {
-    blob: response.data,
-    filename: filenameFromContentDisposition(response.headers['content-disposition']),
-  }
+  return data.data.export_run
 }
 
 /** Active types for the request form (authentication only). */

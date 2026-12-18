@@ -11,10 +11,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { resourceLabel } from '@/features/roles/permission-labels'
+import { usePageTitle } from '@/routes/use-crumbs'
 import { buildExportGridState } from '@/features/exports/build-export-grid-state'
-import { useExport } from '@/features/exports/use-export'
-import { ExportProgress } from '@/features/exports/export-progress'
-import type { ExportFormat } from '@/features/exports/types'
+import { createExport } from '@/features/exports/api'
+import { EXPORT_SHEET_DEFAULT_WIDTH, EXPORT_SHEET_STORAGE_KEY } from '@/features/exports/export-feedback-context'
+import { useStartExport } from '@/features/exports/use-start-export'
+import type { CreateExportPayload, ExportFormat } from '@/features/exports/types'
 import type { FilterRules, TableColumn, TableRow, WorkOrderTypeScope } from '@/features/table/types'
 import type { AdvancedFilterValues } from '@/features/table/advanced-filters/types'
 
@@ -26,13 +29,14 @@ const FORMAT_ICON: Record<ExportFormat, typeof FileText> = {
   xlsx: FileSpreadsheet,
 }
 
-/** Narrow form: the sheet opens at this width until the user resizes it. */
-const EXPORT_SHEET_DEFAULT_WIDTH = 448
+
+/** Backend limit of the export name (spec 0465 contract). */
+const MAX_LABEL_LENGTH = 120
 
 const NO_ADVANCED_FILTERS: AdvancedFilterValues = {}
 
 export interface ExportDialogProps {
-  /** Resource key that selects the backend `TableDefinition` (`/exports/{domain}`). */
+  /** Resource key selecting the backend `TableDefinition` (route segment). */
   domain: string
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -72,15 +76,17 @@ export interface ExportDialogProps {
   referentId?: number | null
   /** Row-set scope to one work order type (spec 0359 D-2); a no-op for every domain but `work-orders`. */
   workOrderType?: WorkOrderTypeScope | null
+  /** Row-set scope to one single-category tab: its rows and its `attr.*` columns. */
+  productCategoryId?: number | null
   /** Row-set scope to one parent category's branch (spec 0439: a parent category menu page). */
   productCategoryBranchId?: number | null
 }
 
 /**
- * Generic per-table export wizard (spec 0014), parametrized on `domain`.
- * Orchestration (create/poll/download) lives in `useExport`; this component
- * only captures the format choice, shows a summary of the grid state that
- * will be sent, and routes to the progress/download step once a run exists.
+ * Generic per-table export form (spec 0014, spec 0465 D-7): captures the
+ * format choice and shows a summary of the grid state that will be sent. The
+ * start (download, background notice, errors) lives in `useStartExport`; the
+ * sheet closes as soon as the run is started.
  */
 export function ExportDialog({
   domain,
@@ -96,30 +102,36 @@ export function ExportDialog({
   registryId,
   referentId,
   workOrderType,
+  productCategoryId,
   productCategoryBranchId,
 }: ExportDialogProps) {
-  const { t } = useTranslation()
-  const exportState = useExport({ domain })
+  const { t, i18n } = useTranslation()
   const [format, setFormat] = useState<ExportFormat>('csv')
 
   // Read on every render while open, never memoized: the dialog stays mounted
   // with the table, and column/sort/filter changes do not re-render it, so a
   // memo would freeze the grid state of the moment the grid became ready.
-  const gridState =
-    open && gridApi ? buildExportGridState({ gridApi, columns, search, t }) : null
+  const gridState = open && gridApi ? buildExportGridState({ gridApi, columns, search, t }) : null
+
+  const { start, isStarting } = useStartExport()
+  const pageTitle = usePageTitle()
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) {
-      exportState.reset()
-      setFormat('csv')
-    }
+    if (!next) setFormat('csv')
     onOpenChange(next)
   }
 
   const handleExport = () => {
     if (!gridState) return
-    exportState.create({
+    // Name shown in "I miei export", e.g. "Esporta Aziende": the module's name, else the page the user exports from
+    const moduleName = i18n.exists(`permissions.resources.${domain}`) ? resourceLabel(domain, i18n) : pageTitle
+    const exportLabel = `${t('exports.action')} ${moduleName ?? resourceLabel(domain, i18n)}`.slice(
+      0,
+      MAX_LABEL_LENGTH,
+    )
+    const payload: CreateExportPayload = {
       format,
+      label: exportLabel,
       columns: gridState.columns,
       sortModel: gridState.sortModel.length > 0 ? gridState.sortModel : undefined,
       filterModel:
@@ -132,18 +144,19 @@ export function ExportDialog({
       ...(registryId != null ? { registryId } : {}),
       ...(referentId != null ? { referentId } : {}),
       ...(workOrderType != null ? { work_order_type: workOrderType } : {}),
+      ...(productCategoryId != null ? { productCategoryId } : {}),
       ...(productCategoryBranchId != null ? { productCategoryBranchId } : {}),
-    })
+    }
+    start(() => createExport(domain, payload))
+    handleOpenChange(false)
   }
-
-  const exportRun = exportState.exportRun
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         className="gap-0"
         defaultWidth={EXPORT_SHEET_DEFAULT_WIDTH}
-        storageKey="sheet-width:exports"
+        storageKey={EXPORT_SHEET_STORAGE_KEY}
       >
         <SheetHeader>
           <SheetTitle>{t('exports.title')}</SheetTitle>
@@ -151,97 +164,70 @@ export function ExportDialog({
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
-          {exportRun ? (
-            <ExportProgress
-              exportRun={exportRun}
-              onDownload={exportState.download}
-              isDownloading={exportState.isDownloading}
-              downloadError={exportState.downloadError}
-              onClose={() => handleOpenChange(false)}
-            />
-          ) : (
-            <>
-              <div
-                role="radiogroup"
-                aria-label={t('exports.fields.format')}
-                className="flex gap-2"
-              >
-                {FORMATS.map((value) => {
-                  const Icon = FORMAT_ICON[value]
-                  const selected = format === value
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setFormat(value)}
-                      className={cn(
-                        // bg-card (white) lifts each option off the gray dialog
-                        // surface (bg-background); a bare border blended tone-on-tone.
-                        'flex flex-1 items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors',
-                        selected
-                          ? 'border-primary ring-1 ring-primary/40 text-foreground'
-                          : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/60',
-                      )}
-                    >
-                      <Icon aria-hidden="true" className="size-4" />
-                      {t(`exports.formats.${value}`)}
-                    </button>
-                  )
-                })}
-              </div>
-
-              {gridState ? (
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">{t('exports.stateSummary.columns')}</dt>
-                    <dd className="font-medium">{gridState.columns.length}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t('exports.stateSummary.filters')}</dt>
-                    <dd className="font-medium">
-                      {Object.keys(gridState.filterModel).length +
-                        Object.keys(advancedFilters).length}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t('exports.stateSummary.sort')}</dt>
-                    <dd className="font-medium">
-                      {gridState.sortModel.length > 0
-                        ? t('exports.stateSummary.sortActive')
-                        : t('exports.stateSummary.sortNone')}
-                    </dd>
-                  </div>
-                  <div className="col-span-2">
-                    <dt className="text-muted-foreground">{t('exports.stateSummary.search')}</dt>
-                    <dd className="truncate font-medium">
-                      {gridState.search !== ''
-                        ? gridState.search
-                        : t('exports.stateSummary.searchNone')}
-                    </dd>
-                  </div>
-                </dl>
-              ) : null}
-
-              {exportState.createError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {exportState.createError}
-                </p>
-              ) : null}
-
-              <div className="flex justify-end">
-                <Button
+          <div role="radiogroup" aria-label={t('exports.fields.format')} className="flex gap-2">
+            {FORMATS.map((value) => {
+              const Icon = FORMAT_ICON[value]
+              const selected = format === value
+              return (
+                <button
+                  key={value}
                   type="button"
-                  onClick={handleExport}
-                  disabled={exportState.isCreating || !gridState}
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setFormat(value)}
+                  className={cn(
+                    // bg-card (white) lifts each option off the gray dialog
+                    // surface (bg-background); a bare border blended tone-on-tone.
+                    'flex flex-1 items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors',
+                    selected
+                      ? 'border-primary ring-1 ring-primary/40 text-foreground'
+                      : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/60',
+                  )}
                 >
-                  <Download aria-hidden="true" />
-                  {exportState.isCreating ? t('exports.buttons.exporting') : t('exports.buttons.export')}
-                </Button>
+                  <Icon aria-hidden="true" className="size-4" />
+                  {t(`exports.formats.${value}`)}
+                </button>
+              )
+            })}
+          </div>
+
+          {gridState ? (
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-muted-foreground">{t('exports.stateSummary.columns')}</dt>
+                <dd className="font-medium">{gridState.columns.length}</dd>
               </div>
-            </>
-          )}
+              <div>
+                <dt className="text-muted-foreground">{t('exports.stateSummary.filters')}</dt>
+                <dd className="font-medium">
+                  {Object.keys(gridState.filterModel).length + Object.keys(advancedFilters).length}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('exports.stateSummary.sort')}</dt>
+                <dd className="font-medium">
+                  {gridState.sortModel.length > 0
+                    ? t('exports.stateSummary.sortActive')
+                    : t('exports.stateSummary.sortNone')}
+                </dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-muted-foreground">{t('exports.stateSummary.search')}</dt>
+                <dd className="truncate font-medium">
+                  {gridState.search !== ''
+                    ? gridState.search
+                    : t('exports.stateSummary.searchNone')}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
+
+          <div className="flex justify-end">
+            <Button type="button" onClick={handleExport} disabled={isStarting || !gridState}>
+              <Download aria-hidden="true" />
+              {isStarting ? t('exports.buttons.exporting') : t('exports.buttons.export')}
+            </Button>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

@@ -18,6 +18,7 @@ import { activityLog } from './en-activity-log'
 import { attachments } from './en-attachments'
 import { filePreview } from './en-file-preview'
 import { exports } from './en-exports'
+import { exportRuns } from './en-export-runs'
 import { table } from './en-table'
 import { identityDuplicates } from './en-identity-duplicates'
 import { referents, referentTypes } from './en-referents'
@@ -418,6 +419,7 @@ export const en = {
   imports,
   activityLog,
   exports,
+  exportRuns,
   identityDuplicates,
   referents: { ...referents, stats: moduleStats.referents },
   referentTypes,

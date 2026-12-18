@@ -179,6 +179,10 @@
     </style>
 </head>
 <body>
+    @isset($preheader)
+        {{-- Inbox preview: hidden in the message, shown by the mail client next to the subject. --}}
+        <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: transparent; opacity: 0;">{{ $preheader }}</div>
+    @endisset
     <table class="wrapper" role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
         <tr>
             <td class="wrapper-cell" align="center">

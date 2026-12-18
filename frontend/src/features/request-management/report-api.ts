@@ -1,25 +1,7 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import type { ExportFormat } from '@/features/exports/types'
-import { filenameFromContentDisposition, saveBlob } from '@/lib/download'
+import type { ExportFormat, ExportRun, ExportRunDetail } from '@/features/exports/types'
 import type { RequestReportLayout } from '@/features/request-management/report-layout'
-
-/**
- * The report's own async cycle (spec 0106 D-8), a module-owned sibling of the
- * generic `features/exports` types: the contract shape differs
- * (`file_name`/no `format`/no `row_count`), so it is not the same `ExportRun`.
- * The `ExportFormat` union IS shared with them — the backend allow-lists both
- * against the same `config('exports.formats')`.
- */
-export type RequestReportStatus = 'processing' | 'completed' | 'failed'
-
-/** Matches `ExportRunResource` as exposed by the three `/request-management/report` routes. */
-export interface RequestReportRun {
-  id: number
-  status: RequestReportStatus
-  file_name: string
-  created_at: string
-}
 
 /** One selectable branch of the report (rev-2 D-11): a config key, never a raw `product_categories` node. */
 export interface RequestReportCategory {
@@ -111,15 +93,15 @@ export interface CreateRequestReportPayload extends RequestReportFilterPayload {
   layout?: RequestReportLayout
 }
 
-/** Creates the run and dispatches the backend job (`POST {basePath}/report`). */
+/**
+ * Starts the report (`POST {basePath}/report`): the run comes back completed (small report) or
+ * processing (queued), and `useStartExport` takes it from there (spec 0465).
+ */
 export async function createRequestManagementReport(
   basePath: string,
   payload: CreateRequestReportPayload,
-): Promise<RequestReportRun> {
-  const { data } = await apiClient.post<ApiResponse<{ export_run: RequestReportRun }>>(
-    `${basePath}/report`,
-    payload,
-  )
+): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>(`${basePath}/report`, payload)
   return data.data.export_run
 }
 
@@ -163,29 +145,4 @@ export async function fetchRequestManagementReportSites(basePath: string): Promi
     `${basePath}/report/sites`,
   )
   return data.data.sites
-}
-
-/** Polls the current state of a report run (`GET {basePath}/report/{id}`). */
-export async function getRequestManagementReport(
-  basePath: string,
-  reportRunId: number,
-): Promise<RequestReportRun> {
-  const { data } = await apiClient.get<ApiResponse<{ export_run: RequestReportRun }>>(
-    `${basePath}/report/${reportRunId}`,
-  )
-  return data.data.export_run
-}
-
-/**
- * Downloads the generated CSV of a completed run
- * (`GET {basePath}/report/{id}/download`).
- */
-export async function downloadRequestManagementReport(basePath: string, reportRunId: number): Promise<void> {
-  const response = await apiClient.get<Blob>(`${basePath}/report/${reportRunId}/download`, {
-    responseType: 'blob',
-  })
-  const filename =
-    filenameFromContentDisposition(response.headers['content-disposition']) ??
-    `request-management-report-${reportRunId}.csv`
-  saveBlob(response.data, filename)
 }

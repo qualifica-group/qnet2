@@ -51,3 +51,7 @@ Schedule::command('outbound-emails:send-recurrences')->hourly()->withoutOverlapp
 // visit; it is regenerated every night (plus the deploy step and the Refresh
 // button of the Documentation page).
 Schedule::command('api-docs:warm')->dailyAt('00:00')->withoutOverlapping()->onOneServer();
+
+// Spec 0465, D-6: export files past the retention window are deleted (the runs
+// stay listed as expired); old failed runs are removed. Idempotent.
+Schedule::command('exports:prune')->dailyAt('03:45')->withoutOverlapping()->onOneServer();

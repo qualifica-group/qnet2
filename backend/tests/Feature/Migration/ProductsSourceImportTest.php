@@ -360,3 +360,27 @@ it('fails a product without a category when the "No categoria" category was neve
     expect($fresh->failed_rows)->toBe(1)
         ->and(collect($fresh->report)->pluck('message')->implode(' '))->toContain('run QualificaCatalogSeeder first');
 });
+
+// ---------------------------------------------------------------------------
+// Spec 0464, D-10 — the legacy service code WeA filters the commesse by
+// ---------------------------------------------------------------------------
+
+it('stores the legacy spec_service as the product service code, null when absent', function () {
+    seedMigrationsConfig();
+    ProductCategory::factory()->create(['old_id' => 5]);
+
+    Http::fake([
+        fakeMigrationsBaseUrl().'/products*' => Http::response([
+            'items' => [
+                ['id' => 21, 'name' => 'GOL course', 'category_id' => 5, 'spec_service' => 16],
+                ['id' => 22, 'name' => 'No code', 'category_id' => 5, 'spec_service' => null],
+            ],
+            'pagination' => ['total' => 2],
+        ]),
+    ]);
+
+    runMigrationJobFor(MigrationRun::factory()->create(['user_id' => migrationsSuperAdminActor()->id, 'source' => 'products']));
+
+    expect(Product::query()->where('old_id', 21)->value('legacy_service_code'))->toBe(16)
+        ->and(Product::query()->where('old_id', 22)->value('legacy_service_code'))->toBeNull();
+});

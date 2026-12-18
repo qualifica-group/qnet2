@@ -121,19 +121,24 @@ it('turns a commessa into a project one, or back, only with project-work-orders.
     expect($workOrder->fresh()->type)->toBe(WorkOrderType::Project);
 });
 
-it('aligns the roles: create to admin, HR and super-admin only, viewAll to nobody, re-runnable', function () {
-    $roles = collect([...ProjectWorkOrderPermissionsAlignmentSeeder::CREATOR_ROLES, 'reparto-iso'])
+// REQUIREMENT CHANGED (user decision 2026-12-17): for now create also goes to
+// every role that creates or edits Commesse.
+it('aligns the roles: create to admin, HR, super-admin and Commesse writers only, viewAll to nobody, re-runnable', function () {
+    $roles = collect([...ProjectWorkOrderPermissionsAlignmentSeeder::CREATOR_ROLES, 'reparto-iso', 'reparto-apl', 'reparto-gare', 'reparto-soa'])
         ->mapWithKeys(fn (string $name): array => [$name => Role::findOrCreate($name, 'web')]);
     $create = Permission::findOrCreate('project-work-orders.create', 'web');
     $viewAll = Permission::findOrCreate('project-work-orders.viewAll', 'web');
     $roles['reparto-iso']->givePermissionTo([$create, $viewAll]);
+    $roles['reparto-apl']->givePermissionTo(Permission::findOrCreate('work-orders.create', 'web'));
+    $roles['reparto-gare']->givePermissionTo(Permission::findOrCreate('work-orders.update', 'web'));
+    $roles['reparto-soa']->givePermissionTo(Permission::findOrCreate('work-orders.view', 'web'));
     $direct = ownPermissionsActor('project-work-orders.create', 'project-work-orders.viewAll');
 
     $this->seed(ProjectWorkOrderPermissionsAlignmentSeeder::class);
     $this->seed(ProjectWorkOrderPermissionsAlignmentSeeder::class);
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-    expect($create->roles()->pluck('name')->all())->toEqualCanonicalizing(['admin', 'reparto-hr', 'reparto-hr-senior', 'super-admin'])
+    expect($create->roles()->pluck('name')->all())->toEqualCanonicalizing(['admin', 'reparto-hr', 'reparto-hr-senior', 'super-admin', 'reparto-apl', 'reparto-gare'])
         ->and($viewAll->roles()->count())->toBe(0)
         ->and($direct->fresh()->getDirectPermissions()->pluck('name')->all())->not->toContain('project-work-orders.create', 'project-work-orders.viewAll');
 });

@@ -116,6 +116,9 @@ require_once __DIR__.'/Helpers/DocumentRequestHelpers.php';
 require_once __DIR__.'/Helpers/AssignmentNotificationHelpers.php';
 require_once __DIR__.'/Helpers/FormalabHelpers.php';
 require_once __DIR__.'/Helpers/McpLinkHelpers.php';
+require_once __DIR__.'/Helpers/TimeEntryTrackingHelpers.php';
+require_once __DIR__.'/Helpers/WeaHelpers.php';
+require_once __DIR__.'/Helpers/ExportHelpers.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -131,6 +134,11 @@ require_once __DIR__.'/Helpers/McpLinkHelpers.php';
 pest()->extend(TestCase::class)
  // ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// The Migrazioni API is off by default (MIGRATIONS_ENABLED, 2026-12-17): the engine's
+// own tests run with it on; tests/Feature/Migration/MigrationsSwitchTest.php covers it off.
+pest()->beforeEach(fn () => config(['migrations.enabled' => true]))
+    ->in('Feature/Migration');
 
 /*
 |--------------------------------------------------------------------------

@@ -4,15 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { apiClient } from '@/api/client'
-import { saveBlob } from '@/lib/download'
 import { ConfirmDialogProvider } from '@/components/confirm-dialog'
 import AccountStatementsPage from '@/pages/account-statements-page'
 import type { Statement } from '@/features/account-statements/types'
 
-vi.mock('@/api/client', () => ({ apiClient: { get: vi.fn() } }))
-vi.mock('@/lib/download', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/download')>()),
-  saveBlob: vi.fn(),
+vi.mock('@/api/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 const permissions = new Set<string>()
 vi.mock('@/features/auth/use-abilities', () => ({
@@ -118,12 +116,6 @@ function mockApi(stmt: Statement) {
     if (url === '/account-statements/balances') return envelope(BALANCES)
     if (url === '/account-statements/unassigned') return envelope(UNASSIGNED)
     if (url.endsWith('/bank-reconciliations')) return envelope([])
-    if (url.endsWith('/statement/export')) {
-      return Promise.resolve({
-        data: new Blob(['x']),
-        headers: { 'content-disposition': 'attachment; filename="estratto.xlsx"' },
-      })
-    }
     if (url.endsWith('/statement')) return envelope(stmt)
     return Promise.resolve({ data: EMPTY_FOR_SELECT })
   })
@@ -148,7 +140,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   getMock.mockReset()
-  vi.mocked(saveBlob).mockReset()
+  vi.mocked(apiClient.post).mockReset()
   permissions.clear()
   permissions.add('treasury-movements.viewAny')
 })
@@ -204,20 +196,23 @@ describe('AccountStatementsPage (AC-021)', () => {
     expect(screen.getByText('Purchase invoice P-11')).toBeInTheDocument()
   })
 
-  it('hides Export without treasury-movements.export and downloads through the client with it', async () => {
+  it('hides Export without treasury-movements.export and starts the export through the client with it', async () => {
     mockApi(statement(false))
     const first = renderPage('/account-statements?account=5')
     await screen.findByText('Closing balance')
     expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
     first.unmount()
 
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { success: true, message: 'OK', data: { export_run: { status: 'completed' } } },
+    })
     permissions.add('treasury-movements.export')
     renderPage('/account-statements?account=5')
     fireEvent.click(await screen.findByRole('button', { name: 'Export' }))
 
-    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'estratto.xlsx'))
-    const exportCall = getMock.mock.calls.find(([url]) => url === '/financial-accounts/5/statement/export')
-    expect(exportCall?.[1]).toMatchObject({ responseType: 'blob' })
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith('/financial-accounts/5/statement/export', expect.any(Object)),
+    )
   })
 
   it('asks to narrow the period on a 422', async () => {

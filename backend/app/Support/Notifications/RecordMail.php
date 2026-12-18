@@ -43,10 +43,13 @@ final class RecordMail
      * @param  ?string  $path  internal SPA path, null when the recipient may
      *                         not open the record: no button then, since a
      *                         CTA that lands on a 403 is worse than none
+     * @param  ?string  $preheader  the hidden text mail clients show next to the
+     *                              subject in the inbox list; without it they
+     *                              show the first visible words (header, greeting)
      */
-    public static function compose(MailMessage $mail, string|array $lead, array $details, ?string $path): MailMessage
+    public static function compose(MailMessage $mail, string|array $lead, array $details, ?string $path, ?string $preheader = null): MailMessage
     {
-        return self::build($mail, $lead, $details, $path, [self::HTML_VIEW, self::TEXT_VIEW], []);
+        return self::build($mail, $lead, $details, $path, [self::HTML_VIEW, self::TEXT_VIEW], $preheader === null ? [] : ['preheader' => $preheader]);
     }
 
     /**

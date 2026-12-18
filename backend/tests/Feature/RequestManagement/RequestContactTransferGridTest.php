@@ -85,6 +85,8 @@ it('the work panel exposes is_transferred and transferred_from {id,label}, null 
 
 it('the grid sorts, boolean-filters and exports the is_transferred column (AC-019/AC-020/AC-021)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
 
     // Spec 0130, D-7 (declared change): ExportController now authorizes this
     // domain's export against its OWN `request-management.export` ability,

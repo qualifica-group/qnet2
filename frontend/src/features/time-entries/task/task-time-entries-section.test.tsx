@@ -57,6 +57,8 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number }): TimeEntry {
     user: { id: 1, name: 'Mario Rossi' },
     title: 'Task Demo',
     task_type: { id: 1, name: 'Attività', color: 'blue', icon: 'clipboard-list' },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: null,
     end_time: null,
     minutes: 30,
@@ -65,10 +67,12 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number }): TimeEntry {
     opportunity: null,
     work_order: null,
     task: { id: TASK_ID, title: 'Task Demo' },
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T08:00:00Z',
     updated_at: '2026-09-14T08:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }
@@ -183,12 +187,16 @@ describe('TaskTimeEntriesSection — create submits the task-scoped payload', ()
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '00:45' },
     })
+    // REQUIREMENT CHANGED (spec 0460): the note is mandatory (>= 10 characters) and goes in the payload.
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
+      target: { value: 'Verifica del lavoro svolto' },
+    })
     fireEvent.click(screen.getByRole('button', { name: label('timeEntries.task.addButton') }))
 
     await waitFor(() => expect(createTaskTimeEntryMock).toHaveBeenCalled())
     const [calledTaskId, payload] = createTaskTimeEntryMock.mock.calls[0] as [number, Record<string, unknown>]
     expect(calledTaskId).toBe(TASK_ID)
-    expect(payload).toMatchObject({ task_type_id: 1, minutes: 45 })
+    expect(payload).toMatchObject({ task_type_id: 1, minutes: 45, notes: 'Verifica del lavoro svolto' })
     expect(payload).not.toHaveProperty('title')
     expect(payload).not.toHaveProperty('registry_id')
 
@@ -200,8 +208,8 @@ describe('TaskTimeEntriesSection — create submits the task-scoped payload', ()
 
 describe('TaskTimeEntriesSection — row menu and delete', () => {
   it('gates the row menu on the entry\'s own permissions and confirms before deleting', async () => {
-    const editableEntry = buildEntry({ id: 1, notes: 'Modificabile', permissions: { update: true, delete: true } })
-    const readOnlyEntry = buildEntry({ id: 2, notes: 'Sola lettura', permissions: { update: false, delete: false } })
+    const editableEntry = buildEntry({ id: 1, notes: 'Modificabile', permissions: { view: true, update: true, delete: true } })
+    const readOnlyEntry = buildEntry({ id: 2, notes: 'Sola lettura', permissions: { view: false, update: false, delete: false } })
     fetchTaskTimeEntriesMock.mockResolvedValue(buildResponse({ items: [editableEntry, readOnlyEntry] }))
     deleteTimeEntryMock.mockResolvedValue(undefined)
     render(<TaskTimeEntriesSection taskId={TASK_ID} />, { wrapper: wrapper() })

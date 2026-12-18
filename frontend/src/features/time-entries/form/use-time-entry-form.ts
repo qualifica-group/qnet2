@@ -33,6 +33,7 @@ import type {
   TimeEntry,
   UpdateTimeEntryPayload,
 } from '@/features/time-entries/types'
+import { noteForPayload } from '@/features/time-entries/time-entry-notes'
 
 /**
  * Server-side field names mapped back onto the form for 422 handling.
@@ -76,6 +77,7 @@ function createDefaults(defaultDate: string | undefined): TimeEntryFormValues {
     title: '',
     date: defaultDate ?? getTodayDateKey(),
     task_type_id: null,
+    task_category_id: null,
     start_time: null,
     end_time: null,
     minutes: null,
@@ -93,6 +95,7 @@ function editDefaults(entry: TimeEntry): TimeEntryFormValues {
     title: entry.title,
     date: entry.date,
     task_type_id: entry.task_type.id,
+    task_category_id: entry.task_category?.id ?? null,
     start_time: entry.start_time,
     end_time: entry.end_time,
     minutes: entry.minutes,
@@ -100,7 +103,8 @@ function editDefaults(entry: TimeEntry): TimeEntryFormValues {
     registry_id: entry.registry?.id ?? null,
     opportunity_id: entry.opportunity?.id ?? null,
     work_order_id: entry.work_order?.id ?? null,
-    task_id: entry.task?.id ?? null,
+    // Spec 0462 D-3: a voce that owns its task is edited as a free one.
+    task_id: entry.owns_task ? null : (entry.task?.id ?? null),
     work_order_stage_id: entry.work_order_stage?.id ?? null,
   }
 }
@@ -112,7 +116,7 @@ function optionalTime(value: string | null): string | undefined {
 
 /**
  * Builds the wire payload from form values. With a task linked (D-5), the
- * title/links are OMITTED rather than sent stale: the server derives and
+ * title/links (and the category, spec 0460 D-7) are OMITTED rather than sent stale: the server derives and
  * imposes them from the task regardless, and the editor never even shows the
  * form's own values for those fields while locked (see `time-entry-fields`).
  */
@@ -123,10 +127,11 @@ function buildPayload(values: TimeEntryFormValues): UpdateTimeEntryPayload {
     date: values.date,
     title: isTaskLinked ? undefined : values.title.trim(),
     task_type_id: values.task_type_id as number,
+    task_category_id: isTaskLinked ? undefined : values.task_category_id,
     start_time: optionalTime(values.start_time),
     end_time: optionalTime(values.end_time),
     minutes: values.minutes as number,
-    notes: values.notes && values.notes.trim() !== '' ? values.notes : null,
+    notes: noteForPayload(values.notes),
     registry_id: isTaskLinked ? undefined : values.registry_id,
     opportunity_id: isTaskLinked ? undefined : values.opportunity_id,
     work_order_id: isTaskLinked ? undefined : values.work_order_id,
@@ -156,13 +161,18 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
     values: isEdit ? defaultValues : undefined,
     resetOptions: { keepDirtyValues: true },
   })
-  const schema = useMemo(() => buildTimeEntrySchema(t), [t])
-  useEffect(() => {
-    resolverRef.current = zodResolver(schema)
-  }, [schema])
 
   const taskId = useWatch({ control: form.control, name: 'task_id' })
   const isTaskLinked = taskId !== null
+  // Spec 0462 D-13: a voce kept on a task it does not own (its own task is never a
+  // form value, see `editDefaults`) was registered from that task: no note needed.
+  const notesRequired = !isTaskLinked
+  const schema = useMemo(() => buildTimeEntrySchema(t, notesRequired), [t, notesRequired])
+  useEffect(() => {
+    resolverRef.current = zodResolver(schema)
+  }, [schema])
+  // Spec 0462 D-7: a new voce creates its own task, so only an older voce keeps the task picker.
+  const showTaskPicker = mode.type === 'edit' && !mode.entry.owns_task
 
   // D-5: with a task linked, title/registry/opportunity/work_order are READ
   // from the task's own detail, not from the form's own (possibly stale or
@@ -188,6 +198,7 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
     form.setValue('registry_id', linkedTask.registry_id, { shouldDirty: false })
     form.setValue('opportunity_id', linkedTask.opportunity_id, { shouldDirty: false })
     form.setValue('work_order_id', linkedTask.work_order_id, { shouldDirty: false })
+    form.setValue('task_category_id', linkedTask.task_category_id, { shouldDirty: false })
   }, [isTaskLinked, taskQuery.data, form])
 
   // D-5: choosing a Cliente clears both dependent links — it may no longer
@@ -277,6 +288,8 @@ export function useTimeEntryForm({ mode, onSuccess }: UseTimeEntryFormArgs) {
   return {
     form,
     isTaskLinked,
+    showTaskPicker,
+    notesRequired,
     taskQuery,
     serverError,
     clearServerError: () => setServerError(null),

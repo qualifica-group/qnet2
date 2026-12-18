@@ -1,16 +1,20 @@
 <?php
 
 use App\Imports\Support\SpreadsheetReader;
+use App\Jobs\GenerateExportJob;
 use App\Models\ChartAccount;
 use App\Models\CostType;
 use App\Models\RevenueType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->withHeader('Accept-Language', 'it');
     resetChartOfAccounts();
 });
@@ -24,7 +28,7 @@ if (! function_exists('chartExportTable')) {
     function chartExportTable(TestResponse $response, string $extension): array
     {
         $path = sys_get_temp_dir().'/chart-export-'.uniqid().'.'.$extension;
-        copy($response->getFile()->getPathname(), $path);
+        file_put_contents($path, $response->streamedContent());
 
         $reader = new SpreadsheetReader;
         $headers = array_column($reader->analyze($path)->columns, 'name');
@@ -51,7 +55,7 @@ it('AC-001: exports the whole chart in tree order, without the unplaced cost typ
     seedChartForExport();
     Sanctum::actingAs(chartUserWith(['chart-accounts.export']));
 
-    $response = $this->get('/api/chart-of-accounts/export?format=xlsx', ['Accept' => 'application/json'])->assertOk();
+    $response = downloadStartedExport($this->postJson('/api/chart-of-accounts/export', ['format' => 'xlsx']));
     [$headers, $rows] = chartExportTable($response, 'xlsx');
 
     expect($headers)->toBe(['Livello', 'Codice', 'Codice padre', 'Nome', 'Descrizione', 'Tipo', 'Natura', 'Colore', 'Attivo'])
@@ -71,27 +75,27 @@ it('AC-002: the csv export has the same content as the xlsx one', function () {
     seedChartForExport();
     Sanctum::actingAs(chartUserWith(['chart-accounts.export']));
 
-    $xlsx = chartExportTable($this->get('/api/chart-of-accounts/export?format=xlsx')->assertOk(), 'xlsx');
-    $csvResponse = $this->get('/api/chart-of-accounts/export?format=csv')->assertOk();
+    $xlsx = chartExportTable(downloadStartedExport($this->postJson('/api/chart-of-accounts/export', ['format' => 'xlsx'])), 'xlsx');
+    $csvResponse = downloadStartedExport($this->postJson('/api/chart-of-accounts/export', ['format' => 'csv']));
 
     expect(chartExportTable($csvResponse, 'csv'))->toBe($xlsx)
         ->and($csvResponse->headers->get('content-type'))->toContain('text/csv');
 });
 
-it('AC-002: refuses a missing or unknown format with 422', function (string $query) {
+it('AC-002: refuses a missing, unknown or non tabular format with 422', function (array $body) {
     Sanctum::actingAs(chartUserWith(['chart-accounts.export']));
 
-    $this->getJson('/api/chart-of-accounts/export'.$query)
+    $this->postJson('/api/chart-of-accounts/export', $body)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('format');
-})->with(['missing' => [''], 'unknown' => ['?format=pdf']]);
+})->with(['missing' => [[]], 'unknown' => [['format' => 'pdf']], 'zip' => [['format' => 'zip']]]);
 
 it('writes headers and values in the language of the user', function () {
     seedChartForExport();
     Sanctum::actingAs(chartUserWith(['chart-accounts.export']));
     $this->withHeader('Accept-Language', 'en');
 
-    [$headers, $rows] = chartExportTable($this->get('/api/chart-of-accounts/export?format=csv')->assertOk(), 'csv');
+    [$headers, $rows] = chartExportTable(downloadStartedExport($this->postJson('/api/chart-of-accounts/export', ['format' => 'csv'])), 'csv');
 
     expect($headers)->toBe(['Level', 'Code', 'Parent code', 'Name', 'Description', 'Kind', 'Nature', 'Color', 'Active'])
         ->and($rows[0])->toBe(['Group', 'G10', '', 'Costi servizi', 'Servizi', 'Cost', '', '', 'Yes'])
@@ -101,11 +105,11 @@ it('writes headers and values in the language of the user', function () {
 it('AC-003: refuses the export without chart-accounts.export', function () {
     Sanctum::actingAs(chartUserWith(['chart-accounts.view', 'chart-accounts.import']));
 
-    $this->getJson('/api/chart-of-accounts/export?format=csv')->assertForbidden();
+    $this->postJson('/api/chart-of-accounts/export', ['format' => 'csv'])->assertForbidden();
 });
 
 it('AC-003: requires authentication', function () {
-    $this->getJson('/api/chart-of-accounts/export?format=csv')->assertUnauthorized();
+    $this->postJson('/api/chart-of-accounts/export', ['format' => 'csv'])->assertUnauthorized();
 });
 
 it('AC-011: the tree exposes the export and import abilities', function () {
@@ -120,4 +124,17 @@ it('AC-011: the tree exposes the export and import abilities', function () {
     $this->getJson('/api/chart-of-accounts/tree')->assertOk()
         ->assertJsonPath('data.abilities.chart_accounts.export', false)
         ->assertJsonPath('data.abilities.chart_accounts.import', true);
+});
+
+it('spec 0465: above exports.sync_max_rows the chart export starts in the background', function () {
+    seedChartForExport();
+    Queue::fake();
+    config(['exports.sync_max_rows' => 0]);
+    Sanctum::actingAs(chartUserWith(['chart-accounts.export']));
+
+    $this->postJson('/api/chart-of-accounts/export', ['format' => 'xlsx'])->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
+
+    Queue::assertPushed(GenerateExportJob::class);
 });

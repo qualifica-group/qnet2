@@ -34,7 +34,6 @@ export const chartOfAccounts = {
     label: 'Esporta',
     excel: 'Excel (.xlsx)',
     csv: 'CSV (.csv)',
-    error: 'Impossibile esportare il piano dei conti. Riprova.',
   },
   import: {
     label: 'Importa',

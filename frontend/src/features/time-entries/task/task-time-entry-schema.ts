@@ -6,15 +6,15 @@
  * (`POST /api/tasks/{task}/time-entries`) never accepts title/links — the
  * server derives both from the task. A dedicated schema instead of reusing
  * `buildTimeEntrySchema` (which requires `title` when `task_id` is null,
- * always the case here since the task is never a form field).
+ * always the case here since the task is never a form field). The note is
+ * optional (spec 0462 D-13): the task already says what was done.
  */
 
 import { z } from 'zod'
 import type { TFunction } from 'i18next'
 import { timeValueToMinutes } from '@/features/time-entries/time-entry-format'
+import { NOTES_MAX_LENGTH } from '@/features/time-entries/time-entry-notes'
 
-/** `notes` column limit (data_contract), mirrors `form/time-entry-schema.ts`. */
-const NOTES_MAX_LENGTH = 5000
 /** `minutes` bounds (D-6/AC-003): 1..1440. */
 const MIN_MINUTES = 1
 const MAX_MINUTES = 1440
@@ -76,6 +76,7 @@ export function buildTaskTimeEntrySchema(t: TFunction) {
       title: z.string(),
       date: z.string(),
       task_type_id: z.number().nullable(),
+      task_category_id: z.number().nullable(),
       start_time: z.string().nullable(),
       end_time: z.string().nullable(),
       minutes: z.number().nullable(),

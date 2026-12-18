@@ -11,6 +11,7 @@ import ModuleDetailPage from '@/features/modules/module-detail-page'
 
 const DashboardPage = lazyRoute(() => import('@/pages/dashboard-page'))
 const NotificationsPage = lazyRoute(() => import('@/pages/notifications-page'))
+const ExportsPage = lazyRoute(() => import('@/pages/exports-page'))
 const AiAssistantPage = lazyRoute(() => import('@/pages/ai-assistant-page'))
 const UsersPage = lazyRoute(() => import('@/pages/users-page'))
 const RolesPage = lazyRoute(() => import('@/pages/roles-page'))
@@ -103,6 +104,11 @@ export const APP_CHILD_ROUTES: RouteObject[] = [
   {
     path: 'notifications',
     element: <NotificationsPage />,
+  },
+  // No `<Can>` gate (spec 0465, D-8): every signed-in user sees their own exports.
+  {
+    path: 'exports',
+    element: <ExportsPage />,
   },
   {
     path: 'ai-assistant',

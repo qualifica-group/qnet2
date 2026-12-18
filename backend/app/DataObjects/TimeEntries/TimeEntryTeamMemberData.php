@@ -22,6 +22,7 @@ final readonly class TimeEntryTeamMemberData
      * @param  list<array{id: int, name: string, is_manager: bool}>  $businessFunctions
      * @param  array{percentage: int, working_days: int, tracked_days: int}  $coverage
      * @param  array{task_type: array{id: int, name: string, color: ?string, icon: ?string}, minutes: int, percentage: int}|null  $primaryCluster
+     * @param  array{tracked_minutes: int, tracked_days: int, entry_count: int, work_order_entry_count: int, work_order_entry_percentage: int|null, missing_note_count: int}  $activity  spec 0460 D-6, every day of the period
      */
     public function __construct(
         public User $user,
@@ -31,5 +32,6 @@ final readonly class TimeEntryTeamMemberData
         public ?OperationalSite $operationalSite,
         public array $coverage,
         public ?array $primaryCluster,
+        public array $activity,
     ) {}
 }

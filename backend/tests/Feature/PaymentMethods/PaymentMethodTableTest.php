@@ -181,6 +181,8 @@ it('columns: the delete action config carries confirm=true and type=danger (AC-0
 
 it('export: payment-methods is registered in the generic export engine, no dedicated code (AC-055)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = paymentMethodUserWith(['export']);
     Sanctum::actingAs($actor);
 

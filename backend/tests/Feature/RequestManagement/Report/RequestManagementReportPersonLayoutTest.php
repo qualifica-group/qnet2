@@ -2,7 +2,7 @@
 
 use App\Enums\ExportFormat;
 use App\Enums\WorkflowStatusGroup;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -11,7 +11,7 @@ use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\User;
-use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
@@ -59,16 +59,16 @@ beforeEach(function () {
         $run = ExportRun::factory()->create([
             'user_id' => $this->actor->id,
             'resource' => 'request-management-report',
+            'locale' => 'it',
             'format' => ExportFormat::Csv,
             'state' => [
                 'date_from' => now()->subDay()->toDateString(),
                 'date_to' => now()->addDay()->toDateString(),
-                'locale' => 'it',
                 'row_mode' => 'all',
                 ...$state,
             ],
         ]);
-        (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+        (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
         $lines = array_filter(explode("\n", trim(Storage::disk('local')->get($run->fresh()->file_path), "\xEF\xBB\xBF\n")));
 

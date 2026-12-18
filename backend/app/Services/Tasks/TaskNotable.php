@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use App\Services\TimeEntries\TimeEntrySubordinateResolver;
 use App\Services\WorkOrders\WorkOrderNotable;
+use App\Support\Notes\NoteSubjectFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Permission\Guard;
@@ -37,7 +40,7 @@ use Spatie\Permission\Models\Permission;
  * container-resolved object, not a static one: nothing in the
  * `permissions:sync` path ever constructs it.
  */
-final class TaskNotable implements EnlistsMentionedUsers, NotableEntity
+final class TaskNotable implements DescribesNoteSubject, EnlistsMentionedUsers, NotableEntity
 {
     public const string VIEW_PERMISSION = 'tasks.view';
 
@@ -161,6 +164,37 @@ final class TaskNotable implements EnlistsMentionedUsers, NotableEntity
     {
         /** @var Task $record */
         return (string) $record->title;
+    }
+
+    /**
+     * Spec 0466: anagrafica and referent fall back to the linked opportunity's,
+     * then (anagrafica only) the linked commessa's (D-6).
+     */
+    public function subject(Model $record, User $viewer, ?int $quoteId): NoteSubject
+    {
+        /** @var Task $record */
+        $record->loadMissing([
+            'taskStatus:id,name,color',
+            'registry:id,name',
+            'referent',
+            'opportunity:id,name,registry_id,referent_id',
+            'opportunity.registry:id,name',
+            'opportunity.referent',
+            'workOrder:id,code,title,registry_id',
+            'workOrder.registry:id,name',
+        ]);
+
+        $opportunity = $record->opportunity;
+        $workOrder = $record->workOrder;
+
+        return new NoteSubject($this->label($record), [
+            'status' => $record->taskStatus?->name,
+            'due_date' => $record->end_date?->format('Y-m-d'),
+            'opportunity' => $opportunity?->name,
+            'work_order' => NoteSubjectFields::codeAndTitle($workOrder?->code, $workOrder?->title),
+            'registry' => ($record->registry ?? $opportunity?->registry ?? $workOrder?->registry)?->name,
+            ...NoteSubjectFields::referent($record->referent ?? $opportunity?->referent, $viewer),
+        ], ['status' => $record->taskStatus?->color]);
     }
 
     /**

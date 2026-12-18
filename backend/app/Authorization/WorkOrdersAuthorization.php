@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Authorization;
 
+use App\Enums\WorkOrderType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\WorkOrders\Chat\WorkOrderChatAccess;
+use App\Services\WorkOrders\WorkOrderTypeAccess;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -127,6 +129,18 @@ class WorkOrdersAuthorization extends AbstractResourceAuthorization
             'product_lines' => $references,
             'product_ids' => $references,
         ];
+    }
+
+    /**
+     * In create context a commessa of either type may be written: a project one
+     * is created with `project-work-orders.create` (user decision 2026-12-09),
+     * and the "Nuova commessa di progetto" form reads this very metadata. The
+     * type actually submitted is still authorized by WorkOrderPolicy::create.
+     */
+    protected function actorMayWrite(User $actor, ?Model $model): bool
+    {
+        return parent::actorMayWrite($actor, $model)
+            || ($model === null && $actor->can(WorkOrderTypeAccess::createPermission(WorkOrderType::Project)));
     }
 
     /**

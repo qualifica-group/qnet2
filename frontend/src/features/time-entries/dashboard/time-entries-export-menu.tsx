@@ -46,13 +46,13 @@ export function TimeEntriesExportMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button aria-label={t('timeEntries.export.menu')} type="button" variant="default" size="icon">
-            <Download className="size-4" aria-hidden="true" />
+          <Button aria-label={t('timeEntries.export.menu')} type="button" variant="default" size="icon-sm" className="size-7">
+            <Download className="size-3.5" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
-            disabled={!canExport || defaultUserId === null || exportState.isExportingFiltered}
+            disabled={!canExport || defaultUserId === null || exportState.isStarting}
             onSelect={() => exportState.exportFiltered()}
           >
             {t('timeEntries.export.filtered')}
@@ -62,7 +62,7 @@ export function TimeEntriesExportMenu({
           </DropdownMenuItem>
           {canExportActiveUsers ? (
             <DropdownMenuItem
-              disabled={exportState.isExportingActiveUsers}
+              disabled={exportState.isStarting}
               onSelect={() => exportState.exportActiveUsers()}
             >
               {t('timeEntries.export.activeUsers')}

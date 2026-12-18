@@ -3,12 +3,10 @@
 namespace App\Services;
 
 use App\Authorization\LegacyIdVisibility;
-use App\Enums\ExportFormat;
-use App\Enums\ExportStatus;
 use App\Enums\WorkOrderType;
 use App\Exports\ExportValueFormatter;
 use App\Exports\ExportWriterFactory;
-use App\Jobs\GenerateExportJob;
+use App\Exports\Runs\ExportKind;
 use App\Models\ExportRun;
 use App\Models\User;
 use App\Services\Table\TableQueryBuilder;
@@ -20,20 +18,16 @@ use App\Tables\RegistryScopable;
 use App\Tables\TableDefinition;
 use App\Tables\TableRegistry;
 use App\Tables\WorkOrders\QuoteScopedTableDefinition;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
- * Business logic for the generic per-table export engine (spec 0014): create
- * the ExportRun + dispatch the async job (start), then stream the frozen grid
- * state into the chosen format via the shared TableQueryBuilder + the
- * pluggable ExportWriter (generate, invoked by GenerateExportJob). Mirrors
- * ImportService's disk-write conventions (private disk, uuid path).
+ * The export kind of every table of config/tables.php (spec 0014, 0465 D-1):
+ * the frozen grid state streamed into the chosen format via the shared
+ * TableQueryBuilder + the pluggable ExportWriter. Started by ExportRunner,
+ * written by ExportRunGenerator (inside the request or on the exports queue).
  */
-class ExportService
+class ExportService implements ExportKind
 {
     public function __construct(
         private readonly TableRegistry $tableRegistry,
@@ -43,60 +37,67 @@ class ExportService
     ) {}
 
     /**
-     * @param  array{columns: array<int, array{colId: string, header: string}>, sortModel?: array<int, array<string, mixed>>, filterModel?: array<string, array<string, mixed>>, advancedFilters?: array<string, mixed>, customFilterRules?: array<string, mixed>|null, search?: string|null, opportunityId?: int|null, quoteId?: int|null, registryId?: int|null, referentId?: int|null, work_order_type?: string|null}  $state
+     * The rows the grid query returns, up to the export cap (the file stops there).
      */
-    public function start(User $actor, TableDefinition $definition, array $state, ExportFormat $format): ExportRun
+    public function estimate(ExportRun $run, User $actor): ?int
     {
-        // Step 1: build the client-facing filename from the domain + today's date.
-        $filename = "{$definition->domain()}-".now()->format('Y-m-d').'.'.$format->extension();
+        return min($this->scopedQuery($run)['query']->count(), (int) config('exports.max_rows'));
+    }
 
-        // Step 2: persist the run (frozen state) as `processing`. Keyed by the grid
-        // DOMAIN, not resource(): a grid may share its permission resource with another
-        // (project-work-orders -> work-orders) and generate() must re-resolve THAT grid.
-        /** @var ExportRun $run */
-        $run = DB::transaction(fn (): ExportRun => ExportRun::create([
-            'resource' => $definition->domain(),
-            'user_id' => $actor->id,
-            'status' => ExportStatus::Processing,
-            'format' => $format,
-            'original_filename' => $filename,
-            'state' => $state,
-        ]));
-
-        // Step 3: dispatch the async generation job.
-        GenerateExportJob::dispatch($run->id);
-
-        return $run;
+    public function syncLimit(): int
+    {
+        return (int) config('exports.sync_max_rows');
     }
 
     /**
-     * Invoked by GenerateExportJob: resolve the definition + actor, build the
-     * exact filtered/sorted query the grid would show, stream it in constant
-     * memory into the chosen writer, then persist the result.
+     * Streams the exact filtered/sorted query the grid shows, in constant memory, into the run's format.
      */
-    public function generate(ExportRun $run): void
+    public function write(ExportRun $run, User $actor, string $path): int
     {
-        // Step 1: resolve the definition + the actor that started the run.
-        $definition = $this->tableRegistry->resolve($run->resource);
-        /** @var User $actor */
-        $actor = User::query()->findOrFail($run->user_id);
-
-        // Row-scoped definitions read the actor off the auth guard inside
-        // baseQuery() (RequestManagementScope, WorkOrderVisibilityScope), and
-        // those scopes are fail-closed: on a real queue connection there is no
-        // authenticated user in this job, so without this the export of a
-        // scoped resource would silently come out EMPTY instead of scoped.
-        // The queue worker forgets the guards after every job.
-        Auth::setUser($actor);
-
-        /** @var array{columns: array<int, array{colId: string, header: string}>, sortModel?: array<int, array<string, mixed>>, filterModel?: array<string, array<string, mixed>>, advancedFilters?: array<string, mixed>, customFilterRules?: array<string, mixed>|null, search?: string|null, opportunityId?: int|null, quoteId?: int|null, registryId?: int|null, referentId?: int|null, work_order_type?: string|null, productCategoryBranchId?: int|null} $state */
+        // Step 1: the grid query, as the actor (the generator set the auth guard)
+        ['definition' => $definition, 'query' => $query] = $this->scopedQuery($run);
+        /** @var array{columns: array<int, array{colId: string, header: string}>} $state */
         $state = $run->state;
         $columns = $state['columns'];
 
-        // Step 2: re-apply the row scope frozen at request time (spec 0067,
-        // D-5; spec 0095, D-8) — the state, not the request, is the only
-        // thing that survives the async hop into this job, so the setter is
-        // invoked here, never in the controller.
+        // Step 2: header row, from the frozen state's client-resolved labels
+        $writer = $this->writerFactory->make($run->format);
+        $writer->open($path);
+        $writer->writeHeaders(array_map(static fn (array $column): string => $column['header'], $columns));
+
+        // Step 3: stream the query capped at max_rows: breaking the loop stops the lazy cursor
+        $columnTypes = $this->columnTypesById($definition);
+        $maxRows = (int) config('exports.max_rows');
+        $rowCount = 0;
+
+        foreach ($query->lazy((int) config('exports.chunk_size')) as $model) {
+            if ($rowCount >= $maxRows) {
+                break;
+            }
+
+            /** @var Model $model */
+            $mapped = LegacyIdVisibility::attachToRow($definition->mapRow($actor, $model), $model, $actor);
+            $writer->writeRow($this->formatRow($mapped, $columns, $columnTypes));
+            $rowCount++;
+        }
+
+        $writer->close();
+
+        return $rowCount;
+    }
+
+    /**
+     * The definition of the run's grid with the row scope frozen at request time re-applied (spec 0067 D-5, 0095
+     * D-8, 0199, 0336, 0359, 0439): the state, not the request, is what survives the hop into a queued job.
+     *
+     * @return array{definition: TableDefinition, query: Builder<Model>}
+     */
+    private function scopedQuery(ExportRun $run): array
+    {
+        $definition = $this->tableRegistry->resolve($run->resource);
+        /** @var array{columns: array<int, array{colId: string, header: string}>, sortModel?: array<int, array<string, mixed>>, filterModel?: array<string, array<string, mixed>>, advancedFilters?: array<string, mixed>, customFilterRules?: array<string, mixed>|null, search?: string|null, opportunityId?: int|null, quoteId?: int|null, registryId?: int|null, referentId?: int|null, work_order_type?: string|null, productCategoryId?: int|null, productCategoryBranchId?: int|null} $state */
+        $state = $run->state;
+
         if ($definition instanceof OpportunityScopedTableDefinition && ($state['opportunityId'] ?? null) !== null) {
             $definition->scopeToOpportunity($state['opportunityId']);
         }
@@ -117,9 +118,10 @@ class ExportService
             $definition->scopeToReferent($state['referentId']);
         }
 
-        // Spec 0439: the parent category of the menu page the export started from.
-        if ($definition instanceof ProductCategoryScopable && ($state['productCategoryBranchId'] ?? null) !== null) {
-            $definition->scopeToProductCategoryBranch($state['productCategoryBranchId']);
+        // The category tab (or, spec 0439, the parent category of the menu page) the export started from.
+        if ($definition instanceof ProductCategoryScopable) {
+            $definition->scopeToProductCategory($state['productCategoryId'] ?? null);
+            $definition->scopeToProductCategoryBranch($state['productCategoryBranchId'] ?? null);
         }
 
         // The flexible columns follow the saved filters' category (spec 0374, D-3).
@@ -127,50 +129,8 @@ class ExportService
             $definition->scopeAttributeColumnsForRows($state['advancedFilters'] ?? []);
         }
 
-        // Step 3: build the query exactly as the grid would (allow-listed
-        // filter/search/sort — shared with the interactive TableService).
-        $query = $this->queryBuilder->build($definition, $state);
-
-        // Step 4: open the writer on a private, non-guessable path. The
-        // writer implementations write straight to the filesystem (never
-        // through Storage::put()), so the destination directory must exist
-        // up front.
-        $disk = Storage::disk((string) config('exports.disk'));
-        $directory = (string) config('exports.directory');
-        $disk->makeDirectory($directory);
-
-        $writer = $this->writerFactory->make($run->format);
-        $path = $directory.'/'.Str::uuid().'.'.$run->format->extension();
-        $writer->open($disk->path($path));
-
-        // Step 5: header row, from the frozen state's client-resolved labels.
-        $writer->writeHeaders(array_map(static fn (array $column): string => $column['header'], $columns));
-
-        // Step 6: stream the query (constant memory), capped at max_rows —
-        // breaking the loop stops the lazy cursor from fetching further pages.
-        $columnTypes = $this->columnTypesById($definition);
-        $maxRows = (int) config('exports.max_rows');
-        $rowCount = 0;
-
-        foreach ($query->lazy((int) config('exports.chunk_size')) as $model) {
-            if ($rowCount >= $maxRows) {
-                break;
-            }
-
-            /** @var Model $model */
-            $mapped = LegacyIdVisibility::attachToRow($definition->mapRow($actor, $model), $model, $actor);
-            $writer->writeRow($this->formatRow($mapped, $columns, $columnTypes));
-            $rowCount++;
-        }
-
-        // Step 7: close + persist the result.
-        $writer->close();
-
-        $run->update([
-            'file_path' => $path,
-            'row_count' => $rowCount,
-            'status' => ExportStatus::Completed,
-        ]);
+        // Allow-listed filter/search/sort, shared with the interactive TableService.
+        return ['definition' => $definition, 'query' => $this->queryBuilder->build($definition, $state)];
     }
 
     /**

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('chart-of-accounts/tree', ChartOfAccountsTreeController::class);
-Route::get('chart-of-accounts/export', ChartOfAccountsExportController::class);
+Route::post('chart-of-accounts/export', ChartOfAccountsExportController::class);
 Route::post('chart-of-accounts/import', ChartOfAccountsImportController::class);
 
 Route::get('chart-accounts/{chartAccount}', [ChartAccountController::class, 'show']);

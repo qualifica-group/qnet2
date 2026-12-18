@@ -388,8 +388,8 @@ const guide: HelpGuide = {
           items: [
             'Controlla i filtri in **Filtri applicati**.',
             'Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**. In cima al menu è indicata la vista con cui verrà creato il file.',
-            'Attendi il messaggio "Generazione in corso…": resta sulla pagina.',
-            'Al termine compare "Report generato: il download è partito automaticamente."',
+            'Il report si prepara sempre in background: puoi continuare a lavorare o chiudere la pagina.',
+            'Quando è pronto ti avvisa la campanella (e un’email, se le hai attivate): lo scarichi da **I miei export**.',
           ],
         },
         {

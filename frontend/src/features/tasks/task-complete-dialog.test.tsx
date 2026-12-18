@@ -50,6 +50,13 @@ vi.mock('@/features/time-entries/form/time-entry-type-picker', () => ({
 
 const label = (key: string) => i18n.t(key)
 
+// REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters).
+function fillNote() {
+  fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
+    target: { value: 'Lavoro svolto per il cliente' },
+  })
+}
+
 /** `FULL_ACCESS_PERMISSIONS` with only the given action flags set — the rest default to false/absent. */
 function actionPermissions(actions: ResourcePermissions['actions']): ResourcePermissions {
   return { ...FULL_ACCESS_PERMISSIONS, actions }
@@ -141,6 +148,7 @@ describe('TaskCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
     await waitFor(() =>
@@ -151,7 +159,7 @@ describe('TaskCompleteDialog', () => {
           minutes: 60,
           start_time: null,
           end_time: null,
-          notes: null,
+          notes: 'Lavoro svolto per il cliente',
         },
         for_all_assignees: true,
       }),
@@ -170,6 +178,7 @@ describe('TaskCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
     await waitFor(() => expect(completeTask).toHaveBeenCalled())
@@ -202,6 +211,7 @@ describe('TaskCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
     await waitFor(() =>
@@ -213,7 +223,7 @@ describe('TaskCompleteDialog', () => {
           minutes: 60,
           start_time: null,
           end_time: null,
-          notes: null,
+          notes: 'Lavoro svolto per il cliente',
         },
         for_all_assignees: true,
       }),
@@ -229,6 +239,20 @@ describe('TaskCompleteDialog', () => {
     expect(completeTask).not.toHaveBeenCalled()
   })
 
+  // REQUIREMENT CHANGED (spec 0462 D-13): registered from the task, the note is optional.
+  it('completes with the segnatempo without a note, sending notes null', async () => {
+    await openCompleteDialog({ requires_closure_feedback: false })
+
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
+      target: { value: '01:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
+
+    await waitFor(() => expect(completeTask).toHaveBeenCalled())
+    expect(vi.mocked(completeTask).mock.calls[0][1]).toMatchObject({ time_entry: { minutes: 60, notes: null } })
+    expect(screen.queryByText(label('timeEntries.form.notesTooShort').replace('{{count}}', '10'))).not.toBeInTheDocument()
+  })
+
   it('wires a 422 on time_entry.minutes inline on the segnatempo field (AC-040)', async () => {
     vi.mocked(completeTask).mockRejectedValueOnce(
       fieldValidationError({ 'time_entry.minutes': ['I minuti devono essere tra 1 e 1440.'] }),
@@ -238,6 +262,7 @@ describe('TaskCompleteDialog', () => {
     fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
       target: { value: '01:00' },
     })
+    fillNote()
     fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
     expect(await screen.findByText('I minuti devono essere tra 1 e 1440.')).toBeInTheDocument()
@@ -284,6 +309,7 @@ describe('TaskCompleteDialog', () => {
       fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), {
         target: { value: '01:00' },
       })
+      fillNote()
       fireEvent.click(screen.getByRole('button', { name: label('tasks.actions.completeDialog.confirm') }))
 
       await waitFor(() =>

@@ -115,6 +115,8 @@ export const permissions = {
     exportMonthly: 'Export monthly report',
     // Spec 0444: filtered report of all active users.
     exportActiveUsers: 'Export filtered report of all users',
+    // Spec 0460: cost of the time entries.
+    viewCost: 'See the cost of the activities',
     // Spec 0413: notifications of the team's activity on offers, contracts and work orders.
     notifyTeam: 'Receive team notifications',
     // Spec 0420: notice when put in charge as Account Manager or Supervisor.

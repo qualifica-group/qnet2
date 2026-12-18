@@ -25,10 +25,14 @@ final class TimeEntryListService
         private readonly TimeEntryDaySetBuilder $daySetBuilder,
         private readonly TimeEntryDayBuilder $dayBuilder,
         private readonly TimeEntrySubordinateResolver $subordinates,
+        private readonly TimeEntryCostCalculator $costCalculator,
     ) {}
 
     /**
-     * @return array{items: list<TimeEntryDaySummaryData>, total: int, offset: int, meta: array<string, mixed>}
+     * `costs` (spec 0460 D-3/D-4): the cost of the voci of the returned page, by entry id; null without
+     * `time-entries.viewCost`.
+     *
+     * @return array{items: list<TimeEntryDaySummaryData>, total: int, offset: int, costs: array<int, int|null>|null, meta: array<string, mixed>}
      */
     public function handle(TimeEntryListQuery $query, User $actor): array
     {
@@ -39,11 +43,18 @@ final class TimeEntryListService
         $filteredDays = $this->dayBuilder->filterByActivity($set->days, $query->filter);
         $sortedDays = $this->sortDays($filteredDays, $query->sortBy, $query->sortDirection);
         $offset = ($query->page - 1) * $query->perPage;
+        $items = array_slice($sortedDays, $offset, $query->perPage);
+
+        // Step 3: the cost of the page's voci, for the actors allowed to see it.
+        $costs = $actor->can('time-entries.viewCost')
+            ? $this->costCalculator->forEntries(collect($items)->flatMap(static fn (TimeEntryDaySummaryData $day) => $day->entries)->values())
+            : null;
 
         return [
-            'items' => array_slice($sortedDays, $offset, $query->perPage),
+            'items' => $items,
             'total' => count($sortedDays),
             'offset' => $offset,
+            'costs' => $costs,
             'meta' => $this->buildMeta($set->selectedUser, $set->baseTargetMinutes, $actor),
         ];
     }
@@ -90,6 +101,7 @@ final class TimeEntryListService
             'can_export' => $actor->can('time-entries.export'),
             'can_export_monthly' => $actor->can('time-entries.exportMonthly'),
             'can_export_active_users' => $actor->can('time-entries.exportActiveUsers'),
+            'can_view_cost' => $actor->can('time-entries.viewCost'),
             'team' => [
                 'can_view' => $canViewAllTeam || $descendantIds !== [],
                 'is_full_list' => $canViewAllTeam,

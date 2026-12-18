@@ -53,18 +53,22 @@ export function buildEntry(overrides: Partial<TimeEntry> = {}): TimeEntry {
     date: '2026-09-14',
     title: 'Rientro cliente',
     task_type: { id: 1, name: 'Attività', color: 'blue', icon: 'clipboard-list' },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: null,
     end_time: null,
     minutes: 60,
-    notes: null,
+    // REQUIREMENT CHANGED (spec 0460): the note is mandatory, so a default entry carries a valid one.
+    notes: 'Intervento svolto presso il cliente',
     registry: null,
     opportunity: null,
     work_order: null,
     task: null,
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T08:00:00Z',
     updated_at: '2026-09-14T08:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }

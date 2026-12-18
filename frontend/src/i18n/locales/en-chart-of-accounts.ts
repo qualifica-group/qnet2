@@ -34,7 +34,6 @@ export const chartOfAccounts = {
     label: 'Export',
     excel: 'Excel (.xlsx)',
     csv: 'CSV (.csv)',
-    error: 'Unable to export the chart of accounts. Try again.',
   },
   import: {
     label: 'Import',

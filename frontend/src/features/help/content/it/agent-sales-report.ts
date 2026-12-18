@@ -76,7 +76,7 @@ const guide: HelpGuide = {
           items: [
             'Applica i filtri che ti servono.',
             'Apri il menu con i tre puntini della barra e scegli una voce sotto **Esporta**.',
-            'Per **Dettagli** e **Righe dettaglio** il file Excel parte subito; per **Sommario** scegli il formato e attendi la preparazione.',
+            'Per **Dettagli** e **Righe dettaglio** l’export parte subito; per **Sommario** scegli prima il formato. Un file piccolo si scarica subito, uno grande QNet lo prepara in background e lo trovi in **I miei export**, con una notifica quando è pronto.',
           ],
         },
         {

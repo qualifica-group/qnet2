@@ -1,62 +1,48 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
 import { useAbilities } from '@/features/auth/use-abilities'
+import type { ExportRun } from '@/features/exports/types'
 import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
-import {
-  downloadLearnerStatements,
-  fetchEligibleWorkOrderIds,
-  selectionRefusal,
-} from '@/integrations/formalab/learner-statements-export/api'
+import { fetchEligibleWorkOrderIds, startLearnerStatements } from '@/integrations/formalab/learner-statements-export/api'
 import { formalabKeys } from '@/integrations/formalab/query-keys'
-import { readErrorMessage } from '@/lib/download'
 
 /** The file carries the commesse costs (spec 0460 D-8); the backend re-authorizes. */
 const VIEW_COSTS_PERMISSION = 'work-orders.viewCosts'
 
 export interface LearnerStatementsExportState {
-  /** Whether the menu shows the entry: a selection with at least one prospetto, or a refusal to explain. */
+  /** Whether the menu shows the entry: a selection with at least one prospetto. */
   visible: boolean
-  /** Why the entry is disabled (the server refused the selection, e.g. too many commesse). */
-  refusal: string | null
-  isPending: boolean
-  run: () => void
+  /** The selection is still loading, or the server is still checking it: the entry waits, disabled. */
+  isChecking: boolean
+  /** Starts the workbook of the whole selection (handed to `useStartExport`). */
+  begin: () => Promise<ExportRun>
 }
 
 /**
  * "Prospetto contabilità discenti" of the commesse ticked in the Commesse grid (spec 0460 D-3):
- * asks the server which of them have a prospetto, then downloads the workbook of the whole
- * selection (the ones without a prospetto are listed in its Riepilogo, as in the legacy).
+ * asks the server which of them have a prospetto, then starts the workbook of the whole selection,
+ * started through `useStartExport` (the ones
+ * without a prospetto are listed in its Riepilogo, as in the legacy).
  */
 export function useLearnerStatementsExport(selection: TableSelection): LearnerStatementsExportState {
-  const { t } = useTranslation('formalab')
   const { can } = useAbilities()
   // Step 1: the selected work order ids, in a stable order for the query key
   const ids = selection.ids.filter((id): id is number => typeof id === 'number').sort((a, b) => a - b)
-  const allowed = ids.length > 0 && can(VIEW_COSTS_PERMISSION)
+  const canViewCosts = can(VIEW_COSTS_PERMISSION)
+  const allowed = ids.length > 0 && canViewCosts
 
-  // Step 2: which of them have a prospetto
+  // Step 2: which of them have a prospetto (a large selection takes a while: the entry waits, disabled)
   const eligible = useQuery({
     queryKey: formalabKeys.learnerStatementsEligible(ids),
     queryFn: () => fetchEligibleWorkOrderIds(ids),
     enabled: allowed,
     retry: false,
   })
-
-  // Step 3: the download, a failure shows the server's message
-  const mutation = useMutation({
-    mutationFn: () => downloadLearnerStatements(ids),
-    onError: async (error) => {
-      toast.error((await readErrorMessage(error)) ?? t('learnerStatementsExport.error'))
-    },
-  })
-
-  const refusal = allowed ? selectionRefusal(eligible.error) : null
+  const isChecking = canViewCosts && (selection.loading === true || (allowed && eligible.isFetching))
 
   return {
-    visible: allowed && (refusal !== null || (eligible.data?.length ?? 0) > 0),
-    refusal,
-    isPending: mutation.isPending,
-    run: mutation.mutate,
+    visible: isChecking || (allowed && (eligible.data?.length ?? 0) > 0),
+    isChecking,
+    // Step 3: the workbook of the whole selection
+    begin: () => startLearnerStatements(ids),
   }
 }

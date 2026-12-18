@@ -2,25 +2,26 @@
 
 namespace App\Http\Controllers\Attachments;
 
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\Attachments\IndexAttachmentRequest;
 use App\Http\Requests\Attachments\StoreAttachmentRequest;
 use App\Http\Resources\AttachmentResource;
+use App\Http\Resources\ExportRunResource;
 use App\Models\Attachment;
 use App\Models\OutboundEmail;
 use App\Models\User;
 use App\RichText\RichText;
-use App\Services\Attachments\AttachmentArchiveBuilder;
 use App\Services\Attachments\AttachmentPreview;
 use App\Services\Attachments\LegacyAttachmentFetcher;
 use App\Services\Attachments\LegacyRecordLink;
 use App\Services\AttachmentService;
+use App\Services\Exports\ExportRunner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -46,7 +47,6 @@ class AttachmentController extends BaseApiController
         private readonly AttachmentService $service,
         private readonly LegacyAttachmentFetcher $legacyFetcher,
         private readonly LegacyRecordLink $legacyRecordLink,
-        private readonly AttachmentArchiveBuilder $archiveBuilder,
         private readonly AttachmentPreview $preview,
     ) {}
 
@@ -106,11 +106,12 @@ class AttachmentController extends BaseApiController
     }
 
     /**
-     * GET /api/attachments/archive — every document of the listed owner and
-     * collection in one ZIP ("Scarica tutti", spec 0393). Same filters and
-     * authorization as index(), plus `view` on each file it packs.
+     * POST /api/attachments/archive — every document of the listed owner and
+     * collection in one ZIP ("Scarica tutti", spec 0393; an export run since
+     * spec 0465). Same filters and authorization as index(), plus `view` on
+     * each file it packs; the run freezes the ids it was authorized for.
      */
-    public function archive(IndexAttachmentRequest $request): BinaryFileResponse|JsonResponse
+    public function archive(IndexAttachmentRequest $request, ExportRunner $runner): JsonResponse
     {
         try {
             $this->authorize('viewAny', [Attachment::class, $request->validated('collection')]);
@@ -124,11 +125,16 @@ class AttachmentController extends BaseApiController
 
             $attachments->each(fn (Attachment $attachment) => $this->authorize('view', $attachment));
 
-            $filename = __('Documents').'-'.$request->validated('attachable_id').'.zip';
+            $run = $runner->start(
+                $request->user(),
+                'attachments-archive',
+                __('exports.labels.attachments-archive'),
+                ExportFormat::Zip,
+                __('Documents').'-'.$request->validated('attachable_id').'.zip',
+                ['ids' => $attachments->modelKeys()],
+            );
 
-            return response()
-                ->download($this->archiveBuilder->build($attachments), $filename, ['Content-Type' => 'application/zip'])
-                ->deleteFileAfterSend();
+            return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { RequestDashboard } from '@/features/request-management/request-dashboard'
 import { DASHBOARD_CATEGORIES, dashboardData } from '@/features/request-management/request-dashboard-fixtures'
@@ -24,8 +25,6 @@ vi.mock('@/features/request-management/report-api', () => ({
   fetchRequestManagementReportOperators: () => Promise.resolve([]),
   fetchRequestManagementReportSites: () => Promise.resolve([]),
   createRequestManagementReport: vi.fn(),
-  getRequestManagementReport: vi.fn(),
-  downloadRequestManagementReport: vi.fn(),
 }))
 
 vi.mock('@/features/auth/use-abilities', () => ({
@@ -87,7 +86,9 @@ beforeEach(() => {
 function renderDashboard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
   )
   return render(<RequestDashboard />, { wrapper })
 }

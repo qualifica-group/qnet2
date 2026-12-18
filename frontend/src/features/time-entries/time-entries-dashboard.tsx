@@ -18,6 +18,7 @@ import { TimeEntryDetailSheet } from '@/features/time-entries/form/time-entry-de
 import { TimeEntriesPeriodCard } from '@/features/time-entries/dashboard/time-entries-period-card'
 import { TimeEntriesStatsPanels } from '@/features/time-entries/dashboard/time-entries-stats-panels'
 import { TimeEntriesViewSwitch } from '@/features/time-entries/dashboard/time-entries-view-switch'
+import { TimeEntriesViewedUserBanner } from '@/features/time-entries/dashboard/time-entries-viewed-user-banner'
 import { TimeEntriesDayList } from '@/features/time-entries/days/time-entries-day-list'
 import { TimeEntriesTeamPulse } from '@/features/time-entries/team/time-entries-team-pulse'
 import { useTimeEntriesDashboardView } from '@/features/time-entries/page/use-time-entries-dashboard-view'
@@ -30,10 +31,18 @@ interface CreateSheetState {
 
 const CREATE_SHEET_CLOSED: CreateSheetState = { open: false }
 
-/** "Ruolo · Mansione" caption under a drilled-into member's name, q-net parity. */
-function buildMemberSubtitle(member: TeamPulseMember): string {
-  const roleLabel = member.roles.join(', ')
-  return [roleLabel, member.job_roles.join(', ')].filter((part) => part && part.trim().length > 0).join(' · ')
+/**
+ * Job roles, business functions and site of a drilled-into member: the chips
+ * of the viewed-person card and, joined, the caption in the view switch. The
+ * technical access role is left out, as in the team table (user request 2026-12-16).
+ */
+function buildMemberDetails(member: TeamPulseMember): string[] {
+  const details = [
+    ...member.job_roles,
+    ...member.business_functions.map((businessFunction) => businessFunction.name),
+    member.operational_site?.label ?? '',
+  ]
+  return [...new Set(details.filter((detail) => detail.trim().length > 0))]
 }
 
 export function TimeEntriesDashboard() {
@@ -95,7 +104,7 @@ export function TimeEntriesDashboard() {
                   ? {
                       name: view.selectedMember.user.name,
                       avatarUrl: view.selectedMember.user.avatar_url,
-                      subtitle: buildMemberSubtitle(view.selectedMember),
+                      subtitle: buildMemberDetails(view.selectedMember).join(' · '),
                     }
                   : null
               }
@@ -124,6 +133,18 @@ export function TimeEntriesDashboard() {
           key={`entries-${view.viewMode}-${view.selectedMember?.user.id ?? 'self'}`}
           className="animate-in fade-in-0 slide-in-from-right-2 space-y-4 duration-300"
         >
+          {view.isViewingOtherUser && view.effectiveUserId !== undefined ? (
+            <TimeEntriesViewedUserBanner
+              userId={view.effectiveUserId}
+              name={view.selectedMember?.user.name}
+              avatarUrl={view.selectedMember?.user.avatar_url}
+              details={view.selectedMember ? buildMemberDetails(view.selectedMember) : undefined}
+              onBackToTeam={view.selectedMember ? view.backToTeamList : undefined}
+              isFullList={meta?.team.is_full_list ?? false}
+              onBackToOwn={view.viewOwnTimeEntries}
+            />
+          ) : null}
+
           <TimeEntriesStatsPanels params={view.queryFilterParams} enabled={view.showEntries} />
 
           <TimeEntriesDayList
@@ -137,6 +158,7 @@ export function TimeEntriesDashboard() {
             sortDirection={view.filters.filters.sortDirection}
             onSortChange={view.filters.setSort}
             canWrite={meta?.can_write ?? false}
+            canViewCost={meta?.can_view_cost ?? false}
             selectedUserId={view.effectiveUserId}
             onEditEntry={setEditEntryId}
             onCreateForDate={openCreateSheet}

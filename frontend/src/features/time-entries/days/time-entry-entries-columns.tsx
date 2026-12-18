@@ -1,23 +1,30 @@
 /* eslint-disable react-refresh/only-export-components -- cell renderer module (mirrors `features/table/cell-renderers.tsx`): AG Grid render functions, not route/page components */
 /**
- * Fixed `ColDef<TimeEntry>[]` of the day entries table (spec 0122 D-14): one
+ * Fixed `ColDef<PeriodRow>[]` of the period table (spec 0122 D-14): one
  * factory, no backend-driven schema (unlike the generic `DataTable`) — the
- * column set is frozen by the spec, so a plain array is the minimal
+ * column set is frozen by the spec (Categoria and the permission-gated Costo
+ * added by spec 0460; Task and Orario removed by user request 2026-12-15, the
+ * schedule now a tooltip on Durata), so a plain array is the minimal
  * solution; only widths and order are user-adjustable. The title/actions cell renderers live in
  * `time-entry-entry-cells.tsx` (engineering.md §6, 300-line soft limit).
  */
 
-import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import type { ColDef, ICellRendererParams } from 'ag-grid-community'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatMinutesLabel } from '@/features/time-entries/time-entry-format'
+import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { DynamicIcon } from '@/features/custom-fields/dynamic-icon'
+import { badgeColorClass } from '@/features/table/cell-renderers'
+import { formatCostCents, formatMinutesLabel } from '@/features/time-entries/time-entry-format'
 import { EntryActionsCell, EntryTitleCell } from '@/features/time-entries/days/time-entry-entry-cells'
+import { rowEntry, type PeriodRow } from '@/features/time-entries/days/time-entry-period-rows'
 import type { TaskTypeForSelectItem } from '@/features/task-types/for-select-api'
 import type { TimeEntry } from '@/features/time-entries/types'
 
 const EMPTY_VALUE = '—'
 
-/** Drag floor of the narrow Durata/Orario columns: below it their value no longer reads. */
+/** Drag floor of the narrow Durata/Costo columns: below it their value no longer reads. */
 const MIN_COMPACT_COLUMN_WIDTH = 80
 
 function EmptyCell() {
@@ -37,18 +44,87 @@ function TruncatedText({ text }: { text: string }) {
   )
 }
 
-/** `HH:MM - HH:MM` (D-14); em dash when the entry carries no schedule (D-6 makes both optional). */
-function formatScheduleLabel(entry: TimeEntry): string {
-  return entry.start_time && entry.end_time ? `${entry.start_time} - ${entry.end_time}` : EMPTY_VALUE
+/**
+ * The duration, with the `HH:MM - HH:MM` schedule as its tooltip when the
+ * entry has one (D-6 makes both times optional).
+ */
+function DurationCell({ entry, scheduleLabel }: { entry: TimeEntry; scheduleLabel: string }) {
+  const duration = formatMinutesLabel(entry.minutes)
+  const hasSchedule = entry.start_time !== null && entry.end_time !== null
+
+  return (
+    <div className="flex h-full items-center tabular-nums">
+      {hasSchedule ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="cursor-default underline decoration-muted-foreground/50 decoration-dotted underline-offset-4">
+              {duration}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="tabular-nums" side="top">
+            {`${scheduleLabel}: ${entry.start_time} - ${entry.end_time}`}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        duration
+      )}
+    </div>
+  )
 }
 
 interface BuildTimeEntryColumnsOptions {
   canWrite: boolean
+  /** Spec 0460 D-4: the Costo column exists only for the actors that receive `cost_cents`. */
+  canViewCost: boolean
+  expandedNoteIds: ReadonlySet<number>
+  onToggleNote: (entryId: number) => void
   taskTypeOptions: TaskTypeForSelectItem[]
   onEditEntry: (entryId: number) => void
   onChangeType: (entry: TimeEntry, taskTypeId: number) => void
   onRequestDelete: (entry: TimeEntry) => void
   t: (key: string) => string
+}
+
+function CategoryCell({ entry }: { entry: TimeEntry }) {
+  const category = entry.task_category
+  return (
+    <div className="flex h-full min-w-0 items-center">
+      {category ? (
+        <Badge variant="secondary" className={cn('max-w-full gap-1', badgeColorClass(category.color))}>
+          <DynamicIcon name={category.icon} className="size-3" />
+          <span className="truncate">{category.name}</span>
+        </Badge>
+      ) : (
+        <EmptyCell />
+      )}
+    </div>
+  )
+}
+
+function CostCell({ entry, unpricedLabel }: { entry: TimeEntry; unpricedLabel: string }) {
+  const cost = entry.cost_cents ?? null
+  return (
+    <div className="flex h-full items-center justify-end tabular-nums">
+      {cost !== null ? (
+        formatCostCents(cost)
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="text-muted-foreground">{EMPTY_VALUE}</span>
+          </TooltipTrigger>
+          <TooltipContent side="top">{unpricedLabel}</TooltipContent>
+        </Tooltip>
+      )}
+    </div>
+  )
+}
+
+/** A voce's cell renderer; a full-width row (day header, open note) has no cells to fill. */
+function withEntry(render: (entry: TimeEntry) => ReactNode) {
+  return (params: ICellRendererParams<PeriodRow>) => {
+    const entry = rowEntry(params.data)
+    return entry ? render(entry) : null
+  }
 }
 
 /**
@@ -58,7 +134,7 @@ interface BuildTimeEntryColumnsOptions {
  * plain props are re-pushed on every `columnDefs` rebuild and would undo the
  * width the user just dragged (same reason as the shared `DataTable` defaults).
  */
-const COLUMN_DEFAULTS: Partial<ColDef<TimeEntry>> = {
+const COLUMN_DEFAULTS: Partial<ColDef<PeriodRow>> = {
   sortable: false,
   filter: false,
   resizable: true,
@@ -68,12 +144,15 @@ const COLUMN_DEFAULTS: Partial<ColDef<TimeEntry>> = {
 
 export function buildTimeEntryColumns({
   canWrite,
+  canViewCost,
+  expandedNoteIds,
+  onToggleNote,
   taskTypeOptions,
   onEditEntry,
   onChangeType,
   onRequestDelete,
   t,
-}: BuildTimeEntryColumnsOptions): ColDef<TimeEntry>[] {
+}: BuildTimeEntryColumnsOptions): ColDef<PeriodRow>[] {
   return [
     {
       ...COLUMN_DEFAULTS,
@@ -86,18 +165,17 @@ export function buildTimeEntryColumns({
       suppressMovable: true,
       resizable: false,
       width: 72,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) =>
-        params.data ? (
-          <EntryActionsCell
-            actionsLabel={t('timeEntries.table.actions')}
-            canWrite={canWrite}
-            deleteLabel={t('timeEntries.table.delete')}
-            openLabel={t('timeEntries.table.open')}
-            entry={params.data}
-            onEditEntry={onEditEntry}
-            onRequestDelete={onRequestDelete}
-          />
-        ) : null,
+      cellRenderer: withEntry((entry) => (
+        <EntryActionsCell
+          actionsLabel={t('timeEntries.table.actions')}
+          canWrite={canWrite}
+          deleteLabel={t('timeEntries.table.delete')}
+          openLabel={t('timeEntries.table.open')}
+          entry={entry}
+          onEditEntry={onEditEntry}
+          onRequestDelete={onRequestDelete}
+        />
+      )),
     },
     {
       ...COLUMN_DEFAULTS,
@@ -105,16 +183,25 @@ export function buildTimeEntryColumns({
       headerName: t('timeEntries.table.title'),
       initialFlex: 2,
       minWidth: 220,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) =>
-        params.data ? (
-          <EntryTitleCell
-            canWrite={canWrite}
-            entry={params.data}
-            onChangeType={onChangeType}
-            onEditEntry={onEditEntry}
-            taskTypeOptions={taskTypeOptions}
-          />
-        ) : null,
+      cellRenderer: withEntry((entry) => (
+        <EntryTitleCell
+          canWrite={canWrite}
+          entry={entry}
+          isNoteExpanded={expandedNoteIds.has(entry.id)}
+          onChangeType={onChangeType}
+          onEditEntry={onEditEntry}
+          onToggleNote={onToggleNote}
+          taskTypeOptions={taskTypeOptions}
+        />
+      )),
+    },
+    {
+      ...COLUMN_DEFAULTS,
+      colId: 'category',
+      headerName: t('timeEntries.table.category'),
+      initialWidth: 150,
+      minWidth: 100,
+      cellRenderer: withEntry((entry) => <CategoryCell entry={entry} />),
     },
     {
       ...COLUMN_DEFAULTS,
@@ -122,65 +209,30 @@ export function buildTimeEntryColumns({
       headerName: t('timeEntries.table.duration'),
       initialWidth: 100,
       minWidth: MIN_COMPACT_COLUMN_WIDTH,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) =>
-        params.data ? (
-          <div className="flex h-full items-center tabular-nums">
-            {formatMinutesLabel(params.data.minutes)}
-          </div>
-        ) : null,
+      cellRenderer: withEntry((entry) => <DurationCell entry={entry} scheduleLabel={t('timeEntries.table.schedule')} />),
     },
-    {
-      ...COLUMN_DEFAULTS,
-      colId: 'schedule',
-      headerName: t('timeEntries.table.schedule'),
-      initialWidth: 130,
-      minWidth: MIN_COMPACT_COLUMN_WIDTH,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) =>
-        params.data ? (
-          <div className="flex h-full items-center tabular-nums text-muted-foreground">
-            {formatScheduleLabel(params.data)}
-          </div>
-        ) : null,
-    },
-    {
-      ...COLUMN_DEFAULTS,
-      colId: 'task',
-      headerName: t('timeEntries.table.task'),
-      initialFlex: 1,
-      minWidth: 140,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) => {
-        const task = params.data?.task
-        if (!task) {
-          return (
-            <div className="flex h-full items-center">
-              <EmptyCell />
-            </div>
-          )
-        }
-        return (
-          <div className="flex h-full min-w-0 items-center">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link className="block min-w-0 truncate text-primary hover:underline" to={`/tasks/${task.id}`}>
-                  {task.title}
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-sm" side="top">
-                {task.title}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        )
-      },
-    },
+    ...(canViewCost
+      ? [
+          {
+            ...COLUMN_DEFAULTS,
+            colId: 'cost',
+            headerName: t('timeEntries.table.cost'),
+            initialWidth: 110,
+            minWidth: MIN_COMPACT_COLUMN_WIDTH,
+            cellRenderer: withEntry((entry) => (
+              <CostCell entry={entry} unpricedLabel={t('timeEntries.cost.unpriced')} />
+            )),
+          },
+        ]
+      : []),
     {
       ...COLUMN_DEFAULTS,
       colId: 'workOrder',
       headerName: t('timeEntries.table.workOrder'),
       initialFlex: 1,
       minWidth: 140,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) => {
-        const workOrder = params.data?.work_order
+      cellRenderer: (params: ICellRendererParams<PeriodRow>) => {
+        const workOrder = rowEntry(params.data)?.work_order
         return (
           <div className="flex h-full min-w-0 items-center">
             {workOrder ? <TruncatedText text={`${workOrder.code} - ${workOrder.title}`} /> : <EmptyCell />}
@@ -194,8 +246,8 @@ export function buildTimeEntryColumns({
       headerName: t('timeEntries.table.opportunity'),
       initialFlex: 1,
       minWidth: 140,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) => {
-        const opportunity = params.data?.opportunity
+      cellRenderer: (params: ICellRendererParams<PeriodRow>) => {
+        const opportunity = rowEntry(params.data)?.opportunity
         return (
           <div className="flex h-full min-w-0 items-center">
             {opportunity ? <TruncatedText text={opportunity.name} /> : <EmptyCell />}
@@ -209,8 +261,8 @@ export function buildTimeEntryColumns({
       headerName: t('timeEntries.table.registry'),
       initialFlex: 1,
       minWidth: 140,
-      cellRenderer: (params: ICellRendererParams<TimeEntry>) => {
-        const registry = params.data?.registry
+      cellRenderer: (params: ICellRendererParams<PeriodRow>) => {
+        const registry = rowEntry(params.data)?.registry
         return (
           <div className="flex h-full min-w-0 items-center">
             {registry ? <TruncatedText text={registry.name} /> : <EmptyCell />}

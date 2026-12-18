@@ -62,6 +62,33 @@ final class TaskWorkOrderTier
     }
 
     /**
+     * D-10: the actor sees so many commesse (from `tasks.work_order_tier_scan_threshold`,
+     * or past the inline limit) that the tier reaches most of the table. Its
+     * Tasks are then cheaper to check row by row (whereReachable) than to
+     * gather into the id UNION and look up one by one.
+     */
+    public static function isWide(User $user): bool
+    {
+        $ids = self::visibleWorkOrderIds($user);
+
+        return $ids === null || count($ids) >= (int) config('tasks.work_order_tier_scan_threshold');
+    }
+
+    /**
+     * The tier as a predicate on the `tasks` row, for a wide actor (D-10).
+     *
+     * @template TModel of Task
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function whereReachable(Builder $query, User $user): Builder
+    {
+        return $query->where('tasks.is_private', false)
+            ->whereIn('tasks.work_order_id', self::visibleWorkOrderIds($user) ?? self::visibleWorkOrders($user));
+    }
+
+    /**
      * The ids of the commesse the actor sees, resolved once per actor
      * instance: as a subquery the commessa visibility ran inside every query
      * of a grid request (count, totals, rows, each filter value list), ~40 of

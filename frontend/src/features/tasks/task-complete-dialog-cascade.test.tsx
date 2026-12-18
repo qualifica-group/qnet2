@@ -49,8 +49,12 @@ function openCascadeDialog() {
   return task
 }
 
+// REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters), filled together with the minutes.
 function fillMinutes(value: string) {
   fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.minutes')}`)), { target: { value } })
+  fireEvent.change(screen.getByLabelText(new RegExp(`^${label('timeEntries.form.notes')}`)), {
+    target: { value: 'Lavoro svolto per il cliente' },
+  })
 }
 
 function incompatibleError(): AxiosError {

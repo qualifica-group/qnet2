@@ -211,7 +211,7 @@ final class DepartmentPermissionGrants
             'job-roles.*', 'job-activities.*', 'business-functions.*', 'org-chart.*', 'absence-requests.*', 'absence-types.*',
             'company-closures.*', 'contract-types.*', 'staff-courses.*', 'staff-trainings.*', 'skills.*', 'user-skills.*',
             'time-entries.viewAll', 'time-entries.manageAll', 'time-entries.exportMonthly',
-            'time-entries.exportActiveUsers', 'companies.viewAny', 'companies.view',
+            'time-entries.exportActiveUsers', 'time-entries.viewCost', 'companies.viewAny', 'companies.view',
         ],
     ];
 }

@@ -16,8 +16,8 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'Like the Time tracking, Absences is open to **every user**: everyone sees their own absences.',
-            'A **manager** also sees the absences of the people who report to them, also indirectly.',
+            'Absences is open only to **HR** and the **administrators**: the other users do not see it in the menu.',
+            'Whoever has access sees their own absences and, as a **manager**, those of the people who report to them, also indirectly.',
             'Only those with the permission see **everyone’s** absences: HR and the administrators.',
           ],
         },

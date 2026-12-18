@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0465-unified-exports" status="implemented" owner="utente" date="2026-12-17">
+
+  <goal>
+    Ogni export di dati di qnet-2 passa da un unico flusso: il file piccolo si scarica subito, quello grande parte in
+    background con un avviso, e a fine lavoro campanella ed email dicono che e' pronto (o fallito). Una pagina
+    "I miei export" elenca tutti gli export lanciati dall'utente, con stato, download ed eliminazione, come nel QNet
+    legacy.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-17 ("unisci tutto in un unico flusso", "come fa il qnet legacy"). Decisioni utente
+    (domande del 2026-12-17): perimetro = tutti gli export di dati lato server (fuori i documenti del singolo record e
+    il CSV degli alberi generato nel browser); soglia sincrono/asincrono in config; gli export sincroni compaiono in
+    lista ma senza notifica; file conservati 7 giorni.
+
+    Legacy (/Users/Repository/qnet, sola lettura): pagina "I miei Export" (route `exports.index`, Livewire
+    `Exports\ExportsList`, tabella `user_exports`): solo i propri export, ultimi 50, colonne stato/Export/Tipo/Stato/
+    Data (+ primo download), badge "Nuovo" sui completati non scaricati, azioni Scarica / Elimina / "Elimina gia'
+    scaricati", polling 5 s mentre qualcosa e' in corso; badge in topbar (pronti / in corso). Messaggio all'avvio:
+    "Esportazione avviata in background. Puoi continuare a lavorare, troverai il file pronto nella sezione I miei
+    Export." Nel legacy NON esistono notifica/email di fine export, soglia sync/async, pulizia dei file: in qnet-2 sono
+    nuove.
+
+    Stato attuale qnet-2 (censimento 2026-12-17, nomi verificati):
+    - ExportRun (spec 0014): tabella `export_runs` (migrazione `2026_07_03_160000_create_export_runs_table.php`:
+      resource, user_id, status, format, original_filename, state json, file_path, row_count, timestamps),
+      `App\Enums\ExportStatus` (processing|completed|failed), `App\Enums\ExportFormat` (csv|xlsx),
+      `App\Http\Resources\ExportRunResource`, `config/exports.php` (formats, disk, directory, max_rows, chunk_size,
+      job_timeout, queue, datetime_format, writers), coda `exports` (worker in produzione: --timeout=660).
+    - Tre usi separati di ExportRun, ognuno con controller/job/resource propri:
+      1. export tabelle `Export\ExportController` (store/show/download) + `App\Jobs\GenerateExportJob` +
+         `App\Services\ExportService` (anche dominio `agent-sales-report` "Sommario");
+      2. report Gestione Richieste `RequestManagement\RequestManagementReportController` (store/show/download) +
+         `GenerateRequestManagementReportJob` + `RequestManagementReportRunResource` (routes/api/request-management.php);
+      3. Formalab `CourseSummaryExportController`, `LearnerStatementsExportController` + `FormalabExportRunController`
+         + `Jobs\GenerateFormalabExportJob` + `Exports\Runs\{FormalabExport,FormalabExportRuns,FormalabExportWriter}`.
+      Concern comune `App\Jobs\Concerns\GeneratesExportRun`.
+    - Export sincroni (nessun ExportRun, file generato nella richiesta, rischio timeout PHP-FPM 60 s):
+      `TimeEntries\TimeEntryExportController` (filtered, monthly, activeUsers; GET), `Treasury\AccountStatementController@export`
+      (GET), `AgentSalesReportExportController` (details, lines; POST), `ChartOfAccountsExportController` (GET),
+      `AbsenceBalanceOverviewController@export` (GET), `AttachmentController@archive` (GET, zip).
+    - Frontend: `features/exports` (use-export.ts con ExternalExport/ExportRunSource, export-dialog.tsx,
+      export-progress.tsx, use-table-export.ts), `features/request-management/use-request-report.ts` + report-api.ts,
+      `integrations/formalab/export-run/api.ts`, e un hook/api di download per ogni export sincrono
+      (time-entries, account-statements, agent-sales-report, chart-of-accounts, absences, attachments).
+    - Nessuna pulizia di file/righe export; nessuna lista degli export passati.
+    - Notifiche: modello `ContractToValidateNotification` (ShouldQueue + `QueuesMailSeparately` +
+      `RespectsEmailPreference`, `NotificationData`, `RecordMail`); preferenza unica `users.email_notifications_enabled`;
+      il link e' un path interno (`action_url`), il click naviga e non scarica; `ModuleActionLabel` + `notifications.actions.*`.
+    - Pagina "solo miei record per tutti": `NotificationsTableDefinition` (domain `notifications`, `baseQuery` sull'utente
+      autenticato, `viewAny` aperto). Piede del menu laterale: Notifiche e Impostazioni (`app-sidebar.tsx`,
+      `help-footer-guides.ts`).
+
+    Decisioni (D-n):
+    D-1 Un solo modello di export: ogni tipo e' un `ExportKind` (interfaccia in `App\Exports\Runs`) registrato in
+        `config('exports.kinds')` (chiave = `export_runs.resource`). Il tipo sa: etichetta per la lista (`label`),
+        formato, nome file, stima della dimensione (`estimate`, null = sempre in background) e scrittura del file
+        (`write`). Gli export tabella sono un unico `TableExportKind` per ogni dominio di config/tables.php
+        (resource = dominio, come oggi).
+    D-2 `ExportRunner::start(kind, actor, state)`: crea il run (`mode` sync|async), confronta la stima con la soglia
+        del tipo e, se e' entro la soglia, genera subito il file nella richiesta; altrimenti mette in coda l'unico job
+        `GenerateExportJob` (coda `exports`, concern `GeneratesExportRun`). Soglie in `config/exports.php`:
+        `sync_max_rows` (default 2000, env `EXPORT_SYNC_MAX_ROWS`), `sync_max_work_orders` (20, per i tipi Formalab),
+        `sync_max_files` (20, per lo zip allegati).
+    D-3 `ExportRunGenerator::generate(run)` e' l'unico punto che scrive un file: imposta attore (`Auth::setUser`) e
+        locale dal run, scrive in `exports.disk`/`exports.directory`, segna completed (`completed_at`, `row_count`) o
+        failed (`error_message` sicuro per l'utente, dettaglio nel log). Solo per `mode = async` invia
+        `ExportFinishedNotification` (campanella sempre, email secondo `wantsEmailNotifications()`, coda mail come le
+        altre), link `/exports`.
+    D-4 Gli endpoint di avvio restano quelli di ogni funzione (validazione e autorizzazione proprie, invariate) ma
+        rispondono tutti 201 `{ export_run }`. Gli export oggi in GET passano a POST (crea un run). Stato, download,
+        eliminazione e lista sono UNICI (`/api/exports/runs/...` + tabella `export-runs`); spariscono gli endpoint di
+        stato/download per tipo.
+    D-5 Download: solo il proprietario (altri = 404); il primo download valorizza `downloaded_at`. Nessuna
+        riautorizzazione al download: il file e' stato generato con i permessi verificati all'avvio.
+    D-6 Conservazione: comando `exports:prune` (schedule giornaliero) cancella i file dei run completati piu' vecchi di
+        `exports.retention_days` (7, env `EXPORT_RETENTION_DAYS`) e li segna `expired` (file_path null); i run falliti
+        oltre la stessa soglia vengono eliminati. La riga resta in lista come "Scaduto".
+    D-7 Frontend: un solo hook `useStartExport` per tutti i punti di avvio: run completato = download immediato;
+        processing = avviso "Export avviato in background: riceverai una notifica e lo trovi in I miei export" con link
+        alla pagina; errore = messaggio del server. Niente polling nei dialog: il pannello "Esporta dati" resta solo il
+        form (formato/riepilogo) e si chiude all'avvio.
+    D-8 Pagina "I miei export" (`/exports`): TableView domain `export-runs` (solo i propri run, piu' recenti prima),
+        colonne Export (label + badge "Nuovo" se completato e non scaricato), Formato, Stato, Righe, Avviato il,
+        Scaricato il, Scade il; azioni di riga Scarica / Elimina; in toolbar "Elimina gia' scaricati". Si aggiorna ogni
+        5 s finche' c'e' un run in corso. Voce nel piede del menu laterale (accanto a Notifiche) con il numero dei
+        pronti non scaricati (come il badge del legacy). Guida in-app `exports` IT/EN.
+  </context>
+
+  <scope>
+    <in>
+      <item>Migrazione nuova su export_runs: label, mode (sync|async), error_message, completed_at, downloaded_at; stato `expired`; formato `zip`.</item>
+      <item>ExportKind + registro, ExportRunner, ExportRunGenerator, GenerateExportJob unico, ExportFinishedNotification, comando exports:prune schedulato.</item>
+      <item>Endpoint unici runs: show, download, delete, delete gia' scaricati, summary; TableDefinition `export-runs`.</item>
+      <item>Migrazione al flusso dei 14 export di dati: tabelle (+ Sommario vendite agenti), report Gestione Richieste (anche Iscritti), Formalab riepilogo corsi e prospetto discenti massivo, segnatempo filtrato/mensile/tutti gli utenti, estratto conto, vendite agenti Dettagli e Righe dettaglio, piano dei conti, saldi assenze, zip "Scarica tutti" allegati.</item>
+      <item>Frontend: useStartExport, ExportDialog solo form, pagina /exports, voce e contatore nel piede del menu, avvio di tutti i 14 export tramite useStartExport.</item>
+      <item>Pulizia: eliminati GenerateRequestManagementReportJob, RequestManagementReportRunResource, GenerateFormalabExportJob, FormalabExportRunController, FormalabExportRuns/FormalabExportWriter (sostituiti dai kind), ExportController show/download, gli endpoint report/{exportRun}[/download] e formalab work-orders/exports/{exportRun}[/download]; frontend export-progress.tsx, ExternalExport/ExportRunSource, startExport del contesto menu, use-request-report polling, integrations/formalab/export-run, gli helper di download sincroni sostituiti.</item>
+      <item>Guide in-app IT/EN (nuova guida `exports` + aggiornamento delle guide dei moduli che citano un export), guides.json, manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Documenti del singolo record: PDF offerta/fattura/ordine/RDA, anteprima layout, prospetto Excel della singola commessa, download del singolo allegato, template/errori import, OpenAPI/Postman.</item>
+      <item>CSV degli alberi (generato nel browser da AG Grid).</item>
+      <item>Vista admin di tutti gli export di tutti gli utenti; "riprova" di un export fallito (si rilancia dalla pagina d'origine, come nel legacy).</item>
+      <item>Preferenze di notifica per tipo (resta l'interruttore email unico).</item>
+      <item>Notifica in tempo reale (la campanella resta in polling); staging (manca il worker exports, decisione utente).</item>
+      <item>Cambiare il contenuto dei file generati (colonne, fogli, nomi file): restano identici a oggi.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <shape name="ExportRun">
+      { id: int, resource: string, label: string, status: "processing"|"completed"|"failed"|"expired",
+        mode: "sync"|"async", format: "csv"|"xlsx"|"zip", original_filename: string, row_count: int|null,
+        has_file: bool, error_message: string|null, created_at: iso, completed_at: iso|null,
+        downloaded_at: iso|null, expires_at: iso|null }
+      `has_file` = status completed e file presente; `expires_at` = completed_at + retention_days (null se non completato).
+    </shape>
+
+    <endpoint method="POST" path="(ogni endpoint di avvio, elenco sotto)">
+      <request>Body invariato rispetto a oggi; per gli ex GET gli stessi parametri passano nel body JSON. Solo
+        POST /api/exports/{domain} accetta in piu' `label?: string|null` (max 120): il nome dell'export in lista, che il
+        frontend ricava con `resourceLabel(domain)` ("Export Aziende"); assente = nome del file senza estensione. Gli altri
+        tipi ricavano l'etichetta lato server (lang `exports.labels.*`).</request>
+      <response status="201">{ success: true, data: { export_run: ExportRun } } — status `completed` (mode sync, il
+        client scarica subito) oppure `processing` (mode async).</response>
+      <errors>403 come oggi; 422 validazione come oggi (stessi messaggi); 500 envelope senza dettagli interni.</errors>
+    </endpoint>
+    <endpoints_of_start>
+      POST /api/exports/{domain} (invariato) ·
+      POST /api/request-management/report e /api/enrollee-management/report (invariati) ·
+      POST /api/integrations/formalab/work-orders/course-summary/export (invariato) ·
+      POST /api/integrations/formalab/work-orders/learner-statements/export (invariato) ·
+      POST /api/agent-sales-report/exports/details e .../lines (invariati) ·
+      POST /api/time-entries/exports/filtered | monthly | active-users (da GET) ·
+      POST /api/financial-accounts/{financialAccount}/statement/export (da GET) ·
+      POST /api/chart-of-accounts/export (da GET) ·
+      POST /api/absence-balances/overview/export (da GET) ·
+      POST /api/attachments/archive (da GET)
+    </endpoints_of_start>
+
+    <endpoint method="GET" path="/api/exports/runs/summary">
+      <response status="200">{ data: { processing: int, ready: int } } — ready = completati con file e non scaricati, solo dell'utente.</response>
+    </endpoint>
+    <endpoint method="GET" path="/api/exports/runs/{exportRun}">
+      <response status="200">{ data: { export_run: ExportRun } }</response>
+      <errors>404 run di un altro utente o inesistente.</errors>
+    </endpoint>
+    <endpoint method="GET" path="/api/exports/runs/{exportRun}/download">
+      <response status="200">file (Content-Type del formato, Content-Disposition con original_filename); al primo download valorizza downloaded_at.</response>
+      <errors>404 run altrui, non completato, scaduto o file mancante.</errors>
+    </endpoint>
+    <endpoint method="DELETE" path="/api/exports/runs/{exportRun}">
+      <response status="200">{ data: null } — cancella file e riga.</response>
+      <errors>404 run altrui; 422 run ancora in corso.</errors>
+    </endpoint>
+    <endpoint method="DELETE" path="/api/exports/runs/downloaded">
+      <response status="200">{ data: { deleted: int } } — tutti i run propri gia' scaricati (file e righe).</response>
+    </endpoint>
+    <endpoint method="POST" path="/api/tables/export-runs/rows">
+      <response status="200">Contratto SSRM generico; righe = solo i run dell'utente; colonne label, format, status,
+        row_count, created_at, downloaded_at, expires_at; azioni di riga `download` (solo has_file) e `delete`
+        (non in corso).</response>
+    </endpoint>
+    <removed>
+      GET /api/exports/{domain}/{exportRun}[/download] · GET /api/{module}/report/{exportRun}[/download] ·
+      GET /api/integrations/formalab/work-orders/exports/{exportRun}[/download] · i GET di avvio passati a POST.
+    </removed>
+
+    <notification type="ExportFinishedNotification">
+      NotificationData { title: "Export pronto" | "Export non riuscito", message: label (+ motivo se fallito),
+      level: success | warning, action_url: "/exports" }. Email RecordMail con pulsante "Apri I miei export"
+      (`notifications.actions.exports`). Solo per mode async.
+    </notification>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un export tabella di N righe con N &lt;= exports.sync_max_rows, quando POST /api/exports/{domain}, allora 201 con export_run status completed, mode sync, file scaricabile subito; nessun job in coda e nessuna notifica.</criterion>
+    <criterion id="AC-002">Dato lo stesso export con N &gt; soglia, quando POST, allora 201 con status processing, mode async e un GenerateExportJob sulla coda `exports`.</criterion>
+    <criterion id="AC-003">Dato un run async che il job completa, allora status completed, completed_at e row_count valorizzati e l'autore riceve ExportFinishedNotification in campanella (action_url /exports) e via email solo con email_notifications_enabled.</criterion>
+    <criterion id="AC-004">Dato un run async che fallisce (eccezione o timeout del worker), allora status failed con error_message generico per l'utente, notifica "Export non riuscito", nessun dettaglio interno nella risposta o nella notifica.</criterion>
+    <criterion id="AC-005">Per ciascuno dei 14 export in scope: l'endpoint di avvio risponde 201 { export_run }, il file scaricato da /api/exports/runs/{id}/download ha lo stesso contenuto di oggi (stessi fogli/colonne/righe dei test esistenti), e autorizzazione e 422 sono invariati.</criterion>
+    <criterion id="AC-006">Ogni tipo usa la sua soglia: Formalab per numero di commesse (sync_max_work_orders), zip per numero di file (sync_max_files), report Gestione Richieste sempre async (estimate null), gli altri per righe.</criterion>
+    <criterion id="AC-007">Download, show e delete di un run altrui rispondono 404; download di un run in corso, fallito o scaduto risponde 404; il primo download valorizza downloaded_at, i successivi no.</criterion>
+    <criterion id="AC-008">DELETE di un run in corso risponde 422; DELETE /runs/downloaded cancella solo i run propri gia' scaricati (file e righe) e restituisce il numero.</criterion>
+    <criterion id="AC-009">exports:prune segna expired (file cancellato, file_path null) i run completati piu' vecchi di retention_days ed elimina i falliti oltre la stessa soglia; non tocca i run piu' recenti ne' quelli in corso.</criterion>
+    <criterion id="AC-010">GET /api/exports/runs/summary conta solo i run dell'utente: processing e ready (completati, con file, non scaricati).</criterion>
+    <criterion id="AC-011">La tabella export-runs mostra solo i run dell'utente, dal piu' recente, con le colonne di D-8 e le azioni di riga corrette per stato.</criterion>
+    <criterion id="AC-012">FE useStartExport: run completato = download immediato col nome del run; processing = avviso con link a /exports; 422/403 = messaggio del server; nessun polling.</criterion>
+    <criterion id="AC-013">FE pagina /exports: righe, badge "Nuovo", Scarica/Elimina, "Elimina gia' scaricati" con conferma, refresh ogni 5 s solo mentre summary.processing &gt; 0; voce "I miei export" nel piede del menu con il numero dei pronti.</criterion>
+    <criterion id="AC-014">FE: ogni punto di avvio dei 14 export chiama useStartExport (test per punto di avvio aggiornati); ExportDialog non mostra piu' l'avanzamento e si chiude all'avvio.</criterion>
+    <criterion id="AC-015">Codice rimosso: nessun riferimento residuo a GenerateRequestManagementReportJob, RequestManagementReportRunResource, GenerateFormalabExportJob, FormalabExportRunController, export-progress, ExternalExport/ExportRunSource, startExport del contesto menu (grep vuoto, suite verdi).</criterion>
+    <criterion id="AC-016">Guida in-app `exports` IT/EN presente (help-guide-keys, parity, GuideCoverageTest verdi), guide dei moduli aggiornate, manuale Claude Docs aggiornato.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna nuova dipendenza: PhpSpreadsheet/openspout/ZipArchive gia' in uso; frontend TanStack Query, sonner, TableView.
+    - Authz server-side invariata sugli avvii; runs solo del proprietario (404); `export-runs` TableDefinition con baseQuery sull'utente autenticato.
+    - Un export sincrono deve stare sotto il timeout di PHP-FPM (60 s): le soglie di default sono scelte per questo e stanno in config/env.
+    - Il job async imposta attore e locale dal run (la scope di Gestione Richieste e' fail-closed sull'utente autenticato).
+    - Migrazione nuova e reversibile (mai modificare quella di spec 0014); niente throttle sui nuovi endpoint (backend.md §2).
+    - Contenuto dei file invariato: i test esistenti sul contenuto restano, cambia solo come si ottiene il file (REQUIREMENT CHANGED dichiarato nei test di avvio/stato/download).
+    - File &lt;= 300 righe (500 hard), orchestrazione con Step N, nessun dead code.
+  </constraints>
+
+</spec>

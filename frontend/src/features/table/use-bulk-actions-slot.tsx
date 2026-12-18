@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { GridApi } from 'ag-grid-community'
-import { ChevronDown, Trash2, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Loader2, Trash2, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -17,6 +17,8 @@ import type { TableActionDefinition, TableRow, TableRowId } from '@/features/tab
 export interface TableSelection {
   ids: TableRowId[]
   rows: TableRow[]
+  /** True while the header "select all" loads its rows: the actions wait for them. */
+  loading?: boolean
 }
 
 /** Empty selection (module-level so its identity is stable across renders). */
@@ -145,6 +147,14 @@ export function useBulkActionsSlot({
     ]
   }, [getBulkActions, selection, selectedIds, canBulkDelete, t, isDeleting, handleBulkDelete])
 
+  const selectingAll =
+    selection.loading === true && items.length > 0 ? (
+      <Button type="button" variant="secondary" size="sm" className="shrink-0" disabled>
+        <Loader2 className="animate-spin" aria-hidden="true" />
+        {t('table.selectingAll')}
+      </Button>
+    ) : null
+
   const bulkActionsSlot =
     selectedIds.length > 0 && items.length > 0 ? (
       <DropdownMenu>
@@ -186,7 +196,9 @@ export function useBulkActionsSlot({
           })}
         </DropdownMenuContent>
       </DropdownMenu>
-    ) : null
+    ) : (
+      selectingAll
+    )
 
   return {
     selectedIds,

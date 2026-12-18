@@ -45,11 +45,19 @@ interface HarnessProps {
   workOrderId?: number | null
   taskId?: number | null
   isTaskLinked?: boolean
+  showTaskPicker?: boolean
   stage?: TimeEntryWorkOrderStageRef | null
   workOrder?: RelationFieldRef | null
 }
 
-function Harness({ workOrderId = null, taskId = null, isTaskLinked = false, stage = null, workOrder = null }: HarnessProps) {
+function Harness({
+  workOrderId = null,
+  taskId = null,
+  isTaskLinked = false,
+  showTaskPicker = true,
+  stage = null,
+  workOrder = null,
+}: HarnessProps) {
   const form = useForm<TimeEntryFormValues>({
     defaultValues: {
       title: '',
@@ -76,6 +84,7 @@ function Harness({ workOrderId = null, taskId = null, isTaskLinked = false, stag
         workOrder={workOrder}
         task={taskId ? { id: taskId, name: 'Task Demo' } : null}
         isTaskLinked={isTaskLinked}
+        showTaskPicker={showTaskPicker}
         taskDetail={undefined}
         stage={stage}
         onRegistryChange={() => undefined}
@@ -139,6 +148,20 @@ describe('TimeEntryContextFields — "Fase" visible only with a commessa and no 
     expect(fasePicker()).not.toBeInTheDocument()
     const readOnly = screen.getByDisplayValue('Analisi')
     expect(readOnly).toBeDisabled()
+  })
+})
+
+describe('TimeEntryContextFields — "Attività" picker (spec 0462 D-7)', () => {
+  it('shows the picker on an older voce', () => {
+    renderHarness()
+
+    expect(screen.getByRole('combobox', { name: label('timeEntries.form.activity') })).toBeInTheDocument()
+  })
+
+  it('hides it on a new voce and on one that owns its task', () => {
+    renderHarness({ showTaskPicker: false })
+
+    expect(screen.queryByRole('combobox', { name: label('timeEntries.form.activity') })).not.toBeInTheDocument()
   })
 })
 

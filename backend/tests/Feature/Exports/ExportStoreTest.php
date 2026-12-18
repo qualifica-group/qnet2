@@ -8,6 +8,7 @@ use App\Models\ExportRun;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Tests\Stubs\StubExportTableDefinition;
@@ -60,9 +61,12 @@ if (! function_exists('exportPayload')) {
 // AC-001 — POST /api/exports/{domain}
 // ---------------------------------------------------------------------------
 
-it('201 + creates the ExportRun(status=processing) + dispatches GenerateExportJob', function () {
+// Spec 0465 (REQUIREMENT CHANGED): an export above `exports.sync_max_rows` goes on the queue; a small one is written
+// inside the request (next test).
+it('201 + creates the ExportRun(status=processing, mode=async) + dispatches GenerateExportJob above the sync limit', function () {
     registerStubExportDomain();
     Queue::fake();
+    config(['exports.sync_max_rows' => -1]);
     $actor = stubExportActorWith(['export']);
     Sanctum::actingAs($actor);
 
@@ -70,6 +74,8 @@ it('201 + creates the ExportRun(status=processing) + dispatches GenerateExportJo
         ->assertCreated()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async')
+        ->assertJsonPath('data.export_run.label', 'stub-exports-'.now()->format('Y-m-d'))
         ->assertJsonPath('data.export_run.resource', 'stub-exports')
         ->assertJsonPath('data.export_run.format', 'csv')
         ->assertJsonPath('data.export_run.row_count', null)
@@ -83,6 +89,25 @@ it('201 + creates the ExportRun(status=processing) + dispatches GenerateExportJo
         ->and($run->state['columns'])->toBe([['colId' => 'name', 'header' => 'Name']]);
 
     Queue::assertPushed(GenerateExportJob::class);
+});
+
+it('201 + writes a small export inside the request (status=completed, mode=sync), no job (spec 0465 AC-001)', function () {
+    registerStubExportDomain();
+    Queue::fake();
+    Storage::fake('local');
+    Sanctum::actingAs(stubExportActorWith(['export']));
+    BusinessFunction::factory()->count(2)->create();
+
+    $this->postJson('/api/exports/stub-exports', exportPayload(['label' => 'Esporta Funzioni aziendali']))
+        ->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'completed')
+        ->assertJsonPath('data.export_run.mode', 'sync')
+        ->assertJsonPath('data.export_run.label', 'Esporta Funzioni aziendali')
+        ->assertJsonPath('data.export_run.row_count', 2)
+        ->assertJsonPath('data.export_run.has_file', true);
+
+    Queue::assertNotPushed(GenerateExportJob::class);
+    Storage::disk('local')->assertExists((string) ExportRun::query()->sole()->file_path);
 });
 
 it('201 accepts xlsx as the format', function () {

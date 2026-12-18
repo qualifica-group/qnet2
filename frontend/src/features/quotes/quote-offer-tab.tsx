@@ -227,6 +227,9 @@ function OfferLinesBody({
       categoryTree={categoryTree}
       maxRows={singleCategoryMode ? 1 : MAX_LINES_PER_TAB}
       singleCategoryMode={singleCategoryMode}
+      // The same product may take several rows, each with its own quantity,
+      // price and additional description (user decision 2026-12-17).
+      allowDuplicates
       knownLines={knownLines}
       errors={errors}
       vatRatePercentFor={vatRatePercentFor}

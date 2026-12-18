@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import type { Control } from 'react-hook-form'
 import { useResourcePermissions } from '@/features/authorization/permissions'
-import { taskCategoryPathLabel, useTaskCategoryTree } from '@/features/task-categories/use-task-category-tree'
+import { TaskCategoryOption } from '@/features/task-categories/task-category-option'
+import { useTaskCategoryTree } from '@/features/task-categories/use-task-category-tree'
 import {
   TASK_CATEGORIES_FOR_SELECT_RESOURCE,
   TASK_IMPORTANCES_FOR_SELECT_RESOURCE,
@@ -13,54 +14,11 @@ import {
   isTaskStatusOptionDisabled,
   isTaskStatusOptionDisabledOnCreate,
 } from '@/features/tasks/task-status-option-availability'
-import { TaskLookupBadge } from '@/features/tasks/task-lookup-badge'
 import { TaskLookupSelectField } from '@/features/tasks/task-lookup-select-field'
-import type { ReactNode } from 'react'
 import type { TaskCategoryTreeNode } from '@/features/task-categories/use-task-category-tree'
 import type { ForSelectItem } from '@/features/for-select/types'
 import type { TaskFormValues } from '@/features/tasks/task-schema'
-import type { TaskDetail, TaskLookupRef } from '@/features/tasks/types'
-
-/** Pixels of indent per tree depth level (spec 0154 D-1) — compact, per `ui-design.md` §2. */
-const CATEGORY_INDENT_STEP_PX = 12
-
-/** The badge attributes a category for-select item carries in `meta` (D-1 adds `parent_id`/`depth`). */
-interface CategoryOptionMeta {
-  color?: string
-  icon?: string | null
-  depth?: number
-}
-
-/**
- * Renders one category option (and the trigger's selected value, the SAME
- * function per `AsyncPaginatedSelect`) indented by its own `meta.depth`
- * (D-1: the for-select already returns the whole catalog in depth-first
- * order) and labelled with its full ancestor path ("Padre / Figlio") when
- * `nodes` — the best-effort full-catalog fetch, see `useTaskCategoryTree` —
- * already resolved it; falls back to the item's own name otherwise, never a
- * crash. Built once per render, not memoized: it is a plain render prop, not
- * a dependency of another hook (`react-hooks.md`).
- */
-function renderCategoryOption(nodes: TaskCategoryTreeNode[]) {
-  return function CategoryOption(item: ForSelectItem): ReactNode {
-    const meta = (item as ForSelectItem & { meta?: CategoryOptionMeta }).meta
-    const path = taskCategoryPathLabel(nodes, item.id)
-    const badgeValue: TaskLookupRef = {
-      id: item.id,
-      name: path ?? item.label,
-      color: meta?.color ?? '',
-      icon: meta?.icon ?? null,
-    }
-    return (
-      <span
-        className="flex min-w-0 items-center"
-        style={{ paddingLeft: (meta?.depth ?? 0) * CATEGORY_INDENT_STEP_PX }}
-      >
-        <TaskLookupBadge value={badgeValue} />
-      </span>
-    )
-  }
-}
+import type { TaskDetail } from '@/features/tasks/types'
 
 interface TaskClassificationSectionProps {
   control: Control<TaskFormValues>
@@ -212,7 +170,7 @@ export function TaskCategoryField({ control, task }: TaskLookupFieldProps) {
       resource={TASK_CATEGORIES_FOR_SELECT_RESOURCE}
       searchPlaceholder={t('tasks.form.categorySearch')}
       selected={task?.task_category}
-      renderItem={renderCategoryOption(categoryNodes)}
+      renderItem={(item) => <TaskCategoryOption item={item} nodes={categoryNodes} />}
     />
   )
 }

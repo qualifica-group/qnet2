@@ -44,7 +44,9 @@ if (! function_exists('timeEntryCommentPayload')) {
      */
     function timeEntryCommentPayload(array $overrides = []): array
     {
+        // REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri.
         return [
+            'notes' => 'Sopralluogo in cantiere',
             'date' => '2026-09-17',
             'title' => 'Sopralluogo',
             'task_type_id' => TaskType::factory()->create()->id,
@@ -109,14 +111,9 @@ it('shows the comment in the commessa notes thread', function () {
         ->assertJsonPath('data.0.body', '<p>Visibile nel thread</p>');
 });
 
-it('adds no comment when the segnatempo has no note or no commessa', function () {
+// REQUIREMENT CHANGED (spec 0460, D-5): the note is mandatory, so "no note" can no longer be created; the scenario keeps the "no commessa" half.
+it('adds no comment when the segnatempo has no commessa', function () {
     Sanctum::actingAs(timeEntryCommentActor());
-    $workOrder = WorkOrder::factory()->create();
-
-    $this->postJson('/api/time-entries', timeEntryCommentPayload([
-        'work_order_id' => $workOrder->id,
-        'notes' => '   ',
-    ]))->assertCreated();
 
     $this->postJson('/api/time-entries', timeEntryCommentPayload(['notes' => 'Senza commessa']))->assertCreated();
 
@@ -151,10 +148,10 @@ it('mirrors the note onto the commessa of the linked Task', function () {
         'date' => '2026-09-17',
         'task_type_id' => TaskType::factory()->create()->id,
         'minutes' => 30,
-        'notes' => 'Dal task',
+        'notes' => 'Dal task con dettaglio',
     ])->assertCreated();
 
-    expect(workOrderComments($workOrder))->toBe(['<p>Dal task</p>']);
+    expect(workOrderComments($workOrder))->toBe(['<p>Dal task con dettaglio</p>']);
 });
 
 it('rewrites the same comment when the note changes', function () {
@@ -163,16 +160,16 @@ it('rewrites the same comment when the note changes', function () {
 
     $id = $this->postJson('/api/time-entries', timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Vecchia',
+        'notes' => 'Vecchia nota lunga',
     ]))->assertCreated()->json('data.id');
     $noteId = TimeEntry::query()->find($id)->work_order_note_id;
 
     $this->putJson("/api/time-entries/{$id}", timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Nuova',
+        'notes' => 'Nuova nota lunga',
     ]))->assertOk();
 
-    expect(workOrderComments($workOrder))->toBe(['<p>Nuova</p>'])
+    expect(workOrderComments($workOrder))->toBe(['<p>Nuova nota lunga</p>'])
         ->and(TimeEntry::query()->find($id)->work_order_note_id)->toBe($noteId);
 });
 
@@ -182,20 +179,21 @@ it('leaves a comment edited in the thread alone when the note does not change', 
 
     $id = $this->postJson('/api/time-entries', timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Originale',
+        'notes' => 'Originale nota',
     ]))->assertCreated()->json('data.id');
     Note::query()->sole()->update(['body' => '<p>Corretta nel thread</p>']);
 
     $this->putJson("/api/time-entries/{$id}", timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Originale',
+        'notes' => 'Originale nota',
         'minutes' => 90,
     ]))->assertOk();
 
     expect(workOrderComments($workOrder))->toBe(['<p>Corretta nel thread</p>']);
 });
 
-it('deletes the comment when the note is cleared', function () {
+// REQUIREMENT CHANGED (spec 0460, D-5): a cleared note is now rejected, so the comment stays as it was.
+it('keeps the comment and rejects the update when the note is cleared', function () {
     Sanctum::actingAs(timeEntryCommentActor());
     $workOrder = WorkOrder::factory()->create();
 
@@ -207,10 +205,10 @@ it('deletes the comment when the note is cleared', function () {
     $this->putJson("/api/time-entries/{$id}", timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
         'notes' => null,
-    ]))->assertOk();
+    ]))->assertUnprocessable()->assertJsonValidationErrors('notes');
 
-    expect(workOrderComments($workOrder))->toBe([])
-        ->and(TimeEntry::query()->find($id)->work_order_note_id)->toBeNull();
+    expect(workOrderComments($workOrder))->toBe(['<p>Da togliere</p>'])
+        ->and(TimeEntry::query()->find($id)->work_order_note_id)->not->toBeNull();
 });
 
 it('moves the comment when the commessa changes', function () {
@@ -220,16 +218,16 @@ it('moves the comment when the commessa changes', function () {
 
     $id = $this->postJson('/api/time-entries', timeEntryCommentPayload([
         'work_order_id' => $from->id,
-        'notes' => 'Spostata',
+        'notes' => 'Spostata nota',
     ]))->assertCreated()->json('data.id');
 
     $this->putJson("/api/time-entries/{$id}", timeEntryCommentPayload([
         'work_order_id' => $to->id,
-        'notes' => 'Spostata',
+        'notes' => 'Spostata nota',
     ]))->assertOk();
 
     expect(workOrderComments($from))->toBe([])
-        ->and(workOrderComments($to))->toBe(['<p>Spostata</p>']);
+        ->and(workOrderComments($to))->toBe(['<p>Spostata nota</p>']);
 });
 
 it('deletes the comment when the commessa is unlinked', function () {
@@ -268,14 +266,14 @@ it('adds a new comment when the previous one was deleted from the thread and the
 
     $id = $this->postJson('/api/time-entries', timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Prima',
+        'notes' => 'Prima nota svolta',
     ]))->assertCreated()->json('data.id');
     Note::query()->sole()->delete();
 
     $this->putJson("/api/time-entries/{$id}", timeEntryCommentPayload([
         'work_order_id' => $workOrder->id,
-        'notes' => 'Seconda',
+        'notes' => 'Seconda nota svolta',
     ]))->assertOk();
 
-    expect(workOrderComments($workOrder))->toBe(['<p>Seconda</p>']);
+    expect(workOrderComments($workOrder))->toBe(['<p>Seconda nota svolta</p>']);
 });

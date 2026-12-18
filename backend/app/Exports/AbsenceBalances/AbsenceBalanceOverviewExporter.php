@@ -37,8 +37,9 @@ final class AbsenceBalanceOverviewExporter
 
     /**
      * @param  array{business_function_id: int|null, operational_site_id: int|null, search: string|null}  $filters
+     * @return int the rows written, header excluded
      */
-    public function write(ExportFormat $format, string $path, int $year, array $filters): void
+    public function write(ExportFormat $format, string $path, int $year, array $filters): int
     {
         // Step 1: header row
         $writer = $this->writers->make($format);
@@ -47,15 +48,29 @@ final class AbsenceBalanceOverviewExporter
 
         // Step 2: people in chunks, one row per person and type
         $types = $this->overview->types();
+        $rows = 0;
         foreach ($this->overview->people($filters)->get()->chunk(self::CHUNK) as $users) {
             foreach ($this->overview->rowsFor($users, $types, $year) as $person) {
                 foreach ($person['balances'] as $balance) {
                     $writer->writeRow($this->cells($person['user']['name'], $person['daily_minutes'], $balance));
+                    $rows++;
                 }
             }
         }
 
         $writer->close();
+
+        return $rows;
+    }
+
+    /**
+     * One row per person and balance type at most.
+     *
+     * @param  array{business_function_id: int|null, operational_site_id: int|null, search: string|null}  $filters
+     */
+    public function rowCount(array $filters): int
+    {
+        return $this->overview->people($filters)->count() * $this->overview->types()->count();
     }
 
     /**

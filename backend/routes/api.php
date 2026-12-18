@@ -14,6 +14,7 @@ use App\Http\Controllers\CompanySites\CompanySiteForSelectController;
 use App\Http\Controllers\Config\ConfigController;
 use App\Http\Controllers\Contacts\ContactController;
 use App\Http\Controllers\Export\ExportController;
+use App\Http\Controllers\Export\ExportRunController;
 use App\Http\Controllers\Integrations\IntegrationController;
 use App\Http\Controllers\Meta\MetaController;
 use App\Http\Controllers\Migration\MassMigrationController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Table\TableController;
 use App\Http\Controllers\Users\UserBulkActivationController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Controllers\Users\UserForSelectController;
+use App\Http\Middleware\EnsureMigrationsEnabled;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -154,16 +156,17 @@ Route::middleware('auth:sanctum')->group(function () {
     require __DIR__.'/api/assignment.php'; // spec 0110, same context (see file header)
 
     // Generic, domain-driven export engine (spec 0014), mirroring
-    // tables/{domain} / imports/{domain}: one controller serves every domain
-    // with a registered TableDefinition (config/tables.php) — no per-domain
-    // export definition needed, unlike imports. {domain} resolves via
-    // TableRegistry (unknown → 404). Authorization (the definition's
-    // modelClass() `{domain}.export` ability) is enforced server-side in
-    // ExportController on every action; a bound {exportRun} that does not
-    // belong to the actor OR whose resource != {domain} 404s.
-    Route::get('exports/{domain}/{exportRun}', [ExportController::class, 'show'])->scopeBindings();
-    Route::get('exports/{domain}/{exportRun}/download', [ExportController::class, 'download'])->scopeBindings();
+    // Spec 0465: the user's own export runs, whatever started them (status,
+    // download, delete, the counters of "I miei export"). Literal segments
+    // before {exportRun}; another user's run 404s.
+    Route::get('exports/runs/summary', [ExportRunController::class, 'summary']);
+    Route::delete('exports/runs/downloaded', [ExportRunController::class, 'destroyDownloaded']);
+    Route::get('exports/runs/{exportRun}', [ExportRunController::class, 'show']);
+    Route::get('exports/runs/{exportRun}/download', [ExportRunController::class, 'download']);
+    Route::delete('exports/runs/{exportRun}', [ExportRunController::class, 'destroy']);
 
+    // Start of the generic table export (spec 0014): one controller for every
+    // domain of config/tables.php, `{domain}.export` enforced server-side.
     Route::post('exports/{domain}', [ExportController::class, 'store']);
 
     // System health (spec 0187): super-admin only; heartbeat open to any
@@ -181,8 +184,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // the whole group — the `super-admin` middleware alias (EnsureSuperAdmin,
     // fail-closed via UserService::PRIVILEGED_ROLE): 401 anonymous, 403
     // non-super-admin. A bound {migrationRun} that does not belong to the
-    // actor OR whose source != {source} 404s (never 403).
-    Route::middleware('super-admin')->group(function () {
+    // actor OR whose source != {source} 404s (never 403). MIGRATIONS_ENABLED
+    // off -> 404 on the whole group (EnsureMigrationsEnabled).
+    Route::middleware(['super-admin', EnsureMigrationsEnabled::class])->group(function () {
         Route::get('migrations', [MigrationController::class, 'index']);
 
         // Mass-import plan (spec 0046): the app-wide singleton ordering which
@@ -466,7 +470,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('attachments', [AttachmentController::class, 'index']);
     Route::post('attachments', [AttachmentController::class, 'store']);
     Route::post('attachments/read', [AttachmentController::class, 'markRead']);
-    Route::get('attachments/archive', [AttachmentController::class, 'archive']);
+    Route::post('attachments/archive', [AttachmentController::class, 'archive']);
     Route::get('attachments/{attachment}', [AttachmentController::class, 'show']);
     Route::get('attachments/{attachment}/download', [AttachmentController::class, 'download']);
     Route::get('attachments/{attachment}/view', [AttachmentController::class, 'view']);

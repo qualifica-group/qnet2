@@ -55,8 +55,6 @@ export interface TableViewControllerArgs extends RowActionsOptions {
 
 export interface TableViewControllerResult {
   canExport: boolean
-  exportOpen: boolean
-  setExportOpen: (open: boolean) => void
   canPublishFilterViews: boolean
   initialFilterModel: Record<string, unknown>
   gridApi: GridApi | null
@@ -199,8 +197,6 @@ export function useTableViewController(
 
   return {
     canExport: grid.canExport,
-    exportOpen: grid.exportOpen,
-    setExportOpen: grid.setExportOpen,
     canPublishFilterViews: grid.canPublishFilterViews,
     initialFilterModel: grid.initialFilterModel,
     gridApi: grid.gridApi,

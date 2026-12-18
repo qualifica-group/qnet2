@@ -10,6 +10,7 @@ use App\Models\Concerns\HasEmployment;
 use App\Models\Concerns\HasPersonalData;
 use App\Models\Concerns\LogsModelActivity;
 use App\Notifications\ResetPasswordNotification;
+use App\Services\AvatarThumbnail;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -152,14 +153,28 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * The current avatar as an inline `data:` URI (base64), or null when unset.
+     * The small avatar (AvatarThumbnail, about 1 KB) as an inline `data:` URI,
+     * or null when unset: what every list, select and team cell embeds. An
+     * avatar without a thumbnail (an image GD could not read) falls back to
+     * the original, reported by `avatars:thumbnails`.
+     */
+    public function avatarDataUri(): ?string
+    {
+        $thumbnail = $this->avatar?->metadata[AvatarThumbnail::METADATA_KEY] ?? null;
+
+        return is_string($thumbnail) ? $thumbnail : $this->originalAvatarDataUri();
+    }
+
+    /**
+     * The original avatar as an inline `data:` URI (base64), or null when unset:
+     * only for the profile and the settings page, never a list (up to a few MB).
      *
      * Embedding the image in the API resource lets the frontend render it
      * directly in an <img>, without a second authenticated request to the
      * private attachment download endpoint. Returns null if the file row is
      * missing on disk so a broken reference never breaks the response.
      */
-    public function avatarDataUri(): ?string
+    public function originalAvatarDataUri(): ?string
     {
         $avatar = $this->avatar;
 

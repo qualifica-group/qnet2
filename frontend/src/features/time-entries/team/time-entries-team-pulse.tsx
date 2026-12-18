@@ -1,33 +1,33 @@
 /**
- * Team view card of the segnatempo dashboard (spec 0122 D-10/AC-037/AC-038),
- * q-net parity (`work-activities-team-pulse.tsx`): search + filters toolbar,
- * expand/collapse-all bar, scrollable manager/subordinate tree. Mounted by
- * MT-F7 (dashboard assembly) once `meta.team.can_view` (list query) is true.
+ * Team view of the segnatempo dashboard (spec 0122 D-10/AC-037/AC-038): title,
+ * search and filters, expand/collapse-all, then the team table (user request
+ * 2026-12-15: drawn like the personal view, the hierarchy kept as AG Grid tree
+ * data). Mounted by the dashboard once `meta.team.can_view` is true.
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { ChevronsDown, ChevronsUp } from 'lucide-react'
+import type { GridApi } from 'ag-grid-community'
+import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import {
   buildTeamTree,
   collectExpandableKeys,
   collectBusinessFunctionOptions,
   collectOperationalSiteOptions,
-  collectRoleOptions,
   filterMembersKeepingAncestorsAndDescendants,
   filterTeamMembers,
 } from '@/features/time-entries/team/team-tree'
+import { TeamGrid } from '@/features/time-entries/team/team-grid'
+import { flattenTeamTree, type TeamGridRow } from '@/features/time-entries/team/team-grid-rows'
 import { TeamPulseSkeleton } from '@/features/time-entries/team/team-pulse-skeleton'
 import { TeamPulseToolbar } from '@/features/time-entries/team/team-pulse-toolbar'
-import { TeamTreeBranch } from '@/features/time-entries/team/team-tree-branch'
 import { useTeamFilters } from '@/features/time-entries/team/use-team-filters'
 import { useTimeEntriesTeam } from '@/features/time-entries/team/use-time-entries-team'
 import type { TeamPulseMember, TeamStatsParams } from '@/features/time-entries/types'
 
-const EMPTY_COLLAPSED_KEYS: ReadonlySet<string> = new Set()
 const EMPTY_MEMBERS: TeamPulseMember[] = []
+const MESSAGE_CLASS = 'rounded-2xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground'
 
 interface TimeEntriesTeamPulseProps {
   periodParams: TeamStatsParams
@@ -50,7 +50,6 @@ export function TimeEntriesTeamPulse({
   const isFullList = query.data?.is_full_list ?? false
   const title = isFullList ? t('timeEntries.view.fullStructure') : t('timeEntries.view.team')
 
-  const roleOptions = useMemo(() => collectRoleOptions(members), [members])
   const businessFunctionOptions = useMemo(() => collectBusinessFunctionOptions(members), [members])
   const operationalSiteOptions = useMemo(() => collectOperationalSiteOptions(members), [members])
 
@@ -63,112 +62,85 @@ export function TimeEntriesTeamPulse({
       buildTeamTree(filterMembersKeepingAncestorsAndDescendants(filteredMembers, teamFilters.debouncedSearch)),
     [filteredMembers, teamFilters.debouncedSearch],
   )
+  const rows = useMemo<TeamGridRow[]>(() => flattenTeamTree(tree), [tree])
+  const hasBranches = useMemo(() => collectExpandableKeys(tree).length > 0, [tree])
 
-  // Collapsed nodes tracked by key; an empty set means fully expanded (default).
-  const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(() => new Set())
-  const expandableKeys = useMemo(() => collectExpandableKeys(tree), [tree])
+  // The grid owns each row's open/closed state; this only remembers the last bulk command for its label.
+  const [gridApi, setGridApi] = useState<GridApi<TeamGridRow> | null>(null)
+  const [allCollapsed, setAllCollapsed] = useState(false)
+  const isSearching = Boolean(teamFilters.debouncedSearch)
 
-  const toggleNode = useCallback((key: string) => {
-    setCollapsedKeys((current) => {
-      const next = new Set(current)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+  const toggleAll = useCallback(() => {
+    if (allCollapsed) {
+      gridApi?.expandAll()
+    } else {
+      gridApi?.collapseAll()
+    }
+    setAllCollapsed(!allCollapsed)
+  }, [allCollapsed, gridApi])
+  // A grid mounted again (after an empty result) opens every branch, so the label starts over too.
+  const handleGridApi = useCallback((api: GridApi<TeamGridRow>) => {
+    setGridApi(api)
+    setAllCollapsed(false)
   }, [])
-
-  const expandAll = useCallback(() => setCollapsedKeys(new Set()), [])
-  const collapseAll = useCallback(() => setCollapsedKeys(new Set(expandableKeys)), [expandableKeys])
-
-  // Force the tree open while searching so matching descendants stay visible.
-  const effectiveCollapsedKeys = teamFilters.debouncedSearch ? EMPTY_COLLAPSED_KEYS : collapsedKeys
-  const allCollapsed = expandableKeys.length > 0 && expandableKeys.every((key) => collapsedKeys.has(key))
 
   if (query.isLoading) {
     return <TeamPulseSkeleton />
   }
 
   if (query.isError) {
-    return (
-      <Card className="border-destructive/40 shadow-none">
-        <CardContent className="p-4 text-sm text-destructive">{t('timeEntries.team.loadError')}</CardContent>
-      </Card>
-    )
+    return <p className={MESSAGE_CLASS}>{t('timeEntries.team.loadError')}</p>
   }
 
-  const toolbar = (
-    <TeamPulseToolbar
-      title={title}
-      membersCount={members.length}
-      searchInput={teamFilters.searchInput}
-      onSearchInputChange={teamFilters.setSearchInput}
-      roleOptions={roleOptions}
-      businessFunctionOptions={businessFunctionOptions}
-      operationalSiteOptions={operationalSiteOptions}
-      filters={teamFilters.filters}
-      onRolesChange={teamFilters.setRoles}
-      onBusinessFunctionsChange={teamFilters.setBusinessFunctions}
-      onOperationalSitesChange={teamFilters.setOperationalSites}
-      onActivityChange={teamFilters.setActivity}
-      onCoverageRangeChange={teamFilters.setCoverageRange}
-      onReset={teamFilters.resetFilters}
-    />
-  )
-
-  if (tree.length === 0) {
-    return (
-      <Card className="gap-0 overflow-hidden border-border/70 py-0 shadow-sm">
-        {toolbar}
-        <div className="p-6 text-center text-sm text-muted-foreground">
-          {teamFilters.debouncedSearch ? t('timeEntries.team.noMatch') : t('timeEntries.team.noMembers')}
-        </div>
-      </Card>
-    )
-  }
+  const toggleAllLabel = allCollapsed ? t('timeEntries.dayCard.expandAll') : t('timeEntries.dayCard.collapseAll')
 
   return (
-    <Card className="gap-0 overflow-hidden border-border/70 py-0 shadow-sm">
-      {toolbar}
-      {expandableKeys.length > 0 ? (
-        <div className="flex items-center justify-end border-b border-border/60 px-4 py-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-muted-foreground hover:text-foreground"
-            onClick={allCollapsed ? expandAll : collapseAll}
-            disabled={Boolean(teamFilters.debouncedSearch)}
-          >
-            {allCollapsed ? (
-              <>
-                <ChevronsDown className="size-4" aria-hidden="true" />
-                {t('timeEntries.dayCard.expand')}
-              </>
-            ) : (
-              <>
-                <ChevronsUp className="size-4" aria-hidden="true" />
-                {t('timeEntries.dayCard.collapse')}
-              </>
-            )}
-          </Button>
-        </div>
-      ) : null}
-      <div className="max-h-[480px] overflow-y-auto">
-        <ul className="relative divide-y divide-border/40">
-          <TeamTreeBranch
-            nodes={tree}
-            depth={0}
-            parentTrails={[]}
-            currentUserId={currentUserId}
-            onSelectMember={onSelectMember}
-            collapsedKeys={effectiveCollapsedKeys}
-            onToggleNode={toggleNode}
-          />
-        </ul>
-      </div>
-    </Card>
+    <div className="space-y-4">
+      <TeamPulseToolbar
+        title={title}
+        membersCount={members.length}
+        searchInput={teamFilters.searchInput}
+        onSearchInputChange={teamFilters.setSearchInput}
+        businessFunctionOptions={businessFunctionOptions}
+        operationalSiteOptions={operationalSiteOptions}
+        filters={teamFilters.filters}
+        onBusinessFunctionsChange={teamFilters.setBusinessFunctions}
+        onOperationalSitesChange={teamFilters.setOperationalSites}
+        onActivityChange={teamFilters.setActivity}
+        onCoverageRangeChange={teamFilters.setCoverageRange}
+        onReset={teamFilters.resetFilters}
+        actions={
+          hasBranches ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={toggleAll}
+              disabled={isSearching}
+            >
+              {allCollapsed ? (
+                <ChevronsUpDown className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronsDownUp className="size-3.5" aria-hidden="true" />
+              )}
+              {toggleAllLabel}
+            </Button>
+          ) : null
+        }
+      />
+
+      {rows.length === 0 ? (
+        <p className={MESSAGE_CLASS}>{isSearching ? t('timeEntries.team.noMatch') : t('timeEntries.team.noMembers')}</p>
+      ) : (
+        <TeamGrid
+          rows={rows}
+          currentUserId={currentUserId}
+          onSelectMember={onSelectMember}
+          forceExpanded={isSearching}
+          onGridApi={handleGridApi}
+        />
+      )}
+    </div>
   )
 }

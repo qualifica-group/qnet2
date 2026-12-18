@@ -1,15 +1,5 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  CheckCircle2,
-  ChevronDown,
-  CircleAlert,
-  FileDown,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { ChevronDown, FileDown, FileSpreadsheet, FileText, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -34,7 +24,6 @@ import { DashboardPeriodPresets } from '@/features/request-management/request-da
 import { DashboardViewToggle } from '@/features/request-management/request-dashboard-view-toggle'
 import type { RequestReportFormValues } from '@/features/request-management/request-report-schema'
 import { useRequestReport } from '@/features/request-management/use-request-report'
-import { cn } from '@/lib/utils'
 import type { RequestReportLayout } from '@/features/request-management/report-layout'
 
 /** Rung 2 under the page body, so the rung-3 (`bg-card`) buttons read as raised on it. */
@@ -47,35 +36,6 @@ const REPORT_FORMATS: readonly ExportFormat[] = ['csv', 'xlsx']
 const FORMAT_ICON: Record<ExportFormat, typeof FileText> = {
   csv: FileText,
   xlsx: FileSpreadsheet,
-}
-
-const STATUS_NOTE_CLASS = 'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs'
-
-type ReportStatusTone = 'progress' | 'success' | 'error'
-
-const STATUS_TONE_CLASS: Record<ReportStatusTone, string> = {
-  progress: 'bg-card text-muted-foreground',
-  success: 'border-success/30 bg-success/10 text-foreground',
-  error: 'border-destructive/30 bg-destructive/10 text-destructive',
-}
-
-/**
- * One run-state line (generating / done / failed). `error` keeps the
- * `role="alert"` the accessibility tests assert on; the two non-error tones
- * are polite status text and must NOT announce as alerts.
- */
-function ReportStatusNote({ tone, children }: { tone: ReportStatusTone; children: ReactNode }) {
-  const Icon = tone === 'progress' ? Loader2 : tone === 'success' ? CheckCircle2 : CircleAlert
-
-  return (
-    <p role={tone === 'error' ? 'alert' : undefined} className={cn(STATUS_NOTE_CLASS, STATUS_TONE_CLASS[tone])}>
-      <Icon
-        aria-hidden="true"
-        className={cn('mt-px size-3.5 shrink-0', tone === 'progress' && 'motion-safe:animate-spin')}
-      />
-      <span>{children}</span>
-    </p>
-  )
 }
 
 export interface RequestDashboardFilterBarProps {
@@ -109,8 +69,8 @@ export interface RequestDashboardFilterBarProps {
  * 2026-09-08), the report action, then the applied-filter chips of what the
  * page below shows. The report runs on the APPLIED filters — the same values the charts
  * were built from, so the file and the screen can never disagree — through
- * the create -> poll -> download cycle of `useRequestReport`; the file lands
- * automatically once the run completes, there is no separate download step.
+ * `useRequestReport`; a small file lands at once, a big one continues in the
+ * background (notification and "I miei export").
  * The format is picked from the action itself (user directive 2026-09-08),
  * not stored with the filters: it changes the file, never the charts.
  */
@@ -129,7 +89,7 @@ export function RequestDashboardFilterBar({
 }: RequestDashboardFilterBarProps) {
   const { t } = useTranslation()
   const report = useRequestReport()
-  const isBusy = !filtersReady || report.isCreating || report.isProcessing
+  const isBusy = !filtersReady || report.isCreating
 
   return (
     <div className={BAR_CLASS}>
@@ -149,7 +109,7 @@ export function RequestDashboardFilterBar({
             <DropdownMenuTrigger asChild>
               <Button type="button" size="sm" variant="outline" disabled={isBusy}>
                 <FileDown aria-hidden="true" className="size-3.5" />
-                {report.isCreating || report.isProcessing
+                {report.isCreating
                   ? t('requestManagement.report.buttons.processing')
                   : t('requestManagement.report.action')}
                 <ChevronDown aria-hidden="true" className="size-3.5" />
@@ -197,22 +157,6 @@ export function RequestDashboardFilterBar({
       </div>
 
       <RequestDashboardAppliedFilters filters={filters} categories={categories} sites={sites} operators={operators} />
-
-      {report.isProcessing ? (
-        <ReportStatusNote tone="progress">{t('requestManagement.report.status.processing')}</ReportStatusNote>
-      ) : null}
-
-      {report.reportRun?.status === 'completed' ? (
-        <ReportStatusNote tone="success">{t('requestManagement.report.status.completed')}</ReportStatusNote>
-      ) : null}
-
-      {report.reportRun?.status === 'failed' ? (
-        <ReportStatusNote tone="error">{t('requestManagement.report.errors.jobFailed')}</ReportStatusNote>
-      ) : null}
-
-      {report.createError ? <ReportStatusNote tone="error">{report.createError}</ReportStatusNote> : null}
-
-      {report.downloadError ? <ReportStatusNote tone="error">{report.downloadError}</ReportStatusNote> : null}
     </div>
   )
 }

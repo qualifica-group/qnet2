@@ -125,7 +125,7 @@ interface AppendProductRowsOptions {
   variant: QuoteLineVariant
   /** Spec 0114: congeal the row as the server does (Gestione Richieste only). */
   simplified?: boolean
-  /** Cost rows may repeat a product (spec 0269 D-3); every other channel skips one already on the card. */
+  /** The quote's rows may repeat a product (spec 0269 D-3); Gestione Richieste skips one already on the card. */
   allowDuplicates?: boolean
   /** Further values per product, e.g. the commission defaults a revenue pick brings (spec 0269 D-6). */
   extraFor?: (product: QuoteProductForSelectItem) => Partial<QuoteLineFormValues>

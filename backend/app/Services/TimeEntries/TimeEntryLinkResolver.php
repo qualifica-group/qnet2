@@ -46,6 +46,9 @@ use Illuminate\Validation\ValidationException;
  * own effective fase changes — `App\Services\Tasks\
  * TaskTimeEntryStageRealigner`, not this class, which only ever runs at
  * WRITE time.
+ *
+ * Spec 0460, D-7: the task category goes the same way as the record links —
+ * imposed from the Task, a free choice without one.
  */
 final class TimeEntryLinkResolver
 {
@@ -78,6 +81,7 @@ final class TimeEntryLinkResolver
             workOrderId: $task->work_order_id,
             taskId: $task->id,
             workOrderStageId: TaskEffectiveStage::forTask($task),
+            taskCategoryId: $task->task_category_id,
         );
     }
 
@@ -106,6 +110,7 @@ final class TimeEntryLinkResolver
             workOrderId: $data->workOrderId,
             taskId: null,
             workOrderStageId: $workOrderStageId,
+            taskCategoryId: $data->taskCategoryId,
         );
     }
 

@@ -67,6 +67,31 @@ it('200: code/quote_id are editable only in create context, readonly once a mode
         ->assertJsonPath('permissions.fields.quote_id.readonly', true);
 });
 
+it('create context: project-work-orders.create alone makes the form fields editable', function () {
+    // The "Nuova commessa di progetto" form reads this same meta: without
+    // work-orders.create every field came back readonly and nothing could be typed.
+    $actor = workOrderUserWith(['viewAny']);
+    $actor->givePermissionTo(Permission::findOrCreate('project-work-orders.create', 'web'));
+    Sanctum::actingAs($actor);
+
+    $this->getJson('/api/meta/work-orders')
+        ->assertOk()
+        ->assertJsonPath('permissions.fields.title.editable', true)
+        ->assertJsonPath('permissions.fields.start_date.editable', true)
+        ->assertJsonPath('permissions.fields.registry_id.editable', true)
+        ->assertJsonPath('permissions.fields.product_lines.editable', true);
+});
+
+it('create context: without any create permission the form fields stay readonly', function () {
+    $actor = workOrderUserWith(['viewAny']);
+    Sanctum::actingAs($actor);
+
+    $this->getJson('/api/meta/work-orders')
+        ->assertOk()
+        ->assertJsonPath('permissions.fields.title.editable', false)
+        ->assertJsonPath('permissions.fields.registry_id.editable', false);
+});
+
 it('a restrictive DB row on the non-mandatory `description` field makes it readonly, and 422 if modified (AC-052)', function () {
     // `viewAll` lifts the membership scoping (user directive 2026-09-02):
     // this test is about the field-permission matrix, not about who may see

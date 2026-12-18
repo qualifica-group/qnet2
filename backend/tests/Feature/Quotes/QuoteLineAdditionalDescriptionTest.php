@@ -109,6 +109,27 @@ it('persists and updates the description of a cost row', function () {
     expect($sync($costRow(['id' => $line->id, 'additional_description' => 'Docente interno']))->additional_description)->toBe('Docente interno');
 });
 
+it('keeps the same product on two offer rows, each with its own description (spec 0269 D-3)', function () {
+    $quote = additionalDescriptionQuote('Edizione di marzo');
+    $first = $quote->offerLines()->sole();
+    $row = fn (array $extra): array => ['product_id' => $first->product_id, 'quantity' => 1, 'unit_price' => 10, ...$extra];
+    $payload = [$row(['id' => $first->id, 'additional_description' => 'Edizione di marzo']), $row(['additional_description' => 'Edizione di maggio'])];
+
+    $validator = Validator::make(
+        ['title' => 'x', 'opportunity_id' => $quote->opportunity_id, 'offer_lines' => $payload],
+        (new StoreQuoteRequest)->rules(),
+    );
+    $lines = app(QuoteService::class)->update(
+        $quote,
+        new UpdateQuoteData(offerLines: array_map(QuoteLineData::fromValidated(...), $payload)),
+        User::factory()->create(),
+    )->offerLines()->orderBy('sort_order')->get();
+
+    expect($validator->errors()->keys())->not->toContain('offer_lines.1.product_id')
+        ->and($lines->pluck('product_id')->unique()->all())->toBe([$first->product_id])
+        ->and($lines->pluck('additional_description')->all())->toBe(['Edizione di marzo', 'Edizione di maggio']);
+});
+
 it('rejects a description longer than the maximum length', function () {
     $validator = Validator::make([
         'title' => 'x',

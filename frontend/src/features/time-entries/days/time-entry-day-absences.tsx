@@ -22,7 +22,7 @@ export function TimeEntryDayAbsences({ absences, closure }: TimeEntryDayAbsences
   }
 
   return (
-    <ul className="mt-3 space-y-1">
+    <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {closure !== null ? (
         <li className="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <CalendarOff aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />

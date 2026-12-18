@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Permission;
 
 /**
  * Spec 0463 AC-001: the contract validation managers of the offer's site hear
- * of every new contract.
+ * of every new contract they may open (D-8).
  */
 uses(RefreshDatabase::class);
 
@@ -30,6 +30,18 @@ function contractToValidateActor(): User
     $actor->givePermissionTo(['quotes.create', 'quotes.view', 'quotes.viewAll', 'quotes.updateContracted']);
 
     return $actor;
+}
+
+/**
+ * A validation manager who may open every contract.
+ */
+function contractValidationManager(): User
+{
+    foreach (['view', 'viewAll'] as $ability) {
+        Permission::findOrCreate("contracts.{$ability}");
+    }
+
+    return User::factory()->create(['is_active' => true])->givePermissionTo(['contracts.view', 'contracts.viewAll']);
 }
 
 /**
@@ -49,8 +61,8 @@ function winOfferOnSite(?CompanySite $site): void
 
 beforeEach(function (): void {
     Notification::fake();
-    $this->first = User::factory()->create(['is_active' => true]);
-    $this->second = User::factory()->create(['is_active' => true]);
+    $this->first = contractValidationManager();
+    $this->second = contractValidationManager();
     $this->site = CompanySite::factory()->create([
         'company_id' => Company::factory()->create()->id,
         'responsible_validation_contracts_id' => $this->first->id,
@@ -87,9 +99,21 @@ it('AC-001: sends nothing for an offer without a site, nor under a system write'
     Notification::assertNothingSent();
 });
 
-it('AC-001: the notification links the contract only for a manager who may open it', function () {
-    Permission::findOrCreate('contracts.view');
-    $this->first->givePermissionTo('contracts.view');
+it('D-8: leaves out a manager who may not open the contract', function () {
+    $outOfScope = User::factory()->create(['is_active' => true])->givePermissionTo('contracts.view');
+    $withoutPermission = User::factory()->create(['is_active' => true]);
+    $this->site->update([
+        'responsible_validation_contracts_id' => $outOfScope->id,
+        'responsible_validation_contracts_two_id' => $withoutPermission->id,
+    ]);
+    Sanctum::actingAs(contractToValidateActor());
+
+    winOfferOnSite($this->site);
+
+    Notification::assertNothingSent();
+});
+
+it('D-8: the notification links the contract', function () {
     Sanctum::actingAs(contractToValidateActor());
 
     winOfferOnSite($this->site);
@@ -99,7 +123,6 @@ it('AC-001: the notification links the contract only for a manager who may open 
 
         return $data['title'] === __('New contract to validate') && str_starts_with((string) $data['action_url'], '/contracts/');
     });
-    Notification::assertSentTo($this->second, ContractToValidateNotification::class, fn (ContractToValidateNotification $notification) => $notification->toArray($this->second)['action_url'] === null);
 });
 
 it('D-7: the email carries the legacy text inside the qnet-2 email', function () {

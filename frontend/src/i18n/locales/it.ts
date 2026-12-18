@@ -13,6 +13,7 @@ import { activityLog } from './it-activity-log'
 import { attachments } from './it-attachments'
 import { filePreview } from './it-file-preview'
 import { exports } from './it-exports'
+import { exportRuns } from './it-export-runs'
 import { table } from './it-table'
 import { identityDuplicates } from './it-identity-duplicates'
 import { referents, referentTypes } from './it-referents'
@@ -404,6 +405,7 @@ export const it: TranslationResources = {
   imports,
   activityLog,
   exports,
+  exportRuns,
   identityDuplicates,
   referents: { ...referents, stats: moduleStats.referents },
   referentTypes,

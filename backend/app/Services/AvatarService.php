@@ -16,14 +16,19 @@ use Illuminate\Http\UploadedFile;
  */
 class AvatarService
 {
-    public function __construct(private readonly AttachmentService $attachments) {}
+    public function __construct(
+        private readonly AttachmentService $attachments,
+        private readonly AvatarThumbnail $thumbnails,
+    ) {}
 
     /**
-     * Set (replace) the user's avatar and return the stored attachment.
+     * Set (replace) the user's avatar and return the stored attachment, with
+     * the small copy the lists embed (AvatarThumbnail).
      */
     public function set(User $user, UploadedFile $file): Attachment
     {
         $avatar = $user->attach($file, User::AVATAR_COLLECTION);
+        $this->thumbnails->store($avatar);
 
         $user->attachments()
             ->where('collection', User::AVATAR_COLLECTION)

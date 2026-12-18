@@ -250,7 +250,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "On the **Offer** tab the catalogue shows the products of the opportunity's categories, with the **All** chip and one chip per category. The **Whole catalogue** chip asks for confirmation and then shows the whole catalogue (the new category is added to the opportunity); clicking **All** or a category goes back to the filter. A product already in the rows is **Already added** and cannot be selected. If the opportunity is managed on a single category there are no checkboxes: clicking a product replaces the row's product (with confirmation if the commissions must be regenerated).",
+          text: "On the **Offer** tab the catalogue shows the products of the opportunity's categories, with the **All** chip and one chip per category. The **Whole catalogue** chip asks for confirmation and then shows the whole catalogue (the new category is added to the opportunity); clicking **All** or a category goes back to the filter. The same product can be added more than once: each row has its own quantity, price and **Additional description**, useful when the same product must be described differently. If the opportunity is managed on a single category there are no checkboxes: clicking a product replaces the row's product (with confirmation if the commissions must be regenerated).",
         },
         {
           type: 'paragraph',

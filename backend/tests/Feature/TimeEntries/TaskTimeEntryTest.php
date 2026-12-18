@@ -58,6 +58,8 @@ it('AC-022: an assignee POSTs and gets 201 with the Task\'s title and links', fu
     $response = $this->postJson("/api/tasks/{$task->id}/time-entries", [
         'date' => '2026-09-14',
         'task_type_id' => TaskType::factory()->create()->id,
+        // REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri.
+        'notes' => 'Attivita svolta sulla task',
         'minutes' => 60,
     ])->assertCreated();
 
@@ -83,6 +85,7 @@ it('AC-022: a watcher (osservatore) gets 403', function () {
     $this->postJson("/api/tasks/{$task->id}/time-entries", [
         'date' => '2026-09-14',
         'task_type_id' => TaskType::factory()->create()->id,
+        'notes' => 'Attivita svolta sulla task',
         'minutes' => 60,
     ])->assertForbidden();
 });

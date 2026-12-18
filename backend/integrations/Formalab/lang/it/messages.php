@@ -32,7 +32,6 @@ return [
         ],
     ],
     'learner_statements' => [
-        'too_many' => 'Troppe commesse selezionate per il prospetto contabilita\' discenti (massimo :max).',
         'none_eligible' => 'Nessuna delle commesse selezionate ha un prospetto contabilita\' discenti (categoria di formazione con la classe Formalab scelta).',
         'unexpected_error' => 'errore imprevisto, dettagli nel log',
         'columns' => [

@@ -3,7 +3,8 @@
 use App\Enums\ExportFormat;
 use App\Enums\ExportStatus;
 use App\Enums\WorkflowStatusGroup;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Exports\Runs\Kinds\RequestManagementReportExport;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -12,15 +13,15 @@ use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\User;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
-use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 
-// GenerateRequestManagementReportJob (spec 0106, D-8): the two mandatory
+// RequestManagementReportExport run by GenerateExportJob (spec 0106 D-8, 0465): the two mandatory
 // queue traps — AC-003-quater (no HTTP session), AC-003-quinquies (frozen
 // locale) — plus AC-003-sexies (failure leaves no completed file).
 
@@ -110,10 +111,10 @@ if (! function_exists('createReportRun')) {
         return ExportRun::factory()->create([
             'user_id' => $actor->id,
             'resource' => 'request-management-report',
+            'locale' => $locale,
             'state' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
-                'locale' => $locale,
                 'category_keys' => $categoryKeys ?? app(ReportBranchResolver::class)->keys(),
                 'row_mode' => $rowMode,
             ],
@@ -124,7 +125,7 @@ if (! function_exists('createReportRun')) {
 if (! function_exists('runReportJob')) {
     function runReportJob(ExportRun $run): void
     {
-        (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+        (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
     }
 }
 
@@ -223,15 +224,23 @@ it('fails the run on an unhandled exception, leaving no completed file (AC-003-s
     // ReportBranchResolver simply resolves to no branches (a legitimate
     // "nothing is reportable yet" state). The fault is injected instead via
     // an invalid frozen row_mode, which RequestManagementReportRowMode::from()
-    // (GenerateRequestManagementReportJob::write()) still rejects with a
-    // genuine unhandled exception — the job trap under test here.
+    // (RequestManagementReportExport::write()) still rejects with a genuine
+    // unhandled exception. Spec 0465: ExportRunGenerator catches it and marks
+    // the run failed with a message fit for the user instead of rethrowing.
     $actor = User::factory()->create();
     $run = createReportRun($actor, '2026-09-01', '2026-09-30', rowMode: 'not-a-real-mode');
 
-    expect(fn () => runReportJob($run))->toThrow(ValueError::class);
+    runReportJob($run);
 
     expect($run->fresh()->status)->toBe(ExportStatus::Failed)
-        ->and($run->fresh()->file_path)->toBeNull();
+        ->and($run->fresh()->file_path)->toBeNull()
+        ->and($run->fresh()->error_message)->not->toContain('not-a-real-mode');
+});
+
+it('is always generated on the exports queue, whatever the size (spec 0465 AC-006)', function () {
+    $run = createReportRun(User::factory()->create(), '2026-09-01', '2026-09-30');
+
+    expect(app(RequestManagementReportExport::class)->estimate($run, $run->user))->toBeNull();
 });
 
 // ---------------------------------------------------------------------------
@@ -248,11 +257,11 @@ it('writes a real xlsx, with the same translated header row, when the run format
     $run = ExportRun::factory()->create([
         'user_id' => $actor->id,
         'resource' => 'request-management-report',
+        'locale' => 'it',
         'format' => ExportFormat::Xlsx,
         'state' => [
             'date_from' => '2026-09-01',
             'date_to' => '2026-09-30',
-            'locale' => 'it',
             'category_keys' => app(ReportBranchResolver::class)->keys(),
             'row_mode' => 'all',
         ],

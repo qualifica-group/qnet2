@@ -14,12 +14,14 @@ if (! function_exists('validTimeEntryPayload')) {
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
+    // REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri.
     function validTimeEntryPayload(array $overrides = []): array
     {
         return array_merge([
             'date' => '2026-09-14',
             'task_type_id' => TaskType::factory()->create()->id,
             'minutes' => 60,
+            'notes' => 'Attivita svolta per il test',
         ], $overrides);
     }
 }

@@ -59,8 +59,8 @@ export function AccountStatementPanel({ accountId, initialReconciled = 'all' }: 
             type="button"
             variant="secondary"
             size="sm"
-            disabled={exportFile.isPending}
-            onClick={() => exportFile.mutate()}
+            disabled={exportFile.isStarting}
+            onClick={() => exportFile.exportStatement()}
           >
             <Download className="size-3.5" />
             {t('accountStatements.export')}

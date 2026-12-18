@@ -104,6 +104,8 @@ describe('TaskBoardBulkBar', () => {
       target: { value: 'Consegnato' },
     })
     fireEvent.change(screen.getByLabelText(/Tempo/), { target: { value: '01:00' } })
+    // REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters).
+    fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Lavoro svolto per il cliente' } })
     fireEvent.click(screen.getByRole('button', { name: 'Completa', hidden: false }))
 
     await waitFor(() =>
@@ -135,6 +137,8 @@ describe('TaskBoardBulkBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Completa/ }))
     fireEvent.change(await screen.findByLabelText('Feedback di chiusura'), { target: { value: 'Consegnato' } })
     fireEvent.change(screen.getByLabelText(/Tempo/), { target: { value: '01:00' } })
+    // REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters).
+    fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Lavoro svolto per il cliente' } })
     fireEvent.click(screen.getByRole('button', { name: 'Completa', hidden: false }))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.any(String), { description: expect.stringContaining('Bloccato.') }))
@@ -152,6 +156,8 @@ describe('TaskBoardBulkBar', () => {
 
     fireEvent.click(checkbox)
     fireEvent.change(screen.getByLabelText(/Tempo/), { target: { value: '01:00' } })
+    // REQUIREMENT CHANGED (spec 0460): the segnatempo note is mandatory (>= 10 characters).
+    fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Lavoro svolto per il cliente' } })
     fireEvent.click(screen.getByRole('button', { name: 'Completa', hidden: false }))
 
     await waitFor(() =>

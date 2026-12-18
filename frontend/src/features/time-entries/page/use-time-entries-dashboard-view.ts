@@ -53,6 +53,10 @@ export interface UseTimeEntriesDashboardViewResult {
   currentUser: TimeEntriesCurrentUser | null
   /** Selected user driving every query below: drawer's "Utente" filter, the drilled-into member, or self. */
   effectiveUserId: number | undefined
+  /** The dashboard shows someone else's segnatempo (a drilled-into member or the Utente filter). */
+  isViewingOtherUser: boolean
+  /** Back to the actor's own segnatempo: personal view, Utente filter cleared. */
+  viewOwnTimeEntries: () => void
   queryFilterParams: TimeEntriesFilterParams
   sortBy: TimeEntriesSortBy
   days: UseTimeEntriesDaysResult
@@ -120,6 +124,13 @@ export function useTimeEntriesDashboardView(): UseTimeEntriesDashboardViewResult
   const selectTeamView = useCallback(() => setViewMode('team'), [])
   const selectMember = useCallback((member: TeamPulseMember) => setSelectedMember(member), [])
   const backToTeamList = useCallback(() => setSelectedMember(null), [])
+  const { removeFilterChip } = filters
+  const viewOwnTimeEntries = useCallback(() => {
+    setViewMode('personal')
+    setSelectedMember(null)
+    removeFilterChip('user_id')
+  }, [removeFilterChip])
+  const isViewingOtherUser = showEntries && user !== null && effectiveUserId !== undefined && effectiveUserId !== user.id
   const retry = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: timeEntryKeys.all })
   }, [queryClient])
@@ -134,6 +145,8 @@ export function useTimeEntriesDashboardView(): UseTimeEntriesDashboardViewResult
     backToTeamList,
     currentUser: user ? { id: user.id, name: user.name, avatarUrl: user.avatar_url } : null,
     effectiveUserId,
+    isViewingOtherUser,
+    viewOwnTimeEntries,
     queryFilterParams,
     sortBy: resolveSortBy(filters.filters.sortBy),
     days,

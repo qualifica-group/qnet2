@@ -83,7 +83,7 @@
     "id": "text-4",
     "type": "text",
     "align": "right",
-    "space_before": 150,
+    "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
     "runs": [
@@ -103,7 +103,7 @@
     "id": "text-5",
     "type": "text",
     "align": "right",
-    "space_before": 150,
+    "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
     "runs": [
@@ -123,7 +123,7 @@
     "id": "text-6",
     "type": "text",
     "align": "right",
-    "space_before": 150,
+    "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
     "runs": [
@@ -140,25 +140,12 @@
     ]
    },
    {
-    "id": "text-7",
-    "type": "text",
-    "align": "right",
-    "space_before": 150,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-1",
+    "type": "spacer",
+    "height": 45
    },
    {
-    "id": "text-8",
-    "type": "text",
-    "align": "right",
-    "space_before": 150,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-9",
+    "id": "text-10",
     "type": "text",
     "align": "center",
     "space_before": 0,
@@ -178,7 +165,7 @@
     ]
    },
    {
-    "id": "text-10",
+    "id": "text-11",
     "type": "text",
     "align": "left",
     "space_before": 55,
@@ -187,10 +174,10 @@
     "runs": []
    },
    {
-    "id": "text-11",
+    "id": "text-12",
     "type": "text",
     "align": "left",
-    "space_before": 55,
+    "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
     "runs": [
@@ -227,7 +214,7 @@
     ]
    },
    {
-    "id": "text-12",
+    "id": "text-13",
     "type": "text",
     "align": "left",
     "space_before": 55,
@@ -247,7 +234,7 @@
     ]
    },
    {
-    "id": "text-13",
+    "id": "text-14",
     "type": "text",
     "align": "left",
     "space_before": 6,
@@ -256,7 +243,7 @@
     "runs": []
    },
    {
-    "id": "text-14",
+    "id": "text-15",
     "type": "text",
     "align": "left",
     "space_before": 21,
@@ -276,7 +263,7 @@
     ]
    },
    {
-    "id": "text-15",
+    "id": "text-16",
     "type": "text",
     "align": "left",
     "space_before": 88,
@@ -296,7 +283,7 @@
     ]
    },
    {
-    "id": "text-16",
+    "id": "text-17",
     "type": "text",
     "align": "left",
     "space_before": 89,
@@ -305,26 +292,6 @@
     "runs": [
      {
       "text": "• Progettazione e realizzazione di corsi di formazione",
-      "field": null,
-      "bold": false,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": null,
-      "color": null
-     }
-    ]
-   },
-   {
-    "id": "text-17",
-    "type": "text",
-    "align": "left",
-    "space_before": 88,
-    "space_after": 0,
-    "line_height": 1.0,
-    "runs": [
-     {
-      "text": "• Servizi di consulenza per l'organizzazione aziendale, lo sviluppo di carriere e l'outplacement.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -348,6 +315,26 @@
     "id": "text-18",
     "type": "text",
     "align": "left",
+    "space_before": 88,
+    "space_after": 0,
+    "line_height": 1.0,
+    "runs": [
+     {
+      "text": "• Servizi di consulenza per l'organizzazione aziendale, lo sviluppo di carriere e l'outplacement.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": null,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-19",
+    "type": "text",
+    "align": "left",
     "space_before": 90,
     "space_after": 0,
     "line_height": 1.0,
@@ -365,7 +352,7 @@
     ]
    },
    {
-    "id": "text-19",
+    "id": "text-20",
     "type": "text",
     "align": "left",
     "space_before": 88,
@@ -385,7 +372,7 @@
     ]
    },
    {
-    "id": "text-20",
+    "id": "text-21",
     "type": "text",
     "align": "left",
     "space_before": 89,
@@ -405,7 +392,7 @@
     ]
    },
    {
-    "id": "text-21",
+    "id": "text-22",
     "type": "text",
     "align": "left",
     "space_before": 89,
@@ -425,7 +412,7 @@
     ]
    },
    {
-    "id": "text-22",
+    "id": "text-23",
     "type": "text",
     "align": "left",
     "space_before": 6,
@@ -434,7 +421,7 @@
     "runs": []
    },
    {
-    "id": "text-23",
+    "id": "text-24",
     "type": "text",
     "align": "left",
     "space_before": 55,
@@ -454,7 +441,7 @@
     ]
    },
    {
-    "id": "text-24",
+    "id": "text-25",
     "type": "text",
     "align": "left",
     "space_before": 6,
@@ -463,7 +450,7 @@
     "runs": []
    },
    {
-    "id": "text-25",
+    "id": "text-26",
     "type": "text",
     "align": "left",
     "space_before": 21,
@@ -483,7 +470,7 @@
     ]
    },
    {
-    "id": "text-26",
+    "id": "text-27",
     "type": "text",
     "align": "left",
     "space_before": 88,
@@ -503,7 +490,7 @@
     ]
    },
    {
-    "id": "text-27",
+    "id": "text-28",
     "type": "text",
     "align": "left",
     "space_before": 88,
@@ -523,7 +510,7 @@
     ]
    },
    {
-    "id": "text-28",
+    "id": "text-29",
     "type": "text",
     "align": "left",
     "space_before": 88,
@@ -543,70 +530,12 @@
     ]
    },
    {
-    "id": "text-29",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-2",
+    "type": "spacer",
+    "height": 71
    },
    {
-    "id": "text-30",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-31",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-32",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-33",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-34",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-35",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-36",
+    "id": "text-37",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -624,6 +553,15 @@
       "color": "00B0F0"
      }
     ]
+   },
+   {
+    "id": "text-38",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 160,
+    "line_height": 1.08,
+    "runs": []
    },
    {
     "id": "quote-lines-1",
@@ -755,7 +693,7 @@
     "empty_text": "Nessuna riga presente in offerta."
    },
    {
-    "id": "text-37",
+    "id": "text-39",
     "type": "text",
     "align": "right",
     "space_before": 0,
@@ -764,7 +702,7 @@
     "runs": []
    },
    {
-    "id": "text-38",
+    "id": "text-40",
     "type": "text",
     "align": "right",
     "space_before": 0,
@@ -784,7 +722,7 @@
     ]
    },
    {
-    "id": "text-39",
+    "id": "text-41",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -818,7 +756,7 @@
         "vertical_align": "top",
         "blocks": [
          {
-          "id": "text-40",
+          "id": "text-42",
           "type": "text",
           "align": "left",
           "space_before": 0,
@@ -827,7 +765,7 @@
           "runs": []
          },
          {
-          "id": "text-41",
+          "id": "text-43",
           "type": "text",
           "align": "left",
           "space_before": 0,
@@ -854,25 +792,25 @@
         "vertical_align": "top",
         "blocks": [
          {
-          "id": "text-42",
-          "type": "text",
-          "align": "left",
-          "space_before": 0,
-          "space_after": 0,
-          "line_height": 1.08,
-          "runs": []
-         },
-         {
-          "id": "text-43",
-          "type": "text",
-          "align": "left",
-          "space_before": 0,
-          "space_after": 0,
-          "line_height": 1.08,
-          "runs": []
-         },
-         {
           "id": "text-44",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": []
+         },
+         {
+          "id": "text-45",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": []
+         },
+         {
+          "id": "text-46",
           "type": "text",
           "align": "left",
           "space_before": 0,
@@ -887,7 +825,7 @@
     ]
    },
    {
-    "id": "text-45",
+    "id": "text-47",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -896,7 +834,7 @@
     "runs": []
    },
    {
-    "id": "text-46",
+    "id": "text-48",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -916,7 +854,7 @@
     ]
    },
    {
-    "id": "text-47",
+    "id": "text-49",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -956,7 +894,7 @@
     ]
    },
    {
-    "id": "text-48",
+    "id": "text-50",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -986,7 +924,7 @@
     ]
    },
    {
-    "id": "text-49",
+    "id": "text-51",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1016,7 +954,7 @@
     ]
    },
    {
-    "id": "text-50",
+    "id": "text-52",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1046,7 +984,7 @@
     ]
    },
    {
-    "id": "text-51",
+    "id": "text-53",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1076,7 +1014,7 @@
     ]
    },
    {
-    "id": "text-52",
+    "id": "text-54",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1126,7 +1064,7 @@
     ]
    },
    {
-    "id": "text-53",
+    "id": "text-55",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1176,7 +1114,7 @@
     ]
    },
    {
-    "id": "text-54",
+    "id": "text-56",
     "type": "text",
     "align": "left",
     "space_before": 100,
@@ -1196,7 +1134,7 @@
     ]
    },
    {
-    "id": "text-55",
+    "id": "text-57",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1216,7 +1154,7 @@
     ]
    },
    {
-    "id": "text-56",
+    "id": "text-58",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1224,27 +1162,7 @@
     "line_height": 1.08,
     "runs": [
      {
-      "text": "La Fee di attivazione/anticipo ricerca, pari a ",
-      "field": null,
-      "bold": false,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": null,
-      "color": null
-     },
-     {
-      "text": "€ 200,00 + IVA",
-      "field": null,
-      "bold": true,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": null,
-      "color": null
-     },
-     {
-      "text": ", sarà fatturata al momento del conferimento dell’incarico.",
+      "text": "La Fee di attivazione/anticipo ricerca, pari a € 200,00 + IVA (da moltiplicare per il numero di profili ricercati), sarà fatturata al momento del conferimento dell’incarico.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -1256,7 +1174,7 @@
     ]
    },
    {
-    "id": "text-57",
+    "id": "text-59",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1276,7 +1194,7 @@
     ]
    },
    {
-    "id": "text-58",
+    "id": "text-60",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1296,7 +1214,7 @@
     ]
    },
    {
-    "id": "text-59",
+    "id": "text-61",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1326,7 +1244,7 @@
     ]
    },
    {
-    "id": "text-60",
+    "id": "text-62",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1346,7 +1264,7 @@
     ]
    },
    {
-    "id": "text-61",
+    "id": "text-63",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1355,7 +1273,7 @@
     "runs": []
    },
    {
-    "id": "text-62",
+    "id": "text-64",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1385,61 +1303,12 @@
     ]
    },
    {
-    "id": "text-63",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-3",
+    "type": "spacer",
+    "height": 72
    },
    {
-    "id": "text-64",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-65",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-66",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-67",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-68",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-69",
+    "id": "text-71",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1479,7 +1348,7 @@
     ]
    },
    {
-    "id": "text-70",
+    "id": "text-72",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1488,7 +1357,7 @@
     "runs": []
    },
    {
-    "id": "text-71",
+    "id": "text-73",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1558,7 +1427,7 @@
     ]
    },
    {
-    "id": "text-72",
+    "id": "text-74",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1567,7 +1436,7 @@
     "runs": []
    },
    {
-    "id": "text-73",
+    "id": "text-75",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1587,7 +1456,7 @@
     ]
    },
    {
-    "id": "text-74",
+    "id": "text-76",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1596,7 +1465,7 @@
     "runs": []
    },
    {
-    "id": "text-75",
+    "id": "text-77",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1636,24 +1505,6 @@
     ]
    },
    {
-    "id": "text-76",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-77",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
     "id": "text-78",
     "type": "text",
     "align": "left",
@@ -1672,7 +1523,20 @@
     "runs": []
    },
    {
+    "id": "page-break-1",
+    "type": "page_break"
+   },
+   {
     "id": "text-80",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-81",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1692,7 +1556,7 @@
     ]
    },
    {
-    "id": "text-81",
+    "id": "text-82",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1701,7 +1565,7 @@
     "runs": []
    },
    {
-    "id": "text-82",
+    "id": "text-83",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1721,7 +1585,7 @@
     ]
    },
    {
-    "id": "text-83",
+    "id": "text-84",
     "type": "text",
     "align": "center",
     "space_before": 0,
@@ -1741,7 +1605,7 @@
     ]
    },
    {
-    "id": "text-84",
+    "id": "text-85",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1771,7 +1635,7 @@
     ]
    },
    {
-    "id": "text-85",
+    "id": "text-86",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1780,7 +1644,7 @@
     "runs": []
    },
    {
-    "id": "text-86",
+    "id": "text-87",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -1800,7 +1664,7 @@
     ]
    },
    {
-    "id": "text-87",
+    "id": "text-88",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1830,7 +1694,7 @@
     ]
    },
    {
-    "id": "text-88",
+    "id": "text-89",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1860,7 +1724,7 @@
     ]
    },
    {
-    "id": "text-89",
+    "id": "text-90",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1880,7 +1744,7 @@
     ]
    },
    {
-    "id": "text-90",
+    "id": "text-91",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1900,7 +1764,7 @@
     ]
    },
    {
-    "id": "text-91",
+    "id": "text-92",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1920,7 +1784,7 @@
     ]
    },
    {
-    "id": "text-92",
+    "id": "text-93",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1940,7 +1804,7 @@
     ]
    },
    {
-    "id": "text-93",
+    "id": "text-94",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1960,7 +1824,7 @@
     ]
    },
    {
-    "id": "text-94",
+    "id": "text-95",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -1980,7 +1844,7 @@
     ]
    },
    {
-    "id": "text-95",
+    "id": "text-96",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2000,7 +1864,7 @@
     ]
    },
    {
-    "id": "text-96",
+    "id": "text-97",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2020,7 +1884,7 @@
     ]
    },
    {
-    "id": "text-97",
+    "id": "text-98",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2040,7 +1904,7 @@
     ]
    },
    {
-    "id": "text-98",
+    "id": "text-99",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2060,7 +1924,7 @@
     ]
    },
    {
-    "id": "text-99",
+    "id": "text-100",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2100,7 +1964,7 @@
     ]
    },
    {
-    "id": "text-100",
+    "id": "text-101",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2120,7 +1984,7 @@
     ]
    },
    {
-    "id": "text-101",
+    "id": "text-102",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2140,7 +2004,7 @@
     ]
    },
    {
-    "id": "text-102",
+    "id": "text-103",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2160,178 +2024,12 @@
     ]
    },
    {
-    "id": "text-103",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-4",
+    "type": "spacer",
+    "height": 159
    },
    {
-    "id": "text-104",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-105",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-106",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-107",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-108",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-109",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-110",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-111",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-112",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-113",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-114",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-115",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-116",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-117",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-118",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-119",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-120",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-121",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-122",
+    "id": "text-123",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2351,7 +2049,7 @@
     ]
    },
    {
-    "id": "text-123",
+    "id": "text-124",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2360,7 +2058,7 @@
     "runs": []
    },
    {
-    "id": "text-124",
+    "id": "text-125",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2390,7 +2088,7 @@
     ]
    },
    {
-    "id": "text-125",
+    "id": "text-126",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2450,7 +2148,7 @@
     ]
    },
    {
-    "id": "text-126",
+    "id": "text-127",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2490,7 +2188,7 @@
     ]
    },
    {
-    "id": "text-127",
+    "id": "text-128",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2510,7 +2208,7 @@
     ]
    },
    {
-    "id": "text-128",
+    "id": "text-129",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2530,7 +2228,7 @@
     ]
    },
    {
-    "id": "text-129",
+    "id": "text-130",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2570,7 +2268,7 @@
     ]
    },
    {
-    "id": "text-130",
+    "id": "text-131",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2600,7 +2298,7 @@
     ]
    },
    {
-    "id": "text-131",
+    "id": "text-132",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2620,7 +2318,7 @@
     ]
    },
    {
-    "id": "text-132",
+    "id": "text-133",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2640,7 +2338,7 @@
     ]
    },
    {
-    "id": "text-133",
+    "id": "text-134",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2668,7 +2366,7 @@
       "color": null
      },
      {
-      "text": " tutta la documentazione necessaria all’espletamento del suo incarico, garantendone fin d’ora la completezza, l’esattezza e l’autenticità dei contenuti. La consegna della documentazione occorrente ai servizi oggetto del presente accordo, non sarà oggetto di sollecito o ritiro da parte di ",
+      "text": " tutta la documentazione necessaria all’espletamento del suo incarico, garantendone fin d’ora la completezza, l’esattezza e l’autenticità dei contenuti. La consegna della documentazione occorrente ai servizi oggetto del presente accordo non sarà oggetto di sollecito o ritiro da parte di ",
       "field": null,
       "bold": false,
       "italic": false,
@@ -2720,7 +2418,7 @@
     ]
    },
    {
-    "id": "text-134",
+    "id": "text-135",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2750,7 +2448,7 @@
     ]
    },
    {
-    "id": "text-135",
+    "id": "text-136",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2790,7 +2488,7 @@
     ]
    },
    {
-    "id": "text-136",
+    "id": "text-137",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2830,7 +2528,7 @@
     ]
    },
    {
-    "id": "text-137",
+    "id": "text-138",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2870,7 +2568,7 @@
     ]
    },
    {
-    "id": "text-138",
+    "id": "text-139",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -2910,61 +2608,12 @@
     ]
    },
    {
-    "id": "text-139",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-140",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-141",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-142",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-5",
+    "type": "spacer",
+    "height": 14
    },
    {
     "id": "text-143",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-144",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-145",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -2984,7 +2633,7 @@
     ]
    },
    {
-    "id": "text-146",
+    "id": "text-144",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3024,7 +2673,7 @@
     ]
    },
    {
-    "id": "text-147",
+    "id": "text-145",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3074,7 +2723,7 @@
     ]
    },
    {
-    "id": "text-148",
+    "id": "text-146",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3094,7 +2743,7 @@
     ]
    },
    {
-    "id": "text-149",
+    "id": "text-147",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3114,7 +2763,7 @@
     ]
    },
    {
-    "id": "text-150",
+    "id": "text-148",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3134,27 +2783,7 @@
     ]
    },
    {
-    "id": "text-151",
-    "type": "text",
-    "align": "justify",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": [
-     {
-      "text": ".",
-      "field": null,
-      "bold": false,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": 7,
-      "color": "FF0000"
-     }
-    ]
-   },
-   {
-    "id": "text-152",
+    "id": "text-149",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3174,7 +2803,7 @@
     ]
    },
    {
-    "id": "text-153",
+    "id": "text-150",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3182,7 +2811,7 @@
     "line_height": 1.08,
     "runs": [
      {
-      "text": "La Committente può recedere dal contratto mediante comunicazione da trasmettere ad ",
+      "text": "La Committente può recedere dal contratto mediante comunicazione da trasmettere a ",
       "field": null,
       "bold": false,
       "italic": false,
@@ -3214,7 +2843,7 @@
     ]
    },
    {
-    "id": "text-154",
+    "id": "text-151",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3222,7 +2851,7 @@
     "line_height": 1.08,
     "runs": [
      {
-      "text": "Il suddetto recesso unilaterale, come dettato dall’art.1373 c.c., non ha effetto per le prestazioni già eseguite o in corso di esecuzione, e per tali ragioni, la Committente dovrà tenere indenne Qualifica Group Formazione e Lavoro Impresa Sociale srl  s.r.l. degli oneri e degli esborsi sostenuti per le attività già svolte o in corsi di esecuzione e versare una somma pari al 50% del valore del “pacchetto” scelto.",
+      "text": "Il suddetto recesso unilaterale, come dettato dall’art.1373 c.c., non ha effetto per le prestazioni già eseguite o in corso di esecuzione, e per tali ragioni, la Committente dovrà tenere indenne Qualifica Group Formazione e Lavoro Impresa Sociale srl degli oneri e degli esborsi sostenuti per le attività già svolte o in corsi di esecuzione e versare una somma pari al 50% del valore del “pacchetto” scelto.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -3234,7 +2863,7 @@
     ]
    },
    {
-    "id": "text-155",
+    "id": "text-152",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3254,7 +2883,7 @@
     ]
    },
    {
-    "id": "text-156",
+    "id": "text-153",
     "type": "text",
     "align": "justify",
     "space_before": 0,
@@ -3294,6 +2923,66 @@
     ]
    },
    {
+    "id": "text-154",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Art 9) Riservatezza e Trattamento dei Dati Personali:",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": true,
+      "font": "Calibri Light",
+      "size": 7,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-155",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "9.1 Le Parti si impegnano a mantenere riservate le informazioni e i documenti acquisiti nell’esecuzione del presente contratto, ivi comprese le informazioni sulle candidature e, laddove ne sia richiesto l’anonimato, l’identità della Committente nella fase di ricerca dei candidati, e a trattare i dati personali nel rispetto del Regolamento (UE) 2016/679 (GDPR), del D.Lgs. 196/2003, come modificato dal D.Lgs. 101/2018, e della disciplina sulle agenzie per il lavoro di cui al D.Lgs. 276/2003.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 7,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-156",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "9.2 Qualifica Group Formazione e Lavoro Impresa Sociale srl tratta, in qualità di Titolare del trattamento, i dati personali della Committente (ove persona fisica), del suo legale rappresentante e del referente aziendale per l’esecuzione del presente contratto e per le ulteriori finalità indicate nell’Informativa sul trattamento dei dati personali (Allegato A), che costituisce parte integrante del presente contratto. La Committente si impegna a portare l’Allegato A a conoscenza del proprio legale rappresentante e del referente aziendale indicato.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 7,
+      "color": null
+     }
+    ]
+   },
+   {
     "id": "text-157",
     "type": "text",
     "align": "justify",
@@ -3302,11 +2991,11 @@
     "line_height": 1.08,
     "runs": [
      {
-      "text": "Art 9)  Riservatezza:",
+      "text": "9.3 Per l’avvio e lo svolgimento dell’incarico, la Committente trasmette a Qualifica Group Formazione e Lavoro Impresa Sociale srl: (a) la visura camerale dell’azienda; (b) la scheda di Job Profiling debitamente compilata; (c) i dati di contatto (numero di telefono cellulare e indirizzo e-mail) di un referente aziendale. La Committente garantisce che i dati sono comunicati nel rispetto della normativa vigente e che sono limitati a quelli necessari all’esecuzione del contratto.",
       "field": null,
-      "bold": true,
+      "bold": false,
       "italic": false,
-      "underline": true,
+      "underline": false,
       "font": "Calibri Light",
       "size": 7,
       "color": null
@@ -3322,7 +3011,7 @@
     "line_height": 1.08,
     "runs": [
      {
-      "text": "Per la tutela della Committente, rispetto al trattamento dei dati personali, saranno osservate le disposizioni di cui Regolamento UE 2016/679.",
+      "text": "9.4 La Committente si impegna a definire la Job Profile nel rispetto del divieto di indagini sulle opinioni e di trattamenti discriminatori previsto dall’art. 10 del D.Lgs. 276/2003 e dalla normativa in materia di parità di trattamento, astenendosi dall’indicare requisiti o criteri di preselezione fondati su convinzioni personali, affiliazione sindacale o politica, credo religioso, sesso, orientamento sessuale, stato matrimoniale, di famiglia o di gravidanza, età, handicap, razza, origine etnica, stato di salute o altre caratteristiche vietate, salvo che incidano sulle modalità di svolgimento dell’attività lavorativa o costituiscano un requisito essenziale e determinante ai fini del suo svolgimento. Qualifica Group Formazione e Lavoro Impresa Sociale srl non darà corso a criteri di preselezione non conformi alla normativa.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -3336,22 +3025,33 @@
    {
     "id": "text-159",
     "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-160",
-    "type": "text",
-    "align": "left",
+    "align": "justify",
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
     "runs": [
      {
-      "text": "Data",
+      "text": "9.5 Qualifica Group Formazione e Lavoro Impresa Sociale srl trasmette alla Committente i curricula dei candidati ritenuti idonei, ai fini della valutazione condivisa delle candidature. La scheda anagrafico-professionale (modello C2) e il documento di identità del candidato effettivamente scelto e selezionato sono trasmessi alla Committente solo dopo la scelta definitiva, per gli adempimenti connessi all’instaurazione del rapporto di lavoro. I candidati sono informati da Qualifica Group Formazione e Lavoro Impresa Sociale srl ai sensi degli artt. 13 e 14 del GDPR, anche in ordine alla comunicazione dei loro dati alla Committente.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 7,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-160",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "9.6 La Committente, quale autonomo Titolare del trattamento dei dati dei candidati ricevuti, si impegna a: (a) trattarli esclusivamente per valutare la candidatura e, per il candidato scelto, per l’instaurazione e la gestione del rapporto di lavoro e per i relativi adempimenti di legge; (b) fornire ai candidati l’informativa di cui all’art. 14 del GDPR al primo contatto utile; (c) non comunicarli a terzi, salvo obblighi di legge, né utilizzarli per finalità incompatibili, né effettuare indagini o trattamenti vietati dall’art. 10 del D.Lgs. 276/2003; (d) cancellare i dati dei candidati non scelti al termine della selezione, salva diversa base giuridica o esigenza di difesa di un diritto; (e) adottare misure di sicurezza adeguate ai sensi dell’art. 32 del GDPR e informare tempestivamente Qualifica Group Formazione e Lavoro Impresa Sociale srl di eventuali violazioni dei dati ricevuti.",
       "field": null,
       "bold": false,
       "italic": false,
@@ -3369,10 +3069,30 @@
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
-    "runs": []
+    "runs": [
+     {
+      "text": "Data _______",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 7,
+      "color": null
+     }
+    ]
    },
    {
     "id": "text-162",
+    "type": "text",
+    "align": "left",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-163",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -3392,7 +3112,7 @@
     ]
    },
    {
-    "id": "text-163",
+    "id": "text-164",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -3412,25 +3132,12 @@
     ]
    },
    {
-    "id": "text-164",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
+    "id": "spacer-6",
+    "type": "spacer",
+    "height": 14
    },
    {
-    "id": "text-165",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": []
-   },
-   {
-    "id": "text-166",
+    "id": "text-168",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -3459,7 +3166,7 @@
     "wrap": "inline"
    },
    {
-    "id": "text-167",
+    "id": "text-169",
     "type": "text",
     "align": "left",
     "space_before": 0,
@@ -3468,71 +3175,2175 @@
     "runs": []
    },
    {
-    "id": "text-168",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": [
-     {
-      "text": "Informativa breve per gli interessati:",
-      "field": null,
-      "bold": false,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": 7,
-      "color": null
-     }
-    ]
-   },
-   {
-    "id": "text-169",
-    "type": "text",
-    "align": "left",
-    "space_before": 0,
-    "space_after": 0,
-    "line_height": 1.08,
-    "runs": [
-     {
-      "text": "Qualifica Group Formazione e Lavoro Impresa Sociale srl",
-      "field": null,
-      "bold": true,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": 7,
-      "color": null
-     },
-     {
-      "text": "., in qualità di Titolare del Trattamento dei dati personali ai sensi del Regolamento (UE) 2016/679 (GDPR), La informa che il trattamento è svolto in conformità alla normativa sulla protezione dei dati personali e i dati raccolti saranno conservati nei propri archivi per le sole finalità previste dalla normativa.",
-      "field": null,
-      "bold": false,
-      "italic": false,
-      "underline": false,
-      "font": "Calibri Light",
-      "size": 7,
-      "color": null
-     }
-    ]
-   },
-   {
     "id": "text-170",
     "type": "text",
     "align": "left",
     "space_before": 0,
     "space_after": 0,
     "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "page-break-2",
+    "type": "page_break"
+   },
+   {
+    "id": "text-171",
+    "type": "text",
+    "align": "center",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-172",
+    "type": "text",
+    "align": "center",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
     "runs": [
      {
-      "text": "Gli interessati possono esercitare i diritti a loro spettanti ai sensi degli artt. 15-22 e 77 del GDPR e possono consultare l’informativa sul trattamento dei dati personali completa e le eventuali modifiche ed integrazioni sul sito web del Titolare del Trattamento al link: https://qualificagroup.it/consulenza/wp-content/uploads/2022/11/Informativa-Qualifica-Group-Form_e_Lavoro-agenzia-per-il-lavoro.pdf",
+      "text": "ALLEGATO A",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-173",
+    "type": "text",
+    "align": "center",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "INFORMATIVA SUL TRATTAMENTO DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-174",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (di seguito \"Regolamento\" o \"GDPR\") e del D.Lgs. 196/2003, come modificato dal D.Lgs. 101/2018 (di seguito \"Codice Privacy\"), Qualifica Group Formazione e Lavoro Impresa Sociale S.r.l. fornisce le informazioni relative al trattamento dei dati personali delle persone fisiche che entrano in relazione con essa nell'ambito del servizio di ricerca e selezione del personale, oggetto del Contratto sottoscritto con la società Committente (di seguito \"Committente\" o \"Cliente\"): clienti persone fisiche (ditte individuali e professionisti), legali rappresentanti, referenti aziendali e collaboratori del Cliente coinvolti nella ricerca e nei colloqui (di seguito, congiuntamente, \"Interessati\").",
       "field": null,
       "bold": false,
       "italic": false,
       "underline": false,
       "font": "Calibri Light",
-      "size": 7,
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-175",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il trattamento sarà improntato ai principi di liceità, correttezza, trasparenza, limitazione della finalità, minimizzazione dei dati, esattezza, limitazione della conservazione, integrità e riservatezza, nonché di tutela dei diritti degli Interessati.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-176",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "1. TITOLARE DEL TRATTAMENTO",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-177",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il Titolare del trattamento è Qualifica Group Formazione e Lavoro Impresa Sociale S.r.l. (di seguito \"Agenzia\" o \"Titolare\"), agenzia per il lavoro autorizzata dall'ANPAL e accreditata presso la Regione Campania, con sede legale in Via Zoe Fontana, 220 - 00131 Roma (RM), P.IVA 09075631219, PEC: qualificaformazionelavoro@altapec.it",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-178",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "2. AMBITO DELLA PRESENTE INFORMATIVA",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-179",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "La presente informativa riguarda i trattamenti che l'Agenzia effettua in qualità di Titolare per instaurare e gestire il rapporto contrattuale con il Cliente relativo al servizio di ricerca e selezione, per rilevare il fabbisogno aziendale e definire il Job Profile, per organizzare i colloqui e per adempiere agli obblighi di legge connessi, nonché per le ulteriori finalità indicate al paragrafo 4.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-180",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati personali dei candidati (quali curriculum vitae, scheda anagrafico-professionale C2 e documento di identità) sono trattati dall'Agenzia, in qualità di Titolare, sulla base di una distinta informativa resa ai candidati ai sensi degli artt. 13 e 14 del GDPR. Tali dati sono comunicati al Cliente, che li tratta in qualità di autonomo Titolare, esclusivamente per valutare la candidatura e, per il candidato scelto, per l'instaurazione del rapporto di lavoro, secondo quanto previsto dall'art. 9 del Contratto. Il Cliente è tenuto a informare i candidati ai sensi dell'art. 14 del GDPR al primo contatto utile.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-181",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "3. CATEGORIE DI DATI TRATTATI E FONTE DEI DATI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-182",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "L'Agenzia tratta, a titolo esemplificativo, le seguenti categorie di dati personali degli Interessati:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-2",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 26
+     },
+     {
+      "width_pct": 74
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-183",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Categoria",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-184",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Descrizione",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-185",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati identificativi e anagrafici",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-186",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "nome e cognome, codice fiscale, partita IVA (per ditte individuali e professionisti), indirizzo di residenza o di sede, firma; dati contenuti nella visura camerale riferiti al titolare, ai soci e agli amministratori",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-187",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati di contatto",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-188",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "indirizzo e-mail, PEC, numero di telefono fisso e mobile del legale rappresentante e del referente aziendale, anche aziendali",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-189",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati professionali",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-190",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "organizzazione di appartenenza, ruolo, funzione, qualifica, poteri di rappresentanza; informazioni sul fabbisogno aziendale e sulla posizione ricercata contenute nella scheda di Job Profiling (ad esempio area di inserimento, riporto gerarchico, mansioni, requisiti, profilo contrattuale e retributivo offerto)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-191",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati economici e di pagamento",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-192",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "dati di fatturazione e di pagamento del Cliente, coordinate bancarie, modalità e storico dei pagamenti (fee di attivazione e fee di completamento), eventuali insoluti",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-193",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati relativi alle comunicazioni",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-194",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "corrispondenza, comunicazioni via e-mail o PEC, appunti e verbali degli incontri e dei colloqui, valutazioni condivise e comunicazione della scelta del candidato",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-195",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-196",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Per le finalità di cui alla presente informativa l'Agenzia non tratta, con riferimento agli Interessati, categorie particolari di dati personali (art. 9 GDPR) né dati relativi a condanne penali e reati (art. 10 GDPR). Il trattamento dei dati dei candidati, anche in relazione a eventuali categorie particolari di dati (ad esempio l'appartenenza a categorie protette), avviene nel rispetto dell'art. 10 del D.Lgs. 276/2003 e della specifica informativa resa ai candidati.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-197",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati sono raccolti direttamente presso l'Interessato oppure, nel caso di legali rappresentanti, referenti aziendali e collaboratori, sono comunicati dal Cliente in occasione della conclusione e dell'esecuzione del contratto. I dati possono inoltre essere acquisiti da registri ed elenchi pubblici (ad esempio Registro delle Imprese e visure camerali), al fine di verificare i dati societari e i poteri di rappresentanza.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-198",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "4. FINALITÀ E BASE GIURIDICA DEI TRATTAMENTI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-199",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati personali sono trattati per le seguenti finalità, sulla base delle condizioni di liceità di seguito indicate:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-3",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 47
+     },
+     {
+      "width_pct": 53
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-200",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Finalità",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-201",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Base giuridica",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-202",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "a) Gestione delle attività precontrattuali (richieste di informazioni, offerta) ed esecuzione del contratto di ricerca e selezione, ivi compresi la rilevazione del fabbisogno aziendale e la definizione del Job Profile, la pubblicazione degli annunci (anche in forma anonima), la programmazione e l'organizzazione dei colloqui, la presentazione dei candidati, il supporto alla scelta e all'inserimento, la verifica dell'avvenuto inserimento dei candidati presentati e le comunicazioni operative",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-203",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Esecuzione del contratto o di misure precontrattuali (art. 6, par. 1, lett. b GDPR), per i clienti persone fisiche che sono parte del contratto.",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         },
+         {
+          "id": "text-204",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare a instaurare e gestire il rapporto contrattuale con il Cliente e a erogare il servizio richiesto (art. 6, par. 1, lett. f GDPR), per legali rappresentanti, referenti aziendali e collaboratori del Cliente6+",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-205",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "b) Adempimento degli obblighi di legge amministrativi, contabili e fiscali (fatturazione, tenuta delle scritture contabili) e degli obblighi connessi all'autorizzazione e all'accreditamento dell'Agenzia per il lavoro",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-206",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Obbligo legale (art. 6, par. 1, lett. c GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-207",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "c) Gestione amministrativa del rapporto, dei pagamenti (fee di attivazione e fee di completamento), dei solleciti e del recupero dei crediti",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-208",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Esecuzione del contratto (art. 6, par. 1, lett. b GDPR) e legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-209",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "d) Accertamento, esercizio o difesa di un diritto in sede giudiziale o stragiudiziale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-210",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-211",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "e) Invio, all'indirizzo e-mail fornito nel contesto del rapporto, di comunicazioni commerciali relative a servizi analoghi a quelli già acquistati, rivolte al Cliente",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-212",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Legittimo interesse del Titolare (art. 6, par. 1, lett. f GDPR) e art. 130, comma 4, Codice Privacy, salvo opposizione dell'Interessato, esercitabile in qualsiasi momento e in occasione di ciascuna comunicazione",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-213",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-214",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il conferimento dei dati per le finalità di cui alle lettere a), b) e c) è necessario: il mancato, parziale o inesatto conferimento comporta l'impossibilità di instaurare o proseguire il rapporto e di erogare i servizi richiesti. Il trattamento per la finalità di cui alla lettera d) non richiede un ulteriore conferimento di dati.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-215",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Nei casi in cui il trattamento si fonda sul legittimo interesse, il Titolare ha valutato che tale interesse non prevale sugli interessi e sui diritti e le libertà fondamentali degli Interessati, tenuto conto delle loro ragionevoli aspettative nell'ambito di un rapporto professionale.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-216",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Qualora il Titolare intenda trattare ulteriormente i dati personali per una finalità diversa da quella per cui essi sono stati raccolti, prima di tale ulteriore trattamento fornirà all'Interessato le informazioni in merito a tale diversa finalità e ogni ulteriore informazione pertinente.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-217",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "5. MODALITÀ DI TRATTAMENTO DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-218",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il trattamento è effettuato con strumenti manuali, informatici e telematici, con logiche di organizzazione ed elaborazione strettamente correlate alle finalità indicate e comunque in modo da garantire la sicurezza, l'integrità e la riservatezza dei dati, nel rispetto delle misure tecniche e organizzative previste dalla normativa vigente.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-219",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati non sono oggetto di diffusione e possono essere comunicati esclusivamente ai destinatari indicati al paragrafo 7, nei limiti necessari al perseguimento delle finalità indicate. Il trattamento non comporta l'adozione di decisioni basate unicamente su un trattamento automatizzato, compresa la profilazione, ai sensi dell'art. 22 del GDPR.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-220",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "6. MISURE DI SICUREZZA",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-221",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il Titolare adotta misure tecniche e organizzative adeguate al rischio, ai sensi dell'art. 32 del GDPR, al fine di ridurre i rischi di distruzione o perdita, anche accidentale, dei dati, di accesso non autorizzato o di trattamento non consentito o non conforme alle finalità indicate. Il personale autorizzato accede ai dati previa autenticazione con credenziali personali, gestite secondo criteri di complessità e riservatezza adeguati, ed è tenuto al rispetto di specifiche istruzioni. Sono inoltre adottate misure per la protezione degli strumenti informatici utilizzati dal personale. Poiché lo scambio di documenti avviene anche tramite posta elettronica, l'Agenzia invita il Cliente a trasmettere i soli documenti necessari e a custodire con adeguate misure quelli ricevuti, in particolare i curricula e i documenti dei candidati.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-222",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "7. DESTINATARI DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-223",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il trattamento è svolto dal personale e dai collaboratori del Titolare, debitamente autorizzati e istruiti ai sensi dell'art. 29 del GDPR e dell'art. 2-quaterdecies del Codice Privacy, che operano sulla base delle mansioni assegnate e delle istruzioni ricevute in ordine a finalità e modalità del trattamento.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-224",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Per il perseguimento delle finalità indicate, i dati possono essere comunicati alle seguenti categorie di destinatari:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-225",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  consulenti, selezionatori e professionisti esterni (anche legali) dei quali l'Agenzia si avvale per l'erogazione del servizio, che operano quali Responsabili del trattamento o soggetti autorizzati, in base al rapporto in essere con l'Agenzia;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-226",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  gestori di portali e piattaforme di ricerca del lavoro sui quali sono pubblicati gli annunci, che operano quali autonomi Titolari o Responsabili del trattamento, a seconda dei casi;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-227",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  Pubbliche Amministrazioni ed enti competenti (tra cui, ove previsto, ANPAL, Ministero del Lavoro e delle Politiche Sociali, Regione Campania e centri per l'impiego), per gli adempimenti connessi all'autorizzazione e all'accreditamento dell'Agenzia, che operano quali autonomi Titolari del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-228",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  fornitori di servizi informatici, di hosting e cloud, di posta elettronica, di videoconferenza, di software gestionali e di fatturazione elettronica, designati Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-229",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  commercialisti, consulenti fiscali e revisori, che operano quali autonomi Titolari o Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-230",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  istituti bancari e di pagamento, per la gestione degli incassi, che operano quali autonomi Titolari del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-231",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  avvocati, società di recupero crediti e compagnie assicurative, per la tutela dei diritti del Titolare e la gestione del credito, che operano quali autonomi Titolari o Responsabili del trattamento;",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-232",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "•  Autorità giudiziarie, amministrative e fiscali, quando ciò sia previsto dalla legge o da un provvedimento dell'Autorità, che operano quali autonomi Titolari del trattamento.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-233",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Qualora la Committente richieda l'anonimato nella ricerca, i suoi dati identificativi non sono indicati negli annunci né resi noti ai candidati prima della fase di presentazione. Per le comunicazioni di cui alla lettera e) del paragrafo 4, l'Agenzia può avvalersi di fornitori di servizi di invio di comunicazioni elettroniche, designati Responsabili del trattamento. L'elenco aggiornato dei Responsabili del trattamento può essere richiesto in qualsiasi momento ai recapiti indicati al paragrafo 1.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-234",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "8. TRASFERIMENTO DEI DATI VERSO PAESI TERZI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-235",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati personali sono trattati all'interno dello Spazio Economico Europeo (SEE). L'utilizzo di taluni servizi informatici può comportare il trasferimento dei dati verso Paesi situati al di fuori del SEE. In tal caso il trasferimento avviene esclusivamente sulla base di una decisione di adeguatezza della Commissione europea (art. 45 GDPR), ivi compreso, per i soggetti certificati, l'EU-U.S. Data Privacy Framework, oppure in presenza di garanzie adeguate, quali le clausole contrattuali tipo approvate dalla Commissione europea (art. 46, par. 2, lett. c GDPR).",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-236",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "9. TEMPI DI CONSERVAZIONE DEI DATI PERSONALI",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-237",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "I dati personali sono conservati per il tempo necessario al perseguimento delle finalità per le quali sono trattati e, in particolare:",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "table-4",
+    "type": "table",
+    "width_pct": 100,
+    "borders": {
+     "size": 4,
+     "color": "000000"
+    },
+    "columns": [
+     {
+      "width_pct": 46
+     },
+     {
+      "width_pct": 54
+     }
+    ],
+    "rows": [
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-238",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-239",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Periodo di conservazione",
+            "field": null,
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-240",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati relativi a richieste di offerta non seguite dalla conclusione del contratto",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-241",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "12 mesi dall'invio dell'offerta",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-242",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati relativi alla gestione del contratto, visura camerale, scheda di Job Profiling e dati del referente aziendale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-243",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "per la durata del contratto (fino all'inserimento del candidato o, in alternativa, fino a 2 mesi dalla stipula, ai sensi dell'art. 3 del Contratto) e per i 10 anni successivi alla sua cessazione (art. 2946 c.c.)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-244",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Scritture contabili, fatture, lettere e documenti equiparati",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-245",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "10 anni dalla data dell'ultima registrazione (art. 2220 c.c.), salvi i maggiori termini previsti dalla normativa fiscale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-246",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati dei candidati (curriculum vitae, C2, documento di identità)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-247",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "secondo i termini indicati nell'informativa resa ai candidati dall'Agenzia; presso il Cliente, in qualità di autonomo Titolare, per il tempo strettamente necessario alla selezione e, per il candidato assunto, per la durata del rapporto di lavoro e secondo la normativa applicabile",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-248",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati trattati per la tutela dei diritti in sede giudiziale o stragiudiziale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-249",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "fino alla definizione del contenzioso con provvedimento non più impugnabile e per il tempo necessario all'eventuale esecuzione",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "is_header": false,
+      "cells": [
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-250",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "Dati trattati per l'invio di comunicazioni su servizi analoghi (finalità e)",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "col_span": 1,
+        "background": null,
+        "vertical_align": "top",
+        "blocks": [
+         {
+          "id": "text-251",
+          "type": "text",
+          "align": "left",
+          "space_before": 0,
+          "space_after": 0,
+          "line_height": 1.08,
+          "runs": [
+           {
+            "text": "fino all'opposizione dell'Interessato e comunque non oltre 24 mesi dalla cessazione del rapporto contrattuale",
+            "field": null,
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "font": "Calibri Light",
+            "size": 8,
+            "color": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "text-252",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-253",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "Il Titolare potrà conservare i dati per un periodo più lungo qualora ciò sia imposto da un obbligo di legge o da un ordine dell'Autorità. Al termine del periodo di conservazione i dati personali saranno cancellati o resi anonimi in modo irreversibile.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-254",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "10. DIRITTI DELL'INTERESSATO",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-255",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-256",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": [
+     {
+      "text": "In relazione al trattamento dei propri dati personali, l'Interessato può esercitare, nei limiti e alle condizioni previsti dal GDPR, i seguenti diritti: diritto di accesso ai dati personali (art. 15 GDPR); diritto di rettifica dei dati inesatti e di integrazione dei dati incompleti (art. 16 GDPR); diritto alla cancellazione dei dati (art. 17 GDPR), fatta eccezione per i dati che il Titolare è tenuto a conservare per obbligo di legge o per la tutela dei propri diritti; diritto di limitazione del trattamento (art. 18 GDPR); diritto alla portabilità dei dati (art. 20 GDPR), limitatamente ai dati trattati con strumenti automatizzati sulla base del contratto o del consenso; diritto di opposizione (art. 21 GDPR): in qualsiasi momento, al trattamento fondato sul legittimo interesse del Titolare; in qualsiasi momento e senza necessità di motivazione, al trattamento per finalità di marketing diretto; diritto di proporre reclamo al Garante per la protezione dei dati personali (art. 77 GDPR), secondo le modalità indicate sul sito https://www.garanteprivacy.it, o di adire l'Autorità giudiziaria (art. 79 GDPR). I diritti possono essere esercitati scrivendo ai recapiti indicati al paragrafo 1.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri Light",
+      "size": 8,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-257",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.08,
+    "runs": []
+   },
+   {
+    "id": "text-258",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": [
+     {
+      "text": "DICHIARAZIONE DI PRESA VISIONE",
+      "field": null,
+      "bold": true,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri",
+      "size": 9,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-259",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": [
+     {
+      "text": "Il/La sottoscritto/a ______________________________, in qualità di ______________________________ del Cliente ______________________________, dichiara di aver ricevuto e letto l'informativa sul trattamento dei dati personali che precede (Allegato A al Contratto di Ricerca e Selezione) e di impegnarsi a renderla nota al referente aziendale indicato.",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri",
+      "size": 9,
+      "color": null
+     }
+    ]
+   },
+   {
+    "id": "text-260",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": []
+   },
+   {
+    "id": "text-261",
+    "type": "text",
+    "align": "justify",
+    "space_before": 0,
+    "space_after": 0,
+    "line_height": 1.15,
+    "runs": [
+     {
+      "text": "Luogo e data _____________________          Firma ______________________________",
+      "field": null,
+      "bold": false,
+      "italic": false,
+      "underline": false,
+      "font": "Calibri",
+      "size": 9,
       "color": null
      }
     ]

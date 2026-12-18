@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'GET /chart-of-accounts/export' => [
-        'summary' => 'Download the chart of accounts',
-        'description' => 'Synchronously downloads the whole managerial chart of accounts (groups, accounts and their cost, revenue and treasury sub-accounts) as a file in the same layout accepted by the import: level, code, parent code, name, description, kind, nature, color, active. The query parameter format is xlsx or csv. Requires chart-accounts.export.',
+    'POST /chart-of-accounts/export' => [
+        'summary' => 'Export the chart of accounts',
+        'description' => 'Exports the whole managerial chart of accounts (groups, accounts and their cost, revenue and treasury sub-accounts) as a file in the same layout accepted by the import: level, code, parent code, name, description, kind, nature, color, active. The body field format is xlsx or csv. Requires chart-accounts.export. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
     'POST /chart-of-accounts/import' => [
         'summary' => 'Preview or import a chart of accounts file',

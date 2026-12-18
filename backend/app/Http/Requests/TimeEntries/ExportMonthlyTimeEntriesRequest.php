@@ -10,7 +10,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * GET /api/time-entries/exports/monthly (spec 0122, data_contract, AC-025):
+ * POST /api/time-entries/exports/monthly (spec 0122, data_contract, AC-025):
  * `month`/`year` required, `user_ids[]` optional (absent = every user with
  * segnatempo that month). The future-month check (422 on `month`) compares
  * against "today" in Europe/Rome — the same timezone `TimeEntryPeriodResolver`

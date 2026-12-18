@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\ExportStatus;
 use App\Models\ExportRun;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -10,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin ExportRun
  *
- * The frozen `export_run` shape (spec 0014). `has_file` is derived (never the
+ * The frozen `export_run` shape (spec 0014, 0465). `has_file` is derived (never the
  * raw stored path — that stays server-side, streamed only through the
  * authorized GET .../download endpoint).
  *
@@ -33,12 +32,18 @@ class ExportRunResource extends JsonResource
         return [
             'id' => $exportRun->id,
             'resource' => $exportRun->resource,
+            'label' => (string) ($exportRun->label ?? $exportRun->original_filename),
             'status' => $exportRun->status->value,
+            'mode' => $exportRun->mode->value,
             'format' => $exportRun->format->value,
             'original_filename' => $exportRun->original_filename,
             'row_count' => $exportRun->row_count,
-            'has_file' => $exportRun->file_path !== null && $exportRun->status === ExportStatus::Completed,
+            'has_file' => $exportRun->hasFile(),
+            'error_message' => $exportRun->error_message,
             'created_at' => $exportRun->created_at,
+            'completed_at' => $exportRun->completed_at,
+            'downloaded_at' => $exportRun->downloaded_at,
+            'expires_at' => $exportRun->expiresAt(),
         ];
     }
 }

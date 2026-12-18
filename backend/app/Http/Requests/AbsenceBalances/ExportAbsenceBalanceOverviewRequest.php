@@ -6,7 +6,7 @@ use App\Enums\ExportFormat;
 use Illuminate\Validation\Rule;
 
 /**
- * GET /api/absence-balances/overview/export (spec 0304 D-3): the overview
+ * POST /api/absence-balances/overview/export (spec 0304 D-3): the overview
  * filters without paging, plus the file format.
  */
 class ExportAbsenceBalanceOverviewRequest extends AbsenceBalanceOverviewRequest
@@ -18,7 +18,7 @@ class ExportAbsenceBalanceOverviewRequest extends AbsenceBalanceOverviewRequest
     {
         return [
             ...$this->filterRules(),
-            'format' => ['required', Rule::enum(ExportFormat::class)],
+            'format' => ['required', Rule::enum(ExportFormat::class)->only([ExportFormat::Csv, ExportFormat::Xlsx])],
         ];
     }
 

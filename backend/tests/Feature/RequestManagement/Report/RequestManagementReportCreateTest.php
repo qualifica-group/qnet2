@@ -2,13 +2,15 @@
 
 use App\Enums\ExportFormat;
 use App\Enums\ExportStatus;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\ReportBranchResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
@@ -91,21 +93,41 @@ it('201s with a processing run whose state freezes the dates, category_keys, row
         ->assertCreated();
 
     $response->assertJsonPath('success', true)
-        ->assertJsonPath('data.export_run.status', 'processing');
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
 
     $run = ExportRun::query()->findOrFail($response->json('data.export_run.id'));
 
     expect($run->resource)->toBe('request-management-report')
         ->and($run->status)->toBe(ExportStatus::Processing)
+        ->and($run->locale)->toBe('it')
         ->and($run->state)->toBe([
             'date_from' => '2026-09-01',
             'date_to' => '2026-09-30',
-            'locale' => 'it',
             'category_keys' => $selectedKeys,
             'row_mode' => 'total_only',
+            'module' => 'request-management',
         ]);
 
-    Queue::assertPushed(GenerateRequestManagementReportJob::class);
+    Queue::assertPushed(GenerateExportJob::class, fn (GenerateExportJob $job): bool => $job->queue === config('exports.queue'));
+});
+
+it('hands the file to the owner through the unified download once the queued job has run (spec 0465 AC-005)', function () {
+    Storage::fake('local');
+    reportCreateCategoryTree();
+    $actor = reportActorWith(['statistics']);
+    Sanctum::actingAs($actor);
+    Queue::fake();
+
+    $runId = $this->postJson('/api/request-management/report', reportPayload())->assertCreated()->json('data.export_run.id');
+
+    (new GenerateExportJob($runId))->handle(app(ExportRunGenerator::class));
+
+    $response = $this->get("/api/exports/runs/{$runId}/download")->assertOk();
+    expect($response->headers->get('content-disposition'))->toContain('request-management-report-2026-09-01_2026-09-30.csv');
+
+    Sanctum::actingAs(User::factory()->create());
+    $this->get("/api/exports/runs/{$runId}/download")->assertNotFound();
 });
 
 // ---------------------------------------------------------------------------

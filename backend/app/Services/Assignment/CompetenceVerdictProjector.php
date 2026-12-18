@@ -7,6 +7,7 @@ namespace App\Services\Assignment;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,14 +31,14 @@ final class CompetenceVerdictProjector
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
-     * @param  Closure  $competentIds  subquery selecting the keys of the competent rows
+     * @param  Closure(QueryBuilder): QueryBuilder  $competent  narrows a query on the model's table to the competent rows
      * @return Builder<TModel>
      */
-    public static function attach(Builder $query, string $attribute, Closure $competentIds): Builder
+    public static function attach(Builder $query, string $attribute, Closure $competent): Builder
     {
         $model = $query->getModel();
 
-        return $query->afterQuery(static function (mixed $result) use ($model, $attribute, $competentIds): void {
+        return $query->afterQuery(static function (mixed $result) use ($model, $attribute, $competent): void {
             // Step 1: only hydrated models of this query (pluck() hands its scalars here too)
             $rows = $result instanceof Collection
                 ? $result->filter(static fn (mixed $row): bool => $row instanceof $model)
@@ -49,15 +50,13 @@ final class CompetenceVerdictProjector
 
             // Step 2: one query for the competent keys among the loaded ones
             $keyName = $model->getKeyName();
-            $competent = DB::table($model->getTable())
-                ->whereIn($keyName, $rows->map(static fn (Model $row): mixed => $row->getKey())->all())
-                ->whereIn($keyName, $competentIds)
+            $competentKeys = $competent(DB::table($model->getTable())->whereIn($keyName, $rows->map(static fn (Model $row): mixed => $row->getKey())->all()))
                 ->pluck($keyName)
                 ->flip();
 
             // Step 3: project the verdict as loaded data, so a later save never writes it
             foreach ($rows as $row) {
-                $row->setAttribute($attribute, $competent->has($row->getKey()) ? $row->getKey() : null);
+                $row->setAttribute($attribute, $competentKeys->has($row->getKey()) ? $row->getKey() : null);
                 $row->syncOriginalAttribute($attribute);
             }
         });

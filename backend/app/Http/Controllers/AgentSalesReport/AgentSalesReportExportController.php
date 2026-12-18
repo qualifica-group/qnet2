@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\AgentSalesReport;
 
 use App\Enums\ExportFormat;
-use App\Exports\AgentSalesReport\AgentSalesReportDetailsExporter;
-use App\Exports\AgentSalesReport\AgentSalesReportLinesExporter;
 use App\Exports\AgentSalesReport\AgentSalesReportReader;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\AgentSalesReport\ExportAgentSalesReportRequest;
+use App\Http\Resources\ExportRunResource;
+use App\Services\Exports\ExportRunner;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
- * The "Dettagli" and "Righe dettaglio" downloads of the Report Vendite Agenti (spec 0365, D-9):
- * synchronous xlsx files over the offers the grid state selects. The "Sommario" is the generic
- * `POST /api/exports/agent-sales-report`.
+ * The "Dettagli" and "Righe dettaglio" exports of the Report Vendite Agenti (spec 0365, D-9; spec 0465): xlsx
+ * export runs over the offers the grid state selects. The "Sommario" is the generic `POST /api/exports/agent-sales-report`.
  */
 class AgentSalesReportExportController extends BaseApiController
 {
@@ -25,45 +23,43 @@ class AgentSalesReportExportController extends BaseApiController
 
     public function __construct(
         private readonly AgentSalesReportReader $reader,
-        private readonly AgentSalesReportDetailsExporter $detailsExporter,
-        private readonly AgentSalesReportLinesExporter $linesExporter,
+        private readonly ExportRunner $runner,
     ) {}
 
-    public function details(ExportAgentSalesReportRequest $request): BinaryFileResponse|JsonResponse
+    public function details(ExportAgentSalesReportRequest $request): JsonResponse
     {
         try {
-            return $this->download($request, 'report-vendite-dettagli', $this->detailsExporter->write(...));
+            return $this->start($request, 'agent-sales-report-details', 'report-vendite-dettagli');
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
     }
 
-    public function lines(ExportAgentSalesReportRequest $request): BinaryFileResponse|JsonResponse
+    public function lines(ExportAgentSalesReportRequest $request): JsonResponse
     {
         try {
-            return $this->download($request, 'report-vendite-righe', $this->linesExporter->write(...));
+            return $this->start($request, 'agent-sales-report-lines', 'report-vendite-righe');
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
     }
 
-    /**
-     * @param  callable(string, iterable<int, array<string, mixed>>): void  $write
-     */
-    private function download(ExportAgentSalesReportRequest $request, string $filenamePrefix, callable $write): BinaryFileResponse
+    private function start(ExportAgentSalesReportRequest $request, string $resource, string $filenamePrefix): JsonResponse
     {
-        // Step 1: the offers of the grid state (422 above the export cap, before any file exists)
+        // Step 1: the offers of the grid state (422 above the export cap, before any run exists)
         $ids = $this->reader->selectedIds($request->gridState());
 
-        // Step 2: write the file from the offer blocks
-        $path = tempnam(sys_get_temp_dir(), 'agent-sales-report-');
-        $write($path, $this->reader->blocks($request->user(), $ids));
-
-        // Step 3: download, then delete the temporary file
+        // Step 2: freeze them in a run, written inside the request or in background
         $format = ExportFormat::Xlsx;
+        $run = $this->runner->start(
+            $request->user(),
+            $resource,
+            __("exports.labels.{$resource}"),
+            $format,
+            $filenamePrefix.'-'.now()->format(self::FILENAME_DATE_FORMAT).'.'.$format->extension(),
+            ['ids' => $ids],
+        );
 
-        return response()
-            ->download($path, $filenamePrefix.'-'.now()->format(self::FILENAME_DATE_FORMAT).'.'.$format->extension(), ['Content-Type' => $format->contentType()])
-            ->deleteFileAfterSend();
+        return $this->created(['export_run' => new ExportRunResource($run)]);
     }
 }

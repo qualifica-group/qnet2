@@ -46,8 +46,10 @@
       clic apre la stessa conferma di oggi (`unlockDialog`); confermato, la lista non manda
       `category_ids`. Cliccare "Tutte" o una categoria torna allo scope (= "Ri-blocca"). Nessun
       pulsante separato (utente 2026-10-16).</decision>
-    <decision id="D-3">Duplicati: scheda Prodotti blocca ("Gia' aggiunto", come 0268); scheda Costi li
-      permette, ogni pick aggiunge una riga (utente 2026-10-16).</decision>
+    <decision id="D-3">Duplicati: scheda Costi li permette, ogni pick aggiunge una riga (utente
+      2026-10-16). Rev. 2026-12-17 (utente): anche la scheda Prodotti li permette, cosi' lo stesso
+      prodotto su piu' righe ha descrizione aggiuntiva, quantita' e prezzo propri; resta il blocco
+      "Gia' aggiunto" solo in Gestione Richieste (0268, nessuna descrizione aggiuntiva).</decision>
     <decision id="D-4">Cambio prodotto di una riga: si rimuove la riga e si sceglie il nuovo prodotto
       dal catalogo, come in Richieste (utente 2026-10-16). Unica eccezione la modalita' `single`
       (0268 D-6): il pick sostituisce il prodotto della riga unica, con la conferma di rigenerazione
