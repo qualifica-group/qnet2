@@ -2,6 +2,7 @@
 
 use App\Enums\PurchaseOrderStatus as Status;
 use App\Models\ExportRun;
+use App\Models\OperationalSite;
 use App\Models\PurchaseOrder;
 use App\Models\Registry;
 use App\Models\Sector;
@@ -243,4 +244,17 @@ it('spec 0213: the sector refs of a row and of the ODA detail carry the "code �
 
     expect(orderRows($this)[0]['sectors'][0]['name'])->toBe('07a — Carta')
         ->and($detail[0]['name'])->toBe('07a — Carta');
+});
+
+it('filters the operational site on the label the cell shows and the line count as a number', function () {
+    Sanctum::actingAs(purchaseOrderUserWith(['view']));
+    $aliased = purchaseOrderWithLines(Status::Draft, 1, ['operational_site_id' => OperationalSite::factory()->create(['alias' => 'Cantiere Nord'])->id]);
+    $plain = purchaseOrderWithLines(Status::Draft, 3);
+
+    $ids = fn (array $filterModel) => collect(orderRows($this, ['filterModel' => $filterModel]))->pluck('id')->all();
+
+    expect($ids(['operational_site' => ['filterType' => 'text', 'type' => 'contains', 'filter' => 'nord']]))->toBe([$aliased->id])
+        ->and($ids(['operational_site' => ['filterType' => 'text', 'type' => 'contains', 'filter' => 'zzz']]))->toBe([])
+        ->and($ids(['lines_count' => ['filterType' => 'number', 'type' => 'greaterThanOrEqual', 'filter' => 3]]))->toBe([$plain->id])
+        ->and($ids(['lines_count' => ['filterType' => 'number', 'type' => 'equals', 'filter' => 1]]))->toBe([$aliased->id]);
 });

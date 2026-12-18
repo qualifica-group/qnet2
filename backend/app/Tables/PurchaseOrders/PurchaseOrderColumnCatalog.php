@@ -106,7 +106,8 @@ final class PurchaseOrderColumnCatalog
             self::column(self::SUPPLIER_VAT_COLUMN, 'text', visible: false, searchable: true),
             $relations['company'],
             $relations['company_site'],
-            self::column('operational_site', 'text', visible: false),
+            // Filtered on the label the cell shows (alias, else address): no value list.
+            [...self::column('operational_site', 'text', visible: false, filter: 'text'), 'hasFilterValues' => false],
             self::column('description', 'text', sortable: true, filter: 'text', searchable: true),
             $relations['payment_method'],
             $relations['customer'],
@@ -118,7 +119,7 @@ final class PurchaseOrderColumnCatalog
             self::column('taxable_total', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('vat_total', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('grand_total', 'number', sortable: true, filter: 'number'),
-            self::column('lines_count', 'number', visible: false, sortable: true),
+            [...self::column('lines_count', 'number', visible: false, sortable: true, filter: 'number'), 'hasFilterValues' => false],
             $relations['created_by'],
             self::column('created_at', 'date', visible: false, sortable: true, filter: 'date'),
         ];

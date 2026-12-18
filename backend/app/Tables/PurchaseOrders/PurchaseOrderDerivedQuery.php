@@ -2,7 +2,9 @@
 
 namespace App\Tables\PurchaseOrders;
 
+use App\Models\PurchaseOrder;
 use App\Services\Table\FilterApplier;
+use App\Tables\Support\OperationalSiteLabelSql;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,35 @@ final class PurchaseOrderDerivedQuery
         } elseif (preg_match('/^\d{1,9}$/', $term) === 1) {
             $query->orWhere('purchase_orders.number', (int) $term);
         }
+    }
+
+    /** Computed columns filtered on a derived table: column id => filter type. */
+    public const array COMPUTED_FILTERS = ['operational_site' => 'text', 'lines_count' => 'number'];
+
+    /**
+     * Filters a computed column (the operational site label, the line count)
+     * on a derived table with one row per order, through FilterApplier, so
+     * every operator behaves as on a real column; orders match by id.
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<string, mixed>  $filter
+     */
+    public static function applyComputed(Builder $query, string $columnId, array $filter): void
+    {
+        $derived = DB::table('purchase_orders')->select('purchase_orders.id');
+
+        if ($columnId === 'operational_site') {
+            $derived->leftJoin('operational_sites', 'operational_sites.id', '=', 'purchase_orders.operational_site_id')
+                ->selectRaw('CASE WHEN operational_sites.id IS NULL THEN NULL ELSE '.OperationalSiteLabelSql::expression().' END as operational_site');
+        } else {
+            $derived->selectRaw('(SELECT COUNT(*) FROM purchase_order_lines WHERE purchase_order_lines.purchase_order_id = purchase_orders.id) as lines_count');
+        }
+
+        $type = self::COMPUTED_FILTERS[$columnId];
+        $matching = PurchaseOrder::query()->fromSub($derived, 'derived')->select('derived.id');
+        app(FilterApplier::class)->apply($matching, 'derived.'.$columnId, ['type' => $type, 'filterType' => $type], $filter);
+
+        $query->whereIn('purchase_orders.id', $matching);
     }
 
     /**

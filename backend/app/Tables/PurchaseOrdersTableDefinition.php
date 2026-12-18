@@ -235,6 +235,12 @@ class PurchaseOrdersTableDefinition extends AbstractTableDefinition
             return true;
         }
 
+        if (isset(OrderQuery::COMPUTED_FILTERS[$columnId])) {
+            OrderQuery::applyComputed($query, $columnId, $filter);
+
+            return true;
+        }
+
         if (! isset(Catalog::TEXT_RELATIONS[$columnId])) {
             return false;
         }
