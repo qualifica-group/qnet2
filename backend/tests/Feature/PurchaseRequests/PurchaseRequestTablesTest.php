@@ -2,6 +2,7 @@
 
 use App\Enums\PurchaseRequestLineStatus as LineStatus;
 use App\Models\ExportRun;
+use App\Models\OperationalSite;
 use App\Models\PurchaseRequestPriority;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -217,4 +218,22 @@ it('ticket #426856: the RDA number is the first visible column and close/activit
         ->toBe([$second->id, $first->id])
         ->and(collect(requestRows($this, ['filterModel' => ['id' => ['filterType' => 'number', 'type' => 'equals', 'filter' => $first->id]]]))->pluck('id')->all())
         ->toBe([$first->id]);
+});
+
+it('filters the company site by name and the operational site on the label the cell shows', function () {
+    Sanctum::actingAs(purchaseRequestUserWith(['view', 'viewAll']));
+    $north = purchaseRequestWithLines([LineStatus::Approved], ['operational_site_id' => OperationalSite::factory()->create(['alias' => 'Magazzino Nord'])->id]);
+    $north->companySite->update(['name' => 'Sede Milano']);
+    $other = purchaseRequestWithLines([LineStatus::Approved], ['operational_site_id' => OperationalSite::factory()->create(['alias' => 'Deposito Sud'])->id]);
+
+    $ids = fn (array $filterModel) => collect(requestRows($this, ['filterModel' => $filterModel]))->pluck('id')->all();
+    $text = fn (string $value) => ['filterType' => 'text', 'type' => 'contains', 'filter' => $value];
+
+    expect($ids(['company_site' => $text('milano')]))->toBe([$north->id])
+        ->and($ids(['operational_site' => $text('nord')]))->toBe([$north->id])
+        ->and($ids(['operational_site' => $text('sud')]))->toBe([$other->id])
+        ->and($ids(['operational_site' => $text('zzz')]))->toBe([]);
+
+    $this->postJson('/api/tables/purchase-requests/values', ['columnId' => 'company_site'])
+        ->assertOk()->assertJsonFragment(['Sede Milano']);
 });

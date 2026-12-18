@@ -31,6 +31,13 @@ final class PurchaseRequestColumnCatalog
         'created_by' => ['createdBy', 'name'],
     ];
 
+    /** The company site, filtered like the related text columns (declared apart: it is placed after them). */
+    public const array COMPANY_SITE_RELATION = ['companySite', 'name'];
+
+    public const string COMPANY_SITE_COLUMN = 'company_site';
+
+    public const string OPERATIONAL_SITE_COLUMN = 'operational_site';
+
     /** Sortable relation columns: id => [related table, foreign key on purchase_requests, column]. */
     public const array SORT_RELATIONS = [
         'requester' => ['users', 'purchase_requests.requester_id', 'name'],
@@ -91,8 +98,9 @@ final class PurchaseRequestColumnCatalog
 
         $columns = [
             ...$columns,
-            self::column('company_site', 'text', visible: false),
-            self::column('operational_site', 'text', visible: false),
+            self::column(self::COMPANY_SITE_COLUMN, 'text', visible: false, filter: 'text'),
+            // Filtered on the label the cell shows (alias, else address): no value list.
+            [...self::column(self::OPERATIONAL_SITE_COLUMN, 'text', visible: false, filter: 'text'), 'hasFilterValues' => false],
             self::column('taxable_total', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('vat_total', 'number', visible: false, sortable: true, filter: 'number'),
             self::column('grand_total', 'number', sortable: true, filter: 'number'),

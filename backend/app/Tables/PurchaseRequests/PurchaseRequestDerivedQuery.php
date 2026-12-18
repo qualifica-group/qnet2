@@ -2,7 +2,9 @@
 
 namespace App\Tables\PurchaseRequests;
 
+use App\Models\PurchaseRequest;
 use App\Services\Table\FilterApplier;
+use App\Tables\Support\OperationalSiteLabelSql;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +23,27 @@ final class PurchaseRequestDerivedQuery
 
     /** Column config of a related text column handed to FilterApplier. */
     private const array TEXT_COLUMN = ['type' => 'text', 'filterType' => 'text'];
+
+    /**
+     * Text filter on the operational site label (alias, else the primary
+     * address line), run on a derived table with one row per request so every
+     * text operator behaves as on a real column; requests match by id.
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<string, mixed>  $filter
+     */
+    public static function applyOperationalSite(Builder $query, array $filter): void
+    {
+        $derived = DB::table('purchase_requests')
+            ->join('operational_sites', 'operational_sites.id', '=', 'purchase_requests.operational_site_id')
+            ->select('purchase_requests.id')
+            ->selectRaw(OperationalSiteLabelSql::expression().' as operational_site');
+
+        $matching = PurchaseRequest::query()->fromSub($derived, 'derived')->select('derived.id');
+        app(FilterApplier::class)->apply($matching, 'derived.operational_site', self::TEXT_COLUMN, $filter);
+
+        $query->whereIn('purchase_requests.id', $matching);
+    }
 
     /**
      * Text filter on a related column (`$target` = [relation path, column]):

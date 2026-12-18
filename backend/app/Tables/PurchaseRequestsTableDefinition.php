@@ -228,6 +228,18 @@ class PurchaseRequestsTableDefinition extends AbstractTableDefinition
             return true;
         }
 
+        if ($columnId === Catalog::OPERATIONAL_SITE_COLUMN) {
+            Derived::applyOperationalSite($query, $filter);
+
+            return true;
+        }
+
+        if ($columnId === Catalog::COMPANY_SITE_COLUMN) {
+            Derived::applyText($query, Catalog::COMPANY_SITE_RELATION, $filter);
+
+            return true;
+        }
+
         if (! isset(Catalog::TEXT_RELATIONS[$columnId])) {
             return false;
         }
@@ -281,6 +293,7 @@ class PurchaseRequestsTableDefinition extends AbstractTableDefinition
             $columnId === Catalog::PRIORITY_COLUMN => Derived::activePriorityNames(),
             $columnId === Catalog::SUPPLIERS_COLUMN => Derived::distinctLineSuppliers($query, $search, $limit),
             isset(Catalog::TEXT_RELATIONS[$columnId]) => Derived::distinctRelated($query, Catalog::TEXT_RELATIONS[$columnId], $search, $limit),
+            $columnId === Catalog::COMPANY_SITE_COLUMN => Derived::distinctRelated($query, Catalog::COMPANY_SITE_RELATION, $search, $limit),
             default => null,
         };
     }
