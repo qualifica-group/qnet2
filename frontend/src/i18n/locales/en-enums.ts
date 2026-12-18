@@ -76,6 +76,12 @@ export const enums = {
     rounding: 'Write-off',
     bad_debt: 'Bad debt',
   },
+  invoice_payment_status: {
+    paid: 'Paid',
+    not_due: 'Not due',
+    overdue: 'Overdue',
+    seriously_overdue: 'Seriously overdue',
+  },
   purchase_installment_status: {
     unpaid: 'Unpaid',
     paid: 'Paid',

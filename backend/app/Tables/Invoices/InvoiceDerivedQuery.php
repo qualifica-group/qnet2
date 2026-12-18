@@ -23,10 +23,17 @@ final class InvoiceDerivedQuery
 
     /**
      * Column config of the text columns filtered through FilterApplier (the
-     * "number/year" label, the customer name): every operator and the Set part
+     * "number/year" label, the related names and codes): every operator and the Set part
      * of a grid multi filter match the value the cell shows.
      */
     private const array TEXT_COLUMN = ['type' => 'text', 'filterType' => 'text'];
+
+    /** Text filters on a column of a relation: column id => [relation, column]. */
+    private const array TEXT_RELATIONS = [
+        'customer' => ['customer', 'name'],
+        'work_order_code' => ['workOrder', 'code'],
+        'quote_code' => ['quote', 'code'],
+    ];
 
     /** Set filters resolved by name through a relation: column id => [relation, name column]. */
     private const array NAMED_RELATIONS = [
@@ -51,13 +58,13 @@ final class InvoiceDerivedQuery
         match (true) {
             $columnId === 'document_year' => self::applyDatePart($query, $filter, 'whereYear', self::MIN_YEAR, self::MAX_YEAR),
             $columnId === 'document_month' => self::applyDatePart($query, $filter, 'whereMonth', 1, 12),
-            $columnId === 'customer' => self::applyCustomer($query, $filter),
+            isset(self::TEXT_RELATIONS[$columnId]) => self::applyRelationText($query, $columnId, $filter),
             $columnId === 'number_label' => self::applyNumberLabel($query, $filter),
             isset(self::NAMED_RELATIONS[$columnId]) => self::applyNamedSet($query, $columnId, $filter),
             default => null,
         };
 
-        return in_array($columnId, ['document_year', 'document_month', 'customer', 'number_label', ...array_keys(self::NAMED_RELATIONS)], true);
+        return in_array($columnId, ['document_year', 'document_month', 'number_label', ...array_keys(self::TEXT_RELATIONS), ...array_keys(self::NAMED_RELATIONS)], true);
     }
 
     /**
@@ -145,10 +152,12 @@ final class InvoiceDerivedQuery
      * @param  Builder<Invoice>  $query
      * @param  array<string, mixed>  $filter
      */
-    private static function applyCustomer(Builder $query, array $filter): void
+    private static function applyRelationText(Builder $query, string $columnId, array $filter): void
     {
-        $query->whereHas('customer', static function (Builder $related) use ($filter): void {
-            app(FilterApplier::class)->apply($related, $related->qualifyColumn('name'), self::TEXT_COLUMN, $filter);
+        [$relation, $column] = self::TEXT_RELATIONS[$columnId];
+
+        $query->whereHas($relation, static function (Builder $related) use ($column, $filter): void {
+            app(FilterApplier::class)->apply($related, $related->qualifyColumn($column), self::TEXT_COLUMN, $filter);
         });
     }
 

@@ -5,6 +5,7 @@ use App\Models\InvoiceInstallment;
 use App\Models\ProformaRequest;
 use App\Models\Registry;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
@@ -228,4 +229,47 @@ it('filters the customer column with every text operator', function () {
         ->and($ids('endsWith', 'Acme'))->toBe([$beta->id])
         ->and($ids('notContains', 'Spa'))->toBe([$beta->id])
         ->and($ids('equals', 'Beta Acme'))->toBe([$beta->id]);
+});
+
+it('filters the payment status in SQL with the same thresholds the cell shows', function () {
+    Sanctum::actingAs(invoicesTableUserWith(['viewAny']));
+    $paid = invoiceOn('2026-01-10', ['number' => 1]);
+    InvoiceInstallment::factory()->create(['invoice_id' => $paid->id, 'amount' => '10.00', 'collected_amount' => '10.00', 'collected_at' => '2026-02-01']);
+    $ids = [];
+    foreach (['not_due' => 0, 'overdue' => 21, 'seriously_overdue' => 22] as $status => $daysLate) {
+        $ids[$status] = invoiceOn('2026-01-11', ['number' => $daysLate + 2])->id;
+        InvoiceInstallment::factory()->create(['invoice_id' => $ids[$status], 'due_date' => Carbon::today()->subDays($daysLate)->toDateString()]);
+    }
+
+    $filtered = fn (array $values) => collect(invoiceRows(['filterModel' => ['payment_status' => ['filterType' => 'set', 'values' => $values]]])['items'])->pluck('id')->sort()->values()->all();
+
+    expect($filtered(['paid']))->toBe([$paid->id])
+        ->and($filtered(['not_due']))->toBe([$ids['not_due']])
+        ->and($filtered(['overdue']))->toBe([$ids['overdue']])
+        ->and($filtered(['seriously_overdue', 'bogus']))->toBe([$ids['seriously_overdue']])
+        ->and($filtered(['paid', 'not_due']))->toBe([$paid->id, $ids['not_due']]);
+
+    $this->postJson('/api/tables/invoices/values', ['columnId' => 'payment_status', 'filterModel' => []])
+        ->assertOk()->assertJsonPath('data.values', ['paid', 'not_due', 'overdue', 'seriously_overdue']);
+});
+
+it('filters the amounts, the collected and residual sums, the external date and the work order and quote codes', function () {
+    Sanctum::actingAs(invoicesTableUserWith(['viewAny']));
+    $small = invoiceOn('2026-01-10', ['number' => 1, 'net_amount' => '100.00', 'total_amount' => '122.00', 'external_date' => '2026-01-05', 'deviation' => '1.50', 'work_order_id' => WorkOrder::factory()]);
+    InvoiceInstallment::factory()->create(['invoice_id' => $small->id, 'amount' => '122.00', 'collected_amount' => '122.00', 'collected_at' => '2026-02-01']);
+    $large = invoiceOn('2026-01-11', ['number' => 2, 'net_amount' => '1000.00', 'total_amount' => '1220.00', 'external_date' => '2026-03-05']);
+    InvoiceInstallment::factory()->create(['invoice_id' => $large->id, 'amount' => '1220.00', 'collected_amount' => '200.00', 'collected_at' => '2026-02-01']);
+
+    $ids = fn (array $filterModel) => collect(invoiceRows(['filterModel' => $filterModel])['items'])->pluck('id')->all();
+    $number = fn (string $type, float $value) => ['filterType' => 'number', 'type' => $type, 'filter' => $value];
+
+    expect($ids(['net_amount' => $number('greaterThan', 500)]))->toBe([$large->id])
+        ->and($ids(['total_amount' => ['filterType' => 'number', 'type' => 'inRange', 'filter' => 100, 'filterTo' => 200]]))->toBe([$small->id])
+        ->and($ids(['collected_amount' => $number('equals', 200)]))->toBe([$large->id])
+        ->and($ids(['residual_amount' => $number('equals', 0)]))->toBe([$small->id])
+        ->and($ids(['residual_amount' => $number('greaterThanOrEqual', 1020)]))->toBe([$large->id])
+        ->and($ids(['deviation' => $number('equals', 1.5)]))->toBe([$small->id])
+        ->and($ids(['external_date' => ['filterType' => 'date', 'type' => 'greaterThan', 'dateFrom' => '2026-02-01']]))->toBe([$large->id])
+        ->and($ids(['work_order_code' => ['filterType' => 'text', 'type' => 'contains', 'filter' => $small->workOrder->code]]))->toBe([$small->id])
+        ->and($ids(['quote_code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'NOPE']]))->toBe([]);
 });

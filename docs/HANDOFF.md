@@ -3,6 +3,13 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Filtri colonne Fatture Attive (richiesta utente 2026-12-17)
+
+- `InvoiceColumnCatalog`: filtro aggiunto su `external_date` (date, ora anche ordinabile), `work_order_code`/`quote_code` (text su relazione via `InvoiceDerivedQuery::TEXT_RELATIONS`, insieme a `customer`), `net_amount`/`vat_amount`/`total_amount`/`deviation` (number, colonne reali), `collected_amount`/`residual_amount` (number su tabella derivata con somme rate arrotondate a 2 decimali), `payment_status` (set). Tutti gli importi e i testi derivati hanno `hasFilterValues: false` (solo condizione).
+- Nuova `App\Tables\Invoices\InvoicePaymentColumns`: possiede la subquery `firstUnpaidDueDate()` (spostata da `InvoicesTableDefinition`), filtri importi/stato e `distinctValues` dello stato. Soglie stato = `InvoicePaymentStatusResolver::forDueDate` (non scaduta >= oggi, scaduta 1..21 gg, gravemente > 21; pagata = nessuna rata aperta).
+- `enumKeyFor('payment_status') = 'invoice_payment_status'` + chiavi `enums.invoice_payment_status` IT/EN; guida in-app `invoices` IT/EN aggiornata (+ guides.json).
+- Da fare: manuale Claude Docs, sezione Fatture Attive (connettore senza accesso al doc in questa sessione). Fallimenti preesistenti non legati: `TableBulkDeleteTest` (ultimo super-admin) e `TableDefinitionContractTest` (`latestNote` commesse).
+
 ## Automazioni dei responsabili della sede (spec 0463, richiesta utente 2026-12-16)
 
 - D-1/D-7 `ContractValidationNotifier` (chiamato da `ContractLifecycleManager::createContract`) + `ContractToValidateNotification` (campanella + email per preferenza, link solo con `contracts.view`): ai `responsible_validation_contracts(_two)_id` della sede dell'offerta, col testo del legacy ("Hai un nuovo contratto da validare." / titolo / "Cliente: ..." / "Offerta validata da: ...") nella struttura RecordMail. Muto sotto `AssignmentNotifier::muted()`, senza attore, autore escluso, solo utenti attivi.

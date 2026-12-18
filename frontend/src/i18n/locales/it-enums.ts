@@ -75,6 +75,12 @@ export const enums = {
     rounding: 'Abbuono',
     bad_debt: 'Stralcio',
   },
+  invoice_payment_status: {
+    paid: 'Pagata',
+    not_due: 'Non scaduta',
+    overdue: 'Scaduta',
+    seriously_overdue: 'Gravemente scaduta',
+  },
   purchase_installment_status: {
     unpaid: 'Da pagare',
     paid: 'Pagata',

@@ -11,6 +11,7 @@ const guide: HelpGuide = {
       blocks: [
         { type: 'paragraph', text: 'Il modulo si trova in **Contabilità › Attiva › Fatture Attive**. Elenca i documenti emessi: usa le schede **Tutte**, **Proforma** e **Fatture**, scegli l\'**anno** e, nella barra dei mesi, seleziona uno o più mesi (ognuno mostra il numero di documenti e il totale) oppure **tutti**.' },
         { type: 'paragraph', text: 'In fondo all\'elenco trovi i **totali del filtro corrente**: imponibile, IVA, totale, incassato e residuo. Puoi anche filtrare, ordinare ed esportare l\'elenco.' },
+        { type: 'paragraph', text: 'Dal menu di ogni colonna puoi filtrare per **numero**, **data documento**, **tipo**, **numero e data esterni**, **cliente**, **società**, **metodo di pagamento**, **commessa**, **offerta**, **tag** e **data ultimo sollecito**; gli importi (**imponibile**, **IVA**, **totale**, **incassato**, **residuo**, **scostamento**) si filtrano per condizione (uguale, maggiore, minore, compreso tra); lo **stato pagamento** si filtra scegliendo uno o più stati (pagata, non scaduta, scaduta, gravemente scaduta).' },
         { type: 'paragraph', text: 'La colonna **Cliente** mostra il nome seguito dalla **partita IVA** (es. *Rossi Srl - 01234567890*); se l’anagrafica non ha la partita IVA compare il **codice fiscale**, se non ha nessuno dei due solo il nome. Lo stesso formato compare nell’intestazione e nel campo **Cliente** della scheda del documento.' },
       ],
     },

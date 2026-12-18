@@ -7055,6 +7055,10 @@
               },
               {
                 "type": "paragraph",
+                "text": "Dal menu di ogni colonna puoi filtrare per **numero**, **data documento**, **tipo**, **numero e data esterni**, **cliente**, **società**, **metodo di pagamento**, **commessa**, **offerta**, **tag** e **data ultimo sollecito**; gli importi (**imponibile**, **IVA**, **totale**, **incassato**, **residuo**, **scostamento**) si filtrano per condizione (uguale, maggiore, minore, compreso tra); lo **stato pagamento** si filtra scegliendo uno o più stati (pagata, non scaduta, scaduta, gravemente scaduta)."
+              },
+              {
+                "type": "paragraph",
                 "text": "La colonna **Cliente** mostra il nome seguito dalla **partita IVA** (es. *Rossi Srl - 01234567890*); se l’anagrafica non ha la partita IVA compare il **codice fiscale**, se non ha nessuno dei due solo il nome. Lo stesso formato compare nell’intestazione e nel campo **Cliente** della scheda del documento."
               }
             ]
@@ -27570,6 +27574,10 @@
               {
                 "type": "paragraph",
                 "text": "At the bottom of the list you find the **totals of the current filter**: taxable amount, VAT, total, collected and outstanding. You can also filter, sort and export the list."
+              },
+              {
+                "type": "paragraph",
+                "text": "From each column menu you can filter by **number**, **document date**, **type**, **external number and date**, **customer**, **company**, **payment method**, **work order**, **quote**, **tag** and **last reminder date**; the amounts (**taxable amount**, **VAT**, **total**, **collected**, **outstanding**, **deviation**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue)."
               },
               {
                 "type": "paragraph",

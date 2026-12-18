@@ -28,21 +28,21 @@ final class InvoiceColumnCatalog
             self::column('document_date', 'date', sortable: true, filter: 'date'),
             self::column('type', 'badge', filter: 'set', options: InvoiceType::values()),
             self::column('external_number', 'text', filter: 'text'),
-            self::column('external_date', 'date'),
+            self::column('external_date', 'date', sortable: true, filter: 'date'),
             self::column('customer', 'text', sortable: true, filter: 'text', hasFilterValues: false),
             self::column('company', 'text', filter: 'set'),
             self::column('payment_method', 'text', filter: 'set'),
-            self::column('work_order_code', 'text'),
-            self::column('quote_code', 'text'),
-            self::column('net_amount', 'number'),
-            self::column('vat_amount', 'number'),
-            self::column('total_amount', 'number', sortable: true),
-            self::column('collected_amount', 'number'),
-            self::column('residual_amount', 'number'),
-            self::column('payment_status', 'badge', options: InvoicePaymentStatus::values()),
+            self::column('work_order_code', 'text', filter: 'text', hasFilterValues: false),
+            self::column('quote_code', 'text', filter: 'text', hasFilterValues: false),
+            self::column('net_amount', 'number', filter: 'number', hasFilterValues: false),
+            self::column('vat_amount', 'number', filter: 'number', hasFilterValues: false),
+            self::column('total_amount', 'number', sortable: true, filter: 'number', hasFilterValues: false),
+            self::column('collected_amount', 'number', filter: 'number', hasFilterValues: false),
+            self::column('residual_amount', 'number', filter: 'number', hasFilterValues: false),
+            self::column('payment_status', 'badge', filter: 'set', options: InvoicePaymentStatus::values()),
             self::column(InvoiceReminderColumn::ID, 'date', sortable: true, filter: 'date', hasFilterValues: false),
             self::column('tag', 'badge', filter: 'set'),
-            self::column('deviation', 'number'),
+            self::column('deviation', 'number', filter: 'number', hasFilterValues: false),
             self::column('document_year', 'number', visible: false, filter: 'set'),
             self::column('document_month', 'number', visible: false, filter: 'set', options: self::MONTHS),
         ], [
@@ -92,8 +92,9 @@ final class InvoiceColumnCatalog
     }
 
     /**
-     * `hasFilterValues: false` marks a derived column filtered by its typed
-     * condition only: there is no DB column to list distinct values from.
+     * `hasFilterValues: false` marks a column filtered by its typed condition
+     * only: a derived one has no DB column to list distinct values from, an
+     * amount has no useful checklist.
      *
      * @param  array<int, string>|null  $options
      * @return array<string, mixed>

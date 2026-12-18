@@ -13,6 +13,7 @@ use App\Services\Table\FormRequestCellValidator;
 use App\Support\RegistryFiscalLabel;
 use App\Tables\Invoices\InvoiceColumnCatalog;
 use App\Tables\Invoices\InvoiceDerivedQuery;
+use App\Tables\Invoices\InvoicePaymentColumns;
 use App\Tables\Invoices\InvoiceReminderColumn;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -48,8 +49,6 @@ class InvoicesTableDefinition extends AbstractTableDefinition
 
         return $this->service->updateDetails($row, $request->payload(), $actor);
     }
-
-    private const string FIRST_UNPAID_DUE_DATE = 'first_unpaid_due_date';
 
     /** Row actions not offered for a registered invoice. */
     private const array REGISTERED_HIDDEN_ACTIONS = ['delete'];
@@ -95,16 +94,7 @@ class InvoicesTableDefinition extends AbstractTableDefinition
             ->withSum('installments', 'write_off_amount')
             ->addSelect([InvoiceReminderColumn::ID => InvoiceReminderColumn::subquery()])
             ->addSelect([self::CUSTOMER_FISCAL_ID => RegistryFiscalLabel::fiscalIdSubquery('invoices.customer_registry_id')])
-            ->addSelect([self::FIRST_UNPAID_DUE_DATE => InvoiceInstallment::query()
-                ->select('due_date')
-                ->whereColumn('invoice_installments.invoice_id', 'invoices.id')
-                ->where(static function (Builder $unpaid): void {
-                    $unpaid->whereNull('collected_amount')->orWhereColumn('collected_amount', '<', 'amount');
-                })
-                // Spec 0361: a write-off closes the installment (no arithmetic: SQLite sums REALs).
-                ->whereNull('write_off_amount')
-                ->orderBy('sequence')
-                ->limit(1)]);
+            ->addSelect([InvoicePaymentColumns::FIRST_UNPAID_DUE_DATE => InvoicePaymentColumns::firstUnpaidDueDate()]);
     }
 
     /**
@@ -151,6 +141,14 @@ class InvoicesTableDefinition extends AbstractTableDefinition
     }
 
     /**
+     * Frontend `enums.*` key of the payment status, so its set filter shows labels.
+     */
+    protected function enumKeyFor(string $columnId, User $actor): ?string
+    {
+        return $columnId === 'payment_status' ? 'invoice_payment_status' : null;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function mapRow(User $actor, Model $row): array
@@ -158,7 +156,7 @@ class InvoicesTableDefinition extends AbstractTableDefinition
         /** @var Invoice $row */
         $collected = (float) ($row->getAttribute(self::COLLECTED_SUM) ?? 0);
         $writtenOff = (float) ($row->getAttribute(self::WRITE_OFF_SUM) ?? 0);
-        $dueDate = $row->getAttribute(self::FIRST_UNPAID_DUE_DATE);
+        $dueDate = $row->getAttribute(InvoicePaymentColumns::FIRST_UNPAID_DUE_DATE);
         $lastReminder = $row->getAttribute(InvoiceReminderColumn::ID);
 
         return [
@@ -246,7 +244,8 @@ class InvoicesTableDefinition extends AbstractTableDefinition
     public function applyDerivedFilter(Builder $query, string $columnId, array $columnConfig, array $filter): bool
     {
         return InvoiceDerivedQuery::applyFilter($query, $columnId, $filter)
-            || InvoiceReminderColumn::applyFilter($query, $columnId, $filter);
+            || InvoiceReminderColumn::applyFilter($query, $columnId, $filter)
+            || InvoicePaymentColumns::applyFilter($query, $columnId, $filter);
     }
 
     /**
@@ -265,7 +264,8 @@ class InvoicesTableDefinition extends AbstractTableDefinition
      */
     public function distinctValues(User $actor, string $columnId, array $columnConfig, ?string $search, Builder $query, int $limit): ?array
     {
-        return InvoiceDerivedQuery::distinctValues($columnId, $search, $query, $limit);
+        return InvoicePaymentColumns::distinctValues($columnId)
+            ?? InvoiceDerivedQuery::distinctValues($columnId, $search, $query, $limit);
     }
 
     private static function money(float $amount): string
