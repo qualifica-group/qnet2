@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\FinancialAccount;
 use App\Models\Invoice;
 use App\Models\InvoiceInstallment;
 use App\Models\ProformaRequest;
@@ -46,7 +47,7 @@ it('AC-007: exposes the contract columns, the year/month filter columns and the 
 
     expect($columns->keys()->all())->toBe([
         'id', 'number_label', 'number', 'document_date', 'type', 'external_number', 'external_date', 'customer',
-        'company', 'payment_method', 'work_order_code', 'quote_code', 'net_amount', 'vat_amount', 'total_amount',
+        'company', 'payment_method', 'financial_account', 'work_order_code', 'quote_code', 'net_amount', 'vat_amount', 'total_amount',
         'collected_amount', 'residual_amount', 'payment_status', 'last_reminder_at', 'tag', 'deviation', 'document_year', 'document_month',
     ])
         ->and($columns['document_month']['filterType'])->toBe('set')
@@ -79,7 +80,7 @@ it('AC-007: rows carry the contract fields, the collected/residual amounts and t
         'residual_amount' => '0.00', 'payment_status' => 'paid', 'total_amount' => '122.00',
     ])
         ->and(array_keys($rows[$paid->id]))->toContain(
-            'number', 'document_date', 'external_number', 'external_date', 'customer', 'company', 'payment_method',
+            'number', 'document_date', 'external_number', 'external_date', 'customer', 'company', 'payment_method', 'financial_account',
             'work_order_code', 'quote_code', 'net_amount', 'vat_amount', 'tag', 'deviation', 'actions',
         )
         ->and($rows[$paid->id]['actions'])->toBe(['view', 'delete', 'activity', 'pdf'])
@@ -272,4 +273,22 @@ it('filters the amounts, the collected and residual sums, the external date and 
         ->and($ids(['external_date' => ['filterType' => 'date', 'type' => 'greaterThan', 'dateFrom' => '2026-02-01']]))->toBe([$large->id])
         ->and($ids(['work_order_code' => ['filterType' => 'text', 'type' => 'contains', 'filter' => $small->workOrder->code]]))->toBe([$small->id])
         ->and($ids(['quote_code' => ['filterType' => 'text', 'type' => 'equals', 'filter' => 'NOPE']]))->toBe([]);
+});
+
+it('shows the bank of the invoice and filters it by name, listing only the banks in use', function () {
+    Sanctum::actingAs(invoicesTableUserWith(['viewAny']));
+    $bank = FinancialAccount::factory()->create(['name' => 'Banca Sella']);
+    FinancialAccount::factory()->create(['name' => 'Banca Inutilizzata']);
+    $withBank = invoiceOn('2026-01-10', ['number' => 1, 'financial_account_id' => $bank->id]);
+    $withoutBank = invoiceOn('2026-01-11', ['number' => 2]);
+
+    $rows = collect(invoiceRows()['items'])->keyBy('id');
+    $filtered = invoiceRows(['filterModel' => ['financial_account' => ['filterType' => 'set', 'values' => ['Banca Sella']]]]);
+
+    expect($rows[$withBank->id]['financial_account'])->toBe('Banca Sella')
+        ->and($rows[$withoutBank->id]['financial_account'])->toBeNull()
+        ->and(collect($filtered['items'])->pluck('id')->all())->toBe([$withBank->id]);
+
+    $this->postJson('/api/tables/invoices/values', ['columnId' => 'financial_account', 'filterModel' => []])
+        ->assertOk()->assertJsonPath('data.values', ['Banca Sella']);
 });

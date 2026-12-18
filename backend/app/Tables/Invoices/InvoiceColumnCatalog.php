@@ -32,6 +32,7 @@ final class InvoiceColumnCatalog
             self::column('customer', 'text', sortable: true, filter: 'text', hasFilterValues: false),
             self::column('company', 'text', filter: 'set'),
             self::column('payment_method', 'text', filter: 'set'),
+            self::column('financial_account', 'text', filter: 'set'),
             self::column('work_order_code', 'text', filter: 'text', hasFilterValues: false),
             self::column('quote_code', 'text', filter: 'text', hasFilterValues: false),
             self::column('net_amount', 'number', filter: 'number', hasFilterValues: false),

@@ -39,6 +39,7 @@ final class InvoiceDerivedQuery
     private const array NAMED_RELATIONS = [
         'company' => ['company', 'denomination'],
         'payment_method' => ['paymentMethod', 'name'],
+        'financial_account' => ['financialAccount', 'name'],
         'tag' => ['invoiceTag', 'name'],
     ];
 
@@ -46,6 +47,7 @@ final class InvoiceDerivedQuery
     private const array NAMED_TABLES = [
         'company' => ['companies', 'company_id'],
         'payment_method' => ['payment_methods', 'payment_method_id'],
+        'financial_account' => ['financial_accounts', 'financial_account_id'],
         'tag' => ['invoice_tags', 'invoice_tag_id'],
     ];
 

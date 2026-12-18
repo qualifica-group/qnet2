@@ -87,7 +87,7 @@ class InvoiceInstallmentsTableDefinition extends AbstractTableDefinition
         return InvoiceInstallment::query()
             ->select('invoice_installments.*')
             ->selectRaw('invoices.type as invoice_type, invoices.number as invoice_number, invoices.year as invoice_year, invoices.document_date as invoice_document_date')
-            ->selectRaw('invoices.customer_registry_id as customer_id, registries.name as customer_name, companies.denomination as company_name, company_sites.name as company_site_name')
+            ->selectRaw('invoices.customer_registry_id as customer_id, registries.name as customer_name, companies.denomination as company_name, company_sites.name as company_site_name, financial_accounts.name as financial_account_name')
             ->selectRaw('work_orders.code as work_order_code, work_orders.title as work_order_title')
             ->selectRaw(InstallmentSql::operationalSiteLabel().' as operational_site_label')
             ->addSelect(['customer_fiscal_id' => RegistryFiscalLabel::fiscalIdSubquery('invoices.customer_registry_id')])
@@ -97,7 +97,8 @@ class InvoiceInstallmentsTableDefinition extends AbstractTableDefinition
             ->leftJoin('work_orders', 'work_orders.id', '=', 'invoices.work_order_id')
             ->leftJoin('quotes', 'quotes.id', '=', 'invoices.quote_id')
             ->leftJoin('company_sites', 'company_sites.id', '=', 'quotes.company_site_id')
-            ->leftJoin('operational_sites', 'operational_sites.id', '=', 'quotes.operational_site_id');
+            ->leftJoin('operational_sites', 'operational_sites.id', '=', 'quotes.operational_site_id')
+            ->leftJoin('financial_accounts', 'financial_accounts.id', '=', 'invoice_installments.financial_account_id');
     }
 
     /**
@@ -211,6 +212,7 @@ class InvoiceInstallmentsTableDefinition extends AbstractTableDefinition
             'collected_amount' => $row->collected_amount,
             'residual_amount' => $row->residualAmount(),
             'collected_at' => $row->collected_at?->toDateString(),
+            'financial_account' => $row->getAttribute('financial_account_name'),
             'write_off_amount' => $row->write_off_amount,
             'write_off_reason' => $row->write_off_reason?->value,
         ];
@@ -326,6 +328,7 @@ class InvoiceInstallmentsTableDefinition extends AbstractTableDefinition
             'operational_site' => ['key' => 'quotes.operational_site_id', 'labels' => [InstallmentSql::operationalSiteLabel()]],
             'company' => ['key' => 'invoices.company_id', 'labels' => ['companies.denomination']],
             'payment_method_code' => ['key' => $paymentMethodCode, 'labels' => [$paymentMethodCode]],
+            'financial_account' => ['key' => 'invoice_installments.financial_account_id', 'labels' => ['financial_accounts.name']],
             'due_month' => ['key' => $dueMonth, 'labels' => [$dueMonth]],
         ];
     }

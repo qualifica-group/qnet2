@@ -48,6 +48,7 @@ export const invoices = {
     customer: 'Cliente',
     company: 'Società',
     payment_method: 'Pagamento',
+    financial_account: 'Banca',
     work_order_code: 'Commessa n.',
     quote_code: 'Offerta n.',
     net_amount: 'Imponibile',

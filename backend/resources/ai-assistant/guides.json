@@ -6708,6 +6708,10 @@
                   [
                     "**Importo / Importo incassato / Residuo**",
                     "Importo della rata, quanto già incassato e quanto resta."
+                  ],
+                  [
+                    "**Conto incasso**",
+                    "Il conto bancario su cui è stato registrato l’incasso della rata; si filtra scegliendo uno o più conti."
                   ]
                 ]
               },
@@ -6724,7 +6728,7 @@
               {
                 "type": "steps",
                 "items": [
-                  "Apri **Raggruppa per** sopra la tabella e spunta una o più colonne (**Cliente**, **Commessa**, **Società**, **Sede aziendale**, **Sede operativa**, **Codice modalità** o **Mese scadenza**): l’ordine in cui le spunti è l’ordine dei livelli.",
+                  "Apri **Raggruppa per** sopra la tabella e spunta una o più colonne (**Cliente**, **Commessa**, **Società**, **Sede aziendale**, **Sede operativa**, **Codice modalità**, **Conto incasso** o **Mese scadenza**): l’ordine in cui le spunti è l’ordine dei livelli.",
                   "Ogni gruppo mostra il numero di rate e i totali di **Importo**, **Incassato** e **Residuo**: espandilo per vedere i livelli successivi o le rate.",
                   "Puoi raggruppare fino a **3 livelli**; togli un livello con la **x** del suo chip o usa **Rimuovi raggruppamento** per tornare all’elenco piatto."
                 ]
@@ -7055,7 +7059,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Dal menu di ogni colonna puoi filtrare per **numero**, **data documento**, **tipo**, **numero e data esterni**, **cliente**, **società**, **metodo di pagamento**, **commessa**, **offerta**, **tag** e **data ultimo sollecito**; gli importi (**imponibile**, **IVA**, **totale**, **incassato**, **residuo**, **scostamento**) si filtrano per condizione (uguale, maggiore, minore, compreso tra); lo **stato pagamento** si filtra scegliendo uno o più stati (pagata, non scaduta, scaduta, gravemente scaduta)."
+                "text": "Dal menu di ogni colonna puoi filtrare per **numero**, **data documento**, **tipo**, **numero e data esterni**, **cliente**, **società**, **metodo di pagamento**, **banca**, **commessa**, **offerta**, **tag** e **data ultimo sollecito**; gli importi (**imponibile**, **IVA**, **totale**, **incassato**, **residuo**, **scostamento**) si filtrano per condizione (uguale, maggiore, minore, compreso tra); lo **stato pagamento** si filtra scegliendo uno o più stati (pagata, non scaduta, scaduta, gravemente scaduta)."
               },
               {
                 "type": "paragraph",
@@ -27230,6 +27234,10 @@
                   [
                     "**Amount / Collected amount / Residual**",
                     "Installment amount, what has been collected and what is left."
+                  ],
+                  [
+                    "**Collection account**",
+                    "The bank account the installment was collected on; filter it by picking one or more accounts."
                   ]
                 ]
               },
@@ -27246,7 +27254,7 @@
               {
                 "type": "steps",
                 "items": [
-                  "Open **Group by** above the table and tick one or more columns (**Customer**, **Work order**, **Company**, **Company site**, **Operational site**, **Method code** or **Due month**): the order you tick them in is the order of the levels.",
+                  "Open **Group by** above the table and tick one or more columns (**Customer**, **Work order**, **Company**, **Company site**, **Operational site**, **Method code**, **Collection account** or **Due month**): the order you tick them in is the order of the levels.",
                   "Each group shows the number of installments and the totals of **Amount**, **Collected** and **Residual**: expand it to see the next levels or the installments.",
                   "You can group up to **3 levels**; remove a level with the **x** on its chip, or use **Clear grouping** to go back to the flat list."
                 ]
@@ -27577,7 +27585,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "From each column menu you can filter by **number**, **document date**, **type**, **external number and date**, **customer**, **company**, **payment method**, **work order**, **quote**, **tag** and **last reminder date**; the amounts (**taxable amount**, **VAT**, **total**, **collected**, **outstanding**, **deviation**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue)."
+                "text": "From each column menu you can filter by **number**, **document date**, **type**, **external number and date**, **customer**, **company**, **payment method**, **bank**, **work order**, **quote**, **tag** and **last reminder date**; the amounts (**taxable amount**, **VAT**, **total**, **collected**, **outstanding**, **deviation**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue)."
               },
               {
                 "type": "paragraph",

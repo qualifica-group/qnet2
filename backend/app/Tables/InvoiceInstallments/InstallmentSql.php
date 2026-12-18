@@ -38,6 +38,7 @@ final class InstallmentSql
         'customer' => 'registries.name',
         'company' => 'companies.denomination',
         'company_site' => 'company_sites.name',
+        'financial_account' => 'financial_accounts.name',
     ];
 
     /** No collection and no write-off recorded. */

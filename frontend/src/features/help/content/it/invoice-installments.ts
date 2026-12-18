@@ -35,6 +35,7 @@ const guide: HelpGuide = {
             ['**Stato**', 'Da incassare, Incassata. Un incasso parziale chiude la rata all’importo incassato e sposta il residuo su un’altra rata.'],
             ['**Scaduta / Giorni di ritardo**', 'Una rata aperta con scadenza prima di oggi è scaduta; i giorni di ritardo contano dalla scadenza.'],
             ['**Importo / Importo incassato / Residuo**', 'Importo della rata, quanto già incassato e quanto resta.'],
+            ['**Conto incasso**', 'Il conto bancario su cui è stato registrato l’incasso della rata; si filtra scegliendo uno o più conti.'],
           ],
         },
         {
@@ -50,7 +51,7 @@ const guide: HelpGuide = {
         {
           type: 'steps',
           items: [
-            'Apri **Raggruppa per** sopra la tabella e spunta una o più colonne (**Cliente**, **Commessa**, **Società**, **Sede aziendale**, **Sede operativa**, **Codice modalità** o **Mese scadenza**): l’ordine in cui le spunti è l’ordine dei livelli.',
+            'Apri **Raggruppa per** sopra la tabella e spunta una o più colonne (**Cliente**, **Commessa**, **Società**, **Sede aziendale**, **Sede operativa**, **Codice modalità**, **Conto incasso** o **Mese scadenza**): l’ordine in cui le spunti è l’ordine dei livelli.',
             'Ogni gruppo mostra il numero di rate e i totali di **Importo**, **Incassato** e **Residuo**: espandilo per vedere i livelli successivi o le rate.',
             'Puoi raggruppare fino a **3 livelli**; togli un livello con la **x** del suo chip o usa **Rimuovi raggruppamento** per tornare all’elenco piatto.',
           ],

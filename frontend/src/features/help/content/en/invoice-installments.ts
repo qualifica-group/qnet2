@@ -35,6 +35,7 @@ const guide: HelpGuide = {
             ['**Status**', 'Not collected, Collected. A partial collection closes the installment at the collected amount and moves the residual to another installment.'],
             ['**Overdue / Days overdue**', 'An open installment with a due date before today is overdue; days overdue count from the due date.'],
             ['**Amount / Collected amount / Residual**', 'Installment amount, what has been collected and what is left.'],
+            ['**Collection account**', 'The bank account the installment was collected on; filter it by picking one or more accounts.'],
           ],
         },
         {
@@ -50,7 +51,7 @@ const guide: HelpGuide = {
         {
           type: 'steps',
           items: [
-            'Open **Group by** above the table and tick one or more columns (**Customer**, **Work order**, **Company**, **Company site**, **Operational site**, **Method code** or **Due month**): the order you tick them in is the order of the levels.',
+            'Open **Group by** above the table and tick one or more columns (**Customer**, **Work order**, **Company**, **Company site**, **Operational site**, **Method code**, **Collection account** or **Due month**): the order you tick them in is the order of the levels.',
             'Each group shows the number of installments and the totals of **Amount**, **Collected** and **Residual**: expand it to see the next levels or the installments.',
             'You can group up to **3 levels**; remove a level with the **x** on its chip, or use **Clear grouping** to go back to the flat list.',
           ],

@@ -3,6 +3,7 @@
 use App\Models\Address;
 use App\Models\CompanySite;
 use App\Models\ExportRun;
+use App\Models\FinancialAccount;
 use App\Models\OperationalSite;
 use App\Models\Registry;
 use App\Models\Role;
@@ -32,12 +33,12 @@ it('AC-001: exposes the contract columns with their sort/filter flags and the ro
     expect($columns->keys()->all())->toBe([
         'id', 'invoice_number_label', 'invoice_document_date', 'sequence', 'due_date', 'due_month', 'days_overdue', 'status',
         'overdue', 'reconciled', 'compensated', 'customer', 'work_order', 'company', 'company_site', 'operational_site', 'payment_method_code',
-        'amount', 'collected_amount', 'residual_amount', 'collected_at', 'write_off_amount', 'write_off_reason',
+        'amount', 'collected_amount', 'residual_amount', 'collected_at', 'financial_account', 'write_off_amount', 'write_off_reason',
     ])
         ->and($data['row_grouping'])->toBe([
             'enabled' => true,
             'max_depth' => 3,
-            'columns' => ['customer', 'work_order', 'company_site', 'operational_site', 'company', 'payment_method_code', 'due_month'],
+            'columns' => ['customer', 'work_order', 'company_site', 'operational_site', 'company', 'payment_method_code', 'financial_account', 'due_month'],
         ])
         ->and(collect($data['columns'])->where('groupable', true)->pluck('id')->sort()->values()->all())
         ->toBe(collect($data['row_grouping']['columns'])->sort()->values()->all())
@@ -272,4 +273,22 @@ it('reads a collected amount never recorded as 0 in the number condition, while 
         ->and($ids($condition('greaterThan', 0)))->toBe([$partly->id])
         ->and($ids(['collected_amount' => ['filterType' => 'multi', 'filterModels' => [null, ['filterType' => 'set', 'values' => [null]]]]]))->toBe([$open->id])
         ->and(collect(installmentRows()['items'])->firstWhere('id', $open->id)['collected_amount'])->toBeNull();
+});
+
+it('shows the account each installment was collected on, filters it by name and groups by it', function () {
+    viewer();
+    $account = FinancialAccount::factory()->create(['name' => 'Banca Sella']);
+    $collected = installmentOf(installmentInvoice(), ['amount' => '100.00', 'collected_amount' => '100.00', 'collected_at' => '2026-04-02', 'financial_account_id' => $account->id]);
+    $open = installmentOf(installmentInvoice(), ['amount' => '50.00']);
+
+    $rows = collect(installmentRows(['filterModel' => []])['items'])->keyBy('id');
+    $filtered = installmentRows(['filterModel' => ['financial_account' => ['filterType' => 'set', 'values' => ['Banca Sella']]]]);
+
+    expect($rows[$collected->id]['financial_account'])->toBe('Banca Sella')
+        ->and($rows[$open->id]['financial_account'])->toBeNull()
+        ->and(collect($filtered['items'])->pluck('id')->all())->toBe([$collected->id]);
+
+    // The installment with no account is the blank entry ("(Vuoti)"), as on every set column.
+    $this->postJson('/api/tables/invoice-installments/values', ['columnId' => 'financial_account', 'filterModel' => []])
+        ->assertOk()->assertJsonPath('data.values', [null, 'Banca Sella']);
 });

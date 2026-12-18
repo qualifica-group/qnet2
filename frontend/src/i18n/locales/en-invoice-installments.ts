@@ -35,6 +35,7 @@ export const invoiceInstallments = {
     collected_amount: 'Collected amount',
     residual_amount: 'Residual',
     collected_at: 'Collection date',
+    financial_account: 'Collection account',
     write_off_amount: 'Write-off',
     write_off_reason: 'Write-off reason',
     reconciled: 'Reconciled',

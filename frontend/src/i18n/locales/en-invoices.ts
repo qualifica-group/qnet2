@@ -48,6 +48,7 @@ export const invoices = {
     customer: 'Customer',
     company: 'Company',
     payment_method: 'Payment',
+    financial_account: 'Bank',
     work_order_code: 'Work order no.',
     quote_code: 'Quote no.',
     net_amount: 'Net amount',

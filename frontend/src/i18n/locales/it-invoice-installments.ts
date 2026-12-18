@@ -35,6 +35,7 @@ export const invoiceInstallments = {
     collected_amount: 'Importo incassato',
     residual_amount: 'Residuo',
     collected_at: 'Data incasso',
+    financial_account: 'Conto incasso',
     write_off_amount: 'Abbuono',
     write_off_reason: 'Motivo abbuono',
     reconciled: 'Spuntata',
