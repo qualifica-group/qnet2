@@ -26,9 +26,9 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: 'The list has **one row per document**: type, supplier number, date, supplier, company, linked ODAs, **total**, **paid**, **residual** and **payment status**. Expand the document row to see its **Lines**, **Installments** and **linked ODAs** (with the ODA permission, each one links to the order) without opening the record. In **Installments**, with the pay permission, each installment offers **Record payment** or **Clear payment**. As in every list you can sort, search, filter, save views and export.',
+          text: 'The list has **one row per document**: type, supplier number, date, supplier, company, company bank, linked ODAs, **total**, **paid**, **residual** and **payment status**. Expand the document row to see its **Lines**, **Installments** and **linked ODAs** (with the ODA permission, each one links to the order) without opening the record. In **Installments**, with the pay permission, each installment offers **Record payment** or **Clear payment**. As in every list you can sort, search, filter, save views and export.',
         },
-        { type: 'paragraph', text: 'From each column menu you can filter by **type**, **number**, **date**, **supplier**, **company** and **linked ODAs**; the amounts (**total**, **net payable**, **paid**, **residual**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue). A document with no installments counts as not due.' },
+        { type: 'paragraph', text: 'From each column menu you can filter by **type**, **number**, **date**, **supplier**, **company**, **company bank** and **linked ODAs**; the amounts (**total**, **net payable**, **paid**, **residual**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue). A document with no installments counts as not due.' },
         { type: 'paragraph', text: 'Above the list the **All**, **Proforma**, **Invoices** and **Payslips** tabs filter by document type; the list opens on **Invoices**.' },
         {
           type: 'table',

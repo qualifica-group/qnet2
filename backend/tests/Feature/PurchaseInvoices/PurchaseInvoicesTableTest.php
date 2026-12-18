@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\FinancialAccount;
 use App\Models\PurchaseOrder;
 use App\Models\Registry;
 use App\Models\User;
@@ -49,7 +50,7 @@ it('AC-009: exposes the contract columns, filters and actions', function () {
     $columns = collect($data['columns'])->keyBy('id');
 
     expect($columns->keys()->all())->toBe([
-        'id', 'document_type', 'document_number', 'document_date', 'supplier', 'company', 'purchase_orders',
+        'id', 'document_type', 'document_number', 'document_date', 'supplier', 'company', 'financial_account', 'purchase_orders',
         'total_amount', 'payable_amount', 'paid_amount', 'residual_amount', 'payment_status',
     ])
         ->and($columns['document_type']['filterType'])->toBe('set')
@@ -261,4 +262,23 @@ it('filters total, paid and residual amounts, the linked orders and the payment 
 
     $this->postJson('/api/tables/purchase-invoices/values', ['columnId' => 'payment_status', 'filterModel' => []])
         ->assertOk()->assertJsonPath('data.values', ['paid', 'not_due', 'overdue', 'seriously_overdue']);
+});
+
+it('shows the company bank of the document, filters and sorts it by name and lists only the banks in use', function () {
+    Sanctum::actingAs(listActor(['viewAny']));
+    $bank = FinancialAccount::factory()->create(['name' => 'Banca Sella']);
+    FinancialAccount::factory()->create(['name' => 'Banca Inutilizzata']);
+    $withBank = purchaseDocument(null, ['financial_account_id' => $bank->id]);
+    $withoutBank = purchaseDocument(null, ['financial_account_id' => null]);
+
+    $rows = collect(listRows())->keyBy('id');
+    $filtered = listRows(['filterModel' => ['financial_account' => ['filterType' => 'set', 'values' => ['Banca Sella']]]]);
+
+    expect($rows[$withBank->id]['financial_account'])->toBe('Banca Sella')
+        ->and($rows[$withoutBank->id]['financial_account'])->toBeNull()
+        ->and(collect($filtered)->pluck('id')->all())->toBe([$withBank->id])
+        ->and(listRows(['sortModel' => [['colId' => 'financial_account', 'sort' => 'asc']]]))->toHaveCount(2);
+
+    $this->postJson('/api/tables/purchase-invoices/values', ['columnId' => 'financial_account', 'filterModel' => []])
+        ->assertOk()->assertJsonPath('data.values', ['Banca Sella']);
 });

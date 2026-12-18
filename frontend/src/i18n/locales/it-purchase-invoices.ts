@@ -12,6 +12,7 @@ export const purchaseInvoices = {
     document_date: 'Data documento',
     supplier: 'Fornitore',
     company: 'Società',
+    financial_account: 'Banca della società',
     purchase_orders: 'ODA',
     payable_amount: 'Netto da pagare',
     total_amount: 'Totale',

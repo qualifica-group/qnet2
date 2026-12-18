@@ -3,6 +3,7 @@
 namespace App\Tables\PurchaseInvoices;
 
 use App\Models\Company;
+use App\Models\FinancialAccount;
 use App\Models\PurchaseInvoice;
 use App\Models\Registry;
 use App\Services\Table\FilterApplier;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Filters, sort and distinct values of the `purchase-invoices` columns that
- * are not plain `purchase_invoices` columns (supplier and company, spec 0250).
+ * are not plain `purchase_invoices` columns (supplier, company and bank, spec 0250).
  * Values are matched by name through a parameterised subquery: no raw input
  * reaches the SQL.
  */
@@ -22,6 +23,7 @@ final class PurchaseInvoiceDerivedQuery
     private const array NAMED = [
         'supplier' => [Registry::class, 'registries', 'name', 'supplier_id'],
         'company' => [Company::class, 'companies', 'denomination', 'company_id'],
+        'financial_account' => [FinancialAccount::class, 'financial_accounts', 'name', 'financial_account_id'],
     ];
 
     /**
@@ -64,7 +66,7 @@ final class PurchaseInvoiceDerivedQuery
     }
 
     /**
-     * Distinct values of the supplier and company columns; null for any other column.
+     * Distinct values of the supplier, company and bank columns; null for any other column.
      *
      * @param  Builder<PurchaseInvoice>  $query
      * @return array<int, string>|null

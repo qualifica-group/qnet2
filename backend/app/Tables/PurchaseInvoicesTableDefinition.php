@@ -96,7 +96,7 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
             ->select('purchase_invoices.*')
             ->selectRaw(PurchaseInstallmentSql::purchaseOrderCodes('purchase_invoices.id').' as '.self::ORDERS_LABEL)
             ->addSelect([self::SUPPLIER_FISCAL_ID => RegistryFiscalLabel::fiscalIdSubquery('purchase_invoices.supplier_id')])
-            ->with(['supplier:id,name', 'company:id,denomination'])
+            ->with(['supplier:id,name', 'company:id,denomination', 'financialAccount:id,name'])
             ->withSum('installments', 'paid_amount')
             ->withSum('installments', 'write_off_amount')
             ->withCount('installments')
@@ -186,6 +186,7 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
             'supplier_id' => $row->supplier_id,
             'supplier' => RegistryFiscalLabel::compose($row->supplier?->name, $row->getAttribute(self::SUPPLIER_FISCAL_ID)),
             'company' => $row->company?->denomination,
+            'financial_account' => $row->financialAccount?->name,
             'purchase_orders' => $row->getAttribute(self::ORDERS_LABEL),
             'net_amount' => $row->net_amount,
             'vat_amount' => $row->vat_amount,

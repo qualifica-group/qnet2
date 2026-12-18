@@ -25,6 +25,7 @@ final class PurchaseInvoiceColumnCatalog
             self::column('document_date', 'date', sortable: true, filter: 'date'),
             self::column('supplier', 'text', sortable: true, filter: 'set'),
             self::column('company', 'text', sortable: true, filter: 'set'),
+            self::column('financial_account', 'text', sortable: true, filter: 'set'),
             self::column('purchase_orders', 'text', filter: 'text', valueList: false),
             self::column('total_amount', 'number', sortable: true, filter: 'number', valueList: false),
             self::column('payable_amount', 'number', sortable: true, filter: 'number', valueList: false),
