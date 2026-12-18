@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0454-users-excel-sync" status="draft" owner="utente" date="2026-12-09">
+
+  <goal>
+    Allineare periodicamente i dati degli utenti da un file Excel: l'amministratore esporta la
+    tabella Utenti, corregge i dati in Excel e lo ricarica. Il sistema mostra prima una simulazione
+    di cosa cambierà, utente per utente, e solo dopo la conferma aggiorna i dati.
+    I nomi (nome, cognome, ragione sociale, nome account) non vengono mai modificati.
+  </goal>
+
+  <context>
+    Decisioni dell'utente (2026-12-09):
+    - D-1 Riconoscimento: per ID utente (colonna "ID" dell'export della tabella Utenti, `users.id`).
+    - D-2 Dati allineati: Account (email, attivo) + Anagrafica (tutti i campi tranne i nomi). La lingua NO.
+    - D-3 Righe del file senza utente nel DB e utenti del DB assenti dal file: solo segnalati. Nessuna creazione, nessuna disattivazione automatica.
+    - D-4 Cella vuota: il dato del DB resta com'è (mai cancellato dall'import).
+    - D-5 Dopo l'anteprima l'utente può escludere singoli utenti prima di applicare.
+    - D-6 I campi anagrafici che l'export non ha diventano nuove colonne della tabella Utenti (nascoste di default), così il ciclo è export, modifica, import.
+    - D-7 Import autonomo: NON riusa e non dipende dagli import esistenti (costi del personale, buste paga, wizard generico `App\Imports`).
+
+    Fatti verificati nel codice:
+    - `users`: `name` (derivato dalla scheda anagrafica da `ProfileWriter::write()`, ADR 0013), `email` (unique), `is_active`, `is_service_account`. Model `App\Models\User` (trait `HasPersonalData`).
+    - Scheda anagrafica `App\Models\PersonalData` (morphOne `personalData`): `type` (`PersonalDataTypeEnum`: individual|company), `first_name`, `last_name`, `company_name`, `tax_code`, `vat_number`, `sdi_code`, `birth_date`, `birth_city_id`, `residence_city_id`, `gender` (`GenderEnum`: male|female). Indirizzi `App\Models\Address` (`line1`, `postal_code`, `city_id`, `province_id`, `state_id`, `country_id`, `is_primary`), contatti `App\Models\Contact` (`type` `ContactTypeEnum`: phone|fax|email|pec|website, `value`, `is_primary`).
+    - `ProfileWriter::write()` sincronizza contatti e indirizzi in modo autoritativo e riscrive `users.name`: l'import NON lo usa (toccherebbe i nomi e cancellerebbe i contatti non presenti nel file).
+    - Permessi di campo: `App\Authorization\UsersAuthorization::fieldPermissions($actor, $user)`, chiavi `email`, `is_active`, `personal_data.type|tax_code|vat_number|sdi_code|birth_date|birth_city_id|residence_city_id|gender|contacts|addresses`.
+    - Attivazione: `App\Services\Users\UserBulkActivation` e `BusinessFunctionCoverageGuard` (un utente attivato deve avere una funzione aziendale; utente cessato non resta attivo, `UserService::deactivateIfTerminated`).
+    - Griglia: `App\Tables\UsersTableDefinition`, `App\Tables\Users\UserColumnCatalog`, `UserPersonalDataColumns`, `UserGeoColumns` (country/region/province/city dell'indirizzo principale), `UserSensitiveColumns` (colonne nascoste se il campo non è visibile all'attore). Export generico: intestazioni = etichette tradotte lato client (`users.columns.*`), booleani = `exports.boolean_true/false`, date = `exports.datetime_format`.
+    - Lettori xlsx/csv già presenti: `openspout/openspout`, `phpoffice/phpspreadsheet`.
+    - Frontend: `frontend/src/features/users/users-table.tsx` (toolbar con attivazione massiva), guide `frontend/src/features/help/content/{it,en}/users.ts`.
+  </context>
+
+  <scope>
+    <in>
+      <item>Nuove colonne della tabella Utenti (nascoste di default, esportabili, ordinabili/filtrabili come testo dove sensato, visibili solo se il campo è visibile all'attore): `user_type` (esiste già), `tax_code`, `vat_number`, `sdi_code`, `birth_date`, `birth_city`, `gender`, `residence_city`, `address_line`, `address_postal_code`, `contact_phone`, `contact_fax`, `contact_email`, `contact_pec`, `contact_website`. La colonna esistente `city` (+ `province` per distinguere comuni omonimi) è il comune dell'indirizzo principale.</item>
+      <item>Endpoint di anteprima: legge il file, riconosce le colonne dalle intestazioni (IT/EN, maiuscole/accenti/spazi ignorati), confronta con il DB e restituisce le modifiche per utente, senza scrivere nulla.</item>
+      <item>Endpoint di applicazione: ricalcola il confronto sullo stesso file, verifica che coincida con l'anteprima (`preview_token`) e applica le modifiche degli utenti non esclusi in un'unica transazione.</item>
+      <item>Segnalazioni: righe con ID non trovato, righe con ID ripetuto, righe senza ID, valori non validi (email, data, sesso, tipo, comune non trovato o ambiguo, booleano), email già usata da un altro utente o ripetuta nel file, campi non modificabili dall'attore, utenti attivi del DB assenti dal file, colonne del file ignorate.</item>
+      <item>Dialog frontend "Allinea da Excel" nella toolbar della tabella Utenti: caricamento, anteprima con esclusione per utente, applicazione, esito.</item>
+      <item>Guide in-app IT/EN della sezione Utenti e manuale utente (Claude Docs).</item>
+    </in>
+    <out>
+      <item>Modifica di qualsiasi nome: `users.name`, `personal_data.first_name`, `last_name`, `company_name`. Le colonne Nome del file sono ignorate e non compaiono mai fra le modifiche.</item>
+      <item>Creazione di utenti, disattivazione degli assenti, cancellazione di dati (cella vuota = nessuna modifica).</item>
+      <item>Lingua, ruoli, password, rapporto di lavoro, contratti, IBAN, funzioni aziendali, sedi, campi personalizzati.</item>
+      <item>Contatti e indirizzi non principali: si aggiorna solo il contatto principale di ciascun tipo e l'indirizzo principale (se mancano vengono creati come principali).</item>
+      <item>Elaborazione in coda, storico degli import, ripristino. Il registro attività (`LogsModelActivity`) resta l'unica traccia.</item>
+      <item>Invio di email o notifiche agli utenti modificati.</item>
+      <item>Qualsiasi modifica agli import esistenti (`App\Imports`, costi del personale, buste paga).</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <!-- Envelope di progetto { success, message, data }. File multipart, nessun Content-Type forzato. -->
+    <endpoint method="POST" path="/api/users/sync/preview">
+      <request>
+        multipart: file (xlsx|csv, max config('user-sync.max_file_kb'), max config('user-sync.max_rows') righe dati; prima riga = intestazioni)
+      </request>
+      <response status="200">
+        data: {
+          preview_token: string,                       // hash del piano (sha256), da rimandare all'applicazione
+          columns: {
+            recognized: Array&lt;{ header: string, field: UserSyncField }&gt;,
+            ignored: string[]                          // intestazioni non riconosciute o fuori scope (es. "Nome", "Ruoli")
+          },
+          summary: { rows: number, changed_users: number, unchanged_users: number, not_found: number, errors: number, missing_from_file: number },
+          users: Array&lt;{                             // solo utenti con almeno una modifica o un avviso
+            user_id: number,
+            name: string,                              // nome dal DB, sola lettura
+            row: number,                               // numero di riga Excel (intestazione = 1)
+            changes: Array&lt;{ field: UserSyncField, old: string|null, new: string }&gt;,   // valori leggibili (comune "Roma (RM)", data "YYYY-MM-DD", enum = value)
+            issues: Array&lt;{ field: UserSyncField|null, code: UserSyncIssueCode }&gt;      // campi scartati per quell'utente
+          }&gt;,
+          rows: Array&lt;{ row: number, id: string|null, code: UserSyncRowCode }&gt;,       // righe non applicabili
+          missing_from_file: Array&lt;{ user_id: number, name: string }&gt;                  // utenti attivi (no service account) assenti dal file
+        }
+        UserSyncField = 'email'|'is_active'|'user_type'|'tax_code'|'vat_number'|'sdi_code'|'birth_date'|'birth_city'|'gender'|'residence_city'|'address_line'|'address_postal_code'|'address_city'|'contact_phone'|'contact_fax'|'contact_email'|'contact_pec'|'contact_website'
+        UserSyncRowCode = 'id_missing'|'id_invalid'|'id_not_found'|'id_duplicated'
+        UserSyncIssueCode = 'invalid_email'|'email_taken'|'email_duplicated'|'invalid_boolean'|'invalid_date'|'invalid_gender'|'invalid_type'|'city_not_found'|'city_ambiguous'|'type_requires_names'|'activation_requires_business_function'|'activation_terminated'|'not_editable'|'too_long'
+      </response>
+      <errors>
+        401 non autenticato; 403 senza `users.update`; 422 file mancante/formato non ammesso/troppo grande/troppe righe/colonna ID assente/nessuna colonna allineabile (chiave `file`).
+      </errors>
+    </endpoint>
+
+    <endpoint method="POST" path="/api/users/sync/apply">
+      <request>
+        multipart: file (stesso file dell'anteprima), preview_token: string, excluded_user_ids[]: number[] (opzionale)
+      </request>
+      <response status="200">
+        data: { updated_users: number, updated_fields: number }
+      </response>
+      <errors>
+        403 senza `users.update`; 409 `preview_token` diverso dal piano ricalcolato (dati del DB o file cambiati dopo l'anteprima: rifare l'anteprima); 422 come l'anteprima, oppure nessun utente da aggiornare dopo le esclusioni.
+      </errors>
+    </endpoint>
+
+    <rules>
+      R-1 Riconoscimento colonne: per etichetta IT/EN delle colonne della tabella Utenti o per id colonna, normalizzate (minuscole, senza accenti, `_`/`-` = spazio). Alias centralizzati in `config/user-sync.php`.
+      R-2 Una modifica esiste solo se la cella non è vuota e il valore normalizzato differisce da quello del DB. Cella vuota = nessuna modifica (D-4).
+      R-3 Normalizzazioni: email minuscola e trim; codice fiscale e P.IVA maiuscoli senza spazi; booleano accetta Sì/No, Yes/No, Vero/Falso, True/False, 1/0, X; data accetta il formato dell'export, gg/mm/aaaa, aaaa-mm-gg e data seriale Excel; sesso e tipo accettano value ed etichette IT/EN; comune risolto per nome (+ provincia se presente nella riga per `address_city`, o "Nome (SIGLA)" per nascita/residenza); nome ambiguo senza provincia = `city_ambiguous`.
+      R-4 Ogni campo si applica solo se `UsersAuthorization::fieldPermissions($actor, $user)` lo rende modificabile, altrimenti `not_editable`. Service account = `id_not_found`.
+      R-5 Un valore non valido scarta solo quel campo (issue); gli altri campi dello stesso utente restano applicabili.
+      R-6 Attivo: attivazione con gli stessi controlli dell'attivazione massiva (funzione aziendale, utente cessato); disattivazione sempre ammessa salvo i vincoli già presenti in `UserBulkActivation`.
+      R-7 Cambio tipo: ammesso solo se la scheda ha già i nomi richiesti dal nuovo tipo (individual: nome e cognome; company: ragione sociale), altrimenti `type_requires_names`. `users.name` resta invariato in ogni caso.
+      R-8 Indirizzo: si aggiorna l'indirizzo principale (via, CAP, comune; provincia/regione/nazione derivate dal comune). Contatti: per ogni tipo si aggiorna il valore del contatto principale, o se ne crea uno principale se manca. Nessun altro contatto/indirizzo è toccato.
+      R-9 Applicazione in un'unica transazione: o tutti gli utenti selezionati vengono aggiornati, o nessuno. Le scritture passano dai model (registro attività), senza notifiche.
+      R-10 Il file non viene salvato: è letto da un file temporaneo e cancellato a fine richiesta.
+    </rules>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un export reale della tabella Utenti (intestazioni IT e, in un secondo test, EN) con le nuove colonne, quando lo si carica in anteprima senza modifiche, allora `changed_users` = 0 e nessuna colonna allineabile è in `ignored`.</criterion>
+    <criterion id="AC-002">Dato un file con nome/cognome diversi dal DB, quando si fa anteprima e applicazione, allora "Nome" è in `columns.ignored`, nessuna modifica riguarda i nomi e `users.name`, `first_name`, `last_name`, `company_name` restano invariati.</criterion>
+    <criterion id="AC-003">Dato un file con email, attivo, codice fiscale, P.IVA, SDI, data e comune di nascita, sesso, comune di residenza, indirizzo e contatti cambiati, allora l'anteprima elenca per l'utente esattamente quei campi con `old`/`new` e il DB non cambia.</criterion>
+    <criterion id="AC-004">Data l'anteprima di AC-003, quando si applica con il suo `preview_token`, allora il DB contiene i nuovi valori, contatti e indirizzi non principali sono intatti e la risposta riporta `updated_users`/`updated_fields` corretti.</criterion>
+    <criterion id="AC-005">Data una cella vuota su un campo valorizzato nel DB, allora non compare fra le modifiche e dopo l'applicazione il valore del DB è invariato.</criterion>
+    <criterion id="AC-006">Date righe con ID vuoto, non numerico, inesistente, di un service account o ripetuto, allora finiscono in `rows` con il codice giusto e non vengono applicate.</criterion>
+    <criterion id="AC-007">Dati utenti attivi del DB assenti dal file, allora sono in `missing_from_file` e dopo l'applicazione restano attivi e invariati.</criterion>
+    <criterion id="AC-008">Dati email non valida, email di un altro utente, email ripetuta nel file, data/sesso/tipo/booleano non validi, comune inesistente o omonimo senza provincia, allora il campo ha l'issue corrispondente e gli altri campi dello stesso utente restano applicabili.</criterion>
+    <criterion id="AC-009">Quando si applica con `excluded_user_ids`, allora gli utenti esclusi restano invariati e gli altri vengono aggiornati.</criterion>
+    <criterion id="AC-010">Dato un utente modificato nel DB dopo l'anteprima, quando si applica con il vecchio token, allora la risposta è 409 e il DB non cambia.</criterion>
+    <criterion id="AC-011">Se l'applicazione fallisce su un utente, allora nessun utente viene modificato (rollback).</criterion>
+    <criterion id="AC-012">Un attore senza `users.update` riceve 403 su entrambi gli endpoint; un attore con campi anagrafici in sola lettura vede `not_editable` su quei campi e non li modifica.</criterion>
+    <criterion id="AC-013">Attivare via file un utente senza funzione aziendale o cessato produce l'issue corrispondente e l'utente resta disattivo.</criterion>
+    <criterion id="AC-014">Cambio tipo verso un tipo i cui nomi mancano nella scheda produce `type_requires_names`; con i nomi presenti il tipo cambia e `users.name` resta invariato.</criterion>
+    <criterion id="AC-015">File di formato non ammesso, oltre il limite di righe/dimensione, senza colonna ID o senza colonne allineabili: 422 sulla chiave `file`.</criterion>
+    <criterion id="AC-016">Nuove colonne griglia: presenti nel catalogo, nascoste di default, valorizzate nelle righe e nell'export; assenti per un attore che non vede il campo corrispondente.</criterion>
+    <criterion id="AC-017">(Vitest) Il dialog mostra il pulsante solo con `users.update`, carica il file, mostra riepilogo, modifiche per utente, righe scartate e assenti; deselezionare un utente lo invia in `excluded_user_ids`; un 409 mostra il messaggio "rifare l'anteprima"; al successo la griglia si aggiorna.</criterion>
+    <criterion id="AC-018">Le guide `users` IT/EN descrivono l'allineamento da Excel e il parity test delle guide è verde.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    <item>Nessuna nuova dipendenza: lettura con `openspout/openspout` (già presente). Frontend con i componenti esistenti di `components/ui/`.</item>
+    <item>Authz server-side: `users.update` via Policy su entrambi gli endpoint + permessi di campo per utente (R-4). FormRequest con `mimes:` + `extensions:`.</item>
+    <item>Nessun throttle (non sono endpoint di credenziali).</item>
+    <item>Codice in `backend/app/Services/Users/Sync/` (lettura, confronto, applicazione: classi piccole con `handle()` e `// Step N`), controller sottile `App\Http\Controllers\Users\UserSyncController`, route dichiarate prima di `users/{user}`. Costanti/limiti in `config/user-sync.php`.</item>
+    <item>Nessuna scrittura tramite `ProfileWriter` (riscrive i nomi e sincronizza contatti/indirizzi in modo autoritativo).</item>
+    <item>File sotto 300 righe (500 limite rigido); test Pest e Vitest eseguiti; `tsc -b --force` pulito.</item>
+    <item>Messaggi ed etichette solo via i18n (IT/EN), codici di errore tradotti dal frontend.</item>
+  </constraints>
+
+</spec>
