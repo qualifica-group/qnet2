@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Miniature avatar nelle liste (lentezza Commesse `?parent_category=30`, segnalazione utente 2026-12-18) - VERDE, NON COMMITTATO; DA DEPLOYARE + `php artisan avatars:thumbnails` IN PRODUZIONE
+
+- Causa (prod, sola lettura): la `rows` di work-orders per la categoria 30 pesava 97 MB per 74 righe, di cui 97,0 MB avatar originali (PNG fino a 2,6 MB) inline in base64, ripetuti per ogni Responsabile/Partecipante di ogni riga. Lo stesso `User::avatarDataUri()` serve ~25 tabelle/resource.
+- Fix: `App\Services\AvatarThumbnail` crea una WebP 48x48 q60 (crop centrale, orientamento EXIF dei JPEG) salvata come data URI in `attachments.metadata.thumbnail` dell'avatar; `AvatarService::set()` la genera a ogni upload. `User::avatarDataUri()` = miniatura (fallback all'originale se manca); nuovo `User::originalAvatarDataUri()` usato solo da `UserResource` (profilo, scheda utente, impostazioni). Comando idempotente `avatars:thumbnails` (`--force` rigenera). Misurato sulle 14 foto di prod: 8,4 MB -> 15 KB (0,5-1,5 KB l'una).
+- Test: `tests/Feature/Users/AvatarThumbnailTest.php` (6). Suite Users/Table/Attachments/Notes/OrgChart/Unit Models verde salvo 2 fallimenti estranei (`TestUsersSeederTest` catalogo permessi, `EmploymentProductLineTest` fillable).
+- Causa secondaria non risolta: per gli utenti con `viewCompetence` il filtro `WorkOrderSourceQuotes::withRevenueCategory` materializza le coppie commessa/offerta 3 volte per chiamata (~0,6 s ciascuna; raffiche da 2-6 s sotto carico il 2026-12-17 all'apertura delle commesse). Da valutare.
+- Fuori scope: `CompanySite::logoDataUri()` ha lo stesso schema (logo originale inline).
+
 ## "Nuovo contratto da validare" solo a chi puo' aprire il contratto (spec 0463 D-8, segnalazione Consiglia Cosentino 2026-12-17) - VERDE, NON COMMITTATO
 
 - Causa (prod, sola lettura): sedi HQ 17/40/43 hanno come Responsabili validazione contratti Cosentino (101) e Palumbo (162), reparto ISO con solo `contracts.viewCompetence`. Dal 2026-12-16 ricevevano ogni contratto nuovo del gruppo (12 a testa, nessuno visibile): link -> 403, l'email mostrava comunque scheda offerta e cliente.
