@@ -25,12 +25,12 @@ final class PurchaseInvoiceColumnCatalog
             self::column('document_date', 'date', sortable: true, filter: 'date'),
             self::column('supplier', 'text', sortable: true, filter: 'set'),
             self::column('company', 'text', sortable: true, filter: 'set'),
-            self::column('purchase_orders', 'text'),
-            self::column('total_amount', 'number', sortable: true),
+            self::column('purchase_orders', 'text', filter: 'text', valueList: false),
+            self::column('total_amount', 'number', sortable: true, filter: 'number', valueList: false),
             self::column('payable_amount', 'number', sortable: true, filter: 'number', valueList: false),
-            self::column('paid_amount', 'number'),
-            self::column('residual_amount', 'number'),
-            self::column('payment_status', 'badge', options: InvoicePaymentStatus::values()),
+            self::column('paid_amount', 'number', filter: 'number', valueList: false),
+            self::column('residual_amount', 'number', filter: 'number', valueList: false),
+            self::column('payment_status', 'badge', filter: 'set', options: InvoicePaymentStatus::values()),
         ], ['document_date' => []]);
     }
 

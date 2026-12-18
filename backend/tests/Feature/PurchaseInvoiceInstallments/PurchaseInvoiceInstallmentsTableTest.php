@@ -147,7 +147,8 @@ it('AC-004: sorts and filters server side on every declared column and rejects a
         ->and($ids(['filterModel' => ['financial_account' => ['filterType' => 'set', 'values' => ['Cassa Uno']]]]))->toBe([$b->id])
         ->and($ids(['filterModel' => ['amount' => ['filterType' => 'number', 'type' => 'greaterThan', 'filter' => 150]]]))->toEqualCanonicalizing([$a->id, $c->id])
         ->and($ids(['filterModel' => ['due_date' => ['filterType' => 'date', 'type' => 'inRange', 'dateFrom' => '2026-04-15', 'dateTo' => '2026-05-15']]]))->toBe([$a->id])
-        ->and($ids(['filterModel' => ['due_month' => ['filterType' => 'set', 'values' => ['2026-06']]]]))->toBe([$c->id]);
+        ->and($ids(['filterModel' => ['due_month' => ['filterType' => 'set', 'values' => ['2026-06']]]]))->toBe([$c->id])
+        ->and($ids(['filterModel' => ['sequence' => ['filterType' => 'number', 'type' => 'equals', 'filter' => 2]]]))->toBe([$c->id]);
 
     $this->postJson(PURCHASE_ROWS_URL, ['startRow' => 0, 'endRow' => 10, 'sortModel' => [['colId' => 'purchase_invoice_id', 'sort' => 'asc']]])->assertUnprocessable();
     $this->postJson(PURCHASE_ROWS_URL, ['startRow' => 0, 'endRow' => 10, 'sortModel' => [['colId' => 'purchase_orders', 'sort' => 'asc']]])->assertUnprocessable();

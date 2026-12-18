@@ -230,3 +230,35 @@ it('offers no value list on the computed payable amount, which filters by condit
     expect($columns['payable_amount']['hasFilterValues'])->toBeFalse();
     $this->postJson('/api/tables/purchase-invoices/values', ['columnId' => 'payable_amount', 'filterModel' => []])->assertOk()->assertJsonPath('data.values', []);
 });
+
+it('filters total, paid and residual amounts, the linked orders and the payment status with the rules the cells show', function () {
+    Sanctum::actingAs(listActor(['viewAny']));
+    $partial = purchaseDocument(null, ['total_amount' => '300.00']);
+    purchaseInstallmentOf($partial, ['due_date' => '2026-04-14', 'amount' => '100.00', 'paid_amount' => '100.00', 'paid_at' => '2026-04-15']);
+    purchaseInstallmentOf($partial, ['due_date' => '2026-05-14', 'amount' => '200.00']);
+    $partial->purchaseOrders()->attach(PurchaseOrder::factory()->create(['number' => 5, 'year' => 2026])->id);
+    $paid = purchaseDocument(null, ['total_amount' => '50.00']);
+    purchaseInstallmentOf($paid, ['due_date' => '2026-04-14', 'amount' => '50.00', 'paid_amount' => '50.00', 'paid_at' => '2026-04-15']);
+    $overdue = purchaseDocument(null, ['total_amount' => '80.00']);
+    purchaseInstallmentOf($overdue, ['due_date' => Carbon::today()->subDays(21)->toDateString(), 'amount' => '80.00']);
+    $future = purchaseDocument(null, ['total_amount' => '70.00']);
+    purchaseInstallmentOf($future, ['due_date' => Carbon::today()->toDateString(), 'amount' => '70.00']);
+    $unscheduled = purchaseDocument(null, ['total_amount' => '10.00']);
+
+    $ids = fn (array $filterModel) => collect(listRows(['filterModel' => $filterModel]))->pluck('id')->sort()->values()->all();
+    $number = fn (string $type, float $value) => ['filterType' => 'number', 'type' => $type, 'filter' => $value];
+    $status = fn (array $values) => $ids(['payment_status' => ['filterType' => 'set', 'values' => $values]]);
+
+    expect($ids(['total_amount' => $number('greaterThan', 100)]))->toBe([$partial->id])
+        ->and($ids(['paid_amount' => $number('equals', 100)]))->toBe([$partial->id])
+        ->and($ids(['residual_amount' => $number('equals', 0)]))->toBe([$paid->id])
+        ->and($ids(['residual_amount' => ['filterType' => 'number', 'type' => 'inRange', 'filter' => 60, 'filterTo' => 90]]))->toBe([$overdue->id, $future->id])
+        ->and($ids(['purchase_orders' => ['filterType' => 'text', 'type' => 'contains', 'filter' => '5/2026']]))->toBe([$partial->id])
+        ->and($status(['paid']))->toBe([$paid->id])
+        ->and($status(['not_due']))->toBe([$future->id, $unscheduled->id])
+        ->and($status(['overdue']))->toBe([$overdue->id])
+        ->and($status(['seriously_overdue', 'bogus']))->toBe([$partial->id]);
+
+    $this->postJson('/api/tables/purchase-invoices/values', ['columnId' => 'payment_status', 'filterModel' => []])
+        ->assertOk()->assertJsonPath('data.values', ['paid', 'not_due', 'overdue', 'seriously_overdue']);
+});

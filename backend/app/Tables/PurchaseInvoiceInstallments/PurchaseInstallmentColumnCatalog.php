@@ -46,7 +46,7 @@ final class PurchaseInstallmentColumnCatalog
             self::column('document_number', 'text', sortable: true, filter: 'text'),
             self::column('document_date', 'date', sortable: true, filter: 'date'),
             self::column('purchase_orders', 'text', filter: 'text', valueList: false),
-            self::column('sequence', 'number', sortable: true),
+            self::column('sequence', 'number', sortable: true, filter: 'number'),
             self::column('due_date', 'date', sortable: true, filter: 'date'),
             self::column('due_month', 'text', visible: false, filter: 'set'),
             self::column('days_overdue', 'number', sortable: true, filter: 'number', valueList: false),

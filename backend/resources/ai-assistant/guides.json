@@ -12102,6 +12102,10 @@
               },
               {
                 "type": "paragraph",
+                "text": "Dal menu di ogni colonna puoi filtrare per **tipo**, **numero**, **data**, **fornitore**, **società** e **ODA collegati**; gli importi (**totale**, **netto da pagare**, **pagato**, **residuo**) si filtrano per condizione (uguale, maggiore, minore, compreso tra); lo **stato pagamento** si filtra scegliendo uno o più stati (pagata, non scaduta, scaduta, gravemente scaduta). Un documento senza scadenze risulta non scaduto."
+              },
+              {
+                "type": "paragraph",
                 "text": "Sopra l’elenco le schede **Tutte**, **Proforma**, **Fatture** e **Cedolini** filtrano per tipo di documento; all’apertura è selezionata **Fatture**."
               },
               {
@@ -32625,6 +32629,10 @@
               {
                 "type": "paragraph",
                 "text": "The list has **one row per document**: type, supplier number, date, supplier, company, linked ODAs, **total**, **paid**, **residual** and **payment status**. Expand the document row to see its **Lines**, **Installments** and **linked ODAs** (with the ODA permission, each one links to the order) without opening the record. In **Installments**, with the pay permission, each installment offers **Record payment** or **Clear payment**. As in every list you can sort, search, filter, save views and export."
+              },
+              {
+                "type": "paragraph",
+                "text": "From each column menu you can filter by **type**, **number**, **date**, **supplier**, **company** and **linked ODAs**; the amounts (**total**, **net payable**, **paid**, **residual**) are filtered by condition (equals, greater than, less than, in range); the **payment status** is filtered by picking one or more statuses (paid, not due, overdue, seriously overdue). A document with no installments counts as not due."
               },
               {
                 "type": "paragraph",

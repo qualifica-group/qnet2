@@ -6,7 +6,6 @@ use App\Enums\InvoicePaymentStatus;
 use App\Enums\PurchaseInvoiceType;
 use App\Http\Requests\PurchaseInvoices\PurchaseInvoiceWriteRequest;
 use App\Models\PurchaseInvoice;
-use App\Models\PurchaseInvoiceInstallment;
 use App\Models\User;
 use App\Services\Invoices\InvoicePaymentStatusResolver;
 use App\Services\PurchaseInvoices\PurchaseInvoiceService;
@@ -16,6 +15,7 @@ use App\Tables\PurchaseInvoiceInstallments\PurchaseInstallmentSql;
 use App\Tables\PurchaseInvoices\PurchaseInvoiceColumnCatalog;
 use App\Tables\PurchaseInvoices\PurchaseInvoiceDerivedQuery;
 use App\Tables\PurchaseInvoices\PurchaseInvoicePayableColumn;
+use App\Tables\PurchaseInvoices\PurchaseInvoicePaymentColumns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -59,8 +59,6 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
         return $this->service->update($row, $request->payload());
     }
 
-    private const string FIRST_UNPAID_DUE_DATE = 'first_unpaid_due_date';
-
     private const string PAID_SUM = 'installments_sum_paid_amount';
 
     private const string WRITE_OFF_SUM = 'installments_sum_write_off_amount';
@@ -103,16 +101,7 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
             ->withSum('installments', 'write_off_amount')
             ->withCount('installments')
             ->withExists('commissionSettlement')
-            ->addSelect([self::FIRST_UNPAID_DUE_DATE => PurchaseInvoiceInstallment::query()
-                ->select('due_date')
-                ->whereColumn('purchase_invoice_installments.purchase_invoice_id', 'purchase_invoices.id')
-                ->where(static function (Builder $unpaid): void {
-                    $unpaid->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0);
-                })
-                // Spec 0361: a write-off closes the installment, also a full one with paid_amount 0.
-                ->whereNull('write_off_amount')
-                ->orderBy('sequence')
-                ->limit(1)]);
+            ->addSelect([PurchaseInvoicePaymentColumns::FIRST_UNPAID_DUE_DATE => PurchaseInvoicePaymentColumns::firstUnpaidDueDate()]);
     }
 
     /**
@@ -159,11 +148,15 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
     }
 
     /**
-     * Frontend `enums.*` key of the document type badge.
+     * Frontend `enums.*` keys of the document type and payment status badges.
      */
     protected function enumKeyFor(string $columnId, User $actor): ?string
     {
-        return $columnId === 'document_type' ? 'purchase_invoice_type' : null;
+        return match ($columnId) {
+            'document_type' => 'purchase_invoice_type',
+            'payment_status' => 'invoice_payment_status',
+            default => null,
+        };
     }
 
     /**
@@ -244,7 +237,8 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
     public function applyDerivedFilter(Builder $query, string $columnId, array $columnConfig, array $filter): bool
     {
         return PurchaseInvoiceDerivedQuery::applyFilter($query, $columnId, $filter)
-            || PurchaseInvoicePayableColumn::applyFilter($query, $columnId, $filter);
+            || PurchaseInvoicePayableColumn::applyFilter($query, $columnId, $filter)
+            || PurchaseInvoicePaymentColumns::applyFilter($query, $columnId, $filter);
     }
 
     /**
@@ -263,7 +257,8 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
      */
     public function distinctValues(User $actor, string $columnId, array $columnConfig, ?string $search, Builder $query, int $limit): ?array
     {
-        return PurchaseInvoiceDerivedQuery::distinctValues($columnId, $search, $query, $limit);
+        return PurchaseInvoicePaymentColumns::distinctValues($columnId)
+            ?? PurchaseInvoiceDerivedQuery::distinctValues($columnId, $search, $query, $limit);
     }
 
     /**
@@ -272,7 +267,7 @@ class PurchaseInvoicesTableDefinition extends AbstractTableDefinition
      */
     private function paymentStatus(PurchaseInvoice $row): InvoicePaymentStatus
     {
-        $dueDate = $row->getAttribute(self::FIRST_UNPAID_DUE_DATE);
+        $dueDate = $row->getAttribute(PurchaseInvoicePaymentColumns::FIRST_UNPAID_DUE_DATE);
 
         if (is_string($dueDate)) {
             return app(InvoicePaymentStatusResolver::class)->forDueDate(Carbon::parse($dueDate), Carbon::today());
