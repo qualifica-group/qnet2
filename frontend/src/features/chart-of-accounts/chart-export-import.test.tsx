@@ -12,17 +12,15 @@ import type { ChartImportResult, ChartTree } from '@/features/chart-of-accounts/
 const fetchChartTreeMock = vi.fn()
 const exportMock = vi.fn()
 const importMock = vi.fn()
-const saveBlobMock = vi.fn()
 
 vi.mock('@/features/chart-of-accounts/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/chart-of-accounts/api')>()),
   fetchChartTree: () => fetchChartTreeMock(),
-  exportChartOfAccounts: (...args: unknown[]) => exportMock(...args),
+  startChartOfAccountsExport: (...args: unknown[]) => exportMock(...args),
   importChartOfAccounts: (...args: unknown[]) => importMock(...args),
 }))
-vi.mock('@/lib/download', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/download')>()),
-  saveBlob: (...args: unknown[]) => saveBlobMock(...args),
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/components/page-header', () => ({
@@ -85,16 +83,14 @@ describe('Chart toolbar export (spec 0349 AC-012)', () => {
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument()
   })
 
-  it('downloads the file in the chosen format', async () => {
-    const blob = new Blob(['x'])
-    exportMock.mockResolvedValue({ blob, filename: 'chart-of-accounts-2026-11-04.csv' })
+  it('starts the export in the chosen format', async () => {
+    exportMock.mockResolvedValue({ status: 'completed' })
     renderScreen(buildTree({ abilities: ALL_ABILITIES }))
 
     fireEvent.keyDown(await screen.findByRole('button', { name: 'Export' }), { key: 'Enter' })
     fireEvent.click(await screen.findByRole('menuitem', { name: 'CSV (.csv)' }))
 
-    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(blob, 'chart-of-accounts-2026-11-04.csv'))
-    expect(exportMock).toHaveBeenCalledWith('csv')
+    await waitFor(() => expect(exportMock).toHaveBeenCalledWith('csv'))
   })
 })
 

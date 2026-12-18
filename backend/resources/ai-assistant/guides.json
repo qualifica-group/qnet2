@@ -96,8 +96,8 @@
               {
                 "type": "list",
                 "items": [
-                  "Come il Segnatempo, Assenze è aperto a **tutti gli utenti**: ognuno vede le proprie assenze.",
-                  "Chi è **responsabile** vede anche le assenze delle persone che gli rispondono, anche indirettamente.",
+                  "Assenze è aperto solo all’**ufficio del personale** e agli **amministratori**: gli altri utenti non vedono la voce nel menu.",
+                  "Chi ha accesso vede le proprie assenze e, se è **responsabile**, quelle delle persone che gli rispondono, anche indirettamente.",
                   "Le assenze di **tutti** le vede solo chi ha il permesso: l’ufficio del personale e gli amministratori."
                 ]
               }
@@ -933,7 +933,7 @@
                 "items": [
                   "Applica i filtri che ti servono.",
                   "Apri il menu con i tre puntini della barra e scegli una voce sotto **Esporta**.",
-                  "Per **Dettagli** e **Righe dettaglio** il file Excel parte subito; per **Sommario** scegli il formato e attendi la preparazione."
+                  "Per **Dettagli** e **Righe dettaglio** l’export parte subito; per **Sommario** scegli prima il formato. Un file piccolo si scarica subito, uno grande QNet lo prepara in background e lo trovi in **I miei export**, con una notifica quando è pronto."
                 ]
               },
               {
@@ -3461,7 +3461,7 @@
               },
               {
                 "type": "note",
-                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
+                "text": "Il **Responsabile emissione proforma** riceve un'attività (categoria Contabile) e la relativa notifica a ogni richiesta proforma su un'offerta di questa sede; se è vuoto la richiesta parte comunque, ma nessuno riceve l'attività. I due **Responsabili validazione contratti** ricevono la notifica (campanella ed email) quando nasce un contratto da un'offerta vinta di questa sede, per validarlo, solo se possono aprire quel contratto: scegli persone che vedono i contratti della sede. Ogni responsabile si può anche scegliere come destinatario (**Responsabili della sede**) nelle email degli stati dell'offerta e negli eventi di riga delle tabelle. Il **Responsabile amministrativo** riceve la notifica **Verifica Pagamento ISO** (campanella ed email, secondo il profilo: “bisogna effettuare una verifica sul cliente”) quando su una commessa della sede si attiva Avviso su una riga delle Verifiche Ispettive. **Responsabile RDA** e **Responsabile Ticket** non hanno effetti automatici."
               }
             ]
           },
@@ -3617,7 +3617,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
+                "text": "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. La riceve solo il responsabile che può aprire quel contratto (permesso e visibilità, per esempio la competenza): chi non lo vedrebbe non riceve né campanella né email. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni."
               },
               {
                 "type": "paragraph",
@@ -5193,6 +5193,102 @@
           }
         ]
       },
+      "exports": {
+        "key": "exports",
+        "title": "I miei export",
+        "summary": "L’elenco degli export che hai avviato: stato, scarico del file, eliminazione e scadenza. I file grandi si preparano in background e ti avvisano a fine lavoro.",
+        "sections": [
+          {
+            "id": "overview",
+            "title": "Cosa mostra la pagina",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "La pagina elenca solo i TUOI export, dal più recente: nome, stato, formato, numero di righe, data di avvio, data del primo scarico e data di scadenza. Si apre dal link **I miei export** in fondo al menu laterale, accanto a **Notifiche**."
+              },
+              {
+                "type": "note",
+                "text": "Accanto al link nel menu compare il numero degli export pronti che non hai ancora scaricato."
+              }
+            ]
+          },
+          {
+            "id": "sync-and-background",
+            "title": "Export immediati e in background",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Ogni export apre il pannello **Esporta dati** con **Preparazione del file in corso…**: il download parte appena il file è pronto. Se il file è grande, sotto compare una frase che ti dice che ci vorrà un po’ e che puoi chiudere il pannello. Se resti, il download parte comunque quando il file è pronto; se chiudi, l’export prosegue in background e a fine lavoro ricevi una notifica nella campanella (e una email, se hai attivato le email nelle **Impostazioni**) con il collegamento a questa pagina."
+              },
+              {
+                "type": "note",
+                "text": "Anche gli export scaricati subito compaiono in elenco, ma non generano notifica."
+              }
+            ]
+          },
+          {
+            "id": "new-badge",
+            "title": "Il badge \"Nuovo\"",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Il badge **Nuovo** accanto al nome segna un export completato che non hai ancora scaricato. Sparisce al primo scarico, quando si valorizza la colonna **Scaricato il**."
+              }
+            ]
+          },
+          {
+            "id": "download",
+            "title": "Scaricare un export",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Trova la riga dell’export completato.",
+                  "Premi l’icona **Scarica** (la freccia in giù) nella colonna delle azioni."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Mentre l’export è in corso (stato **In corso**) non c’è nulla da scaricare: la pagina si aggiorna da sola ogni pochi secondi finché c’è un export in lavorazione."
+              }
+            ]
+          },
+          {
+            "id": "delete",
+            "title": "Eliminare gli export",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "L’icona **Elimina** (il cestino) sulla riga cancella quell’export e il suo file, dopo conferma. Non è disponibile finché l’export è in corso.",
+                  "Come nelle altre tabelle, puoi spuntare più righe e scegliere **Elimina selezionati** dalle azioni sulla selezione: gli export ancora in corso vengono saltati.",
+                  "**Elimina già scaricati**, in alto a destra, cancella in un colpo solo tutti i tuoi export già scaricati, dopo conferma; un messaggio dice quanti ne ha eliminati."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "expiry",
+            "title": "Scadenza dei file",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "I file restano disponibili per **7 giorni** dal completamento (colonna **Scade il**). Passato il termine il file viene cancellato e la riga resta in elenco con stato **Scaduto**: per riaverlo, rilancia l’export dalla pagina d’origine."
+              }
+            ]
+          },
+          {
+            "id": "failed",
+            "title": "Export non riusciti",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Se un export non riesce, la riga ha stato **Fallito** e mostra il motivo accanto al nome; ricevi anche la notifica \"Export non riuscito\". Non esiste un \"riprova\": rilancia l’export dalla pagina d’origine. Le righe fallite più vecchie di 7 giorni vengono eliminate in automatico."
+              }
+            ]
+          }
+        ]
+      },
       "field-change-requests": {
         "key": "field-change-requests",
         "title": "Richieste di modifica",
@@ -5585,7 +5681,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica subito un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet."
+                "text": "Nella pagina di una categoria di formazione della tabella **Commesse** (per esempio la voce di menu **Commesse** > **Formazione**), il menu **Esporta** offre, oltre all'export della tabella, **Riepilogo corsi formazione**: scarica un Excel con una riga per ogni commessa della tabella, con gli stessi filtri, ricerca e ordinamento che stai vedendo. Sostituisce il riepilogo corsi del QNet precedente, con i dati aggiornati di QNet. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**."
               },
               {
                 "type": "list",
@@ -5609,7 +5705,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica subito un Excel come quello del QNet precedente:"
+                "text": "Nella tabella **Commesse** spunta le commesse nella prima colonna (anche dalla pagina **Tutte**): se almeno una delle selezionate ha il prospetto contabilità discenti, cioè è una commessa di formazione con la classe Formalab scelta, il menu **Esporta** offre **Prospetto contabilità discenti**. Come ogni export, con poche commesse il file si scarica subito; con molte QNet lo prepara in background, ti avvisa quando è pronto e lo trovi in **I miei export**. È un Excel come quello del QNet precedente:"
               },
               {
                 "type": "list",
@@ -5621,7 +5717,7 @@
               },
               {
                 "type": "note",
-                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Si possono esportare al massimo 100 commesse per volta: con più commesse selezionate la voce resta grigia e, passandoci sopra, ne mostra il motivo. Le caselle di selezione si spuntano pagina per pagina."
+                "text": "Serve il permesso di esportare le commesse e quello di vedere i costi; nel file ci sono solo le commesse di cui puoi vedere i costi. Non c'è un numero massimo di commesse: con molte commesse selezionate il file richiede più tempo. La casella nell'intestazione della tabella seleziona tutte le commesse di ricerca e filtri, su tutte le pagine (al massimo 5.000). Con molte commesse selezionate la voce compare subito, grigia con la scritta **verifica delle commesse…**, finché QNet non ha controllato quali hanno il prospetto."
               }
             ]
           },
@@ -5948,7 +6044,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**."
+                "text": "Dove previsto, spunta le caselle a sinistra delle righe per la selezione multipla. Compare il pulsante **Azioni** con il numero di righe scelte, da cui puoi per esempio usare **Elimina selezionati**. Le righe spuntate restano scelte anche se poi cerchi o cambi i filtri: puoi selezionare righe da ricerche diverse e il conteggio le somma. La casella nell'intestazione seleziona tutte le righe che rispettano ricerca e filtri, su tutte le pagine (al massimo 5.000): mentre le carica il pulsante mostra **Selezione in corso…**, poi **Azioni** con il totale. Puoi togliere la spunta a singole righe; se cambi ricerca o filtri, la selezione segue le nuove righe. Oltre 5.000 righe la selezione si annulla con un avviso: restringi i filtri."
               },
               {
                 "type": "warning",
@@ -5968,8 +6064,8 @@
                   "Imposta ricerca, filtri, ordinamento e colonne come ti servono.",
                   "Apri **Opzioni tabella** e scegli **Esporta**.",
                   "Nel pannello **Esporta dati** scegli **CSV** o **Excel (XLSX)**.",
-                  "Controlla il riepilogo e premi **Esporta**.",
-                  "A elaborazione completata premi **Scarica il file**."
+                  "Controlla il riepilogo e premi **Esporta**: il pannello mostra **Preparazione del file in corso…** e il download parte appena il file è pronto.",
+                  "Se il file è grande, una frase sotto ti dice che puoi chiudere il pannello: se aspetti il download parte comunque, se chiudi QNet ti avvisa con la campanella (e con un’email, se le hai attivate) e lo trovi in **I miei export**. Lo stesso pannello si apre per ogni export di QNet."
                 ]
               },
               {
@@ -6154,10 +6250,14 @@
                 "text": "Le note servono a discutere un record con i colleghi, per esempio in **Opportunità**, **Offerte**, **Commesse**, **Task**, **Gestione Richieste**, **Anagrafiche**, **Referenti** e **RDA**. Si aprono dall’azione **Note** nella riga o dalla sezione **Note** della scheda."
               },
               {
+                "type": "paragraph",
+                "text": "La finestra **Note** aperta da una riga mostra sotto il titolo una scheda del record su cui stai scrivendo, così sai sempre di quale pratica si tratta: nome o codice, stato e i dati principali del modulo (per esempio offerta, commessa o opportunità collegata, scadenza di un task, P.IVA di un’anagrafica), l’**Anagrafica** e il **Referente** con telefono ed email. Se la finestra è aperta su un’offerta, la scheda riporta anche l’offerta e il suo stato. Lo stato ha lo stesso colore che ha nelle tabelle; telefono ed email si cliccano per chiamare o scrivere. I campi vuoti non compaiono. Telefono ed email di un referente li vede solo chi può vedere i **Referenti**, quelli di un’anagrafica solo chi può vedere le **Anagrafiche**."
+              },
+              {
                 "type": "steps",
                 "items": [
                   "Scrivi nel riquadro \"Scrivi una nota, usa @ per menzionare un collega…\".",
-                  "Per coinvolgere un collega digita **@**, scegli il nome e conferma con **Tab** o **Invio**: riceverà una notifica con il tuo nome. Cliccandola si apre il record; una nota di una commessa si apre direttamente sulla scheda **Note**.",
+                  "Per coinvolgere un collega digita **@**, scegli il nome e conferma con **Tab** o **Invio**: riceverà una notifica con il tuo nome e, se ha le email attive, una email con oggetto \"<tuo nome> ti ha menzionato in <record>\": già dall’anteprima della posta vede chi ha scritto e l’inizio del messaggio. Cliccandola si apre il record; una nota di una commessa si apre direttamente sulla scheda **Note**.",
                   "Premi **Invia**."
                 ]
               },
@@ -6210,7 +6310,7 @@
                   ],
                   [
                     "**Scarica tutti**",
-                    "Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP. I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP."
+                    "Compare sopra l’elenco quando ci sono almeno due documenti: li salva tutti insieme in un unico file ZIP (con molti documenti lo ZIP si prepara in background e lo trovi in **I miei export**). I file con lo stesso nome vengono numerati (per esempio “Preventivo (2).pdf”); se un file non è più disponibile non entra nello ZIP e il suo nome è scritto nel file “Documenti non inclusi.txt” dentro lo ZIP."
                   ],
                   [
                     "**Elimina documento**",
@@ -8675,12 +8775,16 @@
       "migrations": {
         "key": "migrations",
         "title": "Migrazioni",
-        "summary": "Il modulo Migrazioni importa nel gestionale i dati di un sistema esterno, di solito all’avvio: ruoli, utenti, società, sedi, referenti, prodotti, anagrafiche, opportunità, offerte e commesse.",
+        "summary": "Il modulo Migrazioni importa nel gestionale i dati di un sistema esterno, di solito all’avvio: ruoli, utenti, società, sedi, referenti, prodotti, anagrafiche, opportunità, offerte e commesse. La migrazione dal QNet legacy è conclusa, quindi il modulo è **disattivato**.",
         "sections": [
           {
             "id": "overview",
             "title": "Panoramica",
             "blocks": [
+              {
+                "type": "note",
+                "text": "Il modulo è **disattivato**: la migrazione dal QNet legacy è conclusa. La voce **Develop › Migrazioni** non compare nel menu e chi apre l’indirizzo della pagina torna alla dashboard. I dati già importati restano in QNet. Il modulo si riattiva solo dalla configurazione del server, su richiesta agli sviluppatori. Le istruzioni che seguono valgono quando il modulo è attivo."
+              },
               {
                 "type": "paragraph",
                 "text": "Il modulo si trova in **Develop › Migrazioni** ed è riservato al ruolo **super-admin**. Ogni **Sorgente** rappresenta un tipo di dato da importare: Ruoli, Utenti, Funzioni aziendali, Società aziendali, Società sedi, Sedi operative, Tipi di referente, Referenti, Fonti, Tag, Settori, Modelli di task, Aliquote IVA, Modalità di pagamento, Attributi, Categorie prodotto, Layout attributi, Prodotti, Prodotti di costo, Modelli email, Modelli documenti, Anagrafiche, Opportunità, Offerte, Commesse, Task, Configuratore commissioni, Richieste di acquisto (RDA), Ordini di acquisto (ODA), Conti finanziari, Fatture passive, Richieste proforma, Fatture attive, Incassi, Note e Segnatempo."
@@ -13793,7 +13897,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Nella scheda **Offerta** il catalogo mostra i prodotti delle categorie dell'opportunità, con la chip **Tutte** e una chip per categoria. La chip **Tutto il catalogo** chiede conferma e poi mostra tutto il catalogo (la nuova categoria viene aggiunta all'opportunità); cliccando **Tutte** o una categoria si torna al filtro. Un prodotto già nelle righe è **Già aggiunto** e non si può selezionare. Se l'opportunità è gestita su una sola categoria non ci sono le caselle: il clic su un prodotto sostituisce quello della riga (con conferma se le provvigioni vanno rigenerate)."
+                "text": "Nella scheda **Offerta** il catalogo mostra i prodotti delle categorie dell'opportunità, con la chip **Tutte** e una chip per categoria. La chip **Tutto il catalogo** chiede conferma e poi mostra tutto il catalogo (la nuova categoria viene aggiunta all'opportunità); cliccando **Tutte** o una categoria si torna al filtro. Lo stesso prodotto si può aggiungere più volte: ogni riga ha la sua quantità, il suo prezzo e la sua **Descrizione aggiuntiva**, utile quando lo stesso prodotto va descritto in modo diverso. Se l'opportunità è gestita su una sola categoria non ci sono le caselle: il clic su un prodotto sostituisce quello della riga (con conferma se le provvigioni vanno rigenerate)."
               },
               {
                 "type": "paragraph",
@@ -15558,8 +15662,8 @@
                 "items": [
                   "Controlla i filtri in **Filtri applicati**.",
                   "Clicca **Genera report** e scegli **CSV** oppure **Excel (XLSX)**. In cima al menu è indicata la vista con cui verrà creato il file.",
-                  "Attendi il messaggio \"Generazione in corso…\": resta sulla pagina.",
-                  "Al termine compare \"Report generato: il download è partito automaticamente.\""
+                  "Il report si prepara sempre in background: puoi continuare a lavorare o chiudere la pagina.",
+                  "Quando è pronto ti avvisa la campanella (e un’email, se le hai attivate): lo scarichi da **I miei export**."
                 ]
               },
               {
@@ -16090,7 +16194,7 @@
                 "items": [
                   "Solo un super-admin vede il ruolo super-admin e può assegnarlo.",
                   "Non si può togliere il ruolo all’ultimo super-admin rimasto, né eliminarlo.",
-                  "Solo un super-admin accede al modulo **Migrazioni**."
+                  "Solo un super-admin accede al modulo **Migrazioni**, quando è attivo."
                 ]
               }
             ]
@@ -17857,6 +17961,10 @@
                 "text": "Attivando **Crea già completato**, il task nasce già chiuso con esito positivo: viene registrato subito un segnatempo con i minuti stimati (anche 0), senza passare dalla validazione. Non è compatibile con Feedback obbligatorio o Validazione senza il relativo feedback."
               },
               {
+                "type": "note",
+                "text": "Anche ogni nuovo **segnatempo** crea un task già completato che lo rispecchia (titolo, tipo, categoria, collegamenti, data, orari e tempo), assegnato a chi ha lavorato e senza notifiche. Il task segue la voce: si modifica e si elimina con lei. Da chiuso, del task cambi solo stato e feedback; riaprendolo puoi cambiarne titolo e tipo, e la voce li prende."
+              },
+              {
                 "type": "tip",
                 "text": "Per impostazione predefinita gli assegnatari e gli osservatori ricevono la notifica di assegnazione alla creazione: attiva **Non inviare notifica di apertura** per crearlo senza avvisarli. Nel dettaglio, modificando gli **Assegnatari**, la stessa idea si chiama **Non notificare i nuovi assegnati** e riguarda solo chi aggiungi con quel salvataggio."
               },
@@ -18014,7 +18122,7 @@
               },
               {
                 "type": "note",
-                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo."
+                "text": "Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è facoltativa e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano."
               },
               {
                 "type": "note",
@@ -18217,22 +18325,30 @@
                     "Minuti, da 1 a 1440; calcolato dagli orari, correggibile a mano."
                   ],
                   [
-                    "Note",
-                    "Facoltative."
+                    "Categoria",
+                    "Facoltativa: una delle categorie delle task."
                   ],
                   [
-                    "Collegamenti: Cliente, Opportunità, Commessa, Attività",
+                    "Note",
+                    "Obbligatorie quando registri dal segnatempo: descrivi cosa hai fatto in almeno 10 caratteri (gli spazi iniziali e finali non contano). Diventano la descrizione del task creato con la voce."
+                  ],
+                  [
+                    "Collegamenti: Cliente, Opportunità, Commessa",
                     "Facoltativi, tutti in una sola riga."
                   ],
                   [
                     "Fase",
-                    "Compare solo con una Commessa e senza Attività: una delle fasi aperte della commessa, oppure nessuna."
+                    "Compare solo con una Commessa: una delle fasi aperte della commessa, oppure nessuna."
                   ]
                 ]
               },
               {
+                "type": "note",
+                "text": "Ogni nuovo segnatempo è anche un **task**: quando premi **Aggiungi** nasce un task già completato con lo stesso titolo, tipo, categoria, cliente, opportunità, commessa e fase, con data e orari della voce, il tempo come tempo stimato te (o la persona per cui registri) come assegnatario, te come richiedente, priorità e importanza predefinite e la nota della voce come descrizione. Non parte nessuna notifica. Il task si apre dalla riga **Attività** della voce. Se modifichi la voce anche il task cambia; se elimini la voce, anche il task viene eliminato (resta solo se nel frattempo vi è stato registrato altro tempo). Se riapri il task e ne cambi titolo o tipo, la voce li prende; cliente, opportunità, commessa, categoria e fase del task passano alla voce come per ogni task. Nei report, la voce conta come collegata solo se ha una commessa."
+              },
+              {
                 "type": "warning",
-                "text": "Se colleghi un task nel campo **Attività**, titolo, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
+                "text": "Le voci registrate prima di questa modifica restano come erano e hanno ancora il campo **Attività**. Se una di queste è collegata a un task, titolo, categoria, cliente, opportunità, commessa e fase vengono presi dal task. Se in seguito cambi categoria, cliente, opportunità o commessa del task, anche le sue voci già registrate si aggiornano (il titolo resta quello originale)."
               },
               {
                 "type": "note",
@@ -18247,6 +18363,10 @@
               {
                 "type": "tip",
                 "text": "Puoi registrare il tempo anche dal dettaglio del task: scheda **Segnatempo**, compila **Nuovo intervallo** e premi **Aggiungi segnatempo**."
+              },
+              {
+                "type": "note",
+                "text": "Qui, e quando registri il tempo mentre completi un task (anche più task insieme), la **nota** è facoltativa: il task dice già cosa hai fatto. La categoria della voce è quella del task, riportata in automatico."
               }
             ]
           },
@@ -18261,18 +18381,18 @@
               {
                 "type": "list",
                 "items": [
-                  "**Panoramica**: target del periodo, tempo tracciato, focus medio e anomalie.",
-                  "**Polso operativo**: copertura e tipologie di attività più frequenti.",
-                  "L'elenco dei giorni, ognuno In target, Sotto target, Oltre target o Nessun target."
+                  "**Panoramica**: target del periodo, tempo tracciato (con una barra sottile che mostra quanta parte del target è già registrata), focus medio e anomalie.",
+                  "**Polso operativo**: copertura (con la stessa barra sottile) e tipologia di attività più frequente; il pulsante **Altri cluster** apre le altre tipologie.",
+                  "Una tabella unica con tutti i segnatempo del periodo, raggruppati per giorno; ogni giorno è In target, Sotto target, Oltre target o Nessun target."
                 ]
               },
               {
                 "type": "paragraph",
-                "text": "Espandi un giorno per vedere le voci e aggiungere una nota della giornata. Su ogni voce usa **Apri** (o clic sul titolo), **Elimina** o **Cambia tipo**. Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima). Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
+                "text": "Le intestazioni delle colonne stanno una volta sola in cima alla tabella. Ogni giorno si apre con una riga di intestazione, con un bordo colorato a sinistra secondo lo stato. Sulla prima riga trovi la data (premila per nascondere o mostrare le voci del giorno; all’apertura tutti i giorni sono aperti), le etichette Oggi, Festivo o Non lavorativo, lo stato, le assenze, la barra del carico di lavoro (passa il mouse su un colore per leggere tipologia e ore, sulla linea verticale per il target), le ore registrate sul target con la percentuale e quanto manca (o quanto sei oltre), il costo e il numero di voci (passa il mouse per leggerne la descrizione), il pulsante della nota della giornata e il **+** per un nuovo segnatempo in quel giorno. Il pulsante della nota ha il bordo tratteggiato finché la nota è vuota (il suggerimento dice «Aggiungi una nota per questa giornata») e diventa giallo, con l’icona di un foglio scritto, quando la nota c’è: passa il mouse per leggerla, premilo per scriverla o modificarla (si salva quando lo chiudi). Seguono le voci del giorno. **Comprimi tutto**, accanto a **Ordinamento**, nasconde le voci di tutti i giorni e lascia le sole intestazioni; **Espandi tutto** le riapre. Una voce con nota mostra, subito dopo il titolo, un’etichetta gialla con l’inizio della nota: premila per leggere la nota intera (con l’etichetta Nota) subito sotto la riga, premila di nuovo per richiuderla, senza aprire la scheda. La colonna **Categoria** mostra la categoria della voce. Se la voce ha un orario, passa il mouse sulla **Durata** (sottolineata a puntini) per leggerlo. Su ogni voce usa **Apri** (o clic sul titolo, che apre la voce anche quando puoi solo consultarla), **Elimina** o **Cambia tipo**; se una voce del segnatempo non ha ancora una nota di almeno 10 caratteri, **Cambia tipo** chiede prima di completarla aprendo la voce (non serve per le voci registrate da un task). Passa il mouse sul titolo per leggerlo per intero; trascina il bordo dell’intestazione di una colonna per allargarla o stringerla, oppure trascina l’intestazione per spostare la colonna (Azioni resta sempre prima): la modifica vale per tutti i giorni. Filtri e **Ordinamento** restringono e ordinano i giorni; **Esporta** scarica il report filtrato, il report mensile di un utente o il report filtrato di tutti gli utenti (vedi sotto). Il report filtrato e il report mensile mostrano anche quante registrazioni sono collegate a un’attività o a una commessa e la loro percentuale; nel report mensile ogni riga riporta la commessa della voce."
               },
               {
                 "type": "paragraph",
-                "text": "La scheda di una voce non ha un modulo di modifica: ogni riga si modifica sul posto. Premi la matita (o il valore), cambia il campo e premi **Salva**; **Annulla** o Esc lasciano la riga com'era. Orario (Dalle ore, Alle ore, Tempo) e Collegamenti (Cliente, Opportunità, Commessa, Fase, Attività) si modificano ciascuno in un'unica riga. Con un'Attività collegata il Titolo non si modifica, lo decide il task. **Elimina**, in fondo alla scheda, rimuove la voce dopo una conferma. Senza il permesso di modifica le righe non mostrano la matita."
+                "text": "La scheda di una voce non ha un modulo di modifica: ogni riga si modifica sul posto. Premi la matita (o il valore), cambia il campo e premi **Salva**; **Annulla** o Esc lasciano la riga com'era. Orario (Dalle ore, Alle ore, Tempo) e Collegamenti (Cliente, Opportunità, Commessa, Fase) si modificano ciascuno in un'unica riga. Sulle voci registrate prima che ogni segnatempo diventasse un task c'è anche **Attività**: con un'Attività collegata il Titolo non si modifica, lo decide il task. **Elimina**, in fondo alla scheda, rimuove la voce dopo una conferma. Senza il permesso di modifica le righe non mostrano la matita."
               }
             ]
           },
@@ -18282,7 +18402,15 @@
             "blocks": [
               {
                 "type": "tip",
-                "text": "I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. Accanto a ogni collaboratore compaiono le sue **Mansioni** (se ne ha più di una, separate da virgole)."
+                "text": "I responsabili possono passare da **Vista personale** a **Il mio team** e vedere in sola lettura i dati dei collaboratori. Un collaboratore che risponde a più responsabili compare sotto ciascuno di loro. **Il mio team** e **Struttura completa** sono una tabella come la vista personale: ogni collaboratore sta in una riga sotto il suo responsabile, con la freccia a sinistra del nome per aprire o chiudere il ramo e **Comprimi tutto** / **Espandi tutto** sopra la tabella. Le colonne mostrano funzione aziendale (corona per il responsabile), **Mansioni** (se ne ha più di una, separate da virgole), sede operativa e copertura; si possono allargare e spostare. Fai clic sulla riga, o sulla freccia in fondo, per aprire il segnatempo della persona."
+              },
+              {
+                "type": "paragraph",
+                "text": "Nella vista **Il mio team** e nella **Struttura completa**, le ultime colonne dicono come ogni persona ha compilato il segnatempo nel periodo, contando tutti i giorni (anche i non lavorativi): **Ore** registrate, **Giorni** con registrazioni, **Voci** (numero di registrazioni), **Commessa** (quante hanno una commessa e la loro percentuale) e **Note** da completare (voci del segnatempo senza nota o con meno di 10 caratteri, evidenziate quando ce ne sono; le voci registrate da un task non contano). Passa il mouse sull'intestazione per leggerne il significato completo."
+              },
+              {
+                "type": "note",
+                "text": "Quando guardi il segnatempo di un'altra persona (aperto dalla tabella del team o scelto con il filtro **Utente**), sopra le voci compare una scheda con il suo nome, la mansione, la funzione e la sede: «Stai guardando il segnatempo di…». Voci, totali e i nuovi segnatempo creati da lì sono di quella persona. Se l'hai aperta dalla tabella, **Torna al mio team** (o **Torna alla struttura completa**) riporta alla tabella; **Torna al mio segnatempo** riporta alla tua vista personale e toglie il filtro Utente."
               },
               {
                 "type": "note",
@@ -18295,16 +18423,34 @@
             ]
           },
           {
+            "id": "costs",
+            "title": "Costo delle attività",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Con il permesso **Vedere il costo delle attività** (Segnatempo) compaiono la colonna **Costo** nelle voci di ogni giorno, il costo della giornata nell’intestazione del giorno e il riquadro **Costo del periodo** nella Panoramica. Vedi i costi delle persone di cui già vedi il segnatempo."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "Il costo di una voce è il tempo per il costo orario della persona, preso dalla condizione contrattuale in vigore nella data della voce (sezione costi della scheda utente).",
+                  "Nei mesi in cui sono stati importati i **Costi del personale**, vale invece il costo reale del mese, distribuito su tutte le ore registrate dalla persona in quel mese: è lo stesso calcolo del controllo di gestione.",
+                  "Se per quella persona e data non c’è un costo orario, la voce mostra un trattino e i totali indicano quante ore sono **senza costo orario**."
+                ]
+              }
+            ]
+          },
+          {
             "id": "absences-and-target",
             "title": "Assenze e target",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. La card del giorno mostra il tipo di assenza e le ore."
+                "text": "Le assenze approvate (vedi la guida **Assenze**) cambiano il target del giorno: con un’assenza a giornata intera il target è zero; con una mezza giornata o un’assenza a ore il target si riduce di quelle ore. L’intestazione del giorno mostra il tipo di assenza e le ore."
               },
               {
                 "type": "paragraph",
-                "text": "Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e la card del giorno mostra \"Chiusura aziendale\" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra."
+                "text": "Un giorno di **chiusura aziendale** della tua sede (per esempio il santo patrono, vedi la guida **Chiusure aziendali**) vale come un festivo: il target è zero e l’intestazione del giorno mostra \"Chiusura aziendale\" con il nome. Le ferie collettive invece sono assenze approvate e funzionano come sopra."
               },
               {
                 "type": "note",
@@ -19664,7 +19810,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+                "text": "Con l'integrazione Formalab attiva, nella pagina di una categoria di formazione (per esempio **Commesse** > **Formazione**) il menu **Esporta** della tabella offre anche **Riepilogo corsi formazione**: un Excel con una riga per commessa della tabella (stessi filtri, ricerca e ordinamento) con classe, edizione, sede, anticipo, saldo e i costi effettivi per voce. Serve anche il permesso di vedere i costi. Come per l'export della tabella, il pannello **Esporta dati** mostra lo stato e poi **Scarica il file**. Dettagli nella guida **Formalab**."
               }
             ]
           },
@@ -19674,7 +19820,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
+                "text": "Con l'integrazione Formalab attiva, spunta le commesse nella prima colonna della tabella: se almeno una ha il prospetto contabilità discenti (commessa di formazione con la classe Formalab scelta), il menu **Esporta** offre **Prospetto contabilità discenti**. Scarica un Excel con un foglio **Riepilogo** e un foglio per ogni commessa con il prospetto, preparato in background: il pannello **Esporta dati** ne mostra lo stato e poi **Scarica il file**, come per l'export della tabella. Serve anche il permesso di vedere i costi. Dettagli nella guida **Formalab**."
               }
             ]
           },
@@ -20133,6 +20279,10 @@
               {
                 "type": "note",
                 "text": "Gli stati di pagamento si configurano in **Stati pagamento commessa**. Quando una riga passa a uno stato con **Si può consegnare**, supervisori e partecipanti della commessa (tranne chi ha fatto la modifica) ricevono una notifica nella campanella e una email **Stato pagamento ok** con il nome dell'azienda cliente. I dati di pagamento si modificano anche su una commessa completata o chiusa."
+              },
+              {
+                "type": "paragraph",
+                "text": "Ogni cambio di **Stato Pagamento** resta nelle **Note** della commessa: viene scritta in automatico una nota a tuo nome, \"Stato pagamento modificato:\", con un elenco di prodotto, stato precedente e nuovo stato (per esempio Consulenza qualità: Acconto → **Saldato**). Una modifica massiva scrive una sola nota con tutti i prodotti cambiati; accordo sui pagamenti e insoluti non scrivono note."
               }
             ]
           },
@@ -20230,7 +20380,7 @@
               },
               {
                 "type": "note",
-                "text": "Se c'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data: non se ne può inviare un'altra e **Invia richiesta** resta disattivato. Una commessa genera le richieste una sola volta: con le richieste già evase non se ne possono generare di nuove."
+                "text": "Una commessa genera le richieste una sola volta. Se c'è già una richiesta non evasa, la finestra mostra **Ultima richiesta del** e la data; se è già evasa mostra **Proforma richiesta il** con la data e **già emessa**. In entrambi i casi non se ne può inviare un'altra e **Invia richiesta** resta disattivato."
               },
               {
                 "type": "tip",
@@ -20630,8 +20780,8 @@
               {
                 "type": "list",
                 "items": [
-                  "Like the Time tracking, Absences is open to **every user**: everyone sees their own absences.",
-                  "A **manager** also sees the absences of the people who report to them, also indirectly.",
+                  "Absences is open only to **HR** and the **administrators**: the other users do not see it in the menu.",
+                  "Whoever has access sees their own absences and, as a **manager**, those of the people who report to them, also indirectly.",
                   "Only those with the permission see **everyone’s** absences: HR and the administrators."
                 ]
               }
@@ -21467,7 +21617,7 @@
                 "items": [
                   "Apply the filters you need.",
                   "Open the three-dot menu of the bar and choose an entry under **Export**.",
-                  "For **Details** and **Detail lines** the Excel file starts downloading right away; for **Summary** pick the format and wait for it to be prepared."
+                  "For **Details** and **Detail lines** the export starts right away; for **Summary** pick the format first. A small file downloads at once; a large one is prepared by QNet in the background and you find it in **My exports**, with a notification when it is ready."
                 ]
               },
               {
@@ -23991,7 +24141,7 @@
               },
               {
                 "type": "note",
-                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
+                "text": "The **Proforma issuing manager** receives a task (category **Contabile**, accounting) and its notification on every proforma request for a quote of this site; when it is empty the request is still sent, but nobody receives the task. The two **Contract validation managers** are notified (bell and email) when a contract is born from a won quote of this site, to validate it, only if they may open that contract: choose people who see the contracts of the site. Any responsible can also be chosen as a recipient (**Site responsibles**) in the status emails of the quote and in the row events of the tables. The **Accounting manager** receives the **ISO payment check** notification (bell and email, according to their profile: “a check on the customer is needed”) when Alert is switched on in a row of the inspection audits of a work order of this site. **RDA manager** and **Tickets manager** have no automatic effect."
               }
             ]
           },
@@ -24147,7 +24297,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
+                "text": "When a contract is born, the two **Contract validation managers** of the quote's site receive the **New contract to validate** notification (bell and email, according to their profile) with the old QNet text: “You have a new contract to validate”, the quote title, the customer and who closed it, plus the quote card and the link to the contract. Only a manager who may open that contract receives it (permission and visibility, for instance the competence): whoever would not see it gets neither bell nor email. It is not sent to whoever closed the quote, nor to a deactivated user, and not during imports and migrations."
               },
               {
                 "type": "paragraph",
@@ -25723,6 +25873,102 @@
           }
         ]
       },
+      "exports": {
+        "key": "exports",
+        "title": "My exports",
+        "summary": "The list of the exports you started: status, file download, deletion and expiry. Large files are prepared in the background and you are notified when done.",
+        "sections": [
+          {
+            "id": "overview",
+            "title": "What the page shows",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The page lists only YOUR exports, newest first: name, status, format, number of rows, start date, first download date and expiry date. It opens from the **My exports** link at the bottom of the side menu, next to **Notifications**."
+              },
+              {
+                "type": "note",
+                "text": "Next to the link in the menu you see the number of ready exports you have not downloaded yet."
+              }
+            ]
+          },
+          {
+            "id": "sync-and-background",
+            "title": "Immediate and background exports",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Every export opens the **Export data** sheet with **Preparing the file…**: the download starts as soon as the file is ready. If the file is large, a line below says it will take a while and that you can close the sheet. If you stay, the download still starts when the file is ready; if you close it, the export goes on in the background and when it is done you get a notification in the bell (and an email, if you turned emails on in **Settings**) linking to this page."
+              },
+              {
+                "type": "note",
+                "text": "Exports downloaded at once also appear in the list, but they send no notification."
+              }
+            ]
+          },
+          {
+            "id": "new-badge",
+            "title": "The \"New\" badge",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "The **New** badge next to the name marks a completed export you have not downloaded yet. It goes away on the first download, when the **Downloaded on** column is filled in."
+              }
+            ]
+          },
+          {
+            "id": "download",
+            "title": "Downloading an export",
+            "blocks": [
+              {
+                "type": "steps",
+                "items": [
+                  "Find the row of the completed export.",
+                  "Press the **Download** icon (the down arrow) in the actions column."
+                ]
+              },
+              {
+                "type": "note",
+                "text": "While an export is running (status **In progress**) there is nothing to download yet: the page refreshes by itself every few seconds as long as an export is being prepared."
+              }
+            ]
+          },
+          {
+            "id": "delete",
+            "title": "Deleting exports",
+            "blocks": [
+              {
+                "type": "list",
+                "items": [
+                  "The **Delete** icon (the bin) on a row removes that export and its file, after confirmation. It is not available while the export is running.",
+                  "As in the other tables, you can tick several rows and choose **Delete selected** from the selection actions: exports still running are skipped.",
+                  "**Delete already downloaded**, top right, removes all your already downloaded exports in one go, after confirmation; a message tells how many were deleted."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "expiry",
+            "title": "File expiry",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Files stay available for **7 days** after completion (**Expires on** column). After that the file is deleted and the row stays in the list with status **Expired**: to get it again, run the export again from the page it came from."
+              }
+            ]
+          },
+          {
+            "id": "failed",
+            "title": "Failed exports",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "When an export fails, the row has status **Failed** and shows the reason next to the name; you also get an \"Export failed\" notification. There is no \"retry\": run the export again from the page it came from. Failed rows older than 7 days are removed automatically."
+              }
+            ]
+          }
+        ]
+      },
       "field-change-requests": {
         "key": "field-change-requests",
         "title": "Change Requests",
@@ -26115,7 +26361,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads straight away an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data."
+                "text": "On the page of a training category of the **Work orders** table (e.g. the **Work orders** > **Formazione** menu entry), the **Export** menu offers, beside the table export, **Training courses summary**: it downloads an Excel file with one row per work order of the table, with the filters, search and sorting you are looking at. It replaces the courses summary of the previous QNet, with up-to-date QNet data. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**."
               },
               {
                 "type": "list",
@@ -26139,7 +26385,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. It downloads straight away an Excel file like the one of the previous QNet:"
+                "text": "In the **Work orders** table tick the work orders in the first column (also from the **Tutte** page): if at least one of the selected ones has the learners' accounting statement, that is a training work order with the Formalab class chosen, the **Export** menu offers **Learners' accounting statement**. Like every export, with few work orders the file downloads at once; with many QNet prepares it in the background, tells you when it is ready and you find it in **My exports**. It is an Excel file like the one of the previous QNet:"
               },
               {
                 "type": "list",
@@ -26151,7 +26397,7 @@
               },
               {
                 "type": "note",
-                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. At most 100 work orders can be exported at a time: with more selected the entry stays grey and, hovering it, shows why. The checkboxes are ticked page by page."
+                "text": "It needs the permission to export work orders and the one to view costs; the file holds only the work orders whose costs you can see. There is no maximum number of work orders: with many selected the file takes longer. The box in the table header selects every work order of the search and the filters, on all pages (at most 5,000). With many work orders selected the entry shows at once, grey with **checking the work orders…**, until QNet has checked which ones have the statement."
               }
             ]
           },
@@ -26478,7 +26724,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**."
+                "text": "Where available, check the boxes to the left of the rows for multi-select. The **Actions** button appears with the number of rows chosen, from which you can for example use **Delete selected**. Checked rows stay chosen when you then search or change the filters: you can select rows from different searches and the count adds them up. The box in the header selects every row matching the search and the filters, on all pages (at most 5,000): while they load the button shows **Selecting…**, then **Actions** with the total. You can untick single rows; if you change the search or the filters, the selection follows the new rows. Above 5,000 rows the selection is cancelled with a warning: narrow the filters."
               },
               {
                 "type": "warning",
@@ -26498,8 +26744,8 @@
                   "Set search, filters, sorting and columns the way you need them.",
                   "Open **Table options** and choose **Export**.",
                   "In the **Export data** panel choose **CSV** or **Excel (XLSX)**.",
-                  "Check the summary and press **Export**.",
-                  "When processing finishes, press **Download file**."
+                  "Check the summary and press **Export**: the panel shows **Preparing the file…** and the download starts as soon as the file is ready.",
+                  "If the file is large, a line below says you can close the panel: if you wait the download still starts, if you close it the bell (and an email, if you turned them on) tells you when it is ready and you find it in **My exports**. The same panel opens for every export in QNet."
                 ]
               },
               {
@@ -26684,10 +26930,14 @@
                 "text": "Notes are used to discuss a record with colleagues, for example in **Opportunities**, **Quotes**, **Work orders**, **Tasks**, **Request Management**, **Registries**, **Referents** and **Purchase requests**. They open from the **Notes** action on the row or the **Notes** section of the record."
               },
               {
+                "type": "paragraph",
+                "text": "The **Notes** window opened from a row shows, under its title, a card of the record you are writing on, so you always know which case it is about: name or code, status and the main facts of the module (for example the linked quote, work order or opportunity, the due date of a task, the VAT number of a registry), the **Registry** and the **Referent** with phone and email. When the window is open on a quote, the card also shows the quote and its status. The status has the same color it has in the tables; click the phone or the email to call or write. Empty fields are left out. The phone and email of a referent are shown only to whoever can see **Referents**, those of a registry only to whoever can see **Registries**."
+              },
+              {
                 "type": "steps",
                 "items": [
                   "Type in the box \"Write a note, use @ to mention a colleague…\".",
-                  "To involve a colleague, type **@**, pick the name and confirm with **Tab** or **Enter**: they will receive a notification showing your name. Clicking it opens the record; a note on a work order opens straight on the **Notes** tab.",
+                  "To involve a colleague, type **@**, pick the name and confirm with **Tab** or **Enter**: they will receive a notification showing your name and, if their emails are on, an email titled \"<your name> mentioned you in <record>\": the inbox preview already shows who wrote and how the message starts. Clicking it opens the record; a note on a work order opens straight on the **Notes** tab.",
                   "Press **Send**."
                 ]
               },
@@ -26740,7 +26990,7 @@
                   ],
                   [
                     "**Download all**",
-                    "Shown above the list when there are at least two documents: saves them all at once in a single ZIP file. Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP."
+                    "Shown above the list when there are at least two documents: saves them all at once in a single ZIP file (with many documents the ZIP is prepared in the background and you find it in **My exports**). Files with the same name are numbered (for example “Quote (2).pdf”); a file that is no longer available is left out of the ZIP and its name is listed in a text file inside the ZIP."
                   ],
                   [
                     "**Delete document**",
@@ -29205,12 +29455,16 @@
       "migrations": {
         "key": "migrations",
         "title": "Migrations",
-        "summary": "The Migrations module imports data from an external system into qnet, usually at startup: roles, users, companies, sites, referents, products, registries, opportunities, quotes and work orders.",
+        "summary": "The Migrations module imports data from an external system into qnet, usually at startup: roles, users, companies, sites, referents, products, registries, opportunities, quotes and work orders. The migration from the legacy QNet is complete, so the module is **switched off**.",
         "sections": [
           {
             "id": "overview",
             "title": "Overview",
             "blocks": [
+              {
+                "type": "note",
+                "text": "The module is **switched off**: the migration from the legacy QNet is complete. The **Develop › Migrations** entry is not in the menu and opening the page address takes you back to the dashboard. The data already imported stays in QNet. The module can be switched back on only from the server configuration, on request to the developers. The instructions below apply while the module is on."
+              },
               {
                 "type": "paragraph",
                 "text": "The module is found in **Develop › Migrations** and is restricted to the **super-admin** role. Each **Source** represents a type of data to import: Roles, Users, Business functions, Companies, Company sites, Operational sites, Referent types, Referents, Sources, Tags, Sectors, Task templates, VAT rates, Payment methods, Attributes, Product categories, Attribute layouts, Products, Cost products, Email templates, Document bundles, Registries, Opportunities, Quotes, Work orders, Tasks, Commission configurations, Purchase requests, Purchase orders, Financial accounts, Purchase invoices, Proforma requests, Invoices, Collections, Notes and Time entries."
@@ -34323,7 +34577,7 @@
               },
               {
                 "type": "paragraph",
-                "text": "On the **Offer** tab the catalogue shows the products of the opportunity's categories, with the **All** chip and one chip per category. The **Whole catalogue** chip asks for confirmation and then shows the whole catalogue (the new category is added to the opportunity); clicking **All** or a category goes back to the filter. A product already in the rows is **Already added** and cannot be selected. If the opportunity is managed on a single category there are no checkboxes: clicking a product replaces the row's product (with confirmation if the commissions must be regenerated)."
+                "text": "On the **Offer** tab the catalogue shows the products of the opportunity's categories, with the **All** chip and one chip per category. The **Whole catalogue** chip asks for confirmation and then shows the whole catalogue (the new category is added to the opportunity); clicking **All** or a category goes back to the filter. The same product can be added more than once: each row has its own quantity, price and **Additional description**, useful when the same product must be described differently. If the opportunity is managed on a single category there are no checkboxes: clicking a product replaces the row's product (with confirmation if the commissions must be regenerated)."
               },
               {
                 "type": "paragraph",
@@ -36088,8 +36342,8 @@
                 "items": [
                   "Check the filters in **Applied filters**.",
                   "Click **Generate report** and pick **CSV** or **Excel (XLSX)**. The top of the menu shows the view the file will be created with.",
-                  "Wait for the \"Generating…\" message: stay on the page.",
-                  "When done, \"Report generated: the download started automatically.\" appears."
+                  "The report is always prepared in the background: you can keep working or close the page.",
+                  "When it is ready the bell (and an email, if you turned them on) tells you: download it from **My exports**."
                 ]
               },
               {
@@ -36620,7 +36874,7 @@
                 "items": [
                   "Only a super-admin sees the super-admin role and can assign it.",
                   "The role cannot be taken away from the last remaining super-admin, nor can it be deleted.",
-                  "Only a super-admin accesses the **Migrations** module."
+                  "Only a super-admin accesses the **Migrations** module, while it is switched on."
                 ]
               }
             ]
@@ -38387,6 +38641,10 @@
                 "text": "Turning on **Create already completed** makes the task born already closed with a positive outcome: a time entry with the estimated minutes (even 0) is logged right away, without going through validation. It is not compatible with Feedback required or Validation without the matching feedback."
               },
               {
+                "type": "note",
+                "text": "Every new **time entry** also creates a completed task that mirrors it (title, type, category, links, date, times and time), assigned to whoever did the work and with no notifications. The task follows the entry: it is edited and deleted with it. While closed, only the task's status and feedback change; once reopened you can change its title and type, and the entry takes them."
+              },
+              {
                 "type": "tip",
                 "text": "By default assignees and watchers get the assignment notification on create: turn on **Do not send the opening notification** to create it without alerting them. In the detail, when editing the **Assignees**, the same idea is called **Do not notify the newly assigned** and only covers whoever you add with that save."
               },
@@ -38544,7 +38802,7 @@
               },
               {
                 "type": "note",
-                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it."
+                "text": "The time entry is mandatory on completion unless the task's **Type** makes it optional (the **Time entry required on completion** field turned off in Configuration › Tasks › Task Types): in that case the Complete window shows the **Track time** switch (on by default) — turn it off to close the task without logging a time entry. A task with no type always requires it. When you log time the **note** is optional and the entry automatically takes the task's **category**; if you later change the task's category, its entries are updated too."
               },
               {
                 "type": "note",
@@ -38747,22 +39005,30 @@
                     "Minutes, from 1 to 1440; calculated from the times, editable by hand."
                   ],
                   [
-                    "Notes",
-                    "Optional."
+                    "Category",
+                    "Optional: one of the task categories."
                   ],
                   [
-                    "Links: Customer, Opportunity, Work order, Activity",
+                    "Notes",
+                    "Required when you log from the timesheet: describe what you did in at least 10 characters (leading and trailing spaces do not count). They become the description of the task created with the entry."
+                  ],
+                  [
+                    "Links: Customer, Opportunity, Work order",
                     "Optional, all on a single row."
                   ],
                   [
                     "Phase",
-                    "Shown only with a Work order and no Task: one of the work order's open phases, or none."
+                    "Shown only with a Work order: one of the work order's open phases, or none."
                   ]
                 ]
               },
               {
+                "type": "note",
+                "text": "Every new time entry is also a **task**: when you press **Add**, a task is created already completed with the same title, type, category, customer, opportunity, work order and phase, with the entry's date and times, its time as the estimated time you (or the person you log for) as assignee, you as requester, the default priority and importance and the entry's note as its description. No notification is sent. The task opens from the entry's **Activity** row. If you edit the entry the task changes too; if you delete the entry, the task is deleted as well (it stays only if more time has been logged on it in the meantime). If you reopen the task and change its title or type, the entry takes them; the task's customer, opportunity, work order, category and phase pass to the entry as for any task. In the reports the entry counts as linked only when it has a work order."
+              },
+              {
                 "type": "warning",
-                "text": "If you link a task in the **Activity** field, title, customer, opportunity, work order and phase are taken from the task. If you later change the task's customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
+                "text": "Entries logged before this change stay as they were and still have the **Activity** field. If one of them is linked to a task, title, category, customer, opportunity, work order and phase are taken from the task. If you later change the task's category, customer, opportunity or work order, its entries already logged are updated too (the title stays as it was)."
               },
               {
                 "type": "note",
@@ -38777,6 +39043,10 @@
               {
                 "type": "tip",
                 "text": "You can also log time from the task's detail: the **Time tracking** tab, fill in **New interval** and press **Add time entry**."
+              },
+              {
+                "type": "note",
+                "text": "Here, and when you log time while completing a task (several tasks at once too), the **note** is optional: the task already says what you did. The entry's category is the task's own, carried over automatically."
               }
             ]
           },
@@ -38791,18 +39061,18 @@
               {
                 "type": "list",
                 "items": [
-                  "**Overview**: period target, tracked time, average focus and anomalies.",
-                  "**Operational pulse**: coverage and the most frequent activity types.",
-                  "The list of days, each On target, Under target, Over target or No target."
+                  "**Overview**: period target, tracked time (with a slim bar showing how much of the target is already tracked), average focus and anomalies.",
+                  "**Operational pulse**: coverage (with the same slim bar) and the most frequent activity type; the **Other clusters** button opens the other types.",
+                  "A single table with all the time entries of the period, grouped by day; each day is On target, Under target, Over target or No target."
                 ]
               },
               {
                 "type": "paragraph",
-                "text": "Expand a day to see its entries and add a note for the day. On every entry use **Open** (or click the title), **Delete** or Change type. Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first). Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
+                "text": "The column headers sit once at the top of the table. Every day opens with a header row, with a coloured left edge matching its status. The first line holds the date (press it to hide or show the day's entries; all days start open), the Today, Holiday or Non-working day labels, the status, the absences, the workload bar (hover a colour to read the activity type and hours, the vertical line for the target), the tracked hours over the target with the percentage and how much is left (or how far over you are), the cost and the number of entries (hover them to read what they are), the day note button and the **+** for a new time entry on that day. The note button has a dashed border while the note is empty (its tooltip says \"Add a note for this day\") and turns yellow, with a written-page icon, once there is a note: hover it to read the note, press it to write or edit it (it is saved when you close it). The day's entries follow. **Collapse all**, next to **Sorting**, hides the entries of every day and leaves only the headers; **Expand all** opens them again. An entry with a note shows, right after the title, a yellow chip with the start of the note: press it to read the whole note (labelled Note) right under the row, press it again to close it, without opening the record. The **Category** column shows the entry's category. When the entry has a schedule, hover the **Duration** (dotted underline) to read it. On every entry use **Open** (or click the title, which opens the entry even when you can only view it), **Delete** or Change type; if a timesheet entry has no note of at least 10 characters yet, Change type first asks you to complete it by opening the entry (not needed for entries logged from a task). Hover the title to read it in full; drag the edge of a column header to widen or narrow the column, or drag the header to move the column (Actions always stays first): the change applies to every day. Filters and Sorting narrow and sort the days; Export downloads the filtered report, a user's monthly report or the filtered report of all users (see below). The filtered report and the monthly report also show how many entries are linked to a task or a work order and their percentage; in the monthly report every row shows the entry's work order."
               },
               {
                 "type": "paragraph",
-                "text": "An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase, Activity) each edit on a single row. With an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil."
+                "text": "An entry has no edit form: each row edits in place. Press the pencil (or the value), change the field and press **Save**; **Cancel** or Esc leave the row as it was. Schedule (From, To, Time) and Links (Customer, Opportunity, Work order, Phase) each edit on a single row. Entries logged before every time entry became a task also have **Activity**: with an Activity linked the Title cannot be edited, the task sets it. **Delete**, at the bottom of the record, removes the entry after a confirmation. Without the edit permission the rows show no pencil."
               }
             ]
           },
@@ -38812,7 +39082,15 @@
             "blocks": [
               {
                 "type": "tip",
-                "text": "Managers can switch from **Personal view** to **My team** and view their collaborators' data read-only. A collaborator who reports to several managers appears under each of them. Next to each collaborator you see their **Job roles** (separated by commas when there are several)."
+                "text": "Managers can switch from **Personal view** to **My team** and view their collaborators' data read-only. A collaborator who reports to several managers appears under each of them. **My team** and **Full structure** are a table like the personal view: each collaborator sits on a row under their manager, with the arrow left of the name to open or close the branch and **Collapse all** / **Expand all** above the table. The columns show business function (crown for the manager), **Job roles** (separated by commas when there are several), operating site and coverage; they can be widened and moved. Click the row, or the arrow at its end, to open that person's timesheet."
+              },
+              {
+                "type": "paragraph",
+                "text": "In **My team** and in the **Full structure**, the last columns show how each person filled in the timesheet over the period, counting every day (non-working ones too): **Hours** tracked, **Days** with entries, **Entries**, **Work order** (how many have a work order and their percentage) and **Notes** to complete (timesheet entries with no note or fewer than 10 characters, highlighted when there are any; entries logged from a task do not count). Hover a header to read its full meaning."
+              },
+              {
+                "type": "note",
+                "text": "When you look at someone else's time tracking (opened from the team table or chosen with the **User** filter), a card with their name, job role, business function and site appears above the entries: \"You are viewing the time tracking of…\". Entries, totals and new time entries created from there belong to that person. If you opened them from the table, **Back to my team** (or **Back to the full structure**) returns to the table; **Back to my time tracking** returns to your personal view and clears the User filter."
               },
               {
                 "type": "note",
@@ -38825,16 +39103,34 @@
             ]
           },
           {
+            "id": "costs",
+            "title": "Cost of the activities",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "With the **See the cost of the activities** permission (Time tracking) you get the **Cost** column in each day's entries, the day's cost in the day header and the **Period cost** tile in the Overview. You see the costs of the people whose timesheet you can already see."
+              },
+              {
+                "type": "list",
+                "items": [
+                  "An entry's cost is its time multiplied by the person's hourly cost, taken from the contract condition in force on the entry date (costs section of the user profile).",
+                  "In the months with imported **Personnel costs**, the real cost of the month applies instead, spread over all the hours the person logged that month: the same calculation as management control.",
+                  "When there is no hourly cost for that person and date, the entry shows a dash and the totals say how many hours are **without hourly cost**."
+                ]
+              }
+            ]
+          },
+          {
             "id": "absences-and-target",
             "title": "Absences and target",
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Approved absences (see the **Absences** guide) change the day's target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day card shows the absence type and hours."
+                "text": "Approved absences (see the **Absences** guide) change the day's target: with a full-day absence the target is zero; with a half day or an absence by hours the target is reduced by those hours. The day header shows the absence type and hours."
               },
               {
                 "type": "paragraph",
-                "text": "A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day card shows \"Company closure\" with its name. Collective leave instead is an approved absence and works as above."
+                "text": "A **company closure** day of your site (for example the patron saint, see the **Company closures** guide) counts as a holiday: the target is zero and the day header shows \"Company closure\" with its name. Collective leave instead is an approved absence and works as above."
               },
               {
                 "type": "note",
@@ -40194,7 +40490,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. Details in the **Formalab** guide."
+                "text": "While the Formalab integration is active, on the page of a training category (e.g. **Work orders** > **Formazione**) the table **Export** menu also offers **Training courses summary**: an Excel file with one row per work order of the table (same filters, search and sorting) with class, edition, site, advance, balance and the actual costs per item. It also needs the permission to view costs. As with the table export, the **Export data** panel shows its status and then **Download file**. Details in the **Formalab** guide."
               }
             ]
           },
@@ -40204,7 +40500,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement. It also needs the permission to view costs. Details in the **Formalab** guide."
+                "text": "While the Formalab integration is active, tick the work orders in the first column of the table: if at least one has the learners' accounting statement (training work order with the Formalab class chosen), the **Export** menu offers **Learners' accounting statement**. It downloads an Excel file with a **Riepilogo** sheet and one sheet per work order with the statement, prepared in the background: the **Export data** panel shows its status and then **Download file**, as with the table export. It also needs the permission to view costs. Details in the **Formalab** guide."
               }
             ]
           },
@@ -40663,6 +40959,10 @@
               {
                 "type": "note",
                 "text": "Payment statuses are configured in **Work order payment statuses**. When a line moves to a status flagged **Can be delivered**, the work order supervisors and participants (except whoever made the change) receive a bell notification and a **Payment status OK** email with the client company name. Payment data can also be edited on a completed or closed work order."
+              },
+              {
+                "type": "paragraph",
+                "text": "Every **Payment status** change stays in the work order **Notes**: a note is written automatically in your name, \"Payment status changed:\", listing product, previous status and new status (for example Quality consultancy: Deposit → **Paid**). A bulk change writes a single note with every changed product; the payment agreement and the unpaid flag write no notes."
               }
             ]
           },
@@ -40760,7 +41060,7 @@
               },
               {
                 "type": "note",
-                "text": "When a request is still pending, the window shows **Last request on** and the date: another one cannot be sent and **Send request** stays disabled. A work order generates its requests only once: once they are fulfilled no new ones can be generated."
+                "text": "A work order generates its requests only once. When a request is still pending, the window shows **Last request on** and the date; once it is fulfilled it shows **Proforma requested on** with the date and **already issued**. Either way another one cannot be sent and **Send request** stays disabled."
               },
               {
                 "type": "tip",

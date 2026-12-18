@@ -9,8 +9,8 @@ return [
         'summary' => 'List the absence balances of every employee',
         'description' => 'HR overview for a year (default: current year): the balance-deducting absence types and, per active person with an employment profile, their daily minutes and one balance row per type. Filter by business_function_id, operational_site_id or a name search; paginated with page and per_page (max 100), pagination in meta. Requires absence-requests.manageAll.',
     ],
-    'GET /absence-balances/overview/export' => [
+    'POST /absence-balances/overview/export' => [
         'summary' => 'Export the absence balances overview',
-        'description' => 'Downloads the HR balances overview for a year as a file, with the same filters as the overview (business_function_id, operational_site_id, search) and no paging. format is required: csv or xlsx. Requires absence-requests.manageAll.',
+        'description' => 'Exports the HR balances overview for a year, with the same filters as the overview (business_function_id, operational_site_id, search) and no paging. format is required: csv or xlsx (JSON body). Requires absence-requests.manageAll. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
 ];

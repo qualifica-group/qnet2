@@ -23,6 +23,7 @@ import {
 } from '@/features/time-entries/task/task-time-entry-schema'
 import { useCreateTaskTimeEntry } from '@/features/time-entries/task/use-task-time-entry-mutations'
 import type { CreateTaskTimeEntryPayload } from '@/features/time-entries/types'
+import { noteForPayload } from '@/features/time-entries/time-entry-notes'
 
 const SERVER_ERROR_FIELDS: Path<TaskTimeEntryFormValues>[] = [
   'date',
@@ -38,6 +39,7 @@ function createDefaults(defaultTaskTypeId: number | null): TaskTimeEntryFormValu
     title: '',
     date: getTodayDateKey(),
     task_type_id: defaultTaskTypeId,
+    task_category_id: null,
     start_time: null,
     end_time: null,
     minutes: null,
@@ -57,7 +59,7 @@ function buildPayload(values: TaskTimeEntryFormValues): CreateTaskTimeEntryPaylo
     start_time: values.start_time ?? undefined,
     end_time: values.end_time ?? undefined,
     minutes: values.minutes as number,
-    notes: values.notes && values.notes.trim() !== '' ? values.notes : null,
+    notes: noteForPayload(values.notes),
   }
 }
 

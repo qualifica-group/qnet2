@@ -40,6 +40,9 @@ export interface AppConfig {
   localization: AppLocalization
   /** Spec 0361: decimal string; a residual within it proposes "write off" (absent on older backends). */
   treasury?: { write_off_suggest_threshold: string }
-  /** Installation-wide switches (spec 0432): `chat` = CHAT_ENABLED, the project work order chat. */
-  features?: { chat: boolean }
+  /**
+   * Installation-wide switches: `chat` = CHAT_ENABLED, the project work order chat (spec 0432);
+   * `migrations` = MIGRATIONS_ENABLED, the Migrazioni page.
+   */
+  features?: { chat: boolean; migrations: boolean }
 }

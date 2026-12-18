@@ -1,36 +1,36 @@
 /**
- * Loading placeholder of the team view card (spec 0122 D-10), q-net parity
- * (`team-pulse/team-pulse-skeleton.tsx`).
+ * Loading placeholder of the team view (spec 0122 D-10), shaped like what it
+ * stands for: the toolbar row, then the team table frame (user request
+ * 2026-12-15).
  */
 
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { TEAM_GRID_FRAME_CLASS } from '@/features/time-entries/team/team-grid'
 
-const SKELETON_ROWS = 5
+const SKELETON_ROWS = 6
 
 export function TeamPulseSkeleton() {
   return (
-    <Card className="gap-0 overflow-hidden border-border/70 py-0 shadow-sm">
-      <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <Skeleton className="size-4 rounded" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-5 w-10 rounded-full" />
+          <Skeleton className="h-4 w-28" />
         </div>
-        <Skeleton className="h-9 w-full rounded-md sm:w-72" />
+        <Skeleton className="h-8 w-full rounded-md sm:w-72" />
       </div>
-      <div className="space-y-1 p-4">
+      <div className={TEAM_GRID_FRAME_CLASS}>
+        <div className="border-b border-border px-3 py-2.5">
+          <Skeleton className="h-3.5 w-1/2" />
+        </div>
         {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
-          <div className="flex items-center gap-3 py-2" key={index}>
-            <Skeleton className="size-8 rounded-full" />
-            <div className="flex-1 space-y-1.5">
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="h-3 w-32" />
-            </div>
-            <Skeleton className="hidden h-3 w-24 sm:block" />
+          <div className="flex items-center gap-3 border-b border-border/60 px-3 py-2 last:border-b-0" key={index}>
+            <Skeleton className="size-6 rounded-full" />
+            <Skeleton className="h-3.5 w-40" />
+            <Skeleton className="ml-auto hidden h-3.5 w-1/3 sm:block" />
           </div>
         ))}
       </div>
-    </Card>
+    </div>
   )
 }

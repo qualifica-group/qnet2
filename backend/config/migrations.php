@@ -50,6 +50,14 @@ use App\Migrations\Sources\WorkOrderWorkflowStatusesSource;
 return [
 
     /*
+    | Switches the Migrazioni page off for the whole installation (2026-12-17:
+    | the legacy migration is done). Off, its API answers 404, the Develop menu
+    | hides the entry and the page sends to the dashboard. The engine stays:
+    | the artisan commands and the one-shot seeders built on it still run.
+    */
+    'enabled' => (bool) env('MIGRATIONS_ENABLED', false),
+
+    /*
     |--------------------------------------------------------------------------
     | External system connection (spec 0013)
     |--------------------------------------------------------------------------

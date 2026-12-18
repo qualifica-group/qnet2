@@ -64,6 +64,8 @@ export function useTimeEntryInlineEdit(entry: TimeEntry) {
 
   const controls: TimeEntryContextControls = {
     isTaskLinked: timeEntryForm.isTaskLinked,
+    showTaskPicker: timeEntryForm.showTaskPicker,
+    notesRequired: timeEntryForm.notesRequired,
     linkedTask: timeEntryForm.taskQuery.data,
     persistedStage: entry.work_order_stage,
     onRegistryChange: timeEntryForm.handleRegistryChange,

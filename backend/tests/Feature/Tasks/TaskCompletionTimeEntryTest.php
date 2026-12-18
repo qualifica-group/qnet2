@@ -57,7 +57,8 @@ if (! function_exists('normalizeTimeEntryRuleMap')) {
             $bareKey = $prefix === '' ? $key : substr($key, strlen($prefix) + 1);
             $normalized[$bareKey] = array_map(
                 static function ($item) use ($prefix) {
-                    $value = is_object($item) ? (string) $item : $item;
+                    // REQUIREMENT CHANGED (spec 0460, D-5): TimeEntryNote is a rule object without __toString; compare it by class.
+                    $value = $item instanceof Stringable ? (string) $item : (is_object($item) ? $item::class : $item);
 
                     return $prefix === '' || ! is_string($value) ? $value : str_replace($prefix.'.', '', $value);
                 },

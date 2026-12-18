@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\PurchaseRequests;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Models\PurchaseRequest;
 use App\Models\User;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\PermissionGatedNotable;
+use App\Support\Notes\NoteSubjectFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * PurchaseRequestPolicy::view — `purchase-requests.view` AND the visibility
  * scope, delegated to PurchaseRequestVisibilityScope on the record side.
  */
-final class PurchaseRequestNotable extends PermissionGatedNotable
+final class PurchaseRequestNotable extends PermissionGatedNotable implements DescribesNoteSubject
 {
     public function modelClass(): string
     {
@@ -27,6 +30,20 @@ final class PurchaseRequestNotable extends PermissionGatedNotable
     {
         /** @var PurchaseRequest $record */
         return "RDA {$record->getKey()} — {$record->subject}";
+    }
+
+    /**
+     * Spec 0466: the customer and the commessa the RDA is for.
+     */
+    public function subject(Model $record, User $viewer, ?int $quoteId): NoteSubject
+    {
+        /** @var PurchaseRequest $record */
+        $record->loadMissing(['customer:id,name', 'workOrder:id,code,title']);
+
+        return new NoteSubject($this->label($record), [
+            'customer' => $record->customer?->name,
+            'work_order' => NoteSubjectFields::codeAndTitle($record->workOrder?->code, $record->workOrder?->title),
+        ]);
     }
 
     protected function viewPermission(): string

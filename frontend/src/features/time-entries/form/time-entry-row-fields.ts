@@ -12,6 +12,7 @@ export const TIME_ENTRY_ROW_FIELD = {
   title: 'title',
   date: 'date',
   type: 'task_type_id',
+  category: 'task_category_id',
   schedule: 'minutes',
   context: 'registry_id',
   notes: 'notes',

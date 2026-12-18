@@ -5,38 +5,29 @@ declare(strict_types=1);
 namespace App\Http\Controllers\RequestManagement;
 
 use App\Enums\ExportFormat;
-use App\Enums\ExportStatus;
 use App\Enums\RequestManagementReportLayout;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\RequestManagement\RequestReportRequest;
-use App\Http\Resources\RequestManagementReportRunResource;
-use App\Jobs\GenerateRequestManagementReportJob;
-use App\Models\ExportRun;
+use App\Http\Resources\ExportRunResource;
 use App\Models\User;
 use App\RequestManagement\RequestModule;
+use App\Services\Exports\ExportRunner;
 use App\Services\RequestManagement\Report\ReportCategoryAvailabilityResolver;
 use App\Services\RequestManagement\Report\ReportOperatorAvailabilityResolver;
 use App\Services\RequestManagement\Report\ReportSiteAvailabilityResolver;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Support\Cache\AggregateCache;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
- * The request-management report's own create/poll/download endpoints
- * (spec 0106, D-8) — a bespoke controller, deliberately not ExportController
- * (spec 0014): `resource = '{module}-report'` is not a config/tables.php
- * domain, so the generic `/api/exports/{domain}` routes fail closed on it
- * (scope §out).
- *
- * A bound {exportRun} not owned by the actor, or whose `resource` is not
- * this module's own, 404s (never 403) — mirrors
- * ExportController::assertOwnedRun (AC-003-ter).
+ * The request-management report's start endpoint and its pickers (spec 0106,
+ * D-8): a bespoke controller, deliberately not ExportController (spec 0014):
+ * `resource = '{module}-report'` is not a config/tables.php domain. The run
+ * is started by ExportRunner and polled/downloaded from the unified
+ * `/api/exports/runs` endpoints (spec 0465).
  *
  * Spec 0130: every route below carries its own RequestModule
  * (routes/api/request-management.php's own loop), resolved here via
@@ -56,13 +47,12 @@ class RequestManagementReportController extends BaseApiController
         private readonly ReportOperatorAvailabilityResolver $operatorAvailability,
         private readonly ReportSiteAvailabilityResolver $siteAvailability,
         private readonly AggregateCache $cache,
+        private readonly ExportRunner $runner,
     ) {}
 
     /**
      * GET /api/request-management/report/categories — the branches
-     * available to the actor (spec 0106 rev-2, D-11/D-12): declared BEFORE
-     * `report/{exportRun}` in the route file so this literal segment is
-     * never swallowed by the wildcard (routing_trap, AC-036).
+     * available to the actor (spec 0106 rev-2, D-11/D-12).
      */
     public function categories(Request $request): JsonResponse
     {
@@ -84,8 +74,7 @@ class RequestManagementReportController extends BaseApiController
 
     /**
      * GET /api/request-management/report/operators — the GA2 Operatore the
-     * actor may filter by (spec 0108, D-6). Same literal-segment-before-
-     * wildcard rule as report/categories above (AC-013).
+     * actor may filter by (spec 0108, D-6).
      */
     public function operators(Request $request): JsonResponse
     {
@@ -107,9 +96,7 @@ class RequestManagementReportController extends BaseApiController
 
     /**
      * GET /api/request-management/report/sites — the Sedi operative the
-     * actor may filter by (spec 0112, D-10). Same literal-segment-before-
-     * wildcard rule as report/categories and report/operators above
-     * (AC-010).
+     * actor may filter by (spec 0112, D-10).
      */
     public function sites(Request $request): JsonResponse
     {
@@ -130,8 +117,7 @@ class RequestManagementReportController extends BaseApiController
     }
 
     /**
-     * POST /api/request-management/report — create the run and dispatch the
-     * async job.
+     * POST /api/request-management/report — start the run (always on the exports queue).
      */
     public function store(RequestReportRequest $request): JsonResponse
     {
@@ -151,74 +137,32 @@ class RequestManagementReportController extends BaseApiController
             $format = ExportFormat::from((string) $request->validated('format'));
             $layout = $request->layout();
 
-            $run = ExportRun::create([
-                'resource' => $this->resource($module),
-                'user_id' => $actor->id,
-                'status' => ExportStatus::Processing,
-                'format' => $format,
-                'original_filename' => $this->fileName($module, $dateFrom, $dateTo, $format, $layout),
-                'state' => [
+            $run = $this->runner->start(
+                $actor,
+                $this->resource($module),
+                __('exports.labels.'.$this->resource($module)),
+                $format,
+                $this->fileName($module, $dateFrom, $dateTo, $format, $layout),
+                [
                     'date_from' => $dateFrom,
                     'date_to' => $dateTo,
-                    'locale' => app()->getLocale(),
                     'category_keys' => $categoryKeys,
                     'row_mode' => $rowMode,
                     // Written ONLY when the actor filtered (spec 0108 D-2): an
-                    // absent key is what the job reads as "every operator", the
-                    // very shape every run frozen before this spec already has.
+                    // absent key is what the kind reads as "every operator".
                     ...($operatorKeys === null ? [] : ['operator_keys' => $operatorKeys]),
-                    // Same shape, same reason, for the Sede selection (spec
-                    // 0112 D-4/AC-014).
+                    // Same shape, same reason, for the Sede selection (spec 0112 D-4).
                     ...($siteKeys === null ? [] : ['site_keys' => $siteKeys]),
+                    // Spec 0130: the module travels in the state, a worker has no route to read it from.
+                    'module' => $module->value,
                     // Same optional-key shape (user request 2026-12-04): absent = per category.
                     ...($layout === RequestManagementReportLayout::Category ? [] : ['layout' => $layout->value]),
                 ],
-            ]);
+            );
 
-            GenerateRequestManagementReportJob::dispatch($run->id);
-
-            return $this->created(['export_run' => new RequestManagementReportRunResource($run)]);
+            return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
-        }
-    }
-
-    /**
-     * GET /api/request-management/report/{exportRun} — poll the run's
-     * status.
-     */
-    public function show(Request $request, ExportRun $exportRun): JsonResponse
-    {
-        try {
-            $module = RequestModule::fromRequest($request);
-            Gate::forUser($request->user())->authorize(RequestModule::STATISTICS_PERMISSION);
-            $this->assertOwnedRun($exportRun, $request->user(), $module);
-
-            return $this->ok(['export_run' => new RequestManagementReportRunResource($exportRun)]);
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__, ['exportRun' => $exportRun->id]);
-        }
-    }
-
-    /**
-     * GET /api/request-management/report/{exportRun}/download — stream the
-     * generated file, with the Content-Type of its own format.
-     */
-    public function download(Request $request, ExportRun $exportRun): StreamedResponse|JsonResponse
-    {
-        try {
-            $module = RequestModule::fromRequest($request);
-            Gate::forUser($request->user())->authorize(RequestModule::STATISTICS_PERMISSION);
-            $this->assertOwnedRun($exportRun, $request->user(), $module);
-            $this->assertHasFile($exportRun);
-
-            return Storage::disk((string) config('exports.disk'))->download(
-                $exportRun->file_path,
-                $exportRun->original_filename,
-                ['Content-Type' => $exportRun->format->contentType()],
-            );
-        } catch (Throwable $exception) {
-            return $this->handleControllerException($exception, __FUNCTION__, ['exportRun' => $exportRun->id]);
         }
     }
 
@@ -257,27 +201,5 @@ class RequestManagementReportController extends BaseApiController
     private function resource(RequestModule $module): string
     {
         return "{$module->value}-report";
-    }
-
-    /**
-     * @throws ModelNotFoundException
-     */
-    private function assertOwnedRun(ExportRun $exportRun, User $actor, RequestModule $module): void
-    {
-        if ($exportRun->user_id !== $actor->id || $exportRun->resource !== $this->resource($module)) {
-            throw (new ModelNotFoundException)->setModel(ExportRun::class, [$exportRun->id]);
-        }
-    }
-
-    /**
-     * @throws ModelNotFoundException
-     */
-    private function assertHasFile(ExportRun $exportRun): void
-    {
-        $disk = Storage::disk((string) config('exports.disk'));
-
-        if ($exportRun->status !== ExportStatus::Completed || $exportRun->file_path === null || ! $disk->exists($exportRun->file_path)) {
-            throw (new ModelNotFoundException)->setModel(ExportRun::class, [$exportRun->id]);
-        }
     }
 }

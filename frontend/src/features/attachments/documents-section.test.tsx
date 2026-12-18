@@ -46,8 +46,12 @@ vi.mock('@/features/attachments/api', () => ({
   deleteAttachment: (...args: unknown[]) => deleteAttachmentMock(...args),
   fetchAttachmentBinary: (...args: unknown[]) => fetchAttachmentBinaryMock(...args),
   fetchAttachmentPreview: (...args: unknown[]) => fetchAttachmentPreviewMock(...args),
-  downloadAttachmentArchive: (...args: unknown[]) => downloadAttachmentArchiveMock(...args),
+  startAttachmentArchive: (...args: unknown[]) => downloadAttachmentArchiveMock(...args),
   markAttachmentsRead: (...args: unknown[]) => markAttachmentsReadMock(...args),
+}))
+
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 
 vi.mock('@/lib/download', () => ({
@@ -240,9 +244,8 @@ describe('DocumentsSection', () => {
     expect(saveBlobMock).toHaveBeenCalledWith(expect.any(Blob), 'contract.pdf')
   })
 
-  it('downloads every document as one ZIP from two files up (spec 0393, task 427111)', async () => {
-    const zip = new Blob(['zip'], { type: 'application/zip' })
-    downloadAttachmentArchiveMock.mockResolvedValue({ blob: zip, filename: 'Documenti-42.zip' })
+  it('starts the ZIP of every document from two files up (spec 0393, task 427111)', async () => {
+    downloadAttachmentArchiveMock.mockResolvedValue({ status: 'completed' })
     listAttachmentsMock.mockResolvedValue(
       documentList([attachment(), attachment({ id: 2, original_name: 'quote.pdf' })]),
     )
@@ -253,8 +256,7 @@ describe('DocumentsSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Download all' }))
 
-    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(zip, 'Documenti-42.zip'))
-    expect(downloadAttachmentArchiveMock).toHaveBeenCalledWith('opportunity', 42, 'documents')
+    await waitFor(() => expect(downloadAttachmentArchiveMock).toHaveBeenCalledWith('opportunity', 42, 'documents'))
   })
 
   it('offers no "Download all" for a single document (spec 0393)', async () => {

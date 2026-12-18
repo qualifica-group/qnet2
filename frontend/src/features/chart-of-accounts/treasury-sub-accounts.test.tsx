@@ -11,6 +11,9 @@ const fetchChartTreeMock = vi.fn()
 const createTreasuryTypeMock = vi.fn()
 const deleteTreasuryTypeMock = vi.fn()
 
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
+}))
 vi.mock('@/features/chart-of-accounts/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/chart-of-accounts/api')>()),
   fetchChartTree: () => fetchChartTreeMock(),

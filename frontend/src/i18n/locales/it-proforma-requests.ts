@@ -66,6 +66,7 @@ export const proformaRequests = {
     paymentMethod: 'Modalità di pagamento',
     paymentMethodNone: 'Non indicata',
     lastRequest: 'Ultima richiesta del {{date}}',
+    lastRequestIssued: 'Proforma richiesta il {{date}}, già emessa',
     close: 'Chiudi',
     send: 'Invia richiesta',
     sent: 'Richiesta di proforma inviata.',

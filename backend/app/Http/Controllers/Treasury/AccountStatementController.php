@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Treasury;
 
-use App\Exports\Treasury\AccountStatementExporter;
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Abstract\BaseApiController;
 use App\Http\Requests\Treasury\BalancesRequest;
 use App\Http\Requests\Treasury\StatementExportRequest;
 use App\Http\Requests\Treasury\StatementRequest;
 use App\Http\Requests\Treasury\UnassignedRequest;
+use App\Http\Resources\ExportRunResource;
 use App\Models\FinancialAccount;
+use App\Services\Exports\ExportRunner;
 use App\Services\Treasury\AccountStatementService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\File;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
@@ -36,18 +36,26 @@ class AccountStatementController extends BaseApiController
         }
     }
 
-    /** GET /api/financial-accounts/{financialAccount}/statement/export */
-    public function export(StatementExportRequest $request, FinancialAccount $financialAccount, AccountStatementExporter $exporter): BinaryFileResponse|JsonResponse
+    /**
+     * POST /api/financial-accounts/{financialAccount}/statement/export (spec 0465): the statement is read once here
+     * (422 when the period is too long, before any run exists) and its row count decides sync or background.
+     */
+    public function export(StatementExportRequest $request, FinancialAccount $financialAccount, ExportRunner $runner): JsonResponse
     {
         try {
-            $statement = $this->service->statement($financialAccount, $request->filters());
-            $path = File::isDirectory(storage_path('app/tmp')) ? storage_path('app/tmp') : sys_get_temp_dir();
-            $file = tempnam($path, 'stmt');
-            $exporter->write($statement, $file);
+            $filters = $request->filters();
+            $statement = $this->service->statement($financialAccount, $filters);
 
-            return response()->download($file, "account-statement-{$financialAccount->id}.xlsx", [
-                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ])->deleteFileAfterSend();
+            $run = $runner->start(
+                $request->user(),
+                'account-statement',
+                __('exports.labels.account-statement'),
+                ExportFormat::Xlsx,
+                "account-statement-{$financialAccount->id}.xlsx",
+                ['financial_account_id' => $financialAccount->id, 'filters' => $filters->toArray(), 'rows' => count($statement['rows'])],
+            );
+
+            return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__, ['financialAccount' => $financialAccount->id]);
         }

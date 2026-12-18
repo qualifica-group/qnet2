@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { RedirectKeepingLocation } from '@/routes/redirect-keeping-location'
 import { lazyRoute } from '@/routes/lazy-route'
 import { MigrationRouteGuard } from '@/features/migrations/migration-route-guard'
+import { MigrationsSwitchGuard } from '@/features/migrations/migrations-switch-guard'
 import { integrationDevRoutes } from '@/integrations'
 
 const MigrationsPage = lazyRoute(() => import('@/features/migrations/migrations-page'))
@@ -36,7 +37,10 @@ export const devRoutes: RouteObject[] = [
   {
     element: <MigrationRouteGuard />,
     children: [
-      { path: 'dev/migrations', element: <MigrationsPage /> },
+      {
+        element: <MigrationsSwitchGuard />,
+        children: [{ path: 'dev/migrations', element: <MigrationsPage /> }],
+      },
       { path: 'dev/system-health', element: <SystemHealthPage /> },
       { path: 'dev/system-settings', element: <SystemSettingsPage /> },
       { path: 'dev/workspaces', element: <WorkspacesPage /> },

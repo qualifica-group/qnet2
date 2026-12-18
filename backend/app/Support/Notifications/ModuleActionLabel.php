@@ -33,6 +33,7 @@ final class ModuleActionLabel
         'proforma-requests',
         'absences',
         'field-change-requests',
+        'exports',
     ];
 
     private const string FALLBACK = 'default';

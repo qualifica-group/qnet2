@@ -47,7 +47,7 @@
     <out>
       <item>Annullamento massivo degli incassi.</item>
       <item>Scelta "spalma" del residuo nell'incasso multiplo.</item>
-      <item>Selezione oltre la pagina caricata (select all limitato alla pagina corrente, come gli altri domini).</item>
+      <item>Selezione oltre la pagina caricata (select all limitato alla pagina corrente, come gli altri domini) (superato il 2026-12-17: in SSRM 'currentPage' non e' supportato e agiva come 'all'; ora selectAll:'all' e la tabella carica gli id di tutta la query, max 5000, `useGridRowSelection`).</item>
     </out>
   </scope>
 

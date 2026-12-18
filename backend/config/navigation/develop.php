@@ -21,6 +21,8 @@ return [
             'route' => '/dev/migrations',
             'permission' => null,
             'role' => 'super-admin',
+            // Hidden while MIGRATIONS_ENABLED is off (config/migrations.php).
+            'feature' => 'migrations.enabled',
         ],
         [
             // System settings (spec 0440): the parent category entries of the list menus.

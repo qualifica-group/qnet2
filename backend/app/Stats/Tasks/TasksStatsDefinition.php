@@ -17,6 +17,7 @@ use App\Stats\Widgets\DistributionItem;
 use App\Stats\Widgets\StatFormat;
 use App\Stats\Widgets\TrendChart;
 use App\Stats\Widgets\Widget;
+use App\Tables\Tasks\TaskTreeScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -96,7 +97,7 @@ class TasksStatsDefinition extends AbstractStatsDefinition
      */
     private function roots(): Builder
     {
-        return TaskVisibilityScope::scopeToActor(Task::query()->whereNull('tasks.parent_task_id'), Auth::user());
+        return TaskVisibilityScope::scopeToActor(TaskTreeScope::whereRoot(Task::query()), Auth::user());
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\TimeEntries;
 
+use App\Rules\TimeEntryNote;
 use Illuminate\Validation\Rule;
 
 /**
@@ -42,7 +43,31 @@ final class TimeEntryValidationRules
             $field('start_time') => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:'.$field('end_time')],
             $field('end_time') => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:'.$field('start_time'), 'after:'.$field('start_time')],
             $field('minutes') => ['required', 'integer', 'min:1', 'max:1440'],
-            $field('notes') => ['sometimes', 'nullable', 'string', 'max:'.self::NOTES_MAX],
+            $field('notes') => self::optionalNotes(),
         ];
+    }
+
+    /**
+     * Spec 0460 D-5: the note of a voce written from the segnatempo is
+     * required, at least TimeEntryNote::MIN_LENGTH characters once trimmed
+     * (Store/UpdateTimeEntryRequest).
+     *
+     * @return array<int, mixed>
+     */
+    public static function notes(): array
+    {
+        return ['required', 'string', 'max:'.self::NOTES_MAX, new TimeEntryNote];
+    }
+
+    /**
+     * Spec 0462 D-13: a voce registered from a task (its Segnatempo tab, the
+     * single and bulk completion) needs no note — the task already says what
+     * was done.
+     *
+     * @return array<int, mixed>
+     */
+    public static function optionalNotes(): array
+    {
+        return ['nullable', 'string', 'max:'.self::NOTES_MAX];
     }
 }

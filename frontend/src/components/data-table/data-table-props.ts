@@ -2,8 +2,17 @@ import type { ReactNode } from 'react'
 import type { GridReadyEvent, ICellRendererParams, IServerSideDatasource } from 'ag-grid-community'
 import type { CellRenderer } from '@/components/data-table/column-defaults'
 import type { GridPositionStore } from '@/components/data-table/grid-position'
-import type { TableColumn, TableRow, TableRowGroupingConfig, TableRowId } from '@/features/table/types'
+import type { SsrmDatasource } from '@/features/table/ssrm-datasource'
+import type { TableColumn, TableRow, TableRowGroupingConfig } from '@/features/table/types'
 import type { CellCommitInterceptor } from '@/features/table/use-table-cell-edit'
+import type { TableSelection } from '@/features/table/use-bulk-actions-slot'
+
+/**
+ * An SSRM datasource, with the rows behind the header "select all" when it can load them
+ * (`createSsrmDatasource` does; without them a "select all" selects nothing for the toolbar).
+ */
+export type SelectAllDatasource = IServerSideDatasource &
+  Partial<Pick<SsrmDatasource, 'matchingRowsSignature' | 'fetchMatchingRows'>>
 
 /** Renders the per-row actions cell (left-most column). */
 export type RowActionsRenderer = (params: ICellRendererParams) => ReactNode
@@ -47,7 +56,7 @@ export interface DataTableProps {
   /** Backend-driven column schema. */
   columns: TableColumn[]
   /** SSRM datasource feeding the grid. */
-  datasource: IServerSideDatasource
+  datasource: SelectAllDatasource
   /** Default page/block size from the backend config. */
   blockSize: number
   /** Optional map columnId → custom cell renderer (badges, links, formatting). */
@@ -102,9 +111,9 @@ export interface DataTableProps {
    */
   onRowCountChanged?: (count: number) => void
   /**
-   * Turns on multi-row checkbox selection (header "select all" scoped to the
-   * current page). Off by default so domains without a bulk action see no
-   * behavior change.
+   * Turns on multi-row checkbox selection (header "select all" over every row of
+   * the query, at most `SELECT_ALL_MAX_ROWS`). Off by default so domains without
+   * a bulk action see no behavior change.
    */
   enableSelection?: boolean
   /**
@@ -112,9 +121,9 @@ export interface DataTableProps {
    * whenever the selection changes. Only wired when `enableSelection` is
    * true. `rows` (spec 0048 AC-031) lets a domain adapter read a field off
    * the selection (e.g. the Lead's Sede) without a second fetch — omit it if
-   * a caller only needs ids.
+   * a caller only needs ids. `loading` while a "select all" loads its rows.
    */
-  onSelectionChanged?: (selection: { ids: TableRowId[]; rows: TableRow[] }) => void
+  onSelectionChanged?: (selection: TableSelection) => void
   /**
    * Optional per-row predicate gating which rows can be checked for bulk
    * selection (e.g. spec 0048 AC-040: a Lead already assigned to an operator

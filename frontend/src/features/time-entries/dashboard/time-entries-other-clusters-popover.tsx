@@ -29,18 +29,18 @@ export function TimeEntriesOtherClustersPopover({ clusters }: TimeEntriesOtherCl
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-[10px] tracking-[0.12em] text-muted-foreground uppercase transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground"
+          className="group inline-flex h-5 items-center gap-1 rounded-md border bg-card px-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
         >
           <span>
             {t('timeEntries.pulse.otherClusters')} ({clusters.length})
           </span>
           <ChevronDown
-            className="size-3.5 shrink-0 transition-transform data-[state=open]:rotate-180"
+            className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-180"
             aria-hidden="true"
           />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="center" className="w-72 p-2">
+      <PopoverContent align="start" className="w-72 p-2">
         <div className="flex w-full min-w-0 flex-col gap-1.5">
           {clusters.map((cluster) => (
             <div

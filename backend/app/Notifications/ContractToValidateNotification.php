@@ -21,7 +21,7 @@ use Illuminate\Notifications\Notification;
  * ResponsibleValidationContract: sent to the contract validation managers of
  * the offer's site when its contract is born. The legacy text (D-7) in the
  * qnet-2 email: greeting, offer card and button. Bell always, mail per
- * preference, the link only for a recipient who may open the contract.
+ * preference; only a recipient who may open the contract is notified (D-8).
  */
 class ContractToValidateNotification extends Notification implements ShouldQueue
 {

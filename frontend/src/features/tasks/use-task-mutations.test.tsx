@@ -38,7 +38,7 @@ describe('useCompleteTask — segnatempo invalidation (AC-040)', () => {
 
     const { result } = renderHook(() => useCompleteTask({ taskId: 90 }), { wrapper: Wrapper })
 
-    result.current.mutate({ time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 30 } })
+    result.current.mutate({ time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 30, notes: 'Lavoro svolto per il cliente' } })
 
     await waitFor(() =>
       expect(client.getQueryState(timeEntryKeys.taskEntries(90))?.isInvalidated).toBe(true),

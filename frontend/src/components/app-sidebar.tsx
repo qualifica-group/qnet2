@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Bell, Settings } from 'lucide-react'
+import { Bell, FileDown, Settings } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import axios from 'axios'
 import { useTranslation } from 'react-i18next'
@@ -21,12 +21,14 @@ import { useNavigation } from '@/features/navigation/use-navigation'
 import { useAuth } from '@/features/auth/use-auth'
 import { useAbsenceMenuBadge } from '@/features/absences/use-absence-menu-badge'
 import { useUnreadBadge } from '@/features/notifications/use-unread-badge'
+import { useReadyExportsBadge } from '@/features/exports/runs/use-ready-exports-badge'
 import { WorkspaceBrand } from '@/features/workspaces/components/workspace-brand'
 import { useWorkspaceNav } from '@/features/workspaces/use-workspace-nav'
 import { env } from '@/config/env'
 import { onboardingAnchor } from '@/features/onboarding/steps'
 
 const NOTIFICATIONS_ROUTE = '/notifications'
+const EXPORTS_ROUTE = '/exports'
 const SETTINGS_ROUTE = '/settings'
 
 export function AppSidebar() {
@@ -35,6 +37,7 @@ export function AppSidebar() {
   const { logout } = useAuth()
   const navigation = useNavigation()
   const unreadBadge = useUnreadBadge()
+  const exportsBadge = useReadyExportsBadge()
   const absencesBadge = useAbsenceMenuBadge()
 
   // The visible `SidebarMenuBadge` hides itself when the sidebar collapses to
@@ -46,6 +49,11 @@ export function AppSidebar() {
     unreadBadge.count > 0
       ? `${t('navigation.notifications')} (${unreadBadge.count})`
       : t('navigation.notifications')
+
+  const exportsTooltip =
+    exportsBadge.count > 0
+      ? `${t('navigation.exports')} (${exportsBadge.count})`
+      : t('navigation.exports')
 
   // Navigation is required to use the app. If it cannot be loaded the session
   // can no longer be trusted, so log out and return to /login (ProtectedRoute
@@ -103,6 +111,26 @@ export function AppSidebar() {
                 className={NAV_BADGE_CLASS}
               >
                 {unreadBadge.label}
+              </SidebarMenuBadge>
+            ) : null}
+          </SidebarMenuItem>
+          {/* Spec 0465 D-8: "I miei export", counter = ready files not yet downloaded. */}
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              tooltip={exportsTooltip}
+              size="sm"
+              isActive={pathname === EXPORTS_ROUTE}
+              className={NAV_ITEM_CLASS}
+            >
+              <NavLink to={link(EXPORTS_ROUTE)}>
+                <FileDown />
+                <span>{t('navigation.exports')}</span>
+              </NavLink>
+            </SidebarMenuButton>
+            {exportsBadge.label ? (
+              <SidebarMenuBadge aria-label={exportsBadge.ariaLabel} className={NAV_BADGE_CLASS}>
+                {exportsBadge.label}
               </SidebarMenuBadge>
             ) : null}
           </SidebarMenuItem>

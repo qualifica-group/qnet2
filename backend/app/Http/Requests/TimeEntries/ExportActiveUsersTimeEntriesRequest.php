@@ -10,7 +10,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * GET /api/time-entries/exports/active-users (spec 0444, D-3): the same
+ * POST /api/time-entries/exports/active-users (spec 0444, D-3): the same
  * filters F as the filtered export, without `user_id`, since the report
  * covers every active user. `time-entries.exportActiveUsers` is authorized in
  * the controller.

@@ -92,6 +92,8 @@ it('D-11: a time entry on a multi-offer commessa derives no customer from it', f
         'task_type_id' => TaskType::factory()->create()->id,
         'minutes' => 30,
         'work_order_id' => $workOrder->id,
+        // REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri.
+        'notes' => 'Chiamata con il cliente',
     ])->assertCreated();
 
     $this->assertDatabaseHas('time_entries', ['id' => $response->json('data.id'), 'work_order_id' => $workOrder->id, 'registry_id' => null]);

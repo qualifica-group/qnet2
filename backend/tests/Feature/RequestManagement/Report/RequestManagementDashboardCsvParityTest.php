@@ -165,7 +165,7 @@ it('every dashboard point equals the corresponding CSV cell, for the same filter
     $categoryKeys = app(ReportBranchResolver::class)->keys();
 
     // Generate the CSV via the SAME 0106 pipeline (no queue: call the
-    // generator directly, mirroring GenerateRequestManagementReportJob).
+    // generator directly, mirroring RequestManagementReportExport).
     $csvPath = Storage::disk('local')->path('parity-test.csv');
     app(RequestManagementReportGenerator::class)->generate($actor, $dateFrom, $dateTo, $categoryKeys, RequestManagementReportRowMode::All, ExportFormat::Csv, $csvPath);
     $rows = parityCsvRows(Storage::disk('local')->get('parity-test.csv'));

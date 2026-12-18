@@ -92,6 +92,7 @@ class Product extends BaseModel
             'product_type' => ProductType::class,
             'usages' => AsEnumCollection::of(ProductUsage::class),
             'attribute_values' => 'array',
+            'legacy_service_code' => 'integer',
         ];
     }
 

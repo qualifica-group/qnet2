@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\ExportFormat;
 use App\Enums\ReportFormatColor;
 use App\Enums\WorkflowStatusGroup;
-use App\Jobs\GenerateRequestManagementReportJob;
+use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -14,8 +14,8 @@ use App\Models\ProductCategory;
 use App\Models\Quote;
 use App\Models\QuoteWorkflowStatus;
 use App\Models\User;
+use App\Services\Exports\ExportRunGenerator;
 use App\Services\RequestManagement\Report\ReportFormatRuleSet;
-use App\Services\RequestManagement\Report\RequestManagementReportGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -54,16 +54,16 @@ beforeEach(function (): void {
         $run = ExportRun::factory()->create([
             'user_id' => $this->actor->id,
             'resource' => 'request-management-report',
+            'locale' => 'it',
             'format' => $format,
             'state' => [
                 'date_from' => now()->subDay()->toDateString(),
                 'date_to' => now()->addDay()->toDateString(),
-                'locale' => 'it',
                 'row_mode' => 'all',
                 ...$state,
             ],
         ]);
-        (new GenerateRequestManagementReportJob($run->id))->handle(app(RequestManagementReportGenerator::class));
+        (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
         return Storage::disk('local')->path($run->fresh()->file_path);
     };

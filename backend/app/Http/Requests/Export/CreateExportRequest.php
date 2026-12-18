@@ -42,6 +42,8 @@ use Illuminate\Validation\Validator;
  */
 class CreateExportRequest extends FormRequest
 {
+    private const int LABEL_MAX_LENGTH = 120;
+
     private ?TableDefinition $resolvedDefinition = null;
 
     public function authorize(): bool
@@ -58,6 +60,8 @@ class CreateExportRequest extends FormRequest
 
         return [
             'format' => ['required', 'string', Rule::in(config('exports.formats'))],
+            // Spec 0465: the name shown in "I miei export" (the client's module label); the file name when absent.
+            'label' => ['nullable', 'string', 'max:'.self::LABEL_MAX_LENGTH],
 
             'columns' => ['required', 'array', 'min:1'],
             'columns.*.colId' => ['required', 'string', Rule::in($this->columnIds($definition))],
@@ -97,6 +101,11 @@ class CreateExportRequest extends FormRequest
             // Spec 0199: scopes an `opportunities`/`quotes`/`work-orders`/`tasks`
             // export to one client's records — a no-op key for every other domain.
             'registryId' => ['sometimes', 'nullable', 'integer', Rule::exists('registries', 'id')],
+
+            // Scopes a category-tab grid (e.g. `request-management`) to the
+            // selected single-category tab, as the rows request does: its rows
+            // and its `attr.*` columns.
+            'productCategoryId' => ['sometimes', 'nullable', 'integer', Rule::exists('product_categories', 'id')],
 
             // Spec 0439: scopes an `opportunities`/`quotes`/`work-orders` export to
             // the parent category of the menu page it starts from.
@@ -184,9 +193,10 @@ class CreateExportRequest extends FormRequest
             $domain = (string) $this->route('domain');
             $definition = app(TableRegistry::class)->resolve($domain);
 
-            // Spec 0439: the `attr.*` columns of a parent category page are allowed too.
-            if ($definition instanceof ProductCategoryScopable && is_numeric($this->input('productCategoryBranchId'))) {
-                $definition->scopeToProductCategoryBranch((int) $this->input('productCategoryBranchId'));
+            // The `attr.*` columns of a category tab (spec 0439: or of a parent category page) are allowed too.
+            if ($definition instanceof ProductCategoryScopable) {
+                $definition->scopeToProductCategory($this->numericInput('productCategoryId'));
+                $definition->scopeToProductCategoryBranch($this->numericInput('productCategoryBranchId'));
             }
 
             if ($definition instanceof FilterScopedAttributeColumns) {
@@ -198,5 +208,16 @@ class CreateExportRequest extends FormRequest
         }
 
         return $this->resolvedDefinition;
+    }
+
+    /**
+     * A raw scope input coerced to int, read before `validated()` exists
+     * (the definition is scoped while the rules are built).
+     */
+    private function numericInput(string $key): ?int
+    {
+        $value = $this->input($key);
+
+        return is_numeric($value) ? (int) $value : null;
     }
 }

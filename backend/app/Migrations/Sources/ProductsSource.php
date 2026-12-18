@@ -50,6 +50,10 @@ use RuntimeException;
  * `old_source` (spec 0174, D-4) is always `services`: CostProductsSource
  * imports other legacy tables whose ids overlap, so idempotence is keyed on
  * (old_source, old_id), never on `old_id` alone.
+ *
+ * `spec_service` (spec 0464, D-10) is the legacy service code WeA filters the
+ * commesse by, stored as `legacy_service_code` (an integer, or null). The products
+ * imported before it are filled by the one-shot ProductLegacyServiceCodeSeeder.
  */
 class ProductsSource extends AbstractMigrationSource
 {
@@ -119,6 +123,7 @@ class ProductsSource extends AbstractMigrationSource
             ['id' => 'vat_rate_id', 'label' => 'VAT rate (external id)', 'type' => 'number'],
             ['id' => 'supplier_id', 'label' => 'Supplier (external id, preview only)', 'type' => 'number'],
             ['id' => 'folder', 'label' => 'Folder (product typology)', 'type' => 'string'],
+            ['id' => 'spec_service', 'label' => 'Service code (WeA)', 'type' => 'number'],
         ];
     }
 
@@ -146,6 +151,7 @@ class ProductsSource extends AbstractMigrationSource
             'vat_rate_id' => $record['vat_rate_id'] ?? null,
             'supplier_id' => $record['supplier_id'] ?? null,
             'folder' => $record['folder'] ?? null,
+            'spec_service' => $record['spec_service'] ?? null,
         ];
     }
 
@@ -178,9 +184,20 @@ class ProductsSource extends AbstractMigrationSource
 
         $product->old_id = $externalId;
         $product->old_source = self::OLD_SOURCE;
+        $product->legacy_service_code = $this->serviceCode($record);
         $product->save();
 
         return MigrationRowOutcome::created($warnings, $product);
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     */
+    private function serviceCode(array $record): ?int
+    {
+        $code = $record['spec_service'] ?? null;
+
+        return is_numeric($code) ? (int) $code : null;
     }
 
     /**

@@ -20,6 +20,12 @@ export const notesKeys = {
    */
   list: (entityType: string, entityId: number, quoteScope: NoteQuoteScope = 'all') =>
     [...notesKeys.lists(entityType, entityId), { quoteScope }] as const,
+  /**
+   * Spec 0466: the record card of the dialog. Outside `lists`, so writing a
+   * note never refetches it.
+   */
+  subject: (entityType: string, entityId: number, quoteId: number | null) =>
+    ['notes-subject', entityType, entityId, { quoteId }] as const,
   /** Spec 0353: idratazione dei flag degli utenti gia' menzionati in una nota in modifica (`scope=extended`). */
   mentionHydration: (entityType: string, entityId: number, ids: number[]) =>
     ['notes-mention-hydration', entityType, entityId, ids] as const,

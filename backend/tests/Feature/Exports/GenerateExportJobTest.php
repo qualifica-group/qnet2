@@ -7,7 +7,7 @@ use App\Jobs\GenerateExportJob;
 use App\Models\BusinessFunction;
 use App\Models\ExportRun;
 use App\Models\User;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
@@ -18,7 +18,7 @@ uses(RefreshDatabase::class);
 
 function runGenerateExportJob(ExportRun $run): void
 {
-    (new GenerateExportJob($run->id))->handle(app(ExportService::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 }
 
 function csvRows(string $csv): array
@@ -187,6 +187,8 @@ it('writes a valid, re-openable .xlsx file (streaming writer)', function () {
     expect($values)->toBe([['Name'], ['Sales']]);
 });
 
+// Spec 0465 (REQUIREMENT CHANGED): the generator absorbs the error (logged) to end the run and tell its author,
+// instead of letting it out of the job.
 it('moves the run to failed on an unhandled exception (e.g. unknown domain)', function () {
     config(['tables.definitions' => []]);
     Storage::fake('local');
@@ -198,7 +200,10 @@ it('moves the run to failed on an unhandled exception (e.g. unknown domain)', fu
         'state' => ['columns' => [['colId' => 'name', 'header' => 'Name']]],
     ]);
 
-    expect(fn () => runGenerateExportJob($run))->toThrow(Exception::class);
+    runGenerateExportJob($run);
 
-    expect($run->fresh()->status)->toBe(ExportStatus::Failed);
+    expect($run->fresh())
+        ->status->toBe(ExportStatus::Failed)
+        ->error_message->toBe(__('exports.failed_message'))
+        ->file_path->toBeNull();
 });

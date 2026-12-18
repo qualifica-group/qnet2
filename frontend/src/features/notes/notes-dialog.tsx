@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { NoteSubjectCard } from '@/features/notes/note-subject-card'
 import { NotesSection } from '@/features/notes/notes-section'
 
 export interface NotesDialogProps {
@@ -74,6 +75,7 @@ export function NotesDialog({
             </DialogDescription>
           </div>
         </DialogHeader>
+        <NoteSubjectCard entityType={entityType} entityId={entityId} quoteId={lockedQuoteId} />
         {context ? <div className="border-b bg-surface px-5 py-2 text-xs">{context}</div> : null}
         {entityId !== null ? (
           <div className="max-h-[70vh] overflow-y-auto rounded-b-lg px-5 py-4">

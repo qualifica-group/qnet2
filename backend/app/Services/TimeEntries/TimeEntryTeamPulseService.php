@@ -10,6 +10,7 @@ use App\DataObjects\TimeEntries\TimeEntryTeamMemberData;
 use App\Models\BusinessFunction;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Rules\TimeEntryNote;
 use App\Services\Absences\Calendar\PersonNonWorkingDays;
 use App\Services\Absences\Calendar\PersonWorkCalendar;
 use Illuminate\Support\Collection;
@@ -221,6 +222,29 @@ final class TimeEntryTeamPulseService
                 'tracked_days' => $trackedDays,
             ],
             primaryCluster: $this->clusterCalculator->calculate($workingEntries, $trackedMinutes)[0] ?? null,
+            activity: $this->activity($entries),
         );
+    }
+
+    /**
+     * Spec 0460, D-6: how the member filled in the segnatempo, over EVERY day
+     * of the period (a Saturday voce still has to carry its note).
+     *
+     * @param  Collection<int, TimeEntry>  $entries
+     * @return array{tracked_minutes: int, tracked_days: int, entry_count: int, work_order_entry_count: int, work_order_entry_percentage: int|null, missing_note_count: int}
+     */
+    private function activity(Collection $entries): array
+    {
+        $entryCount = $entries->count();
+        $workOrderEntryCount = $entries->whereNotNull('work_order_id')->count();
+
+        return [
+            'tracked_minutes' => (int) $entries->sum('minutes'),
+            'tracked_days' => $entries->map(static fn (TimeEntry $entry): string => $entry->date->format('Y-m-d'))->unique()->count(),
+            'entry_count' => $entryCount,
+            'work_order_entry_count' => $workOrderEntryCount,
+            'work_order_entry_percentage' => $entryCount > 0 ? (int) round($workOrderEntryCount / $entryCount * 100) : null,
+            'missing_note_count' => $entries->filter(static fn (TimeEntry $entry): bool => $entry->requiresNote() && ! TimeEntryNote::isComplete($entry->notes))->count(),
+        ];
     }
 }

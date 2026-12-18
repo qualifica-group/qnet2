@@ -20,24 +20,36 @@ use Illuminate\Support\Facades\DB;
 /**
  * Saves the payment data of one commessa line (spec 0201, D-3/D-11) or of
  * several at once (spec 0333): the record is created on the first save, only
- * the submitted keys change. When the status moves from a non-deliverable (or
- * empty) one to one that allows delivery, the commessa's supervisors and
- * participants are notified (D-4/D-13), never the actor, once per user: a bulk
- * save sends ONE notification listing every line that became deliverable.
+ * the submitted keys change. Every status change is written as one note on
+ * the commessa (WorkOrderPaymentStatusNote, user request 2026-12-17). When the
+ * status moves from a non-deliverable (or empty) one to one that allows
+ * delivery, the commessa's supervisors and participants are notified
+ * (D-4/D-13), never the actor, once per user: a bulk save sends ONE
+ * notification listing every line that became deliverable.
  */
 final class WorkOrderLinePaymentWriter
 {
+    public function __construct(private readonly WorkOrderPaymentStatusNote $statusNote) {}
+
     public function handle(WorkOrder $workOrder, QuoteLine $line, UpdateWorkOrderLinePaymentData $data, User $actor): WorkOrderLinePayment
     {
-        // Step 1: apply only the submitted keys
-        [$payment, $becameDeliverable] = $this->apply($workOrder, $line, $data);
+        return DB::transaction(function () use ($workOrder, $line, $data, $actor): WorkOrderLinePayment {
+            // Step 1: apply only the submitted keys
+            [$payment, $previousStatusId] = $this->apply($workOrder, $line, $data);
+            $statusId = $payment->work_order_payment_status_id;
 
-        // Step 2: tell the team when the line just became deliverable
-        if ($becameDeliverable) {
-            $this->notifyDeliverable($workOrder, collect([$line]), $payment, $actor);
-        }
+            // Step 2: the status change in the commessa's notes
+            if ($previousStatusId !== $statusId) {
+                $this->statusNote->record($workOrder, [$this->change($line, $previousStatusId, $statusId)], $actor);
+            }
 
-        return $payment;
+            // Step 3: tell the team when the line just became deliverable
+            if ($this->becameDeliverable($previousStatusId, $statusId)) {
+                $this->notifyDeliverable($workOrder, collect([$line]), $payment, $actor);
+            }
+
+            return $payment;
+        });
     }
 
     /**
@@ -48,20 +60,29 @@ final class WorkOrderLinePaymentWriter
     public function handleMany(WorkOrder $workOrder, Collection $lines, UpdateWorkOrderLinePaymentData $data, User $actor): void
     {
         DB::transaction(function () use ($workOrder, $lines, $data, $actor): void {
-            // Step 1: apply the keys line by line, keeping the lines that just became deliverable
+            // Step 1: apply the keys line by line, keeping the status changes and the lines that just became deliverable
+            $changes = [];
             $deliverable = collect();
             $payment = null;
 
             foreach ($lines as $line) {
-                [$saved, $becameDeliverable] = $this->apply($workOrder, $line, $data);
+                [$saved, $previousStatusId] = $this->apply($workOrder, $line, $data);
+                $statusId = $saved->work_order_payment_status_id;
 
-                if ($becameDeliverable) {
+                if ($previousStatusId !== $statusId) {
+                    $changes[] = $this->change($line, $previousStatusId, $statusId);
+                }
+
+                if ($this->becameDeliverable($previousStatusId, $statusId)) {
                     $deliverable->push($line);
                     $payment = $saved;
                 }
             }
 
-            // Step 2: one notification for all of them
+            // Step 2: one note for every status change
+            $this->statusNote->record($workOrder, $changes, $actor);
+
+            // Step 3: one notification for all the deliverable lines
             if ($payment !== null) {
                 $this->notifyDeliverable($workOrder, $deliverable, $payment, $actor);
             }
@@ -69,7 +90,7 @@ final class WorkOrderLinePaymentWriter
     }
 
     /**
-     * @return array{0: WorkOrderLinePayment, 1: bool} the saved record and whether it just became deliverable
+     * @return array{0: WorkOrderLinePayment, 1: ?int} the saved record and its status before the save
      */
     private function apply(WorkOrder $workOrder, QuoteLine $line, UpdateWorkOrderLinePaymentData $data): array
     {
@@ -77,11 +98,24 @@ final class WorkOrderLinePaymentWriter
             'work_order_id' => $workOrder->id,
             'quote_line_id' => $line->id,
         ]);
-        $wasDeliverable = $this->isDeliverable($payment->work_order_payment_status_id);
+        $previousStatusId = $payment->work_order_payment_status_id;
 
         $payment->fill($data->attributes())->save();
 
-        return [$payment, ! $wasDeliverable && $this->isDeliverable($payment->work_order_payment_status_id)];
+        return [$payment, $previousStatusId];
+    }
+
+    /**
+     * @return array{product_id: ?int, from: ?int, to: ?int}
+     */
+    private function change(QuoteLine $line, ?int $from, ?int $to): array
+    {
+        return ['product_id' => $line->product_id, 'from' => $from, 'to' => $to];
+    }
+
+    private function becameDeliverable(?int $previousStatusId, ?int $statusId): bool
+    {
+        return ! $this->isDeliverable($previousStatusId) && $this->isDeliverable($statusId);
     }
 
     private function isDeliverable(?int $statusId): bool

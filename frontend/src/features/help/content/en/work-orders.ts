@@ -307,6 +307,10 @@ const guide: HelpGuide = {
           type: 'note',
           text: 'Payment statuses are configured in **Work order payment statuses**. When a line moves to a status flagged **Can be delivered**, the work order supervisors and participants (except whoever made the change) receive a bell notification and a **Payment status OK** email with the client company name. Payment data can also be edited on a completed or closed work order.',
         },
+        {
+          type: 'paragraph',
+          text: 'Every **Payment status** change stays in the work order **Notes**: a note is written automatically in your name, "Payment status changed:", listing product, previous status and new status (for example Quality consultancy: Deposit → **Paid**). A bulk change writes a single note with every changed product; the payment agreement and the unpaid flag write no notes.',
+        },
       ],
     },
     {
@@ -394,7 +398,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'When a request is still pending, the window shows **Last request on** and the date: another one cannot be sent and **Send request** stays disabled. A work order generates its requests only once: once they are fulfilled no new ones can be generated.',
+          text: 'A work order generates its requests only once. When a request is still pending, the window shows **Last request on** and the date; once it is fulfilled it shows **Proforma requested on** with the date and **already issued**. Either way another one cannot be sent and **Send request** stays disabled.',
         },
         {
           type: 'tip',

@@ -26,9 +26,8 @@ use App\RequestManagement\RequestModule;
  * are IDENTICAL whatever the format: only the writer changes (user directive
  * 2026-09-08, csv or xlsx).
  *
- * Invoked by GenerateRequestManagementReportJob, which has already frozen
- * the actor (Auth::setUser) and the locale (App::setLocale) before calling
- * this.
+ * Invoked by RequestManagementReportExport, run by ExportRunGenerator, which
+ * has already set the actor (Auth::setUser) and the locale (App::setLocale).
  *
  * $operators (spec 0108) and $sites (spec 0112) are the LAST, optional
  * parameters of both entry points, and a null normalises to the filter's own
@@ -37,7 +36,7 @@ use App\RequestManagement\RequestModule;
  * always did (0108 D-2/AC-014, 0112 D-4/AC-013).
  *
  * Spec 0130: $module is the LAST, defaulted (RequestModule::Requests)
- * parameter of both entry points too — GenerateRequestManagementReportJob
+ * parameter of both entry points too — RequestManagementReportExport
  * reads it off the run's own frozen state (absent = Requests, same
  * optional-key convention as $operators/$sites above) and hands it straight
  * through to rows()/generate(), which pass it on to ReportBranchRowsBuilder

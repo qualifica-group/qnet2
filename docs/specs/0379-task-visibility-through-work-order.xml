@@ -15,6 +15,7 @@
     D-7 Prestazioni: chi vede un sottoinsieme di commesse riceve i Task del tier dentro la stessa UNION della membership (un solo `whereIn` su `tasks.id`, indice `work_order_id`); chi le vede tutte (`work-orders.viewAll` o competenza "tutte le categorie") riceve il ramo `is_private = false AND work_order_id IS NOT NULL`, come oggi `tasks.viewAll`.
     D-8 Coerenza menzioni (spec 0101 D-5): sui Task non privati di una commessa sono menzionabili anche i lettori della commessa secondo WorkOrderNotable, purche' abbiano `tasks.view`. Stesso perimetro di WorkOrderNotable (senza il tier competenza).
     D-9 Filtro "Assegnazione": l'opzione "Tutti i visibili" compare anche a chi ha `work-orders.view`.
+    D-10 Prestazioni, 2026-12-11 (copia di produzione, MySQL 8.4): chi vede almeno `tasks.work_order_tier_scan_threshold` commesse (5000; oltre il limite degli id in linea sempre) riceve il tier come condizione sulla riga (`is_private = false AND work_order_id IN (...)`), non dentro la UNION: raccogliere ~380k id e rileggerli uno a uno costava 1,5-1,8 s per query, la lettura sequenziale 0,35 s. Il ramo largo (questo, `tasks.viewAll`, tutte le commesse) sta PRIMA della UNION nell'OR, che MySQL valuta da sinistra. Il filtro dei task radice (`TaskTreeScope::whereRoot`, elenco ad albero e statistiche) ignora gli indici su `parent_task_id`: le radici sono il 94% della tabella ma InnoDB stima al massimo meta' tabella da un indice, e MySQL le leggeva riga per riga (0,84 s contro 0,23 s). Stesse righe in ogni caso.
   </context>
 
   <contract>

@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\DataObjects\TimeEntries\DayAbsenceData;
 use App\DataObjects\TimeEntries\TimeEntryDaySummaryData;
+use App\Models\TimeEntry;
+use App\Services\TimeEntries\TimeEntryCostCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,6 +19,19 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TimeEntryDaySummaryResource extends JsonResource
 {
+    /** @var array<int, int|null>|null by entry id; null = the actor may not see costs (spec 0460 D-4) */
+    private ?array $costs = null;
+
+    /**
+     * @param  array<int, int|null>|null  $costs
+     */
+    public function withCosts(?array $costs): static
+    {
+        $this->costs = $costs;
+
+        return $this;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -37,7 +52,10 @@ class TimeEntryDaySummaryResource extends JsonResource
             'status' => $day->status->value,
             'day_note' => $day->dayNote,
             'closure' => $day->closure,
-            'entries' => TimeEntryResource::collection($day->entries),
+            'entries' => $day->entries->map(fn (TimeEntry $entry): TimeEntryResource => $this->costs === null
+                ? new TimeEntryResource($entry)
+                : (new TimeEntryResource($entry))->withCost($this->costs[$entry->id] ?? null))->values()->all(),
+            'cost' => $this->when($this->costs !== null, fn (): array => TimeEntryCostCalculator::summarize($day->entries, $this->costs ?? [])),
             'absences' => array_map(static fn (DayAbsenceData $absence): array => [
                 'id' => $absence->id,
                 'absence_type_name' => $absence->absenceTypeName,

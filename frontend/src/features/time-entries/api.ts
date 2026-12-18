@@ -8,7 +8,7 @@
 
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import { filenameFromContentDisposition } from '@/lib/download'
+import type { ExportRun, ExportRunDetail } from '@/features/exports/types'
 import type {
   ActiveUsersTimeEntriesExportParams,
   CreateTaskTimeEntryPayload,
@@ -138,79 +138,30 @@ export async function createTaskTimeEntry(
   return data.data
 }
 
-/** Fallback filename when the response carries no `Content-Disposition` header. */
-function fallbackFilteredExportFileName(params: FilteredTimeEntriesExportParams): string {
-  return `segnatempo_${params.date_from ?? ''}_${params.date_to ?? ''}.xlsx`
-}
-
-/** Fallback filename for the monthly report (mirrors the backend's own naming, D-12). */
-function fallbackMonthlyExportFileName(params: MonthlyTimeEntriesExportParams): string {
-  return `report_segnatempo_${params.year}${String(params.month).padStart(2, '0')}.xlsx`
-}
-
-/** Fallback filename for the filtered report of all users (spec 0444). */
-function fallbackActiveUsersExportFileName(params: ActiveUsersTimeEntriesExportParams): string {
-  return `report_filtrato_tutti_utenti_${params.date_from ?? ''}_${params.date_to ?? ''}.xlsx`
-}
-
-/**
- * Downloads the filtered report of all active users (`GET /api/time-entries/exports/active-users`,
- * spec 0444): every dashboard filter but the user, days after today excluded by the backend.
- */
-export async function fetchActiveUsersTimeEntriesExport(
+/** Starts the filtered report of all active users (spec 0444): every dashboard filter but the user. */
+export async function startActiveUsersTimeEntriesExport(
   params: ActiveUsersTimeEntriesExportParams,
-): Promise<{ blob: Blob; fileName: string }> {
-  const response = await apiClient.get<Blob>('/time-entries/exports/active-users', {
-    params,
-    ...ARRAY_PARAMS_CONFIG,
-    responseType: 'blob',
-  })
-  const fileName =
-    filenameFromContentDisposition(response.headers['content-disposition']) ??
-    fallbackActiveUsersExportFileName(params)
-  return { blob: response.data, fileName }
+): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/time-entries/exports/active-users', params)
+  return data.data.export_run
+}
+
+/** Starts the filtered xlsx export (D-12): a single user, one row per time entry, every dashboard filter applied. */
+export async function startFilteredTimeEntriesExport(params: FilteredTimeEntriesExportParams): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/time-entries/exports/filtered', params)
+  return data.data.export_run
 }
 
 /**
- * Downloads the filtered xlsx export (`GET /api/time-entries/exports/filtered`, D-12): a
- * single user, one row per time entry, every dashboard filter applied (D-3 b).
- * Returns the blob and its filename; the caller triggers the actual save
- * (`saveBlob` from `@/lib/download`) so it controls the success toast timing.
+ * Starts the monthly xlsx report (D-12): ignores the dashboard filters, one
+ * sheet per user. `user_ids` omitted = every user with a time entry that month.
  */
-export async function fetchFilteredTimeEntriesExport(
-  params: FilteredTimeEntriesExportParams,
-): Promise<{ blob: Blob; fileName: string }> {
-  const response = await apiClient.get<Blob>('/time-entries/exports/filtered', {
-    params,
-    ...ARRAY_PARAMS_CONFIG,
-    responseType: 'blob',
-  })
-  const fileName =
-    filenameFromContentDisposition(response.headers['content-disposition']) ??
-    fallbackFilteredExportFileName(params)
-  return { blob: response.data, fileName }
-}
-
-/**
- * Downloads the monthly xlsx report (`GET /api/time-entries/exports/monthly`, D-12): ignores
- * the dashboard filters, one sheet per user. `user_ids` omitted = every user
- * with a time entry that month.
- */
-export async function fetchMonthlyTimeEntriesExport(
-  params: MonthlyTimeEntriesExportParams,
-): Promise<{ blob: Blob; fileName: string }> {
+export async function startMonthlyTimeEntriesExport(params: MonthlyTimeEntriesExportParams): Promise<ExportRun> {
   const { month, year, user_ids } = params
-  const response = await apiClient.get<Blob>('/time-entries/exports/monthly', {
-    params: {
-      month,
-      year,
-      ...(user_ids && user_ids.length > 0 ? { user_ids } : {}),
-    },
-    ...ARRAY_PARAMS_CONFIG,
-    responseType: 'blob',
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/time-entries/exports/monthly', {
+    month,
+    year,
+    ...(user_ids && user_ids.length > 0 ? { user_ids } : {}),
   })
-  const fileName =
-    filenameFromContentDisposition(response.headers['content-disposition']) ??
-    fallbackMonthlyExportFileName(params)
-  return { blob: response.data, fileName }
+  return data.data.export_run
 }

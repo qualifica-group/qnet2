@@ -13,6 +13,8 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number; date: string; 
     user: { id: 1, name: 'Utente' },
     title: 'Task',
     task_type: { id: 1, name: 'Attività', color: 'sky', icon: null },
+    // REQUIREMENT CHANGED (spec 0460): task_category is part of the entry contract.
+    task_category: null,
     start_time: null,
     end_time: null,
     notes: null,
@@ -20,10 +22,12 @@ function buildEntry(overrides: Partial<TimeEntry> & { id: number; date: string; 
     opportunity: null,
     work_order: null,
     task: null,
+    // REQUIREMENT CHANGED (spec 0462): owns_task is part of the entry contract.
+    owns_task: false,
     work_order_stage: null,
     created_at: '2026-09-14T10:00:00Z',
     updated_at: '2026-09-14T10:00:00Z',
-    permissions: { update: true, delete: true },
+    permissions: { view: true, update: true, delete: true },
     ...overrides,
   }
 }

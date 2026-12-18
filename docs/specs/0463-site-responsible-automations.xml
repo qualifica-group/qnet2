@@ -38,6 +38,11 @@
       "Offerta validata da: ..."; "Verifica Pagamento ISO" = "Bisogna effettuare una verifica sul cliente: ..." /
       "Per la commessa in lavorazione n. ..." / titolo commessa.
     - D-5 RDA resta al responsabile della funzione aziendale (spec 0208); nessun ticket in qnet-2.
+    - D-8 (REQUIREMENT CHANGED 2026-12-17, segnalazione di Consiglia Cosentino) "Nuovo contratto da
+      validare" raggiunge solo il responsabile che puo' aprire il contratto (policy `view`: permesso
+      `contracts.view` + visibilita' del record, spec 0316/0340). Prima partiva a entrambi i
+      responsabili: sulle sedi HQ 17/40/43 le due validatrici ISO (solo `viewCompetence`) ricevevano
+      ogni contratto del gruppo, non lo potevano aprire e l'email ne mostrava comunque la scheda.
   </context>
 
   <scope>
@@ -76,7 +81,7 @@
   </data_contract>
 
   <acceptance>
-    <ac id="AC-001">Alla nascita del contratto i due Responsabili validazione contratti della sede dell'offerta ricevono la notifica; non l'autore, non un utente disattivato, nessuno se la sede o i campi sono vuoti; nessuna notifica sotto import.</ac>
+    <ac id="AC-001">Alla nascita del contratto i due Responsabili validazione contratti della sede dell'offerta ricevono la notifica, solo se possono aprire il contratto (D-8); non l'autore, non un utente disattivato, nessuno se la sede o i campi sono vuoti; nessuna notifica sotto import.</ac>
     <ac id="AC-002">Un evento di riga o un'email di stato con `site_responsibles` raggiunge i responsabili indicati della sede del record (Offerta, Commessa), senza doppioni con gli altri destinatari.</ac>
     <ac id="AC-003">`site_responsibles` con chiavi sconosciute o ripetute e' rifiutato (422); da solo basta come destinatario.</ac>
     <ac id="AC-004">Il one-shot sostituisce Pasquale Persico con Bernadetta Romano; rieseguirlo non cambia nulla.</ac>

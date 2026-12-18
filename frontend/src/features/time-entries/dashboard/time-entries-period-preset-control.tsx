@@ -42,7 +42,7 @@ export function TimeEntriesPeriodPresetControl({
     <div className={className}>
       <div
         aria-label={t('timeEntries.period.presetGroupLabel')}
-        className="hidden items-center rounded-md border border-field-border bg-field p-1 md:inline-flex"
+        className="hidden items-center rounded-md border border-field-border bg-field p-0.5 md:inline-flex"
         role="tablist"
       >
         {PERIOD_PRESET_OPTIONS.map((option) => {
@@ -56,7 +56,7 @@ export function TimeEntriesPeriodPresetControl({
               variant="ghost"
               onClick={() => onChange(option.value)}
               className={cn(
-                'h-8 gap-1.5 rounded-sm px-3 text-xs transition-colors',
+                'h-6 gap-1.5 rounded-sm px-2.5 text-xs transition-colors',
                 selected
                   ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -74,7 +74,7 @@ export function TimeEntriesPeriodPresetControl({
           onValueChange={(next) => onChange(next as TimeEntriesPeriodUnit)}
           value={value ?? undefined}
         >
-          <SelectTrigger className="h-10 w-full bg-field">
+          <SelectTrigger className="w-full bg-field text-xs data-[size=sm]:h-7" size="sm">
             {selectedOption ? (
               <span className="flex items-center gap-2">
                 <selectedOption.icon className="size-3.5" aria-hidden="true" />

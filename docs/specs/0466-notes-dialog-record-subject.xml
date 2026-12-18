@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Spec 0466 - Popup delle note: scheda del record su cui si sta scrivendo.
+  Richiesta utente 2026-12-17: dal popup aperto da una tabella l'operatore non ricorda a quale
+  pratica, task, opportunita' stia scrivendo; vuole vedere le info del record, anagrafica e referente.
+-->
+<spec id="0466-notes-dialog-record-subject" status="approved" owner="utente" date="2026-12-17">
+
+  <goal>
+    Il popup delle note (`NotesDialog`, aperto dalle righe delle tabelle) mostra, sotto il titolo, una
+    scheda compatta del record ospite: nome/codice, stato, anagrafica, referente con telefono ed email e
+    le pratiche collegate, cosi' l'operatore sa sempre su quale record sta scrivendo.
+  </goal>
+
+  <context>
+    <item>`NotesDialog` (`frontend/src/features/notes/notes-dialog.tsx`) e' montato da 11 punti (task, opportunita', offerte, gestione richieste, anagrafiche, referenti, RDA, richieste proforma, pannelli dell'anagrafica). Oggi mostra solo "Note" o il codice dell'offerta.</item>
+    <item>Ogni modulo ha gia' un descrittore `NotableEntity` registrato in `config/notes.php` (spec 0052 D-9); la scheda segue lo stesso schema: la descrive il modulo, il componente note resta agnostico (AC-021 della 0052).</item>
+  </context>
+
+  <decisions>
+    <d id="D-1">Endpoint dedicato `GET /api/notes/subject`, non un blocco nel `meta` della lista: la scheda serve solo al popup (la pagina di dettaglio mostra gia' il record) e la lista non paga la query in piu'.</d>
+    <d id="D-2">Capacita' opzionale `App\Notes\Contracts\DescribesNoteSubject` sul descrittore (stesso schema di `EnlistsMentionedUsers`). Un modulo che non la implementa risponde con il solo titolo (`label()`) e nessun campo.</d>
+    <d id="D-3">Il backend manda chiavi fisse, il frontend le traduce (i18n IT/EN). Un campo vuoto non viene inviato. Le date viaggiano Y-m-d e le formatta il frontend.</d>
+    <d id="D-4">Autorizzazione: la stessa lettura delle note (`authorizeRead`): 403 se non si leggono le note del record. Telefono ed email di un referente compaiono solo a chi ha `referents.view`; quelli di un'anagrafica solo a chi ha `registries.view` (sono dati personali, non vanno oltre i permessi delle rispettive anagrafiche).</d>
+    <d id="D-5">Contatti = il telefono e l'email principali della scheda anagrafica (`personal_data.contacts`, `is_primary`), altrimenti il primo di quel tipo.</d>
+    <d id="D-6">Task: anagrafica e referente sono quelli del task; se mancano, quelli dell'opportunita' collegata, poi (solo anagrafica) quelli della commessa collegata.</d>
+    <d id="D-7">Nessun link verso altre pagine del gestionale. Telefono ed email sono cliccabili (`tel:`/`mailto:`, rev. 2026-12-17, richiesta utente "come i migliori CRM").</d>
+    <d id="D-8">Gli stati (`status`, `quote_status`) portano il token colore salvato sullo stato (`color`), resi con `WorkflowStatusBadge` come nelle griglie (rev. 2026-12-17).</d>
+    <d id="D-9">Resa (rev. 2026-12-17): card in rilievo con riquadro icona del tipo di record, etichetta del tipo, titolo, badge di stato; i campi come "highlights" (icona, etichetta piccola, valore), il referente con avatar a iniziali.</d>
+  </decisions>
+
+  <scope>
+    <in>
+      <item>Backend: endpoint, contratto `DescribesNoteSubject`, implementazione per tutti gli 8 slug di `config/notes.php`.</item>
+      <item>Frontend: scheda in `NotesDialog` per ogni host, guide in-app IT/EN.</item>
+    </in>
+    <out>
+      <item>La sezione Note nella pagina di dettaglio del record (il record e' gia' visibile).</item>
+      <item>Link alla pratica/anagrafica dalla scheda.</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/notes/subject">
+      <request>`entity_type` (slug registrato, obbligatorio), `entity_id` (int, obbligatorio), `quote_id` (int, facoltativo: l'offerta su cui il popup e' bloccato; deve appartenere al record).</request>
+      <response status="200">`{ success, message, data: { title: string, fields: Array&lt;{ key: string, value: string, color?: string }&gt; } }` (`color` solo sugli stati che ne hanno uno, D-8)</response>
+      <response status="403">Non si leggono le note del record.</response>
+      <response status="404">Record inesistente.</response>
+      <response status="422">`entity_type` non registrato, `entity_id` mancante, `quote_id` che non appartiene al record.</response>
+    </endpoint>
+    <field_keys>
+      `status`, `due_date` (Y-m-d), `quote`, `quote_status`, `opportunity`, `work_order`, `registry`, `vat_number`,
+      `phone`, `email` (contatti del record stesso), `referent`, `referent_phone`, `referent_email`, `supplier`,
+      `customer`, `registries` (anagrafiche di un referente, max 3, separate da virgola).
+    </field_keys>
+    <per_slug>
+      <item>`request-management`, `enrollee-management` (Opportunita'): title = nome; `quote`, `quote_status` (solo con `quote_id`); `registry`; `referent` + contatti.</item>
+      <item>`tasks`: title = titolo; `status`; `due_date` (`end_date`); `opportunity`; `work_order`; `registry`; `referent` + contatti (D-6).</item>
+      <item>`work-orders`: title = "COM — titolo"; `status`; `quote`; `registry`; `referent` (dell'opportunita' dell'offerta) + contatti.</item>
+      <item>`proforma-requests`: title = "COM — titolo"; `quote`; `registry` (della commessa); `supplier`.</item>
+      <item>`purchase-requests`: title = "RDA n — oggetto"; `customer`; `work_order`.</item>
+      <item>`registries`: title = ragione sociale; `vat_number`; `phone`; `email`; `referent` (principale) + contatti.</item>
+      <item>`referents`: title = nome; `phone`; `email`; `registries`.</item>
+    </per_slug>
+  </data_contract>
+
+  <acceptance>
+    <ac id="AC-001">Per ogni slug l'endpoint restituisce titolo e campi elencati in `per_slug`, senza campi vuoti.</ac>
+    <ac id="AC-002">Chi non legge le note del record riceve 403; record inesistente 404; slug sconosciuto o `quote_id` di un'altra opportunita' 422.</ac>
+    <ac id="AC-003">Senza `referents.view` la scheda non contiene `referent_phone`/`referent_email` (il nome del referente resta).</ac>
+    <ac id="AC-004">Il popup mostra la scheda tradotta sotto il titolo; durante il caricamento o in errore il thread resta utilizzabile.</ac>
+    <ac id="AC-005">Nessun N+1: `preventLazyLoading` attivo nei test.</ac>
+  </acceptance>
+
+</spec>

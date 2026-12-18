@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, type ReactNode } from 'react'
+import { forwardRef, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { apiErrorMessage } from '@/lib/forbidden-message'
@@ -160,6 +160,8 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       ref,
     )
 
+    const [exportOpen, setExportOpen] = useState(false)
+
     const { filterModel } = view
     useEffect(() => {
       onFilterModelChange?.(filterModel)
@@ -250,15 +252,16 @@ export const TableView = forwardRef<TableViewHandle, TableViewProps>(
       customFilters: view.customFilters,
       canPublishFilterViews: view.canPublishFilterViews,
       canExport: view.canExport,
-      exportOpen: view.exportOpen,
-      onExportOpen: () => view.setExportOpen(true),
-      onExportOpenChange: view.setExportOpen,
+      exportOpen,
+      onExportOpen: () => setExportOpen(true),
+      onExportOpenChange: setExportOpen,
       getSearchTerm: view.toolbar.getSearchTerm,
       opportunityId,
       quoteId,
       registryId,
       referentId,
       workOrderType,
+      productCategoryId,
       productCategoryBranchId,
       selection: view.selection,
       exportMenu,

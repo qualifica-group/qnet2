@@ -100,7 +100,7 @@ const guide: HelpGuide = {
       title: 'The super-admin role',
       blocks: [
         { type: 'paragraph', text: 'The **super-admin** role is a system role with access to everything. It cannot be edited or deleted.' },
-        { type: 'list', items: ['Only a super-admin sees the super-admin role and can assign it.', 'The role cannot be taken away from the last remaining super-admin, nor can it be deleted.', 'Only a super-admin accesses the **Migrations** module.'] },
+        { type: 'list', items: ['Only a super-admin sees the super-admin role and can assign it.', 'The role cannot be taken away from the last remaining super-admin, nor can it be deleted.', 'Only a super-admin accesses the **Migrations** module, while it is switched on.'] },
       ],
     },
     {

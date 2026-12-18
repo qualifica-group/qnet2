@@ -30,6 +30,5 @@ export const attachments = {
     },
     delete: 'Impossibile eliminare il documento. Riprova.',
     download: 'Impossibile scaricare il documento. Riprova.',
-    downloadAll: 'Impossibile scaricare i documenti. Riprova.',
   },
 }

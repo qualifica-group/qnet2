@@ -13,19 +13,19 @@ const FORMATS: { format: ChartExportFormat; labelKey: string }[] = [
 /** "Export" button with the Excel / CSV choice. */
 export function ChartExportMenu() {
   const { t } = useTranslation()
-  const exportPlan = useChartExport()
+  const exporter = useChartExport()
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="bg-card" disabled={exportPlan.isPending}>
+        <Button variant="outline" size="sm" className="bg-card" disabled={exporter.isStarting}>
           <Download aria-hidden="true" />
           {t('chartOfAccounts.export.label')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {FORMATS.map(({ format, labelKey }) => (
-          <DropdownMenuItem key={format} onSelect={() => exportPlan.mutate(format)}>
+          <DropdownMenuItem key={format} onSelect={() => exporter.exportPlan(format)}>
             {t(labelKey)}
           </DropdownMenuItem>
         ))}

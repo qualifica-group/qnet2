@@ -12,7 +12,8 @@ namespace App\DataObjects\TimeEntries;
  * TimeEntryService writes these onto the model directly — never the
  * submitted `title`/`registry_id`/`opportunity_id`/`work_order_id`/
  * `task_id`/`work_order_stage_id` of TimeEntryData, which this DTO
- * supersedes by construction.
+ * supersedes by construction. `taskCategoryId` (spec 0460, D-7) is the
+ * Task's own category with a Task, the submitted one otherwise.
  */
 final readonly class ResolvedTimeEntryLinks
 {
@@ -23,5 +24,6 @@ final readonly class ResolvedTimeEntryLinks
         public ?int $workOrderId,
         public ?int $taskId,
         public ?int $workOrderStageId,
+        public ?int $taskCategoryId,
     ) {}
 }

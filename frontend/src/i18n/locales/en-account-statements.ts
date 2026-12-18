@@ -13,7 +13,6 @@ export const accountStatements = {
   loadError: 'Unable to load the data. Try again.',
   retry: 'Retry',
   tooManyRows: 'Too many rows: narrow the period.',
-  exportError: 'Export failed. Try again.',
   export: 'Export',
   filteredNotice: 'Filters active: the running balance is the real account balance, not just that of the shown rows.',
   filters: {

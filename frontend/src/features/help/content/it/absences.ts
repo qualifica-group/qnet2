@@ -16,8 +16,8 @@ const guide: HelpGuide = {
         {
           type: 'list',
           items: [
-            'Come il Segnatempo, Assenze è aperto a **tutti gli utenti**: ognuno vede le proprie assenze.',
-            'Chi è **responsabile** vede anche le assenze delle persone che gli rispondono, anche indirettamente.',
+            'Assenze è aperto solo all’**ufficio del personale** e agli **amministratori**: gli altri utenti non vedono la voce nel menu.',
+            'Chi ha accesso vede le proprie assenze e, se è **responsabile**, quelle delle persone che gli rispondono, anche indirettamente.',
             'Le assenze di **tutti** le vede solo chi ha il permesso: l’ufficio del personale e gli amministratori.',
           ],
         },

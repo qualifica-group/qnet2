@@ -52,6 +52,13 @@ namespace Database\Seeders\QualificaCatalog;
  * brackets), through QualificaTenderLayoutsRevisionSeeder. That conversion
  * keeps Word's contextual spacing: consecutive list items of one style have
  * no gap between them.
+ * The three APL layouts (`apprenticeship_contract`, `recruitment_contract`,
+ * `private_internship`) were reconverted on 2026-12-17 from their 03.12.2026
+ * revisions (new personal-data clauses in the contract and the full
+ * "Allegato A" privacy notice, with its static tables and acknowledgement
+ * forms), through QualificaAplLayoutsRevisionSeeder, with the same
+ * conventions; `recruitment_contract`, over the 200-block limit, has each run
+ * of three or more empty paragraphs as one spacer of the same height.
  *
  * Added after the first seed, each reaching an installation already seeded
  * through the QualificaAddedQuoteLayoutsSeeder one-shot: `iso_iqi`
@@ -92,16 +99,16 @@ final class QuoteDocumentLayoutCatalogue
         'pal' => ['LAYOUT PREVENTIVO PAL', 'LAYOUT_PREVENTIVO_PAL GENERICO Rev. 2.01.2026.docx'],
         'recruitment_fee_400' => ['PREVENTIVO R&S ACC. 400€', 'PROPOSTA COMM.LE RICERCA E SELEZIONE APL 2024.  400€.01.2026ocx.docx'],
         'recruitment_fee_500' => ['PREVENTIVO R&S ACC. 500€', 'PROPOSTA COMM.LE RICERCA E SELEZIONE APL 2024.  500€ocx.docx'],
-        'apprenticeship_contract' => ['Layout_CONTRATTO DI SERVIZIO DI APPRENDISTATO PROFESSIONALIZZANTE', 'Contratto di Formazione per Apprendistato agg. 16.09.2026.docx'],
+        'apprenticeship_contract' => ['Layout_CONTRATTO DI SERVIZIO DI APPRENDISTATO PROFESSIONALIZZANTE', 'Contratto di Formazione per Apprendistato agg. 03.12.2026.docx'],
         'training' => ['LAYOUT FORMAZIONE- qualifica formazione & lavoro', 'Preventivi - Qualifica Group Formazione e Lavoro Impresa Sociale Srl (2) (1).docx'],
         'recruitment_fee_500_previous' => ['PREVENTIVO R&S vecchio', 'PROPOSTA COMM.LE RICERCA E SELEZIONE APL 2024.  500€ rev.01.2026.docx'],
         'fnc_training' => ['Layout preventivo FNC_ Qualifica Group Training S.r.l.', 'Layout preventivo FNC_ Qualifica Group Training S.r.l..docx'],
         'union_agreement' => ['Layout Accordo Sindacale_ Qualifica Group Training S.r.l.', 'Layout Accordo Sindacale_ Qualifica Group Training S.r.l..docx'],
         'teaching_edujob' => ['Layout Docenze _Qualifica Group EduJob s.r.l.', 'Layout Docenze _Qualifica Group EduJob s.r.l..docx'],
-        'recruitment_contract' => ['LAYOUT PREVENTIVO R&S', 'CONTRATTO R&S - NUOVO FORMAT 09.2026.docx'],
+        'recruitment_contract' => ['LAYOUT PREVENTIVO R&S', 'CONTRATTO R&S - NUOVO FORMAT 03.12.2026.docx'],
         'training_oss' => ['LAYOUT_ FORMAZIONE OSS', 'Preventivi - FORMAZIONE OSS_ Qualifica Group Formazione e Lavoro Impresa Sociale Srl rev.01.2026.docx'],
         'training_no_instalments' => ['LAYOUT FORMAZIONE_NO RATE- qualifica formazione & lavoro', 'Preventivi - Qualifica Group Formazione e Lavoro Impresa Sociale Srl _NO RATE (1) (1).docx'],
-        'private_internship' => ['Tirocini Extracurriculari Privati', 'Proposta commerciale Tirocinio Extracurriculare Privato 09.26 .docx'],
+        'private_internship' => ['Tirocini Extracurriculari Privati', 'Proposta commerciale Tirocinio Extracurriculare Privato 03.12.2026.docx'],
         'training_academy' => ['Preventivi - Qualifica Group Academy Srl', 'Preventivi - Qualifica Group Academy Srl.docx'],
         'iso_iqi' => ['ISO_IQI', 'LAYOUT ISO_IQI.docx'],
     ];

@@ -1,7 +1,7 @@
 /**
  * Overview + Polso operativo grid (spec 0122 D-11, AC-034): the tiles panel
- * takes the wider column, the pulse panel the narrower one, matching q-net's
- * `lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]` (D-2).
+ * takes the wider column, the pulse panel the narrower one. Side by side only
+ * from `xl`, so the compact tiles never squeeze below a readable width.
  */
 
 import { cn } from '@/lib/utils'
@@ -20,7 +20,7 @@ export function TimeEntriesStatsPanels({ params, enabled = true, className }: Ti
   const { overview, isOverviewLoading, pulse, isPulseLoading } = useTimeEntriesStats({ params, enabled })
 
   return (
-    <div className={cn('grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.95fr)]', className)}>
+    <div className={cn('grid min-w-0 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]', className)}>
       <TimeEntriesOverviewTiles overview={overview} isLoading={isOverviewLoading} />
       <TimeEntriesPulsePanel pulse={pulse} isLoading={isPulseLoading} />
     </div>

@@ -11,14 +11,15 @@ const exportMock = vi.fn()
 vi.mock('@/features/absences/api', () => ({
   fetchAbsenceBalanceOverview: (params: unknown) => fetchOverviewMock(params),
   bulkSaveAbsenceAllowances: (payload: unknown) => bulkMock(payload),
-  exportAbsenceBalanceOverview: (filters: unknown, format: unknown) => exportMock(filters, format),
+  startAbsenceBalanceOverviewExport: (filters: unknown, format: unknown) => exportMock(filters, format),
 }))
 
 const toastSuccess = vi.fn()
 vi.mock('sonner', () => ({ toast: { success: (message: string) => toastSuccess(message), error: vi.fn() } }))
 
-const saveBlobMock = vi.fn()
-vi.mock('@/lib/download', () => ({ saveBlob: (blob: Blob, name: string) => saveBlobMock(blob, name) }))
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
+}))
 
 vi.mock('@/components/ui/async-paginated-select', () => ({
   AsyncPaginatedSelect: ({ resource, onChange }: { resource: string; onChange: (id: number | null) => void }) => (
@@ -140,14 +141,13 @@ describe('BalanceOverview', () => {
   })
 
   it('exports with the current filters and the chosen format', async () => {
-    exportMock.mockResolvedValue({ blob: new Blob(['x']), filename: 'saldi.xlsx' })
+    exportMock.mockResolvedValue({ status: 'completed' })
     renderOverview()
     await screen.findByRole('rowheader', { name: /Anna Rossi/ })
 
     fireEvent.click(screen.getByRole('button', { name: 'Esporta XLSX' }))
 
     await waitFor(() => expect(exportMock).toHaveBeenCalledWith({ year: PAGE.data.year }, 'xlsx'))
-    await waitFor(() => expect(saveBlobMock).toHaveBeenCalledWith(expect.any(Blob), 'saldi.xlsx'))
   })
 
   it('shows the empty state when no person matches', async () => {

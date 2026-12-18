@@ -275,3 +275,28 @@ it('keeps the commesse as a subquery past the inline limit, with the same tasks'
     expect(collect($queries)->contains(fn (string $sql): bool => str_contains($sql, 'from "tasks"') && str_contains($sql, 'from "work_orders"')))
         ->toBeTrue();
 });
+
+it('D-10 checks a wide commessa tier on the task row first, with the same tasks', function () {
+    $supervisor = workOrderTierActor();
+    foreach (['Prima', 'Seconda'] as $title) {
+        $workOrder = WorkOrder::factory()->create();
+        $workOrder->supervisors()->attach($supervisor->id);
+        workOrderTierTask($workOrder, $title);
+    }
+    workOrderTierTask($workOrder, 'Privato', private: true);
+    workOrderTierTask(WorkOrder::factory()->create(), 'Altra commessa');
+    Task::factory()->forCreator($supervisor)->create(['title' => 'Mio senza commessa']);
+    $titles = fn (User $actor): array => TaskVisibilityScope::scopeToActor(Task::query(), $actor)->orderBy('title')->pluck('title')->all();
+    $expected = ['Mio senza commessa', 'Prima', 'Seconda'];
+
+    expect($titles($supervisor))->toBe($expected);
+
+    config(['tasks.work_order_tier_scan_threshold' => 2]);
+    $wide = User::query()->findOrFail($supervisor->id);
+    $sql = TaskVisibilityScope::scopeToActor(Task::query(), $wide)->toSql();
+
+    expect($titles($wide))->toBe($expected)
+        ->and($sql)->toContain('"tasks"."work_order_id" in')
+        ->and($sql)->not->toContain('"is_private" = ? and "work_order_id" in')
+        ->and(strpos($sql, '"tasks"."work_order_id" in'))->toBeLessThan(strpos($sql, '"tasks"."id" in'));
+});

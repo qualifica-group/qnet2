@@ -98,13 +98,17 @@ class NoteMentionNotification extends Notification implements ShouldQueue
 
         // No reachable screen, no button: a CTA that lands on a 403 is worse
         // than none, and the message already says what to ask for.
+        // Subject and preheader carry the author and the note: the inbox list
+        // tells who wrote what before the email is opened (user request
+        // 2026-12-17, as the legacy "Hai una nota da ..." did).
         return RecordMail::compose(
             (new MailMessage)
-                ->subject(__('You were mentioned'))
+                ->subject(__(':author mentioned you in :label', ['author' => $this->author->name, 'label' => $this->recordLabel]))
                 ->greeting(__('Hello :name,', ['name' => $notifiable->name])),
             $this->mailLines($path, $notifiable),
             $this->details(),
             $path,
+            $this->author->name.': “'.$this->excerpt().'”',
         );
     }
 

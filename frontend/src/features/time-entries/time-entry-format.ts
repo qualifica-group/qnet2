@@ -5,6 +5,8 @@
  * through these so the hh:mm/HH:MM conventions stay in one place.
  */
 
+import { formatEuro } from '@/features/invoices/invoice-format'
+
 /** Matches a strict `HH:MM` value, hours 00-23, minutes 00-59 (D-6: no midnight crossing). */
 const TIME_VALUE_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/
 
@@ -70,4 +72,11 @@ export function computeTrackedMinutes(
   }
 
   return endMinutes - startMinutes
+}
+
+const CENTS_PER_EURO = 100
+
+/** Spec 0460 D-3: a cost in cents as it-IT EUR (`30,00 €`). */
+export function formatCostCents(cents: number): string {
+  return formatEuro(cents / CENTS_PER_EURO)
 }

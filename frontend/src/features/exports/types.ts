@@ -8,10 +8,16 @@ import type { FilterRules, WorkOrderTypeScope } from '@/features/table/types'
  */
 
 /** Lifecycle of an export run, mirrored from `App\Enums\ExportStatus`. */
-export type ExportStatus = 'processing' | 'completed' | 'failed'
+export type ExportStatus = 'processing' | 'completed' | 'failed' | 'expired'
 
 /** Output file format, mirrored from `App\Enums\ExportFormat`. */
 export type ExportFormat = 'csv' | 'xlsx'
+
+/** Format of a generated file: a run may also be a zip (attachments bundle). */
+export type ExportRunFormat = ExportFormat | 'zip'
+
+/** How a run was produced: inside the request (`sync`) or by the queued job (`async`). */
+export type ExportMode = 'sync' | 'async'
 
 /** One exported column: `colId` selects the value, `header` labels the file. */
 export interface ExportColumnInput {
@@ -32,6 +38,8 @@ export interface ExportSortModelItem {
  */
 export interface CreateExportPayload {
   format: ExportFormat
+  /** Name shown in "I miei export" (max 120 chars); omitted ⇒ the backend uses the file name. */
+  label?: string
   columns: ExportColumnInput[]
   sortModel?: ExportSortModelItem[]
   filterModel?: Record<string, unknown>
@@ -63,26 +71,40 @@ export interface CreateExportPayload {
   referentId?: number | null
   /** Row-set scope to one work order type (spec 0359 D-2); snake_case like the rows payload; a no-op for every domain but `work-orders`. */
   work_order_type?: WorkOrderTypeScope | null
+  /** Row-set scope to one single-category tab: its rows and its `attr.*` columns. */
+  productCategoryId?: number | null
   /** Row-set scope to one parent category's branch (spec 0439: a parent category menu page). */
   productCategoryBranchId?: number | null
 }
 
-/** The export run resource returned by every endpoint (`ExportRunResource`). */
+/** The export run resource returned by every start and run endpoint (spec 0465 data contract). */
 export interface ExportRun {
   id: number
   resource: string
+  label: string
   status: ExportStatus
-  format: ExportFormat
+  mode: ExportMode
+  format: ExportRunFormat
   original_filename: string
   row_count: number | null
-  /** Derived: `file_path !== null && status === 'completed'`. */
+  /** Derived: the file is still on disk (`completed`, not expired). */
   has_file: boolean
+  error_message: string | null
   created_at: string
+  completed_at: string | null
+  downloaded_at: string | null
+  expires_at: string | null
 }
 
-/** Response shape of `POST/GET /exports/{domain}[/{id}]` (envelope `data`). */
+/** Every start endpoint answers `{ export_run }` (envelope `data`). */
 export interface ExportRunDetail {
   export_run: ExportRun
+}
+
+/** Counters behind the sidebar entry: runs still being generated, and ready ones not yet downloaded. */
+export interface ExportRunsSummary {
+  processing: number
+  ready: number
 }
 
 /**

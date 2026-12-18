@@ -74,16 +74,16 @@ export function TimeEntriesPeriodNav({
   const displayLabel = periodLabel ?? fallbackLabel
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex items-center rounded-md border border-field-border bg-field p-1">
+        <div className="inline-flex items-center rounded-md border border-field-border bg-field p-0.5">
           <Button
             aria-label={t('timeEntries.period.previous')}
             type="button"
             variant="ghost"
             disabled={!navigationUnit}
             onClick={onNavigatePrevious}
-            className="h-8 rounded-sm px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="h-6 rounded-sm px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <ChevronLeft className="size-3.5" aria-hidden="true" />
           </Button>
@@ -93,25 +93,25 @@ export function TimeEntriesPeriodNav({
             variant="ghost"
             disabled={!navigationUnit}
             onClick={onNavigateNext}
-            className="h-8 rounded-sm px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="h-6 rounded-sm px-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <ChevronRight className="size-3.5" aria-hidden="true" />
           </Button>
         </div>
 
-        <div className="inline-flex h-10 min-w-0 items-center gap-2 rounded-md border border-field-border bg-field px-3 sm:min-w-[220px]">
+        <div className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md border border-field-border bg-field px-2.5 sm:min-w-[200px]">
           <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 truncate text-xs font-semibold text-foreground">{displayLabel}</span>
         </div>
 
-        <div className="inline-flex items-center rounded-md border border-field-border bg-field p-1">
+        <div className="inline-flex items-center rounded-md border border-field-border bg-field p-0.5">
           <Button
             type="button"
             variant="ghost"
             disabled={!navigationUnit || isAnchorToday}
             onClick={onNavigateToday}
             className={cn(
-              'h-8 gap-1.5 rounded-sm px-3 text-xs transition-colors',
+              'h-6 gap-1.5 rounded-sm px-2.5 text-xs transition-colors',
               !navigationUnit || isAnchorToday
                 ? 'text-muted-foreground/60'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -129,7 +129,7 @@ export function TimeEntriesPeriodNav({
           onChange={onSelectPreset}
         />
 
-        <div className="inline-flex shrink-0 items-center rounded-md border border-field-border bg-field p-1">
+        <div className="inline-flex shrink-0 items-center rounded-md border border-field-border bg-field p-0.5">
           <Popover onOpenChange={resetDraftRange}>
             <PopoverTrigger asChild>
               <Button
@@ -137,7 +137,7 @@ export function TimeEntriesPeriodNav({
                 type="button"
                 variant="ghost"
                 className={cn(
-                  'h-8 gap-2 rounded-sm px-3 text-xs transition-colors',
+                  'h-6 gap-2 rounded-sm px-2 text-xs transition-colors',
                   !navigationUnit
                     ? 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',

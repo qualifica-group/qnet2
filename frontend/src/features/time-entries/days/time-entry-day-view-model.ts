@@ -2,8 +2,8 @@
  * Pure presentation math for one `DaySummary` (spec 0122 D-7/D-14, AC-035).
  * The backend already computes `total_minutes`/`target_minutes`/
  * `utilization_percentage`/`status` — this module only derives what the
- * bar/legend need FROM the day's own `entries`: the hour scale, the target
- * line offset and the per-`task_type` segments/distribution. No React here,
+ * bar/legend need FROM the day's own `entries`: the target line offset, the
+ * gap to the target and the per-`task_type` segments/distribution. No React here,
  * so the numbers are independently testable.
  */
 
@@ -21,11 +21,6 @@ const FALLBACK_TASK_TYPE_ICON: LucideIcon = Clock
 /** Resolves a task type's stored lucide name to its component, with a stable fallback. */
 export function resolveTaskTypeIcon(icon: string | null): LucideIcon {
   return isKnownIconName(icon) ? ICON_CATALOG[icon] : FALLBACK_TASK_TYPE_ICON
-}
-
-export interface DayHourMark {
-  leftPercent: number
-  label: string
 }
 
 export interface DaySegment {
@@ -47,13 +42,14 @@ export interface DayDistributionEntry {
 
 export interface DayComposition {
   scaleCeilingMinutes: number
-  hourMarks: DayHourMark[]
   /** `null` on a `no_target` day (D-7): the vertical target line has nothing to mark. */
   targetOffsetPercent: number | null
   segments: DaySegment[]
   distribution: DayDistributionEntry[]
   /** `round(total/target*100)`, `null` when `target_minutes` is 0 (AC-035). */
   totalOverTargetPercent: number | null
+  /** Tracked minus target minutes (negative = still to go), `null` when `target_minutes` is 0. */
+  targetDeltaMinutes: number | null
 }
 
 interface TaskTypeMinutes {
@@ -72,15 +68,6 @@ function groupMinutesByTaskType(day: DaySummary): TaskTypeMinutes[] {
     })
   }
   return Array.from(totals.values()).sort((left, right) => right.minutes - left.minutes)
-}
-
-/** One tick per hour of the scale, evenly spaced left to right (`0h`..`Nh`). */
-export function buildHourMarks(scaleCeilingMinutes: number): DayHourMark[] {
-  const hourCount = Math.max(1, Math.round(scaleCeilingMinutes / 60))
-  return Array.from({ length: hourCount + 1 }, (_, index) => ({
-    leftPercent: (index / hourCount) * 100,
-    label: `${index}h`,
-  }))
 }
 
 /** Builds the bar/legend/target-line model for one day, from its `entries` (AC-035). */
@@ -108,12 +95,12 @@ export function buildDayComposition(day: DaySummary): DayComposition {
 
   return {
     scaleCeilingMinutes,
-    hourMarks: buildHourMarks(scaleCeilingMinutes),
     targetOffsetPercent:
       day.target_minutes > 0 ? Math.min(100, (day.target_minutes / scaleCeilingMinutes) * 100) : null,
     segments,
     distribution,
     totalOverTargetPercent:
       day.target_minutes > 0 ? Math.round((day.total_minutes / day.target_minutes) * 100) : null,
+    targetDeltaMinutes: day.target_minutes > 0 ? day.total_minutes - day.target_minutes : null,
   }
 }

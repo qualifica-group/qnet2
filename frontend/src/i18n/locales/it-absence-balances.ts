@@ -28,7 +28,7 @@ export const absenceBalances = {
     title: 'Saldi del personale',
     caption: 'Saldi delle assenze del personale, anno {{year}}',
     filters: {
-      function: { label: 'Funzione aziendale', placeholder: 'Tutte le funzioni', search: 'Cerca funzione', empty: 'Nessuna funzione trovata', error: 'Impossibile caricare le funzioni.' },
+      function: { label: 'Funzione aziendale', placeholder: 'Tutte le funzioni', search: 'Cerca funzione', empty: 'Nessuna funzione trovata' },
       site: { label: 'Sede operativa', placeholder: 'Tutte le sedi', search: 'Cerca sede', empty: 'Nessuna sede trovata', error: 'Impossibile caricare le sedi.' },
       search: 'Cerca una persona',
     },

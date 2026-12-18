@@ -32,6 +32,7 @@ use App\Tables\DocumentLayoutsTableDefinition;
 use App\Tables\EmailTemplatesTableDefinition;
 use App\Tables\EnasarcoParametersTableDefinition;
 use App\Tables\EnrolleeManagementTableDefinition;
+use App\Tables\ExportRunsTableDefinition;
 use App\Tables\FieldChangeRequestsTableDefinition;
 use App\Tables\FinancialAccountsTableDefinition;
 use App\Tables\InvoiceInstallmentsTableDefinition;
@@ -252,6 +253,8 @@ return [
         // spec 0150: la pagina "Notifiche", una riga per ciascuna delle
         // notifiche dell'attore (scoped in baseQuery, mai globale).
         'notifications' => NotificationsTableDefinition::class,
+        // spec 0465: "I miei export", gli export lanciati dall'attore (scoped in baseQuery).
+        'export-runs' => ExportRunsTableDefinition::class,
         // spec 0175: "Modelli email" e "Modelli documenti", le tabelle di
         // appoggio del modulo email dalla Commessa.
         'email-templates' => EmailTemplatesTableDefinition::class,

@@ -32,7 +32,6 @@ return [
         ],
     ],
     'learner_statements' => [
-        'too_many' => 'Too many work orders selected for the learners\' accounting statement (at most :max).',
         'none_eligible' => 'None of the selected work orders has a learners\' accounting statement (training category with the Formalab class chosen).',
         'unexpected_error' => 'unexpected error, details in the log',
         'columns' => [

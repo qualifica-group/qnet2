@@ -11,6 +11,7 @@ import { UiScaleProvider } from '@/features/appearance/ui-scale-provider'
 import { DateDisplayProvider } from '@/features/appearance/date-display-provider'
 import { ColorPresetProvider } from '@/features/appearance/color-preset-provider'
 import { FieldChangeRequestDialogProvider } from '@/features/field-change-requests/field-change-request-dialog'
+import { ExportFeedbackProvider } from '@/features/exports/export-feedback-provider'
 import { ConfigGate } from '@/features/config/config-gate'
 import { MaintenanceGate } from '@/features/maintenance/maintenance-gate'
 import { FullScreenLoader } from '@/components/full-screen-loader'
@@ -30,11 +31,13 @@ function App() {
                     <ConfirmDialogProvider>
                       <ContractedEditConfirmBridge />
                       <FieldChangeRequestDialogProvider>
-                        <Suspense fallback={<FullScreenLoader />}>
-                          <DateDisplayProvider>
-                            <RouterProvider router={router} />
-                          </DateDisplayProvider>
-                        </Suspense>
+                        <ExportFeedbackProvider>
+                          <Suspense fallback={<FullScreenLoader />}>
+                            <DateDisplayProvider>
+                              <RouterProvider router={router} />
+                            </DateDisplayProvider>
+                          </Suspense>
+                        </ExportFeedbackProvider>
                       </FieldChangeRequestDialogProvider>
                     </ConfirmDialogProvider>
                     <Toaster position="top-center" />

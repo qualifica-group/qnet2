@@ -25,7 +25,8 @@ export interface CompleteTaskTimeEntryPayload {
   minutes: number
   start_time?: string | null
   end_time?: string | null
-  notes?: string | null
+  /** Optional: registered from the task (spec 0462 D-13). */
+  notes: string | null
 }
 
 /**

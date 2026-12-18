@@ -46,6 +46,7 @@ class ExportRunFactory extends Factory
             'status' => ExportStatus::Completed,
             'file_path' => 'exports/'.fake()->uuid().'.csv',
             'row_count' => 3,
+            'completed_at' => now(),
         ]);
     }
 

@@ -217,7 +217,7 @@
   <non-goals>
     - Nessuna relazione User&lt;-&gt;OperationalSite nuova via pivot: si usa employment.
     - Nessun select-all cross-pagina sulla tabella Lead reale (SSRM
-      selectAll:'currentPage' esistente: selezione = id espliciti di pagina).
+      selectAll:'currentPage' esistente: selezione = id espliciti di pagina) (superato il 2026-12-17: in SSRM 'currentPage' non e' supportato e agiva come 'all'; ora selectAll:'all' e la tabella carica gli id di tutta la query, max 5000, `useGridRowSelection`).
     - Nessun throttle sui nuovi endpoint (regola backend.md §2).
     - Il form singolo NON usa l'endpoint bulk: salva operator_id/operational_site_id
       via i POST/PATCH /leads esistenti.

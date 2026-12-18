@@ -13,17 +13,17 @@ return [
         'summary' => 'Set the note of a time tracking day',
         'description' => 'Saves the free-text note of one date for the caller, or for user_id (requires time-entries.manageAll). An empty or missing note deletes it. Returns date and note. Requires time-entries.update.',
     ],
-    'GET /time-entries/exports/filtered' => [
+    'POST /time-entries/exports/filtered' => [
         'summary' => 'Export the filtered time entries to Excel',
-        'description' => 'File download (xlsx): one row per time entry of the selected person and period, applying the same filters and visibility rules as the day list (user_id, period, task types, registries, opportunities, work orders, tasks, daily statuses, is_active). Requires time-entries.export.',
+        'description' => 'Starts an xlsx export: one row per time entry of the selected person and period, applying the same filters and visibility rules as the day list (user_id, period, task types, registries, opportunities, work orders, tasks, daily statuses, is_active), sent in the JSON body. Requires time-entries.export. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
-    'GET /time-entries/exports/monthly' => [
+    'POST /time-entries/exports/monthly' => [
         'summary' => 'Export the monthly time report to Excel',
-        'description' => 'File download (xlsx): the time entries of month (1-12) and year, grouped by person, for every user or only user_ids. Requires time-entries.exportMonthly.',
+        'description' => 'Starts an xlsx export of the time entries of month (1-12) and year, grouped by person, for every user or only user_ids (JSON body). Requires time-entries.exportMonthly. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
-    'GET /time-entries/exports/active-users' => [
+    'POST /time-entries/exports/active-users' => [
         'summary' => 'Export the filtered report of all active users to Excel',
-        'description' => 'File download (xlsx) for every active user, with the same filters as the filtered export except user_id (period, task types, registries, opportunities, work orders, tasks, daily statuses, is_active), days after today excluded: a summary row per active user (organisation data, working days, days without entries or under target, absence, expected, tracked and non-working-day hours, difference, coverage, last entry, outcome) and a sheet with every working day under the expected hours. Requires time-entries.exportActiveUsers.',
+        'description' => 'Starts an xlsx export for every active user, with the same filters as the filtered export except user_id (period, task types, registries, opportunities, work orders, tasks, daily statuses, is_active), days after today excluded: a summary row per active user (organisation data, working days, days without entries or under target, absence, expected, tracked and non-working-day hours, difference, coverage, last entry, outcome) and a sheet with every working day under the expected hours. Requires time-entries.exportActiveUsers. Answers 201 with export_run (completed when small enough to be written at once, processing otherwise); download it from GET /exports/runs/{id}/download.',
     ],
     'GET /time-entries/stats/overview' => [
         'summary' => 'Get the time tracking totals of a period',

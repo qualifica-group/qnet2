@@ -8,7 +8,7 @@ use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\ProductCategory;
 use App\Models\User;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -209,7 +209,7 @@ it('generates the export of the work orders from the saved state without an auth
     ]);
     Auth::forgetGuards();
 
-    (new GenerateExportJob($run->id))->handle(app(ExportService::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     expect(array_column(array_slice(categoryTabCsvRows(Storage::disk('local')->get($run->fresh()->file_path)), 1), 0))->toBe(['from-job']);
 });

@@ -11,6 +11,12 @@ import { FormControl } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { MetaField } from '@/features/authorization/MetaField'
+import { RelationSelectField } from '@/components/form/relation-select-field'
+import { TaskCategoryOption } from '@/features/task-categories/task-category-option'
+import { useTaskCategoryTree, type TaskCategoryTreeNode } from '@/features/task-categories/use-task-category-tree'
+import { TASK_CATEGORIES_FOR_SELECT_RESOURCE } from '@/features/tasks/for-select-api'
+import { NOTES_MIN_LENGTH } from '@/features/time-entries/time-entry-notes'
+import type { TaskTypeRef } from '@/features/time-entries/types'
 import { minutesToTimeValue, timeValueToMinutes } from '@/features/time-entries/time-entry-format'
 import { TimeEntryTypePicker } from '@/features/time-entries/form/time-entry-type-picker'
 import type { TimeEntryFormValues } from '@/features/time-entries/form/time-entry-schema'
@@ -22,6 +28,9 @@ import type { TimeEntryFormValues } from '@/features/time-entries/form/time-entr
  * the standalone record reads/writes it, through `TimeEntryContextFields`.
  */
 export type TimeEntryEditorFieldValues = Omit<TimeEntryFormValues, 'work_order_stage_id'>
+
+/** Stable default: a fresh `[]` per render would re-render every option. */
+const EMPTY_CATEGORY_NODES: TaskCategoryTreeNode[] = []
 
 interface FieldProps {
   control: Control<TimeEntryEditorFieldValues>
@@ -154,11 +163,56 @@ export function TimeEntryScheduleFields({ control, disabled = false, onStartTime
   )
 }
 
-export function TimeEntryNotesField({ control, disabled = false }: FieldProps) {
+interface CategoryFieldProps extends FieldProps {
+  /** The category to show on the trigger: the persisted one, or the linked task's. */
+  selected: TaskTypeRef | null
+  /** With a task linked the server imposes its category (spec 0460 D-7): read-only. */
+  isTaskLinked: boolean
+}
+
+/** "Categoria" (spec 0460 D-7): the task categories tree, optional on a free voce. */
+export function TimeEntryCategoryField({ control, disabled = false, selected, isTaskLinked }: CategoryFieldProps) {
+  const { t } = useTranslation()
+  const nodes = useTaskCategoryTree().data ?? EMPTY_CATEGORY_NODES
+
+  return (
+    <RelationSelectField
+      control={control}
+      name="task_category_id"
+      metaKey="task_category_id"
+      label={t('timeEntries.form.category')}
+      hint={isTaskLinked ? t('timeEntries.form.categoryFromTask') : undefined}
+      resource={TASK_CATEGORIES_FOR_SELECT_RESOURCE}
+      searchPlaceholder={t('timeEntries.form.categorySearch')}
+      selected={selected ? { id: selected.id, name: selected.name, meta: { color: selected.color, icon: selected.icon } } : null}
+      forceDisabled={disabled || isTaskLinked}
+      renderItem={(item) => <TaskCategoryOption item={item} nodes={nodes} />}
+      placeholder={t('timeEntries.form.selectPlaceholder')}
+      emptyLabel={t('timeEntries.filters.noResults')}
+      errorLabel={t('timeEntries.form.selectError')}
+      clearLabel={t('common.clear')}
+      retryLabel={t('common.retry')}
+    />
+  )
+}
+
+interface NotesFieldProps extends FieldProps {
+  /** Spec 0462 D-13: `false` where the voce is registered from a task. */
+  required?: boolean
+}
+
+export function TimeEntryNotesField({ control, disabled = false, required = true }: NotesFieldProps) {
   const { t } = useTranslation()
 
   return (
-    <MetaField control={control} name="notes" metaKey="notes" label={t('timeEntries.form.notes')}>
+    <MetaField
+      control={control}
+      name="notes"
+      metaKey="notes"
+      label={t('timeEntries.form.notes')}
+      description={required ? t('timeEntries.form.notesHint', { count: NOTES_MIN_LENGTH }) : undefined}
+      required={required}
+    >
       {({ field, disabled: fieldDisabled }) => (
         <FormControl>
           <Textarea

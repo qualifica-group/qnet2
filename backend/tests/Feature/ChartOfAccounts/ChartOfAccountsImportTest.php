@@ -10,12 +10,14 @@ use App\Models\User;
 use App\Support\BadgeTokens;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->withHeader('Accept-Language', 'it');
     resetChartOfAccounts();
 });
@@ -296,9 +298,9 @@ it('AC-004: an exported and re-imported chart is N updates, no creations and no 
     $user = chartUserWith(['chart-accounts.export', 'chart-accounts.import', 'cost-types.create', 'cost-types.update']);
     Sanctum::actingAs($user);
 
-    $export = $this->get('/api/chart-of-accounts/export?format=xlsx')->assertOk();
+    $export = downloadStartedExport($this->postJson('/api/chart-of-accounts/export', ['format' => 'xlsx']));
     $path = sys_get_temp_dir().'/roundtrip-'.uniqid().'.xlsx';
-    copy($export->getFile()->getPathname(), $path);
+    file_put_contents($path, $export->streamedContent());
     $before = chartRowCounts();
 
     $response = chartImportAs($user, new UploadedFile($path, 'plan.xlsx', null, null, true), true)->assertOk();

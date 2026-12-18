@@ -35,8 +35,6 @@ class StoreTimeEntryRequest extends FormRequest
 {
     private const int TITLE_MAX = 191;
 
-    private const int NOTES_MAX = 5000;
-
     private const string TIME_FORMAT = 'H:i';
 
     private const string DATE_FORMAT = 'Y-m-d';
@@ -64,7 +62,8 @@ class StoreTimeEntryRequest extends FormRequest
             'start_time' => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:end_time'],
             'end_time' => ['nullable', 'string', 'date_format:'.self::TIME_FORMAT, 'required_with:start_time', 'after:start_time'],
             'minutes' => ['required', 'integer', 'min:1', 'max:1440'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTES_MAX],
+            'task_category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('task_categories', 'id')->where(fn ($query) => $query->where('is_active', true))],
+            'notes' => TimeEntryValidationRules::notes(),
             'registry_id' => ['sometimes', 'nullable', 'integer', Rule::exists('registries', 'id')],
             'opportunity_id' => ['sometimes', 'nullable', 'integer', Rule::exists('opportunities', 'id')],
             'work_order_id' => ['sometimes', 'nullable', 'integer', Rule::exists('work_orders', 'id')],

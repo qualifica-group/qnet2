@@ -171,6 +171,8 @@ it('columns: the delete action config carries confirm=true (AC-012)', function (
 
 it('export: the reward-statuses domain is registered in the generic export engine, no dedicated code (AC-013)', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = rewardStatusUserWith(['export']);
     Sanctum::actingAs($actor);
 

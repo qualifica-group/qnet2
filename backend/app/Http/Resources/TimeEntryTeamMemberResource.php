@@ -41,6 +41,7 @@ class TimeEntryTeamMemberResource extends JsonResource
             ],
             'coverage' => $item->coverage,
             'primary_cluster' => $item->primaryCluster,
+            'activity' => $item->activity,
         ];
     }
 }

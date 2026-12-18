@@ -177,6 +177,10 @@ const guide: HelpGuide = {
           text: 'Attivando **Crea già completato**, il task nasce già chiuso con esito positivo: viene registrato subito un segnatempo con i minuti stimati (anche 0), senza passare dalla validazione. Non è compatibile con Feedback obbligatorio o Validazione senza il relativo feedback.',
         },
         {
+          type: 'note',
+          text: 'Anche ogni nuovo **segnatempo** crea un task già completato che lo rispecchia (titolo, tipo, categoria, collegamenti, data, orari e tempo), assegnato a chi ha lavorato e senza notifiche. Il task segue la voce: si modifica e si elimina con lei. Da chiuso, del task cambi solo stato e feedback; riaprendolo puoi cambiarne titolo e tipo, e la voce li prende.',
+        },
+        {
           type: 'tip',
           text: 'Per impostazione predefinita gli assegnatari e gli osservatori ricevono la notifica di assegnazione alla creazione: attiva **Non inviare notifica di apertura** per crearlo senza avvisarli. Nel dettaglio, modificando gli **Assegnatari**, la stessa idea si chiama **Non notificare i nuovi assegnati** e riguarda solo chi aggiungi con quel salvataggio.',
         },
@@ -297,7 +301,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'note',
-          text: 'Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l\'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo.',
+          text: 'Il segnatempo è obbligatorio al completamento, salvo che la **Tipologia** del task lo renda facoltativo (campo **Segnatempo obbligatorio al completamento** disattivato in Configurazione › Task › Tipologie Task): in quel caso la finestra Completa mostra l\'interruttore **Registra il tempo** (acceso di default) — spegnilo per chiudere il task senza registrare una voce di segnatempo. Un task senza tipologia richiede sempre il segnatempo. Quando registri il tempo la **nota** è facoltativa e la voce prende in automatico la **categoria** del task; se poi cambi la categoria del task, le sue voci si aggiornano.',
         },
         {
           type: 'note',

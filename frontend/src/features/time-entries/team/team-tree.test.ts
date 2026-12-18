@@ -4,7 +4,6 @@ import {
   collectBusinessFunctionOptions,
   collectExpandableKeys,
   collectOperationalSiteOptions,
-  collectRoleOptions,
   countActiveTeamFilters,
   createDefaultTeamFilters,
   filterMembersKeepingAncestorsAndDescendants,
@@ -31,6 +30,8 @@ function member(overrides: Partial<TeamPulseMember> & { id: number; name: string
     business_functions: [],
     operational_site: null,
     coverage: { percentage: 0, working_days: 5, tracked_days: 0 },
+    // REQUIREMENT CHANGED (spec 0460): every team member carries its activity figures.
+    activity: { tracked_minutes: 0, tracked_days: 0, entry_count: 0, work_order_entry_count: 0, work_order_entry_percentage: null, missing_note_count: 0 },
     primary_cluster: null,
     ...rest,
   }
@@ -117,10 +118,12 @@ describe('collectExpandableKeys', () => {
 })
 
 describe('memberMatchesSearch', () => {
-  it('matches name, role, site and job description case-insensitively', () => {
+  // REQUIREMENT CHANGED (user request 2026-12-15): the role is no longer shown nor searched.
+  it('matches name, site and business function case-insensitively, not the role', () => {
     expect(memberMatchesSearch(contributor, 'carla')).toBe(true)
-    expect(memberMatchesSearch(contributor, 'DEVELOPER')).toBe(true)
+    expect(memberMatchesSearch(contributor, 'BACKEND')).toBe(true)
     expect(memberMatchesSearch(contributor, 'milano')).toBe(true)
+    expect(memberMatchesSearch(contributor, 'developer')).toBe(false)
     expect(memberMatchesSearch(outsider, 'carla')).toBe(false)
   })
 
@@ -200,12 +203,6 @@ describe('filterTeamMembers', () => {
     expect(result.map((m) => m.user.name)).toEqual(['Carla Contributor'])
   })
 
-  it('filters by role', () => {
-    const filters = { ...createDefaultTeamFilters(), roles: ['Manager'] }
-
-    expect(filterTeamMembers(THREE_LEVEL_TEAM, filters).map((m) => m.user.name)).toEqual(['Bruno Manager'])
-  })
-
   it('filters by activity', () => {
     const filters = { ...createDefaultTeamFilters(), activity: 'active' as const }
 
@@ -218,12 +215,6 @@ describe('filterTeamMembers', () => {
 
 describe('option collectors', () => {
   it('return distinct, alphabetically sorted values', () => {
-    expect(collectRoleOptions(THREE_LEVEL_TEAM).map((o) => o.value)).toEqual([
-      'Admin',
-      'Developer',
-      'Manager',
-      'Sales',
-    ])
     expect(collectBusinessFunctionOptions(THREE_LEVEL_TEAM).map((o) => o.value)).toEqual(['Backend'])
     expect(collectOperationalSiteOptions(THREE_LEVEL_TEAM).map((o) => o.value)).toEqual(['Milano'])
   })

@@ -15,7 +15,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni.",
+          text: "Quando nasce un contratto, i due **Responsabili validazione contratti** della sede dell'offerta ricevono la notifica **Nuovo contratto da validare** (campanella ed email, secondo il profilo) con il testo del vecchio QNet: “Hai un nuovo contratto da validare”, titolo dell'offerta, cliente e chi l'ha chiusa, più la scheda dell'offerta e il link al contratto. La riceve solo il responsabile che può aprire quel contratto (permesso e visibilità, per esempio la competenza): chi non lo vedrebbe non riceve né campanella né email. Non la riceve chi ha chiuso l'offerta, né un utente disattivato; non parte durante import e migrazioni.",
         },
         {
           type: 'paragraph',

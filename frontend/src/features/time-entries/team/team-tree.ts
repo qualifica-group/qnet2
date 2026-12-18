@@ -24,7 +24,6 @@ export interface TeamTreeNode {
 export type TeamActivityFilter = 'all' | 'active' | 'inactive'
 
 export interface TeamFiltersValue {
-  roles: string[]
   businessFunctions: string[]
   operationalSites: string[]
   activity: TeamActivityFilter
@@ -102,7 +101,6 @@ function memberSearchHaystack(member: TeamPulseMember): string[] {
     member.user.email,
     ...member.job_roles,
     member.operational_site?.label ?? '',
-    ...member.roles,
     ...member.business_functions.map((businessFunction) => businessFunction.name),
   ]
 }
@@ -187,7 +185,6 @@ export function filterMembersKeepingAncestorsAndDescendants(
 
 export function createDefaultTeamFilters(): TeamFiltersValue {
   return {
-    roles: [],
     businessFunctions: [],
     operationalSites: [],
     activity: 'all',
@@ -206,7 +203,6 @@ export function isTeamCoverageRangeActive(range: [number, number]): boolean {
 
 export function countActiveTeamFilters(filters: TeamFiltersValue): number {
   return (
-    filters.roles.length +
     filters.businessFunctions.length +
     filters.operationalSites.length +
     (filters.activity !== 'all' ? 1 : 0) +
@@ -222,7 +218,6 @@ export function filterTeamMembers(
     return members
   }
 
-  const roleSet = new Set(filters.roles)
   const functionSet = new Set(filters.businessFunctions)
   const siteSet = new Set(filters.operationalSites)
   const [minCoverage, maxCoverage] = filters.coverageRange
@@ -230,9 +225,6 @@ export function filterTeamMembers(
     maxCoverage >= TIME_ENTRY_COVERAGE_MAX_PERCENTAGE ? Number.POSITIVE_INFINITY : maxCoverage
 
   return members.filter((member) => {
-    if (roleSet.size > 0 && !member.roles.some((role) => roleSet.has(role))) {
-      return false
-    }
     if (
       functionSet.size > 0 &&
       !member.business_functions.some((businessFunction) => functionSet.has(businessFunction.name))
@@ -268,12 +260,6 @@ function uniqueSortedOptions(values: Iterable<string>): TeamOption[] {
   return Array.from(new Set(values))
     .sort((a, b) => a.localeCompare(b))
     .map((value) => ({ value, label: value }))
-}
-
-export function collectRoleOptions(members: TeamPulseMember[]): TeamOption[] {
-  const values = new Set<string>()
-  members.forEach((member) => member.roles.forEach((role) => values.add(role)))
-  return uniqueSortedOptions(values)
 }
 
 export function collectBusinessFunctionOptions(members: TeamPulseMember[]): TeamOption[] {

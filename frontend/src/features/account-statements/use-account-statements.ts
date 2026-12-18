@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
-import { toast } from 'sonner'
-import { useTranslation } from 'react-i18next'
-import { saveBlob } from '@/lib/download'
+import { useStartExport } from '@/features/exports/use-start-export'
 import {
   accountStatementKeys,
-  exportStatement,
+  startStatementExport,
   fetchBalances,
   fetchStatement,
   fetchUnassigned,
@@ -18,8 +16,6 @@ import type {
   StatementFilters,
   UnassignedList,
 } from '@/features/account-statements/types'
-
-const UNPROCESSABLE = 422
 
 export function useBalances(companyId: number | null) {
   return useQuery<AccountBalances, AxiosError>({
@@ -45,15 +41,11 @@ export function useStatement(accountId: number | null, filters: StatementFilters
   })
 }
 
-/** Downloads the xlsx of the current statement through the axios client. */
+/** Starts the xlsx export of the current statement (a run: downloaded at once or generated in the background). */
 export function useStatementExport(accountId: number | null, filters: StatementFilters) {
-  const { t } = useTranslation()
-  return useMutation<void, AxiosError>({
-    mutationFn: async () => {
-      const file = await exportStatement(accountId as number, toStatementParams(filters))
-      saveBlob(file.blob, file.filename)
-    },
-    onError: (error) =>
-      toast.error(t(error.response?.status === UNPROCESSABLE ? 'accountStatements.tooManyRows' : 'accountStatements.exportError')),
-  })
+  const { start, isStarting } = useStartExport()
+  return {
+    exportStatement: () => start(() => startStatementExport(accountId as number, toStatementParams(filters))),
+    isStarting,
+  }
 }

@@ -3,7 +3,7 @@ import type { ApiResponse } from '@/api/types'
 import type { UserProfileSummary } from '@/components/user-profile-hover-card'
 import type { Attachment, AttachmentList } from '@/features/attachments/types'
 import type { FilePreview } from '@/features/file-preview/types'
-import { filenameFromContentDisposition } from '@/lib/download'
+import type { ExportRun, ExportRunDetail } from '@/features/exports/types'
 
 /**
  * TanStack Query key for an attachable owner's document list, scoped by
@@ -130,19 +130,17 @@ export async function fetchAttachmentPreview(id: number): Promise<FilePreview> {
 }
 
 /** Every document of one owner and collection, packed by the server in a single ZIP (spec 0393). */
-export async function downloadAttachmentArchive(
+export async function startAttachmentArchive(
   resource: string,
   id: number,
   collection: string,
-): Promise<{ blob: Blob; filename: string }> {
-  const response = await apiClient.get<Blob>('/attachments/archive', {
-    params: { attachable_type: resource, attachable_id: id, collection },
-    responseType: 'blob',
+): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/attachments/archive', {
+    attachable_type: resource,
+    attachable_id: id,
+    collection,
   })
-  return {
-    blob: response.data,
-    filename: filenameFromContentDisposition(response.headers['content-disposition']) ?? `documents-${id}.zip`,
-  }
+  return data.data.export_run
 }
 
 /** Deletes an attachment (metadata + binary) by id. */

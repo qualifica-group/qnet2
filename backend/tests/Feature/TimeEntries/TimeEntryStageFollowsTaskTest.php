@@ -148,6 +148,8 @@ it('AC-003: a voce logged on a level-2 or level-3 sub-task always takes the root
     $response = $this->postJson('/api/time-entries', [
         'date' => '2026-09-25',
         'task_type_id' => TaskType::factory()->create()->id,
+        // REQUIREMENT CHANGED (spec 0460, D-5): la nota e' obbligatoria, almeno 10 caratteri.
+        'notes' => 'Attivita sulla sotto-task',
         'minutes' => 30,
         'task_id' => $level3->id,
         'work_order_stage_id' => $otherStage->id,
@@ -169,6 +171,7 @@ it('AC-003: a voce logged on a sub-task of a root with no fase is saved with no 
     $response = $this->postJson('/api/time-entries', [
         'date' => '2026-09-25',
         'task_type_id' => TaskType::factory()->create()->id,
+        'notes' => 'Attivita sulla sotto-task',
         'minutes' => 30,
         'task_id' => $subtask->id,
     ])->assertCreated();

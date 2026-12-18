@@ -2,7 +2,9 @@
 
 namespace App\Notes;
 
+use App\DataObjects\Notes\NoteSubject;
 use App\Models\User;
+use App\Notes\Contracts\DescribesNoteSubject;
 use App\Notes\Contracts\EnlistsMentionedUsers;
 use App\Notes\Contracts\NotableEntity;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,6 +106,19 @@ final class NoteEntityRegistry
     public function quoteScopes(string $entityType, Model $record): array
     {
         return $this->entityFor($entityType)->quoteScopes($record);
+    }
+
+    /**
+     * The record card of the notes dialog (spec 0466, D-2): the host's own
+     * when it describes one, otherwise its label with no facts.
+     */
+    public function subjectFor(User $viewer, string $entityType, Model $record, ?int $quoteId): NoteSubject
+    {
+        $entity = $this->entityFor($entityType);
+
+        return $entity instanceof DescribesNoteSubject
+            ? $entity->subject($record, $viewer, $quoteId)
+            : new NoteSubject($entity->label($record));
     }
 
     public function labelFor(string $entityType, Model $record): string

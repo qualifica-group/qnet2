@@ -49,11 +49,11 @@ beforeEach(() => {
  * reload.
  */
 describe('tasks api — the six domain actions return the refreshed permissions', () => {
-  /** Spec 0123 D-1: `time_entry` is now mandatory in the payload, on both completion paths. */
+  /** Spec 0123 D-1: `time_entry` is now mandatory in the payload, on both completion paths. REQUIREMENT CHANGED (spec 0460): its `notes` are mandatory too. */
   it('complete posts its payload to /tasks/{id}/complete and echoes permissions', async () => {
     const payload = {
       closure_feedback: 'fatto',
-      time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 60 },
+      time_entry: { date: '2026-09-14', task_type_id: 2, minutes: 60, notes: 'Lavoro svolto per il cliente' },
     }
     const result = await completeTask(7, payload)
 

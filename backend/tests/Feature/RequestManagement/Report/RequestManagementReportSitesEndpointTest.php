@@ -138,7 +138,7 @@ it('resolves report/sites to its own action, not to show(exportRun) (AC-010)', f
         ->values();
 
     expect($routes->search(fn ($route) => $route->uri() === 'api/request-management/report/sites'))
-        ->toBeLessThan($routes->search(fn ($route) => $route->uri() === 'api/request-management/report/{exportRun}'));
+        ->toBeLessThan($routes->search(fn ($route) => $route->uri() === 'api/request-management/{quote}' && in_array('GET', $route->methods(), true)));
 });
 
 // ---------------------------------------------------------------------------

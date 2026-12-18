@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\GenerateExportJob;
 use App\Models\AbsenceAllowance;
 use App\Models\AbsenceRequest;
 use App\Models\AbsenceType;
@@ -8,11 +9,14 @@ use App\Models\OperationalSite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->travelTo('2026-10-19 10:00:00');
     $this->hr = grantAbsencePermissions(User::factory()->create(), ['absence-requests.manageAll']);
 });
@@ -20,14 +24,15 @@ beforeEach(function () {
 it('0304 AC-013: the overview is HR-only and validates the filters', function () {
     Sanctum::actingAs(grantAbsencePermissions(User::factory()->create(), ['absence-requests.viewAny']));
     $this->getJson('/api/absence-balances/overview')->assertForbidden();
-    $this->getJson('/api/absence-balances/overview/export?format=csv')->assertForbidden();
+    $this->postJson('/api/absence-balances/overview/export', ['format' => 'csv'])->assertForbidden();
 
     Sanctum::actingAs($this->hr);
     $this->getJson('/api/absence-balances/overview?per_page=101')->assertUnprocessable();
     $this->getJson('/api/absence-balances/overview?search='.str_repeat('a', 101))->assertUnprocessable();
     $this->getJson('/api/absence-balances/overview?business_function_id=999999')->assertUnprocessable();
-    $this->getJson('/api/absence-balances/overview/export?format=pdf')->assertUnprocessable();
-    $this->getJson('/api/absence-balances/overview/export')->assertUnprocessable();
+    $this->postJson('/api/absence-balances/overview/export', ['format' => 'pdf'])->assertUnprocessable();
+    $this->postJson('/api/absence-balances/overview/export', ['format' => 'zip'])->assertUnprocessable();
+    $this->postJson('/api/absence-balances/overview/export')->assertUnprocessable();
 });
 
 it('0304 AC-013: lists active people with a profile by name, with types, balances and daily minutes', function () {
@@ -93,7 +98,7 @@ it('0304 AC-013: the number of queries does not grow with the people', function 
         DB::flushQueryLog();
         DB::enableQueryLog();
         $this->getJson('/api/absence-balances/overview?year=2026')->assertOk();
-        $this->getJson('/api/absence-balances/overview/export?format=csv')->assertOk();
+        downloadStartedExport($this->postJson('/api/absence-balances/overview/export', ['format' => 'csv']));
 
         return count(DB::getQueryLog());
     };
@@ -120,17 +125,29 @@ it('0304 AC-013: exports one row per person and type as csv and xlsx', function 
     AbsenceRequest::factory()->forUser($anna)->approved(480)->create(['absence_type_id' => $ferie->id, 'starts_on' => '2026-05-04', 'ends_on' => '2026-05-04']);
     Sanctum::actingAs($this->hr);
 
-    $csv = $this->get('/api/absence-balances/overview/export?format=csv&year=2026');
-    $csv->assertOk();
-    $lines = array_values(array_filter(preg_split('/\R/', ltrim(file_get_contents($csv->getFile()->getPathname()), "\xEF\xBB\xBF"))));
+    $csv = downloadStartedExport($this->postJson('/api/absence-balances/overview/export', ['format' => 'csv', 'year' => 2026]));
+    $lines = array_values(array_filter(preg_split('/\R/', ltrim($csv->streamedContent(), "\xEF\xBB\xBF"))));
 
     expect($lines)->toHaveCount(5)
         ->and($lines[0])->toStartWith('Person,"Absence type"')
         ->and($lines[1])->toStartWith('Anna,Ferie,160,20,0,0,')
         ->and($lines[1])->toContain(',8,1,');
 
-    $xlsx = $this->get('/api/absence-balances/overview/export?format=xlsx&year=2026');
-    $xlsx->assertOk();
+    $xlsx = downloadStartedExport($this->postJson('/api/absence-balances/overview/export', ['format' => 'xlsx', 'year' => 2026]));
     expect($xlsx->headers->get('content-disposition'))->toContain('absence-balances-2026.xlsx')
-        ->and(filesize($xlsx->getFile()->getPathname()))->toBeGreaterThan(0);
+        ->and(strlen($xlsx->streamedContent()))->toBeGreaterThan(0);
+});
+
+it('spec 0465: above exports.sync_max_rows the balances export starts in the background', function () {
+    AbsenceType::factory()->create();
+    balanceDailyPerson(480);
+    Queue::fake();
+    config(['exports.sync_max_rows' => 0]);
+    Sanctum::actingAs($this->hr);
+
+    $this->postJson('/api/absence-balances/overview/export', ['format' => 'csv'])->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
+
+    Queue::assertPushed(GenerateExportJob::class);
 });

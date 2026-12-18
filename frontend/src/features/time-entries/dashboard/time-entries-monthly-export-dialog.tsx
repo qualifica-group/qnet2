@@ -108,10 +108,10 @@ export function TimeEntriesMonthlyExportDialog({ state }: TimeEntriesMonthlyExpo
           </Button>
           <Button
             type="button"
-            disabled={!state.canSubmitMonthly || state.isExportingMonthly}
+            disabled={!state.canSubmitMonthly || state.isStarting}
             onClick={state.submitMonthly}
           >
-            {state.isExportingMonthly ? t('timeEntries.export.submitting') : t('timeEntries.export.submit')}
+            {state.isStarting ? t('timeEntries.export.submitting') : t('timeEntries.export.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -24,6 +24,7 @@ interface BottomBarProps {
  * Insert bar pinned to the bottom of the panel (Teams "Note" style): the five
  * most used blocks plus a "..." menu with the rest. It scrolls on its own
  * when the width is short, so the page never gains a horizontal scrollbar.
+ * It sticks above the chat dock bar, when there is one (`--page-bottom-reserve`).
  */
 export function BottomBar({ editor, actions }: BottomBarProps) {
   const { t } = useTranslation()
@@ -32,7 +33,7 @@ export function BottomBar({ editor, actions }: BottomBarProps) {
     <div
       role="toolbar"
       aria-label={t('workOrderPage.menus.bottomBar.label')}
-      className="sticky bottom-0 z-10 flex w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-sm"
+      className="sticky bottom-[var(--page-bottom-reserve,0px)] z-10 flex w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-sm"
     >
       {BOTTOM_BAR_PRIMARY_ITEMS.map((item) => (
         <Button

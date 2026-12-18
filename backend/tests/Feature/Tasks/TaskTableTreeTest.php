@@ -2,7 +2,10 @@
 
 use App\Models\Task;
 use App\Models\User;
+use App\Tables\Tasks\TaskTreeScope;
+use Illuminate\Database\Query\Grammars\MySqlGrammar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
@@ -145,4 +148,16 @@ it('every other domain keeps the shared 100-row cap', function () {
     $this->postJson('/api/tables/users/rows', [
         'startRow' => 0, 'endRow' => 500,
     ])->assertStatus(422)->assertJsonValidationErrors('endRow');
+});
+
+it('reads the roots without the parent_task_id indexes, which exist under those names', function () {
+    $query = TaskTreeScope::whereRoot(Task::query())->toBase();
+    $sql = (new MySqlGrammar($query->getConnection()))->compileSelect($query);
+
+    expect($sql)->toContain('ignore index (tasks_parent_task_id_index, tasks_parent_task_id_subtask_position_index)')
+        ->and($sql)->toContain('`tasks`.`parent_task_id` is null');
+
+    foreach (array_map('trim', explode(',', TaskTreeScope::PARENT_INDEXES)) as $index) {
+        expect(Schema::hasIndex('tasks', $index))->toBeTrue();
+    }
 });

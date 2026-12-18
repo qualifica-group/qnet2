@@ -1,6 +1,6 @@
 import { apiClient } from '@/api/client'
 import type { ApiResponse } from '@/api/types'
-import { filenameFromContentDisposition } from '@/lib/download'
+import type { ExportRun, ExportRunDetail } from '@/features/exports/types'
 import {
   CHART_ACCOUNTS_DOMAIN,
   REVENUE_TYPES_DOMAIN,
@@ -71,12 +71,10 @@ export async function deleteTreasuryType(id: number): Promise<void> {
   await apiClient.delete(`${TREASURY_ENDPOINT}/${id}`)
 }
 
-/** Whole plan as a spreadsheet; the server answers a file download. */
-export async function exportChartOfAccounts(
-  format: ChartExportFormat,
-): Promise<{ blob: Blob; filename: string | null }> {
-  const response = await apiClient.get<Blob>('/chart-of-accounts/export', { params: { format }, responseType: 'blob' })
-  return { blob: response.data, filename: filenameFromContentDisposition(response.headers['content-disposition']) }
+/** Starts the export run of the whole plan as a spreadsheet. */
+export async function startChartOfAccountsExport(format: ChartExportFormat): Promise<ExportRun> {
+  const { data } = await apiClient.post<ApiResponse<ExportRunDetail>>('/chart-of-accounts/export', { format })
+  return data.data.export_run
 }
 
 /** `dryRun` previews counts and errors without writing; false applies all-or-nothing. */

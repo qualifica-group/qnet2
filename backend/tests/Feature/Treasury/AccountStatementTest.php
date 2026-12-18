@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\TreasuryMovementDirection;
+use App\Jobs\GenerateExportJob;
 use App\Models\FinancialAccount;
 use App\Models\Invoice;
 use App\Models\InvoiceInstallment;
@@ -10,11 +11,15 @@ use App\Models\Registry;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use OpenSpout\Reader\XLSX\Reader;
 use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Storage::fake('local'));
 
 // Spec 0360 — account statement: AC-010 .. AC-014.
 
@@ -163,15 +168,16 @@ it('AC-014: the export is an xlsx with the same rows and progressive balance; 40
     $account = stmtScenario();
 
     Sanctum::actingAs(stmtActor(['view']));
-    $this->get("/api/financial-accounts/{$account->id}/statement/export?date_from=2026-02-01&date_to=2026-02-28")->assertForbidden();
+    $this->postJson("/api/financial-accounts/{$account->id}/statement/export", ['date_from' => '2026-02-01', 'date_to' => '2026-02-28'])->assertForbidden();
 
     Sanctum::actingAs(stmtActor(['view', 'export']));
     $json = stmtGet($account, 'date_from=2026-02-01&date_to=2026-02-28')->json('data');
-    $response = $this->get("/api/financial-accounts/{$account->id}/statement/export?date_from=2026-02-01&date_to=2026-02-28")->assertOk();
+    $response = downloadStartedExport($this->postJson("/api/financial-accounts/{$account->id}/statement/export", ['date_from' => '2026-02-01', 'date_to' => '2026-02-28']));
     expect($response->headers->get('content-disposition'))->toContain('attachment');
 
     $reader = new Reader;
-    $reader->open($response->baseResponse->getFile()->getPathname());
+    Storage::disk('local')->put('statement-test.xlsx', $response->streamedContent());
+    $reader->open(Storage::disk('local')->path('statement-test.xlsx'));
     $lines = [];
     foreach ($reader->getSheetIterator() as $sheet) {
         foreach ($sheet->getRowIterator() as $row) {
@@ -184,4 +190,20 @@ it('AC-014: the export is an xlsx with the same rows and progressive balance; 40
     expect($lines)->toHaveCount(6)
         ->and(array_map(fn (array $line): string => (string) end($line), array_slice($lines, 1)))
         ->toBe(['1000.00', ...array_column($json['rows'], 'balance')]);
+});
+
+it('spec 0465: above exports.sync_max_rows the statement export starts in the background, and a too long period is still 422', function () {
+    $account = stmtScenario();
+    Queue::fake();
+    Sanctum::actingAs(stmtActor(['view', 'export']));
+    $body = ['date_from' => '2026-02-01', 'date_to' => '2026-02-28'];
+
+    config(['exports.sync_max_rows' => 0]);
+    $this->postJson("/api/financial-accounts/{$account->id}/statement/export", $body)->assertCreated()
+        ->assertJsonPath('data.export_run.status', 'processing')
+        ->assertJsonPath('data.export_run.mode', 'async');
+    Queue::assertPushed(GenerateExportJob::class);
+
+    config(['treasury.statement_max_rows' => 1]);
+    $this->postJson("/api/financial-accounts/{$account->id}/statement/export", $body)->assertStatus(422);
 });

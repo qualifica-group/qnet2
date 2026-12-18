@@ -7,10 +7,12 @@ function baseValues(overrides: Partial<TimeEntryFormValues> = {}): TimeEntryForm
     title: 'Rientro cliente',
     date: '2026-09-14',
     task_type_id: 1,
+    task_category_id: null,
     start_time: null,
     end_time: null,
     minutes: 60,
-    notes: null,
+    // REQUIREMENT CHANGED (spec 0460): the note is mandatory (>= 10 characters), so the base values carry a valid one.
+    notes: 'Rientro dal cliente',
     registry_id: null,
     opportunity_id: null,
     work_order_id: null,
@@ -77,5 +79,28 @@ describe('buildTimeEntrySchema — AC-030', () => {
   it('accepts an end time after the start time', () => {
     const result = schema().safeParse(baseValues({ start_time: '09:00', end_time: '10:30' }))
     expect(result.success).toBe(true)
+  })
+})
+
+describe('buildTimeEntrySchema notes (spec 0460 AC-011)', () => {
+  const schema = () => buildTimeEntrySchema(i18n.t)
+  const notesMessages = (notes: string | null) => {
+    const result = schema().safeParse(baseValues({ notes }))
+    return result.success ? [] : result.error.issues.filter((issue) => issue.path[0] === 'notes').map((issue) => issue.message)
+  }
+
+  it.each([null, '', '         ', '123456789', '   123456789   '])('blocks the incomplete note %j with the dedicated message', (notes) => {
+    expect(notesMessages(notes)).toEqual([i18n.t('timeEntries.form.notesTooShort', { count: 10 })])
+  })
+
+  it('accepts a note of exactly 10 characters, also surrounded by spaces', () => {
+    expect(notesMessages('1234567890')).toEqual([])
+    expect(notesMessages('  1234567890  ')).toEqual([])
+  })
+
+  it('leaves the note optional on a voce kept on a task it does not own (spec 0462 D-13)', () => {
+    const result = buildTimeEntrySchema(i18n.t, false).safeParse(baseValues({ notes: null }))
+    const issues = result.success ? [] : result.error.issues.filter((issue) => issue.path[0] === 'notes')
+    expect(issues).toEqual([])
   })
 })

@@ -41,7 +41,7 @@ export interface QuoteLineEditorProps {
   categoryTree: ProductCategoryTreeNode[]
   maxRows: number
   singleCategoryMode: boolean
-  /** Spec 0269 D-3: cost rows may repeat a product. */
+  /** Spec 0269 D-3: the quote's rows (Products and Costs) may repeat a product; Gestione Richieste does not. */
   allowDuplicates?: boolean
   knownLines: QuoteLine[]
   errors?: (QuoteLineRowErrors | undefined)[]

@@ -29,6 +29,9 @@ vi.mock('@/features/navigation/use-navigation', () => ({
   useNavigation: () => ({ data: [], isPending: false, isError: false }),
 }))
 vi.mock('@/features/absences/use-absence-menu-badge', () => ({ useAbsenceMenuBadge: () => null }))
+vi.mock('@/features/exports/runs/use-ready-exports-badge', () => ({
+  useReadyExportsBadge: () => ({ count: 0, label: null, ariaLabel: '' }),
+}))
 vi.mock('@/features/notifications/use-unread-badge', () => ({
   useUnreadBadge: () => ({ count: 0, label: null, ariaLabel: '' }),
 }))

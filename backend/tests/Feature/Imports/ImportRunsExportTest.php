@@ -6,7 +6,7 @@ use App\Jobs\GenerateExportJob;
 use App\Models\ExportRun;
 use App\Models\ImportRun;
 use App\Models\User;
-use App\Services\ExportService;
+use App\Services\Exports\ExportRunGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +36,8 @@ if (! function_exists('importRunsExportPayload')) {
 
 it('201 creates the ExportRun and dispatches GenerateExportJob with import-runs.export', function () {
     Queue::fake();
+    // Spec 0465: above the sync limit the export goes on the exports queue.
+    config(['exports.sync_max_rows' => -1]);
     $actor = User::factory()->create();
     grantImportRunsPermissions($actor, ['export']);
     Sanctum::actingAs($actor);
@@ -81,7 +83,7 @@ it('exports the operator column as the operator name', function () {
         ]],
     ]);
 
-    (new GenerateExportJob($run->id))->handle(app(ExportService::class));
+    (new GenerateExportJob($run->id))->handle(app(ExportRunGenerator::class));
 
     $fresh = $run->fresh();
     expect($fresh->status)->toBe(ExportStatus::Completed);

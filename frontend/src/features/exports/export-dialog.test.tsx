@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { AxiosError } from 'axios'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import type { ColumnState, GridApi } from 'ag-grid-community'
 import i18n from '@/i18n'
 import { ExportDialog } from '@/features/exports/export-dialog'
@@ -17,13 +17,14 @@ import type { FilterRules, TableColumn, TableRow } from '@/features/table/types'
  */
 
 const createExportMock = vi.fn()
-const getExportRunMock = vi.fn()
-const downloadExportMock = vi.fn()
 
 vi.mock('@/features/exports/api', () => ({
   createExport: (...args: unknown[]) => createExportMock(...args),
-  getExportRun: (...args: unknown[]) => getExportRunMock(...args),
-  downloadExport: (...args: unknown[]) => downloadExportMock(...args),
+}))
+
+// The start flow (download, toasts) has its own test: here `start` just runs the create call.
+vi.mock('@/features/exports/use-start-export', () => ({
+  useStartExport: () => ({ start: (begin: () => Promise<unknown>) => void begin(), isStarting: false }),
 }))
 
 const COLUMNS: TableColumn[] = [
@@ -44,13 +45,15 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
-  downloadExportMock.mockResolvedValue(undefined)
+  createExportMock.mockReset()
 })
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
   )
 }
 
@@ -69,12 +72,18 @@ function baseRun(overrides: Partial<ExportRun> = {}): ExportRun {
   return {
     id: 1,
     resource: 'companies',
+    label: 'Export Companies',
     status: 'processing',
+    mode: 'async',
     format: 'csv',
     original_filename: 'companies-2026-07-03.csv',
     row_count: null,
     has_file: false,
+    error_message: null,
     created_at: '2026-07-03T00:00:00Z',
+    completed_at: null,
+    downloaded_at: null,
+    expires_at: null,
     ...overrides,
   }
 }
@@ -103,13 +112,11 @@ function renderDialog(
 }
 
 describe('ExportDialog', () => {
-  it('creates the export with the chosen format and current grid state, then polls to completed (AC-010)', async () => {
-    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(
-      baseRun({ status: 'completed', row_count: 42, has_file: true }),
-    )
+  it('starts the export with the chosen format, name and current grid state, then closes (AC-010)', async () => {
+    createExportMock.mockResolvedValue(baseRun())
+    const onOpenChange = vi.fn()
 
-    renderDialog()
+    renderDialog(undefined, onOpenChange)
 
     fireEvent.click(screen.getByRole('radio', { name: /excel/i }))
     fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
@@ -117,86 +124,18 @@ describe('ExportDialog', () => {
     await waitFor(() =>
       expect(createExportMock).toHaveBeenCalledWith('companies', {
         format: 'xlsx',
+        label: 'Export Companies',
         columns: [{ colId: 'name', header: 'Denomination' }],
         sortModel: undefined,
         filterModel: undefined,
         search: undefined,
       }),
     )
-
-    expect(await screen.findByText('Completed', {}, { timeout: 3000 })).toBeInTheDocument()
-    expect(screen.getByText('42 rows exported')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /download file/i })).toBeInTheDocument()
-  }, 10000)
-
-  it('downloads the generated file once the run is completed', async () => {
-    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(
-      baseRun({ status: 'completed', row_count: 5, has_file: true }),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    await screen.findByRole('button', { name: /download file/i }, { timeout: 3000 })
-    fireEvent.click(screen.getByRole('button', { name: /download file/i }))
-
-    await waitFor(() => expect(downloadExportMock).toHaveBeenCalledWith('companies', 1))
-  }, 10000)
-
-  it('names the missing permission and module on a 403 create response (AC-002, AC-014)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Forbidden', '403', undefined, undefined, {
-        status: 403,
-        data: {
-          success: false,
-          message: 'Forbidden',
-          authorization: { reason: 'missing_permission', permission: 'companies.export' },
-        },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You do not have the «Export» permission on the «Companies» module.',
-    )
-  })
-
-  it('keeps the generic message on a 500 create response (AC-014)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Server error', '500', undefined, undefined, {
-        status: 500,
-        data: { success: false, message: 'Boom' },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('exports.errors.generic'))
-  })
-
-  it('surfaces a localized error on a 422 create response (AC-004)', async () => {
-    createExportMock.mockRejectedValue(
-      new AxiosError('Unprocessable', '422', undefined, undefined, {
-        status: 422,
-        data: { success: false, message: 'Invalid' },
-      } as never),
-    )
-
-    renderDialog()
-    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The export request could not be validated. Please try again.',
-    )
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it('reads the grid state when it opens, not when the grid became ready', async () => {
     createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
-    getExportRunMock.mockResolvedValue(baseRun({ status: 'processing' }))
     let columnState: ColumnState[] = [{ colId: 'name', hide: true } as ColumnState]
     const gridApi = {
       getColumnState: () => columnState,
@@ -240,6 +179,33 @@ describe('ExportDialog', () => {
       expect(createExportMock).toHaveBeenCalledWith(
         'companies',
         expect.objectContaining({ opportunityId: 7 }),
+      ),
+    )
+  })
+
+  // A single-category tab scopes the export like the rows request, or its
+  // `attr.*` filters are refused by the server.
+  it('includes the category tab productCategoryId in the create payload when given', async () => {
+    createExportMock.mockResolvedValue(baseRun({ status: 'processing' }))
+
+    render(
+      <ExportDialog
+        domain="request-management"
+        open
+        onOpenChange={vi.fn()}
+        gridApi={stubGridApi([{ colId: 'name', hide: false } as ColumnState])}
+        columns={COLUMNS}
+        search=""
+        productCategoryId={12}
+      />,
+      { wrapper: wrapper() },
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^export$/i }))
+
+    await waitFor(() =>
+      expect(createExportMock).toHaveBeenCalledWith(
+        'request-management',
+        expect.objectContaining({ productCategoryId: 12 }),
       ),
     )
   })

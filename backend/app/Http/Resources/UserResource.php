@@ -63,9 +63,9 @@ class UserResource extends JsonResource
                     'name' => $role->name,
                 ])
                 ->values(),
-            // Avatar embedded inline as a data: URI so the client renders it
-            // directly, with no extra authenticated request (null when unset).
-            'avatar_url' => $this->avatarDataUri(),
+            // The ORIGINAL avatar embedded inline as a data: URI (profile, user
+            // form, settings page): the lists embed the thumbnail instead.
+            'avatar_url' => $this->originalAvatarDataUri(),
             // The nested personal-data tree, emitted only when the card is loaded
             // AND present (the nested user write returns it; an account-only user
             // or a plain read omits the key entirely) — ADR 0012.

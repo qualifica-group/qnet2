@@ -4,11 +4,10 @@ export const formalabIt = {
   learnerStatement: learnerStatementIt,
   courseSummary: {
     action: 'Riepilogo corsi formazione',
-    error: 'Impossibile scaricare il riepilogo corsi.',
   },
   learnerStatementsExport: {
     action: 'Prospetto contabilità discenti',
-    error: 'Impossibile scaricare il prospetto contabilità discenti.',
+    checking: 'Prospetto contabilità discenti: verifica delle commesse…',
   },
   nav: { label: 'Formalab', status: 'Stato e configurazione', classes: 'Classi' },
   classes: {

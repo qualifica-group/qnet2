@@ -13,6 +13,7 @@ use App\Services\OrgChart\ActorSubordinates;
 use App\Services\RequestManagement\RequestManagementScope;
 use App\Tables\CategoryTabs\RevenueCategoryQuoteIds;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * THE single implementation of the Offerta record-visibility rule (spec 0316):
@@ -135,7 +136,7 @@ final class QuoteVisibilityScope
         return CompetenceVerdictProjector::attach(
             $query,
             self::COMPETENCE_VERDICT_ATTRIBUTE,
-            RevenueCategoryQuoteIds::subquery($reach->categoryIds),
+            static fn (QueryBuilder $rows): QueryBuilder => $rows->whereIn('quotes.id', RevenueCategoryQuoteIds::subquery($reach->categoryIds)),
         );
     }
 

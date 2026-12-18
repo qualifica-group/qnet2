@@ -28,7 +28,7 @@ export const absenceBalances = {
     title: 'Staff balances',
     caption: 'Staff absence balances, year {{year}}',
     filters: {
-      function: { label: 'Business function', placeholder: 'All functions', search: 'Search function', empty: 'No function found', error: 'Unable to load the functions.' },
+      function: { label: 'Business function', placeholder: 'All functions', search: 'Search function', empty: 'No function found' },
       site: { label: 'Operational site', placeholder: 'All sites', search: 'Search site', empty: 'No site found', error: 'Unable to load the sites.' },
       search: 'Search a person',
     },

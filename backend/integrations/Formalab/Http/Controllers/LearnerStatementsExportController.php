@@ -4,24 +4,26 @@ declare(strict_types=1);
 
 namespace Integrations\Formalab\Http\Controllers;
 
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Abstract\BaseApiController;
+use App\Http\Resources\ExportRunResource;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\Exports\ExportRunner;
 use Illuminate\Http\JsonResponse;
-use Integrations\Formalab\Exports\LearnerStatementsBulkExporter;
 use Integrations\Formalab\Http\Requests\LearnerStatementsBulkRequest;
 use Integrations\Formalab\Services\LearnerStatement\StatementSelection;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
  * "Prospetto contabilità discenti" of the commesse selected in the Commesse
  * grid (spec 0460): which of them have a prospetto, and the legacy workbook
- * (Riepilogo plus one sheet per commessa). Authorization in the FormRequest.
+ * (Riepilogo plus one sheet per commessa), started through ExportRunner (spec 0465).
+ * Authorization in the FormRequest.
  */
 class LearnerStatementsExportController extends BaseApiController
 {
-    private const string XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    private const string RESOURCE = 'formalab-learner-statements';
 
     private const string FILENAME_PREFIX = 'prospetto_contabile_discenti_';
 
@@ -29,7 +31,7 @@ class LearnerStatementsExportController extends BaseApiController
 
     public function __construct(
         private readonly StatementSelection $selection,
-        private readonly LearnerStatementsBulkExporter $exporter,
+        private readonly ExportRunner $runner,
     ) {}
 
     /**
@@ -47,23 +49,29 @@ class LearnerStatementsExportController extends BaseApiController
     /**
      * POST /api/integrations/formalab/work-orders/learner-statements/export.
      */
-    public function export(LearnerStatementsBulkRequest $request): BinaryFileResponse|JsonResponse
+    public function export(LearnerStatementsBulkRequest $request): JsonResponse
     {
         try {
             // Step 1: the selected commesse the user may see; at least one must have a prospetto
-            $workOrders = $this->selection->visible($request->ids(), $this->actor($request));
+            $actor = $this->actor($request);
+            $workOrders = $this->selection->visible($request->ids(), $actor);
             if (! $workOrders->contains(fn (WorkOrder $workOrder): bool => $this->selection->hasStatement($workOrder))) {
                 return $this->fail(__('formalab::messages.learner_statements.none_eligible'), 422);
             }
 
-            // Step 2: the workbook
-            $path = (string) tempnam(sys_get_temp_dir(), 'learner-statements-');
-            $this->exporter->write($workOrders, $path);
-
-            // Step 3: download, then delete the temporary file
+            // Step 2: the workbook is written inside the request or in the background, by the commesse count
             $filename = self::FILENAME_PREFIX.now()->format(self::FILENAME_DATE_FORMAT).'.xlsx';
+            $ids = $workOrders->map(static fn (WorkOrder $workOrder): int => $workOrder->id)->values()->all();
+            $run = $this->runner->start(
+                $actor,
+                self::RESOURCE,
+                __('exports.labels.'.self::RESOURCE),
+                ExportFormat::Xlsx,
+                $filename,
+                ['work_order_ids' => $ids],
+            );
 
-            return response()->download($path, $filename, ['Content-Type' => self::XLSX_CONTENT_TYPE])->deleteFileAfterSend();
+            return $this->created(['export_run' => new ExportRunResource($run)]);
         } catch (Throwable $exception) {
             return $this->handleControllerException($exception, __FUNCTION__);
         }
