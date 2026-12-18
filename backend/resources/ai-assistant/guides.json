@@ -20322,6 +20322,41 @@
             ]
           },
           {
+            "id": "time-entries",
+            "title": "Segnatempo della commessa",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Nella scheda **Amministrazione**, dopo **Proforma passiva**, la scheda **Segnatempo** raccoglie le voci di segnatempo registrate sulla commessa da **tutte le persone** che ci hanno lavorato. Compare a chi può vedere proforma e fatture della commessa (permesso \"Vedere proforma e fatture\"). È di **sola consultazione**: le voci si inseriscono e si modificano dal modulo Segnatempo."
+              },
+              {
+                "type": "table",
+                "headers": [
+                  "Parte",
+                  "Cosa mostra"
+                ],
+                "rows": [
+                  [
+                    "Riepilogo",
+                    "Ore impegnate in totale, numero di voci e di persone; con il permesso di vedere i costi anche il **costo** totale."
+                  ],
+                  [
+                    "Per persona",
+                    "Per ogni persona: voci, ore e, con il permesso dei costi, costo e ore senza costo; in fondo la riga **Totali**. Le persone sono in ordine di ore, dalla più impegnata."
+                  ],
+                  [
+                    "Voci",
+                    "Ogni voce, dalla più recente: data, persona, tipologia, categoria, titolo, task, fase, orario, ore, costo (solo con il permesso) e nota."
+                  ]
+                ]
+              },
+              {
+                "type": "note",
+                "text": "Il costo si vede solo con il permesso \"Vedere il costo delle attività\" ed è lo stesso del modulo Segnatempo: costo del cedolino del mese se importato, altrimenti costo orario della condizione contrattuale. Le ore di chi non ha né cedolino né contratto con retribuzione restano **senza costo** (trattino nella voce) e sono indicate a parte, quindi il costo totale non le comprende."
+              }
+            ]
+          },
+          {
             "id": "multi-quote-work-order",
             "title": "Commessa multi-offerta",
             "blocks": [
@@ -40998,6 +41033,41 @@
               {
                 "type": "paragraph",
                 "text": "The **number** of the document is a link: if you may view active invoices (or passive invoices) it opens the document in a side panel, where the usual actions remain subject to their own permissions; otherwise it is plain text."
+              }
+            ]
+          },
+          {
+            "id": "time-entries",
+            "title": "Work order time tracking",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "In the **Administration** tab, after **Passive proforma**, the **Time tracking** tab gathers the time entries logged on the work order by **everyone** who worked on it. It is shown to whoever can see the work order's proforma and invoices (\"View proforma and invoices\" permission). It is **read-only**: entries are added and changed from the Time tracking module."
+              },
+              {
+                "type": "table",
+                "headers": [
+                  "Part",
+                  "What it shows"
+                ],
+                "rows": [
+                  [
+                    "Summary",
+                    "Total hours logged, number of entries and of people; with the permission to see costs, also the total **cost**."
+                  ],
+                  [
+                    "By person",
+                    "For each person: entries, hours and, with the cost permission, cost and hours without cost; a **Totals** row at the bottom. People are sorted by hours, busiest first."
+                  ],
+                  [
+                    "Entries",
+                    "Every entry, newest first: date, person, type, category, title, task, stage, time, hours, cost (only with the permission) and note."
+                  ]
+                ]
+              },
+              {
+                "type": "note",
+                "text": "The cost is visible only with the \"See the cost of the activities\" permission and is the same as in the Time tracking module: the payroll cost of the month when imported, otherwise the hourly cost of the contract condition. Hours of people with neither payroll nor a paid contract stay **without cost** (a dash on the entry) and are shown separately, so the total cost does not include them."
               }
             ]
           },

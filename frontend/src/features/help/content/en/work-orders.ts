@@ -340,6 +340,29 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'time-entries',
+      title: 'Work order time tracking',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'In the **Administration** tab, after **Passive proforma**, the **Time tracking** tab gathers the time entries logged on the work order by **everyone** who worked on it. It is shown to whoever can see the work order\'s proforma and invoices ("View proforma and invoices" permission). It is **read-only**: entries are added and changed from the Time tracking module.',
+        },
+        {
+          type: 'table',
+          headers: ['Part', 'What it shows'],
+          rows: [
+            ['Summary', 'Total hours logged, number of entries and of people; with the permission to see costs, also the total **cost**.'],
+            ['By person', 'For each person: entries, hours and, with the cost permission, cost and hours without cost; a **Totals** row at the bottom. People are sorted by hours, busiest first.'],
+            ['Entries', 'Every entry, newest first: date, person, type, category, title, task, stage, time, hours, cost (only with the permission) and note.'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'The cost is visible only with the "See the cost of the activities" permission and is the same as in the Time tracking module: the payroll cost of the month when imported, otherwise the hourly cost of the contract condition. Hours of people with neither payroll nor a paid contract stay **without cost** (a dash on the entry) and are shown separately, so the total cost does not include them.',
+        },
+      ],
+    },
+    {
       id: 'multi-quote-work-order',
       title: 'Multi-offer work order',
       blocks: [

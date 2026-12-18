@@ -91,6 +91,9 @@ require __DIR__.'/work-order-costs.php';
 // Commessa proforma/invoices read-only view (spec 0282): same reasoning as above.
 require __DIR__.'/work-order-invoices.php';
 
+// Commessa segnatempo read-only view (spec 0467): same reasoning as above.
+require __DIR__.'/work-order-time-entries.php';
+
 // Commessa contract data and line payments (spec 0201): same file-size-split
 // reasoning as above.
 require __DIR__.'/work-order-contract-data.php';

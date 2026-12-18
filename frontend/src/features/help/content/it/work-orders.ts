@@ -340,6 +340,29 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'time-entries',
+      title: 'Segnatempo della commessa',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Nella scheda **Amministrazione**, dopo **Proforma passiva**, la scheda **Segnatempo** raccoglie le voci di segnatempo registrate sulla commessa da **tutte le persone** che ci hanno lavorato. Compare a chi può vedere proforma e fatture della commessa (permesso "Vedere proforma e fatture"). È di **sola consultazione**: le voci si inseriscono e si modificano dal modulo Segnatempo.',
+        },
+        {
+          type: 'table',
+          headers: ['Parte', 'Cosa mostra'],
+          rows: [
+            ['Riepilogo', 'Ore impegnate in totale, numero di voci e di persone; con il permesso di vedere i costi anche il **costo** totale.'],
+            ['Per persona', 'Per ogni persona: voci, ore e, con il permesso dei costi, costo e ore senza costo; in fondo la riga **Totali**. Le persone sono in ordine di ore, dalla più impegnata.'],
+            ['Voci', 'Ogni voce, dalla più recente: data, persona, tipologia, categoria, titolo, task, fase, orario, ore, costo (solo con il permesso) e nota.'],
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Il costo si vede solo con il permesso "Vedere il costo delle attività" ed è lo stesso del modulo Segnatempo: costo del cedolino del mese se importato, altrimenti costo orario della condizione contrattuale. Le ore di chi non ha né cedolino né contratto con retribuzione restano **senza costo** (trattino nella voce) e sono indicate a parte, quindi il costo totale non le comprende.',
+        },
+      ],
+    },
+    {
       id: 'multi-quote-work-order',
       title: 'Commessa multi-offerta',
       blocks: [

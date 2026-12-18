@@ -3,6 +3,15 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Commessa > Amministrazione > Segnatempo (spec 0467, 2026-12-18) - COMMITTATO (`feature/amministrazione`), non pushato
+
+- Richiesta utente: sotto-tab "Segnatempo" dopo "Proforma passiva" con le voci di tutte le persone sulla commessa, totale ore, costo per persona e totale. Decisioni D-1..D-4: stesso gate delle proforma (`WorkOrderPolicy::viewInvoices`, action `view_invoices`, nessun nuovo permesso); costo solo con `time-entries.viewCost` (non calcolato senza); riepilogo per persona + elenco; sola lettura.
+- BE: `GET /api/work-orders/{workOrder}/time-entries` (`routes/api/work-order-time-entries.php`), `WorkOrderTimeEntryController@index`, `Services/WorkOrders/WorkOrderTimeEntryOverviewBuilder` (riusa `TimeEntryCostCalculator::forEntries/summarize`), `Http/Resources/WorkOrderTimeEntryResource`. Shape: `can_view_cost`, `totals{people_count,minutes,entries_count,cost_cents?,unpriced_minutes?}`, `people[]` (minuti desc, nome asc), `entries[]` (data/ora/id desc); chiavi costo ASSENTI senza viewCost. Fa fede `time_entries.work_order_id`.
+- FE: `features/work-order-time-entries/` (sezione, tabella persone, tabella voci, `time-entry-cost-cell`), riusa `work-order-invoices/invoice-table-parts`; tab `time-entries` (icona Timer) in `use-work-order-detail-tabs.tsx`; i18n `workOrders.timeEntries` (`{it,en}-work-order-time-entries.ts`).
+- Manuale: guide `work-orders` IT/EN sezione nuova `time-entries`, `guides.json` rigenerato; Claude Docs: vedi riepilogo sessione.
+- Verificato: Pest `WorkOrderTimeEntriesTest` 6/6, Feature/WorkOrders 734/735 (rosso preesistente `WorkOrderQuoteAttributeCopyTest` AC-020 "0 field/fields", `lang/it.json` non toccato), Feature/TimeEntries 210, Unit/TimeEntries 28, AiAssistant/Guides 38; Pint pulito; Vitest mirati 219 verdi, ESLint pulito, `tsc -b --force` 0 errori. Suite completa backend: worker paratest in crash (memoria/access violation su test diversi a ogni giro, ambiente Windows).
+- Da fare prima del rilascio: misurare in prod (sola lettura) il massimo di voci per commessa; oltre ~2.000 rivedere con l'utente (nessuna paginazione, come le proforma). Da provare nel browser.
+
 ## Competenza commesse: EXISTS sul singolo record (seguito della lentezza Commesse, 2026-12-18) - NON COMMITTATO
 
 - Misurato in prod (sola lettura, codice nuovo caricato solo nel processo di prova): l'insieme "commesse delle mie categorie" costa 150-450 ms ogni volta (Palumbo: 80 categorie, 1.185 prodotti, 8.051 commesse su 17.030), non si accorcia riscrivendolo (4 varianti provate). Sulla pagina Commesse lo stesso insieme compare due volte per query (competenza + "Categoria madre" predefinita dell'attore, stesse categorie).

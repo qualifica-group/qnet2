@@ -8,12 +8,14 @@
 import { workOrderContractData } from './it-work-order-contract-data'
 import { workOrderCosts } from './it-work-order-costs'
 import { workOrderInvoices } from './it-work-order-invoices'
+import { workOrderTimeEntries } from './it-work-order-time-entries'
 import { workOrderChat } from './it-work-order-chat'
 import { workOrderTaskBoard } from './it-work-order-task-board'
 
 export const workOrders = {
   costs: workOrderCosts,
   invoices: workOrderInvoices,
+  timeEntries: workOrderTimeEntries,
   chat: workOrderChat,
   contractData: workOrderContractData,
   title: 'Commesse',

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0467-work-order-time-entries-tab" status="approved" owner="utente" date="2026-12-18">
+
+  <goal>
+    Nel dettaglio della commessa, gruppo Amministrazione, un nuovo sotto-tab "Segnatempo" dopo
+    "Proforma passiva": elenco in sola lettura delle voci di segnatempo imputate alla commessa (di
+    tutte le persone), riepilogo per persona e totali della commessa (ore e, a chi puo' vederlo, costo).
+  </goal>
+
+  <context>
+    - Voci: tabella `time_entries` (model `App\Models\TimeEntry`), colonne `work_order_id` (FK nullable,
+      indicizzata da `foreignId`), `user_id`, `date`, `minutes`, `start_time`, `end_time`, `title`,
+      `notes`, `task_type_id`, `task_category_id`, `task_id`, `work_order_stage_id`. Relazioni gia'
+      presenti: user, taskType, taskCategory, task, workOrderStage.
+    - Costo per voce: `App\Services\TimeEntries\TimeEntryCostCalculator::forEntries()` +
+      `::summarize()` (spec 0460 D-3: cedolino del mese se importato, altrimenti costo orario della
+      condizione contrattuale; null = non valorizzabile). Permesso `time-entries.viewCost`.
+    - Gruppo Amministrazione: `frontend/src/features/work-orders/use-work-order-detail-tabs.tsx`,
+      Step 4 (`accountingTabs`: costs | active-invoices | passive-invoices, footer "Avanzamento commessa").
+    - Precedente da ricalcare: proforma della commessa (spec 0282) - `GET /api/work-orders/{workOrder}/invoices`,
+      `WorkOrderInvoiceController` + `WorkOrderInvoiceOverviewBuilder`, authz `WorkOrderPolicy::viewInvoices`
+      (permesso del modulo + perimetro della commessa), action `view_invoices` in `WorkOrdersAuthorization`;
+      FE `features/work-order-invoices/` (tabelle HTML compatte con `invoice-table-parts.tsx`).
+    - Formattatori FE esistenti: `formatMinutesLabel`, `formatCostCents` (`features/time-entries/time-entry-format.ts`),
+      `formatDate` (`lib/formatting/date-display.ts`).
+    - Decisioni utente (2026-12-18):
+      D-1 visibilita' del tab = stesso permesso delle proforma (`viewInvoices` sulla commessa, action `view_invoices`).
+          Nessun nuovo permesso. Mostra le voci di TUTTE le persone, indipendentemente dalla regola R del
+          modulo Segnatempo (self/sottoposti/viewAll), che resta invariata nel modulo.
+      D-2 costo (per voce, per persona, totale) solo con `time-entries.viewCost`; senza, solo ore.
+      D-3 contenuto = riepilogo (totali + tabella per persona) + elenco delle voci.
+      D-4 sola lettura.
+  </context>
+
+  <scope>
+    <in>
+      <item>Endpoint di sola lettura `GET /api/work-orders/{workOrder}/time-entries`.</item>
+      <item>Sotto-tab "Segnatempo" nel gruppo Amministrazione, subito dopo "Proforma passiva", visibile con `view_invoices`.</item>
+      <item>Totali commessa: ore, numero voci, numero persone; costo e ore senza costo solo con viewCost.</item>
+      <item>Riepilogo per persona: ore, voci, costo, ore senza costo (le ultime due solo con viewCost); ordinato per ore decrescenti.</item>
+      <item>Elenco voci: data, persona, tipologia, categoria, titolo, task, fase, orario, durata, costo (solo viewCost), nota.</item>
+      <item>Vale per commesse e commesse progetto (stesso hook dei tab, permesso del modulo via policy).</item>
+      <item>Guide in-app IT/EN `work-orders` (nuova sezione `time-entries`, sezione `invoices` aggiornata sulla posizione), `guides.json` rigenerato; manuale Claude Docs.</item>
+    </in>
+    <out>
+      <item>Creazione/modifica/eliminazione di voci dal tab (restano nel modulo Segnatempo).</item>
+      <item>Filtri per periodo/persona, ordinamento personalizzato, export Excel.</item>
+      <item>Collegamento del costo del lavoro alla scheda Costi o all'Avanzamento commessa.</item>
+      <item>Nuovi permessi o modifiche alla regola R del modulo Segnatempo.</item>
+      <item>Modifiche a `TimeEntryCostCalculator` o alla fonte del costo.</item>
+      <item>Voci che non hanno `work_order_id` ma sono legate solo a una task della commessa (fa fede `work_order_id`, che la spec 0443 allinea alla task).</item>
+    </out>
+  </scope>
+
+  <data_contract>
+    <endpoint method="GET" path="/api/work-orders/{workOrder}/time-entries">
+      <request>
+        Nessun parametro. `workOrder` = route model binding.
+      </request>
+      <response status="200">
+        { success: true, message: string, data: {
+            can_view_cost: boolean,
+            totals: {
+              minutes: int,
+              entries_count: int,
+              people_count: int,
+              cost_cents?: int,          // solo se can_view_cost; somma delle voci valorizzate
+              unpriced_minutes?: int     // solo se can_view_cost; minuti delle voci con costo null
+            },
+            people: Array&lt;{
+              user: { id: int, name: string },
+              minutes: int,
+              entries_count: int,
+              cost_cents?: int,          // solo se can_view_cost
+              unpriced_minutes?: int     // solo se can_view_cost
+            }&gt;,                          // ordinato per minutes desc, poi name asc
+            entries: Array&lt;{
+              id: int,
+              date: "Y-m-d",
+              user: { id: int, name: string },
+              title: string | null,
+              task_type: { id, name, color, icon } | null,
+              task_category: { id, name, color, icon } | null,
+              task: { id: int, title: string } | null,
+              work_order_stage: { id: int, name: string } | null,
+              start_time: "HH:MM" | null,
+              end_time: "HH:MM" | null,
+              minutes: int,
+              notes: string | null,
+              cost_cents?: int | null    // solo se can_view_cost; null = non valorizzabile
+            }&gt;                           // ordinato per date desc, start_time desc, id desc
+        } }
+        Senza viewCost le chiavi `cost_cents`/`unpriced_minutes` sono ASSENTI (non null), come nel modulo Segnatempo (spec 0460 D-4).
+        Riferimenti badge/nome con la stessa forma di `TimeEntryResource` (nameRef/badgeRef/taskRef).
+      </response>
+      <errors>
+        403 senza `viewInvoices` del modulo o commessa fuori perimetro (`WorkOrderPolicy::viewInvoices`);
+        404 commessa inesistente; 401 non autenticato. Envelope di errore standard, nessun nome di classe.
+      </errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">Dato un utente con viewInvoices sulla commessa, quando chiama l'endpoint, allora riceve 200 con tutte e sole le voci con `work_order_id` = commessa, di piu' persone, ordinate per data/ora decrescente.</criterion>
+    <criterion id="AC-002">Dato un utente senza `work-orders.viewInvoices`, oppure con la commessa fuori dal suo perimetro, quando chiama l'endpoint, allora riceve 403.</criterion>
+    <criterion id="AC-003">Dato un utente con viewInvoices ma senza `time-entries.viewCost`, allora `can_view_cost` = false e nessuna chiave `cost_cents`/`unpriced_minutes` compare in totals, people, entries.</criterion>
+    <criterion id="AC-004">Dato un utente con viewCost, allora `cost_cents` per voce coincide con `TimeEntryCostCalculator::forEntries()`, `totals.cost_cents`/`unpriced_minutes` e i valori per persona coincidono con `summarize()` sulle rispettive voci (persona con contratto a stipendio + persona senza contratto: la seconda ha costo 0 e tutte le ore in `unpriced_minutes`).</criterion>
+    <criterion id="AC-005">`totals.minutes`, `entries_count`, `people_count` e il riepilogo `people` (minuti e voci per persona, ordine per minuti desc) sono coerenti con le voci; una commessa senza voci restituisce liste vuote e totali a zero.</criterion>
+    <criterion id="AC-006">L'endpoint esegue un numero di query costante al crescere delle voci (nessun lazy loading: `preventLazyLoading` attivo nei test).</criterion>
+    <criterion id="AC-007">FE: con `view_invoices` il gruppo Amministrazione mostra il sotto-tab "Segnatempo" subito dopo "Proforma passiva"; senza `view_invoices` il tab non c'e'.</criterion>
+    <criterion id="AC-008">FE: il tab mostra totali, tabella per persona ed elenco voci; con `can_view_cost` = false nessuna colonna/cella di costo e' visibile; con true costo per voce ("—" se null), per persona e totale, e la dicitura delle ore senza costo quando > 0.</criterion>
+    <criterion id="AC-009">FE: stato di caricamento, errore con "Riprova", stato vuoto ("Nessun segnatempo sulla commessa").</criterion>
+    <criterion id="AC-010">Guide IT/EN aggiornate con gli stessi id di sezione; `help-content-parity.test.ts` verde; `guides.json` rigenerato.</criterion>
+  </acceptance_criteria>
+
+  <constraints>
+    - Nessuna nuova dipendenza. Nessuna migrazione.
+    - Layering: controller sottile (`WorkOrderTimeEntryController`) -> builder (`WorkOrderTimeEntryOverviewBuilder`) -> resource della voce; authz `$this->authorize('viewInvoices', $workOrder)` come spec 0282.
+    - Costo calcolato SOLO se l'attore ha `time-entries.viewCost` (non calcolarlo e poi nasconderlo).
+    - Eager loading di user/taskType/taskCategory/task/workOrderStage; nessun SQL raw dall'input.
+    - FE: TanStack Query (query key centralizzata), axios client, i18n IT/EN, nessun `useEffect`+fetch; UI compatta (text-xs, tabelle `invoice-table-parts`), responsive con overflow orizzontale gestito nella tabella; nota troncata con testo completo in `title`.
+    - Rischio volume: nessuna paginazione (come le proforma). Prima del rilascio misurare in prod (sola lettura) il numero massimo di voci per commessa; se oltre ~2.000, rivedere con l'utente (paginazione o limite) prima di procedere.
+  </constraints>
+
+</spec>

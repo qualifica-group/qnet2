@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Euro, FileCheck2, Info, ListChecks, MessagesSquare, NotebookPen, Paperclip, Receipt, ReceiptText } from 'lucide-react'
+import { Euro, FileCheck2, Info, ListChecks, MessagesSquare, NotebookPen, Paperclip, Receipt, ReceiptText, Timer } from 'lucide-react'
 import type { RecordCollaborationTab } from '@/components/detail/record-collaboration-card'
 import { activityLogTab } from '@/features/activity-log/activity-log-tab'
 import { DocumentsTabCount } from '@/features/attachments/documents-tab-count'
@@ -13,6 +13,7 @@ import { useRegistryDocumentsTab } from '@/features/registries/use-registry-docu
 import { WorkOrderCostsSection } from '@/features/work-order-costs/work-order-costs-section'
 import { WorkOrderPagePanel } from '@/features/work-order-page/work-order-page-panel'
 import { WorkOrderInvoicesSection } from '@/features/work-order-invoices/work-order-invoices-section'
+import { WorkOrderTimeEntriesSection } from '@/features/work-order-time-entries/work-order-time-entries-section'
 import { WORK_ORDER_ATTACHABLE_ALIAS, WORK_ORDERS_DOMAIN } from '@/features/work-orders/api'
 import { WorkOrderDocumentsPanel } from '@/features/work-orders/work-order-documents-panel'
 import { workOrderModuleFor } from '@/features/work-orders/work-order-type-routing'
@@ -157,7 +158,7 @@ export function useWorkOrderDetailTabs({
     })
   }
 
-  // Step 4: Amministrazione = Costi + proforma attive e passive, "Avanzamento commessa" under them (legacy "€" tab).
+  // Step 4: Amministrazione = Costi + proforma attive e passive + Segnatempo, "Avanzamento commessa" under them (legacy "€" tab).
   const accountingTabs: WorkOrderDetailTab[] = []
   if (actions.view_costs) {
     accountingTabs.push({
@@ -186,6 +187,13 @@ export function useWorkOrderDetailTabs({
         label: t('workOrders.invoices.tabs.passive'),
         icon: <ReceiptText className="size-3.5" aria-hidden="true" />,
         content: <WorkOrderInvoicesSection workOrderId={workOrder.id} kind="passive" />,
+      },
+      // The commessa's segnatempo, same gate as the proforma (spec 0467 D-1); the cost has its own permission server-side.
+      {
+        value: 'time-entries',
+        label: t('workOrders.timeEntries.tab'),
+        icon: <Timer className="size-3.5" aria-hidden="true" />,
+        content: <WorkOrderTimeEntriesSection workOrderId={workOrder.id} />,
       },
     )
   }

@@ -63,6 +63,9 @@ vi.mock('@/features/work-order-invoices/work-order-invoices-section', () => ({
   WorkOrderInvoicesSection: ({ kind }: { kind: string }) => <div>invoices-section {kind}</div>,
 }))
 
+vi.mock('@/features/work-order-time-entries/work-order-time-entries-section', () => ({
+  WorkOrderTimeEntriesSection: () => <div>time-entries-section</div>,
+}))
 vi.mock('@/features/work-order-chat/work-order-chat-tab-button', () => ({
   WorkOrderChatTabButton: () => <button type="button">chat-tab-button</button>,
 }))
@@ -214,6 +217,23 @@ describe('WorkOrderDetailTabs', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Costs' }))
     const progress = screen.getByRole('heading', { level: 3, name: 'Work order progress' })
     expect(screen.getByText('costs-section manage:false').compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts Time tracking right after Passive proforma, with view_invoices (spec 0467 AC-007)', () => {
+    renderTabs({ view_costs: true, view_invoices: true })
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Administration' }))
+    const subTabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
+    expect(subTabs.slice(subTabs.indexOf('Costs'))).toEqual(['Costs', 'Active proforma', 'Passive proforma', 'Time tracking'])
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Time tracking' }))
+    expect(screen.getByText('time-entries-section')).toBeInTheDocument()
+  })
+
+  it('has no Time tracking tab without view_invoices (spec 0467 AC-007)', () => {
+    renderTabs({ view_costs: true })
+
+    expect(screen.queryByRole('tab', { name: 'Time tracking' })).not.toBeInTheDocument()
   })
 
   it('shows only the proforma under Administration without view_costs', () => {
