@@ -12,9 +12,10 @@ use Laravel\Sanctum\Sanctum;
 
 // POST /api/request-management, new-client branch (user directive
 // 2026-09-09): the Anagrafica this branch creates goes through the SAME
-// identity gate the anagrafica form applies (directive 2026-08-06) — a codice
-// fiscale, a partita IVA or a phone number already held by a user, an
-// anagrafica or a referente is refused with a 422, so the operator attaches
+// identity gate the anagrafica form applies — a codice fiscale or partita IVA
+// already held by another anagrafica (directive 2026-12-21), or a phone number
+// already held by a user, an anagrafica or a referente (directive 2026-08-06),
+// is refused with a 422, so the operator attaches
 // the request to the existing anagrafica instead of forking it.
 //
 // The shared fixture helpers are re-declared under `function_exists` exactly
@@ -83,20 +84,20 @@ it('refuses a client_identity.tax_code already held by an anagrafica (422)', fun
     assertNoRequestCreated();
 });
 
-it('refuses a client_identity.tax_code already held by a REFERENTE (422)', function () {
+it('accepts a client_identity.tax_code held by a REFERENTE only (201, unique per module)', function () {
     $actor = requestManagementCreatorWith(['create']);
     PersonalData::factory()->individual()->for(Referent::factory()->create(), 'personable')
         ->create(['tax_code' => 'RSSMRA80A01H501U']);
+    decoyOpportunity();
     Sanctum::actingAs($actor);
 
-    $this->postJson('/api/request-management', newClientPayload(['tax_code' => 'RSSMRA80A01H501U']))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors(['client_identity.tax_code']);
-
-    assertNoRequestCreated();
+    $this->postJson('/api/request-management', newClientPayload(['tax_code' => 'RSSMRA80A01H501U'], [
+        ['type' => 'phone', 'value' => '3339998877', 'is_primary' => true],
+    ]))
+        ->assertCreated();
 });
 
-it('refuses a client_identity.vat_number already held inside the namespace (422)', function () {
+it('refuses a client_identity.vat_number already held by an anagrafica (422)', function () {
     $actor = requestManagementCreatorWith(['create']);
     PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')
         ->create(['vat_number' => '01234567890']);

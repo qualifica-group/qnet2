@@ -17,9 +17,10 @@ use Illuminate\Foundation\Http\FormRequest;
  * request-management create payload (user directive 2026-09-09).
  *
  * That branch creates a brand-new Anagrafica, so it must obey the same
- * constraint the Anagrafica form itself obeys (directive 2026-08-06): a codice
- * fiscale, a partita IVA or a phone number already held by a user, an
- * anagrafica or a referente blocks the write. Without this, "Gestione
+ * constraint the Anagrafica form itself obeys: a codice fiscale or partita IVA
+ * already held by another anagrafica (directive 2026-12-21), or a phone number
+ * already held by a user, an anagrafica or a referente (directive 2026-08-06),
+ * blocks the write. Without this, "Gestione
  * Richieste" was the one door into the namespace with no lock on it — the very
  * duplicates the other forms refuse could be created from here.
  *

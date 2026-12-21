@@ -106,16 +106,14 @@ trait ValidatesUserProfile
      * The entity owning the card this surface writes, or null when the surface
      * enforces no identity uniqueness at all.
      *
-     * Non-null turns the constraint on: the submitted fiscal identifiers (and,
-     * where the host also composes ValidatesPhoneUniqueness, the phone rows)
-     * must be free across the whole `IdentityUniquenessScope` namespace — users,
-     * anagrafiche and referenti (user directive 2026-08-06) — with this owner's
-     * own card excluded from the lookup.
+     * Non-null turns the constraint on: the submitted fiscal identifiers must
+     * be free within the owner's own module (user directive 2026-12-21) and,
+     * where the host also composes ValidatesPhoneUniqueness, the phone rows
+     * across the whole `IdentityUniquenessScope` namespace (user directive
+     * 2026-08-06), with this owner's own card excluded from the lookup.
      *
-     * Null by default so the USER write endpoints stay unconstrained: the
-     * directive blocks the creation of an anagrafica or a referente on a value
-     * an account already holds, not the other way round. The four
-     * referent/registry requests override it.
+     * Null by default for the cards outside the namespace (company sites); the
+     * user, referent and registry requests override it.
      *
      * @return class-string<Model>|null
      */

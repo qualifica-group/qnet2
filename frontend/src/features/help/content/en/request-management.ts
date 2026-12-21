@@ -107,7 +107,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code, VAT number or phone already on another card blocks saving (see the **Registries** guide). The exception is the phone of a referent you link to the new client: if the duplicate is a referent (for example the owner, already a referent of other companies), press **Link ... as referent**, or add them in **Referents**, and their phone can be used for the company too, even when it is already saved on other companies of that referent. A phone saved on another company that the linked referent does not have stays blocked.',
+          text: 'If the new client you are entering already exists, **Possible duplicate** appears under the registry picker: pick that registry instead of creating another one. The **Use** button next to the duplicate picks it at once; if the phone or email belongs to a referent, the button picks the company the referent is linked to. A tax code or VAT number already on another registry, or a phone already on another card, blocks saving (see the **Registries** guide); if the code is only on a referent or a user you can save. The exception is the phone of a referent you link to the new client: if the duplicate is a referent (for example the owner, already a referent of other companies), press **Link ... as referent**, or add them in **Referents**, and their phone can be used for the company too, even when it is already saved on other companies of that referent. A phone saved on another company that the linked referent does not have stays blocked.',
         },
         {
           type: 'warning',
@@ -186,7 +186,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter a tax code, VAT number or phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client: if the referent is not linked yet, add it in **Referents** and save it together with the phone. The values already on the client stay editable.',
+          text: 'When you edit the client details, from the panel or directly in the table cell, you cannot enter the tax code or VAT number of another registry, nor a phone that already belongs to another card: the save is refused. You can instead enter the phone of a referent linked to that client: if the referent is not linked yet, add it in **Referents** and save it together with the phone. The values already on the client stay editable.',
         },
         {
           type: 'paragraph',

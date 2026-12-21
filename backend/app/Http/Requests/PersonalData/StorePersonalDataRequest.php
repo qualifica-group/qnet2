@@ -84,7 +84,7 @@ class StorePersonalDataRequest extends FormRequest
 
     /**
      * Enforce a valid, existing owner that does not already hold a card, then
-     * the namespace-wide fiscal uniqueness on it.
+     * the per-module fiscal uniqueness on it.
      */
     public function withValidator(Validator $validator): void
     {
@@ -93,19 +93,19 @@ class StorePersonalDataRequest extends FormRequest
             $this->guardSingleCard($validator);
 
             if ($validator->errors()->isEmpty()) {
-                $this->validateNamespaceFiscalIdentity($validator, $this->owner());
+                $this->validateModuleFiscalIdentity($validator, $this->owner());
             }
         });
     }
 
     /**
      * The codice fiscale and partita IVA of a card owned by a user, an
-     * anagrafica or a referente must be free across that namespace (user
-     * directive 2026-10-08) — the same `UniquePersonalDataIdentifier` the
+     * anagrafica or a referente must be free within that module (user
+     * directive 2026-12-21) — the same `UniquePersonalDataIdentifier` the
      * owner forms apply, so this generic endpoint is no door around them. A
      * card of any other owner (a company site) is never checked.
      */
-    protected function validateNamespaceFiscalIdentity(Validator $validator, ?Model $owner): void
+    protected function validateModuleFiscalIdentity(Validator $validator, ?Model $owner): void
     {
         if ($validator->errors()->isNotEmpty() || $owner === null || ! IdentityUniquenessScope::covers($owner->getMorphClass())) {
             return;

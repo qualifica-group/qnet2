@@ -14,10 +14,9 @@ use Spatie\Permission\Models\Permission;
 uses(RefreshDatabase::class);
 
 /**
- * Phone number, codice fiscale and partita IVA unique across the shared
- * identity namespace — users, anagrafiche and referenti (user directive
- * 2026-08-06, superseding the
- * per-module/per-channel scope of 2026-08-03).
+ * Phone number unique across the shared identity namespace — users, anagrafiche
+ * and referenti (user directive 2026-08-06); codice fiscale and partita IVA
+ * unique among the referenti only (user directive 2026-12-21).
  *
  * `referentUserWith()` is the ReferentCrudTest helper, guarded so either file
  * may be the one that loads it (running a single file loads only that file).
@@ -167,7 +166,7 @@ it('create: 422 when the tax code already belongs to another referent', function
         ->assertJsonValidationErrors('personal_data.tax_code');
 });
 
-it('create: 422 when the tax code belongs to an ANAGRAFICA', function () {
+it('create: 201 when the tax code belongs to an ANAGRAFICA (unique per module)', function () {
     $actor = referentUserWith(['create']);
     $registry = Registry::factory()->create();
     PersonalData::factory()->individual()->for($registry, 'personable')->create(['tax_code' => REFERENT_TAX_CODE]);
@@ -177,11 +176,10 @@ it('create: 422 when the tax code belongs to an ANAGRAFICA', function () {
         [['type' => 'phone', 'value' => REFERENT_PHONE]],
         ['first_name' => 'Mario', 'last_name' => 'Rossi', 'tax_code' => REFERENT_TAX_CODE],
     ))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.tax_code');
+        ->assertCreated();
 });
 
-it('create: 422 when the tax code belongs to a USER account', function () {
+it('create: 201 when the tax code belongs to a USER account (unique per module)', function () {
     $actor = referentUserWith(['create']);
     $holder = User::factory()->create();
     PersonalData::factory()->individual()->for($holder, 'personable')->create(['tax_code' => REFERENT_TAX_CODE]);
@@ -191,8 +189,7 @@ it('create: 422 when the tax code belongs to a USER account', function () {
         [['type' => 'phone', 'value' => REFERENT_PHONE]],
         ['first_name' => 'Mario', 'last_name' => 'Rossi', 'tax_code' => REFERENT_TAX_CODE],
     ))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.tax_code');
+        ->assertCreated();
 });
 
 // ---------------------------------------------------------------------------

@@ -13,11 +13,10 @@ use InvalidArgumentException;
 
 /**
  * A fiscal identifier (`tax_code`/`vat_number`) may sit on at most one card of
- * the shared identity namespace (user directive 2026-08-06): a codice fiscale
- * or a partita IVA already held by a user, an anagrafica or a referente blocks
- * the write, whichever of the three carries it.
+ * each module (user directive 2026-12-21): one user, one anagrafica and one
+ * referente may share it, two records of the same module may not.
  *
- * The namespace itself lives in `IdentityUniquenessScope`, and so does the
+ * The module scope lives in `IdentityUniquenessScope::moduleCards`, and so does the
  * match: the value is compared against BOTH fiscal columns (user directive
  * 2026-10-08), since a company's codice fiscale is usually its partita IVA.
  * The column only picks the failure message.
@@ -72,7 +71,7 @@ final class UniquePersonalDataIdentifier implements ValidationRule
     private function isTaken(string $normalized): bool
     {
         return IdentityUniquenessScope::withFiscalIdentifier(
-            IdentityUniquenessScope::cards($this->ownerClass, $this->ignoreOwnerId),
+            IdentityUniquenessScope::moduleCards($this->ownerClass, $this->ignoreOwnerId),
             $normalized,
         )->exists();
     }

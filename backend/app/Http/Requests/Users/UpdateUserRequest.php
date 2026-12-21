@@ -52,6 +52,25 @@ class UpdateUserRequest extends FormRequest
     }
 
     /**
+     * Codice fiscale and partita IVA must be free among the users (user
+     * directive 2026-12-21), the user under edit excluded.
+     *
+     * @return class-string<User>
+     */
+    protected function identityUniquenessOwner(): ?string
+    {
+        return User::class;
+    }
+
+    protected function identityUniquenessOwnerId(): ?int
+    {
+        /** @var User $user */
+        $user = $this->route('user');
+
+        return $user->id;
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array

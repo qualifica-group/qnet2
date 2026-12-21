@@ -12,15 +12,16 @@ use App\Models\Registry;
 use App\Rules\UniquePersonalDataIdentifier;
 use App\Support\ContactValueNormalizer;
 use App\Support\IdentityUniquenessScope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The identity-uniqueness gate on the EXISTING client a request edits (user
  * directive 2026-10-08): the work panel and the grid's inline cells both write
  * the client's codice fiscale, partita IVA and phone onto its anagrafica, and
- * both must refuse a value another user, anagrafica or referente already holds
- * — the same constraint the anagrafica form and the request create form apply.
+ * both must refuse a codice fiscale or partita IVA another anagrafica holds
+ * (user directive 2026-12-21) and a phone another user, anagrafica or
+ * referente holds — the same constraints the anagrafica form and the request
+ * create form apply.
  *
  * Lives on `RequestClientProfileWriter`, the one place both channels reach,
  * rather than on a FormRequest: the inline cell's validation is column-driven
@@ -113,7 +114,10 @@ final class RequestClientUniquenessGuard
             return null;
         }
 
-        $taken = IdentityUniquenessScope::withFiscalIdentifier($this->otherCards($registry), $normalized)->exists();
+        $taken = IdentityUniquenessScope::withFiscalIdentifier(
+            IdentityUniquenessScope::moduleCards(Registry::class, $registry->id),
+            $normalized,
+        )->exists();
 
         return $taken ? __(UniquePersonalDataIdentifier::MESSAGES[$column]) : null;
     }
@@ -127,7 +131,7 @@ final class RequestClientUniquenessGuard
         }
 
         $taken = IdentityUniquenessScope::phoneTakenOutside(
-            $this->otherCards($registry),
+            IdentityUniquenessScope::cards(Registry::class, $registry->id),
             IdentityUniquenessScope::phoneSharingOwners($registry),
             $normalized,
         );
@@ -141,13 +145,5 @@ final class RequestClientUniquenessGuard
             ->where('type', ContactTypeEnum::Phone->value)
             ->where('normalized_value', $normalized)
             ->exists();
-    }
-
-    /**
-     * @return Builder<PersonalData>
-     */
-    private function otherCards(Registry $registry): Builder
-    {
-        return IdentityUniquenessScope::cards(Registry::class, $registry->id);
     }
 }

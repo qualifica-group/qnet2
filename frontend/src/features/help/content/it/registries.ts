@@ -245,7 +245,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'paragraph',
-          text: 'Codice fiscale e partita IVA vengono confrontati tra loro: per le aziende il codice fiscale di solito coincide con la partita IVA, quindi un codice fiscale uguale alla partita IVA di un\'altra scheda è un duplicato.',
+          text: 'Codice fiscale e partita IVA vengono confrontati tra loro: per le aziende il codice fiscale di solito coincide con la partita IVA, quindi un codice fiscale uguale alla partita IVA di un\'altra scheda viene segnalato come possibile duplicato.',
         },
         {
           type: 'steps',
@@ -258,7 +258,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Codice fiscale, partita IVA e telefono già presenti su un'altra scheda bloccano il salvataggio, ovunque li inserisci: creazione, modifica, contatti del dettaglio e Gestione Richieste. Fa eccezione il telefono condiviso tra un'anagrafica e i suoi referenti collegati: l'azienda può avere lo stesso numero del proprio referente (e viceversa), anche se quel numero è già salvato su altre aziende del referente (ad esempio il cellulare del titolare usato per tutte le sue società). Resta bloccato il numero di un referente non collegato all'anagrafica, e un numero salvato su un'altra azienda che il referente collegato non ha. L'email invece genera solo l'avviso: tocca a te decidere se la scheda è davvero un duplicato.",
+          text: "**Codice fiscale e partita IVA** sono univoci **dentro lo stesso modulo**: non possono esserci due anagrafiche, due referenti o due utenti con lo stesso codice, e il salvataggio viene bloccato. La stessa partita IVA può invece stare su un'anagrafica, su un referente e su un utente: in quel caso l'avviso Possibile duplicato compare, ma puoi salvare. Il **telefono** già presente su un'altra scheda, di qualsiasi tipo, blocca il salvataggio. Le regole valgono ovunque inserisci il dato: creazione, modifica, contatti del dettaglio e Gestione Richieste. Fa eccezione il telefono condiviso tra un'anagrafica e i suoi referenti collegati: l'azienda può avere lo stesso numero del proprio referente (e viceversa), anche se quel numero è già salvato su altre aziende del referente (ad esempio il cellulare del titolare usato per tutte le sue società). Resta bloccato il numero di un referente non collegato all'anagrafica, e un numero salvato su un'altra azienda che il referente collegato non ha. L'email invece genera solo l'avviso: tocca a te decidere se la scheda è davvero un duplicato.",
         },
       ],
     },

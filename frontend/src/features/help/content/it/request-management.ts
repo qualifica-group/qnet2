@@ -107,7 +107,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'tip',
-          text: "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Codice fiscale, partita IVA o telefono già presenti su un'altra scheda bloccano il salvataggio (vedi la guida **Anagrafiche**). Fa eccezione il telefono di un referente che colleghi al nuovo cliente: se il duplicato è un referente (ad esempio il titolare, già referente di altre aziende), premi **Collega ... come referente**, oppure aggiungilo in **Referenti**, e il suo telefono si può usare anche per l'azienda, anche se è già salvato su altre aziende di quel referente. Resta bloccato un telefono salvato su un'altra azienda che il referente collegato non ha.",
+          text: "Se il nuovo cliente che stai inserendo esiste già, sotto la scelta dell'anagrafica compare **Possibile duplicato**: scegli quell'anagrafica invece di crearne un'altra. Il pulsante **Usa** accanto al duplicato la seleziona subito; se il telefono o l'email appartengono a un referente, il pulsante seleziona l'azienda a cui il referente è collegato. Un codice fiscale o una partita IVA già presenti su un'altra anagrafica, o un telefono già presente su un'altra scheda, bloccano il salvataggio (vedi la guida **Anagrafiche**); se il codice è solo su un referente o un utente puoi salvare. Fa eccezione il telefono di un referente che colleghi al nuovo cliente: se il duplicato è un referente (ad esempio il titolare, già referente di altre aziende), premi **Collega ... come referente**, oppure aggiungilo in **Referenti**, e il suo telefono si può usare anche per l'azienda, anche se è già salvato su altre aziende di quel referente. Resta bloccato un telefono salvato su un'altra azienda che il referente collegato non ha.",
         },
         {
           type: 'warning',
@@ -186,7 +186,7 @@ const guide: HelpGuide = {
         },
         {
           type: 'warning',
-          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale, una partita IVA o un telefono che appartengono già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente: se il referente non è ancora collegato, aggiungilo in **Referenti** e salva insieme al telefono. I valori già presenti sul cliente restano modificabili.",
+          text: "Se modifichi i dati del cliente, dal pannello o direttamente nella cella della tabella, non puoi inserire un codice fiscale o una partita IVA di un'altra anagrafica, né un telefono che appartiene già a un'altra scheda: il salvataggio viene rifiutato. Puoi invece inserire il telefono di un referente collegato a quel cliente: se il referente non è ancora collegato, aggiungilo in **Referenti** e salva insieme al telefono. I valori già presenti sul cliente restano modificabili.",
         },
         {
           type: 'paragraph',
