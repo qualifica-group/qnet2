@@ -164,7 +164,7 @@ const guide: HelpGuide = {
       blocks: [
         {
           type: 'paragraph',
-          text: "L'avanzamento si registra a mano ed è la **somma** delle percentuali di tutte le registrazioni (nel popup, la colonna Percentuale è l'incremento di ogni riga). La colonna **Avanzamento** della tabella mostra il totale e la data dell'ultima registrazione; senza registrazioni la cella della tabella mostra un'icona **+** e l'avanzamento è 0%. Nel dettaglio, come nel vecchio QNet, la sezione **Avanzamento commessa** mostra **Totale % raggiunto** e **Ultimo avanzamento**: la trovi nella scheda Info e in fondo alla scheda **Amministrazione**, sotto Costi o Proforma (se puoi vederli).",
+          text: "L'avanzamento si registra a mano ed è la **somma** delle percentuali di tutte le registrazioni (nel popup, la colonna Percentuale è l'incremento di ogni riga). La colonna **Avanzamento** della tabella mostra il totale e la data dell'ultima registrazione; senza registrazioni la cella della tabella mostra un'icona **+** e l'avanzamento è 0%. La colonna si ordina e si filtra per percentuale (uguale, maggiore, minore, compreso fra): una commessa senza registrazioni conta 0. Nel dettaglio, come nel vecchio QNet, la sezione **Avanzamento commessa** mostra **Totale % raggiunto** e **Ultimo avanzamento**: la trovi nella scheda Info e in fondo alla scheda **Amministrazione**, sotto Costi o Proforma (se puoi vederli).",
         },
         {
           type: 'steps',

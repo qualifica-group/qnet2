@@ -19945,7 +19945,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "L'avanzamento si registra a mano ed è la **somma** delle percentuali di tutte le registrazioni (nel popup, la colonna Percentuale è l'incremento di ogni riga). La colonna **Avanzamento** della tabella mostra il totale e la data dell'ultima registrazione; senza registrazioni la cella della tabella mostra un'icona **+** e l'avanzamento è 0%. Nel dettaglio, come nel vecchio QNet, la sezione **Avanzamento commessa** mostra **Totale % raggiunto** e **Ultimo avanzamento**: la trovi nella scheda Info e in fondo alla scheda **Amministrazione**, sotto Costi o Proforma (se puoi vederli)."
+                "text": "L'avanzamento si registra a mano ed è la **somma** delle percentuali di tutte le registrazioni (nel popup, la colonna Percentuale è l'incremento di ogni riga). La colonna **Avanzamento** della tabella mostra il totale e la data dell'ultima registrazione; senza registrazioni la cella della tabella mostra un'icona **+** e l'avanzamento è 0%. La colonna si ordina e si filtra per percentuale (uguale, maggiore, minore, compreso fra): una commessa senza registrazioni conta 0. Nel dettaglio, come nel vecchio QNet, la sezione **Avanzamento commessa** mostra **Totale % raggiunto** e **Ultimo avanzamento**: la trovi nella scheda Info e in fondo alla scheda **Amministrazione**, sotto Costi o Proforma (se puoi vederli)."
               },
               {
                 "type": "steps",
@@ -40660,7 +40660,7 @@
             "blocks": [
               {
                 "type": "paragraph",
-                "text": "Progress is recorded by hand and is the **sum** of the percentages of all the records (in the popup, the Percentage column is the increment of each row). The table's **Progress** column shows the total and the date of the latest record; with no records the table cell shows a **+** icon and progress is 0%. In the detail, as in the old QNet, the **Work order progress** section shows **Total % reached** and **Last progress**: you find it in the Info tab and at the bottom of the **Administration** tab, under Costs or Proforma (when you may see them)."
+                "text": "Progress is recorded by hand and is the **sum** of the percentages of all the records (in the popup, the Percentage column is the increment of each row). The table's **Progress** column shows the total and the date of the latest record; with no records the table cell shows a **+** icon and progress is 0%. The column can be sorted and filtered by percentage (equals, greater than, less than, in range): a work order with no records counts as 0. In the detail, as in the old QNet, the **Work order progress** section shows **Total % reached** and **Last progress**: you find it in the Info tab and at the bottom of the **Administration** tab, under Costs or Proforma (when you may see them)."
               },
               {
                 "type": "steps",

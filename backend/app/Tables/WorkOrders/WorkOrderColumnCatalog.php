@@ -20,7 +20,8 @@ use App\Enums\WorkOrderType;
  * `SELECT DISTINCT` on. `status` is the persisted working phase (spec 0395,
  * WorkOrderWorkPhaseColumn), `set`-filterable over its 5 values;
  * `completion_percentage` is COMPUTED from the manual progress entries (spec
- * 0321, resolved by WorkOrderStatusResolver): sortable but not filterable (D-10). `registry` (the Anagrafica) is DERIVED through
+ * 0321, resolved by WorkOrderStatusResolver): sortable and filterable by
+ * condition on the same percentage. `registry` (the Anagrafica) is DERIVED through
  * `quote.opportunity.registry` and `set`-filtered by name.
  * `contract_expiry_date` is DERIVED through `quote.contract` (the Contratto's
  * own `expiry_date`): read-only, `date`-filterable and sortable.
@@ -180,12 +181,14 @@ final class WorkOrderColumnCatalog
             ],
             [
                 // Computed (spec 0321, D-1), its date rides in the row as `completion_recorded_on`, never a real column.
+                // Filtered by condition on the same SUM the cell shows (WorkOrderDerivedColumns).
                 'id' => 'completion_percentage',
                 'label' => 'workOrders.columns.completion_percentage',
                 'type' => 'number',
                 'visible' => true,
                 'sortable' => true,
-                'filterable' => false,
+                'filterable' => true,
+                'filterType' => 'number',
                 'hasFilterValues' => false,
             ],
             [
@@ -319,8 +322,10 @@ final class WorkOrderColumnCatalog
             ...WorkOrderOfferReferentColumns::filters(),
             ['columnId' => 'type', 'type' => 'set'],
             ['columnId' => 'callback_date', 'type' => 'date'],
+            ['columnId' => 'assignment_date', 'type' => 'date'],
             ['columnId' => 'is_force_closed', 'type' => 'set'],
             ['columnId' => 'status', 'type' => 'set'],
+            ['columnId' => 'completion_percentage', 'type' => 'number'],
             ['columnId' => 'work_order_workflow_status', 'type' => 'set'],
             ['columnId' => 'created_at', 'type' => 'date'],
             ['columnId' => 'updated_at', 'type' => 'date'],

@@ -6,7 +6,9 @@ namespace App\Tables\WorkOrders;
 
 use App\Enums\WorkOrderType;
 use App\Enums\WorkOrderWorkPhase;
+use App\Models\WorkOrder;
 use App\Services\Table\FilterApplier;
+use App\Services\WorkOrders\WorkOrderStatusResolver;
 use App\Tables\Concerns\HandlesBlankSetFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +47,10 @@ final class WorkOrderDerivedColumns
 
     private const string IS_FORCE_CLOSED_COLUMN = 'is_force_closed';
 
+    private const string COMPLETION_PERCENTAGE_COLUMN = 'completion_percentage';
+
+    private const string COMPLETION_TABLE = 'completion';
+
     private const string SUPERVISORS_COLUMN = 'supervisors';
 
     private const string PARTICIPANTS_COLUMN = 'participants';
@@ -78,6 +84,7 @@ final class WorkOrderDerivedColumns
         private readonly WorkOrderAmountColumns $amountColumns,
         private readonly WorkOrderLastNoteColumns $lastNoteColumns,
         private readonly WorkOrderPhaseDateColumns $phaseDateColumns,
+        private readonly WorkOrderStatusResolver $statusResolver,
     ) {}
 
     /**
@@ -119,6 +126,12 @@ final class WorkOrderDerivedColumns
 
         if (WorkOrderPhaseDateColumns::handles($columnId)) {
             $this->phaseDateColumns->applyFilter($query, $columnId, $columnConfig, $filter);
+
+            return true;
+        }
+
+        if ($columnId === self::COMPLETION_PERCENTAGE_COLUMN) {
+            $this->applyCompletionFilter($query, $columnConfig, $filter);
 
             return true;
         }
@@ -387,6 +400,31 @@ final class WorkOrderDerivedColumns
         });
 
         return true;
+    }
+
+    /**
+     * The completion percentage (spec 0321) filtered by condition on the same
+     * SUM the cell shows, through a derived table: the generic engine has no
+     * real column to compare.
+     *
+     * @param  Builder<Model>  $query
+     * @param  array<string, mixed>  $columnConfig
+     * @param  array<string, mixed>  $filter
+     */
+    private function applyCompletionFilter(Builder $query, array $columnConfig, array $filter): void
+    {
+        $completions = WorkOrder::query()
+            ->fromSub(
+                WorkOrder::query()->select('work_orders.id')
+                    ->selectSub($this->statusResolver->percentageSubquery(), self::COMPLETION_PERCENTAGE_COLUMN)
+                    ->toBase(),
+                self::COMPLETION_TABLE,
+            )
+            ->select(self::COMPLETION_TABLE.'.id');
+
+        $this->filterApplier->apply($completions, self::COMPLETION_TABLE.'.'.self::COMPLETION_PERCENTAGE_COLUMN, $columnConfig, $filter);
+
+        $query->whereIn('work_orders.id', $completions);
     }
 
     /**

@@ -110,6 +110,21 @@ it('sorts rows by the manual percentage, a commessa without entries at 0 (AC-005
         ->and($sorted('desc'))->toBe(['full', 'half', 'none']);
 });
 
+it('filters rows by the manual percentage, a commessa without entries at 0', function () {
+    recordProgress(WorkOrder::factory()->create(['title' => 'half']), [[20, '2026-10-01'], [30, '2026-10-02']]);
+    recordProgress(WorkOrder::factory()->create(['title' => 'full']), [[100, '2026-10-01']]);
+    WorkOrder::factory()->create(['title' => 'none']);
+
+    $filtered = fn (array $condition): array => collect(workOrderRows($this, [
+        'filterModel' => ['completion_percentage' => ['filterType' => 'number', ...$condition]],
+    ]))->pluck('title')->sort()->values()->all();
+
+    expect($filtered(['type' => 'equals', 'filter' => 50]))->toBe(['half'])
+        ->and($filtered(['type' => 'greaterThan', 'filter' => 0]))->toBe(['full', 'half'])
+        ->and($filtered(['type' => 'lessThan', 'filter' => 60]))->toBe(['half', 'none'])
+        ->and($filtered(['type' => 'inRange', 'filter' => 40, 'filterTo' => 100]))->toBe(['full', 'half']);
+});
+
 it('deleting an entry lowers the total by its increment and the date follows the remaining rows', function () {
     $workOrder = recordProgress(WorkOrder::factory()->create(), [[30, '2026-10-01'], [30, '2026-10-10']]);
     WorkOrderProgressEntry::query()->where('work_order_id', $workOrder->id)->where('recorded_on', '2026-10-10')->delete();

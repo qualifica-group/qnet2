@@ -41,7 +41,9 @@ it('GET /api/tables/work-orders/columns declares the columns, status non-sortabl
         ->and($columns['status']['type'])->toBe('badge')
         ->and($columns['completion_percentage']['type'])->toBe('number')
         ->and($columns['completion_percentage']['sortable'])->toBeTrue()
-        ->and($columns['completion_percentage']['filterable'])->toBeFalse()
+        // REQUIREMENT CHANGED (user request 2026-12-19): the percentage is filtered by condition.
+        ->and($columns['completion_percentage']['filterable'])->toBeTrue()
+        ->and($columns['completion_percentage']['filterType'])->toBe('number')
         ->and($columns['type']['filterType'])->toBe('set')
         ->and($columns['is_force_closed']['filterType'])->toBe('set')
         ->and($columns['contract_number']['filterType'])->toBe('text')

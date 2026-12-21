@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The SINGLE point of computation for a WorkOrder's completion percentage
  * (spec 0321, which supersedes the task-based rule of spec 0149): the
- * percentage and its date (progress()) and the completion sort
- * (applyCompletionSort()) on the SAME class, so they can never disagree. The
+ * percentage and its date (progress()), the completion sort
+ * (applyCompletionSort()) and filter (percentageSubquery()) on the SAME class, so they can never disagree. The
  * status it used to derive from the percentage is now the persisted working
  * phase (spec 0395, `work_orders.work_phase`).
  *
@@ -88,9 +88,10 @@ final class WorkOrderStatusResolver
     }
 
     /**
-     * SUM of the increments, 0 when the commessa has no entry.
+     * SUM of the increments, 0 when the commessa has no entry: also the
+     * column the grid's completion filter runs on (WorkOrderDerivedColumns).
      */
-    private function percentageSubquery(): QueryBuilder
+    public function percentageSubquery(): QueryBuilder
     {
         return $this->entriesOfWorkOrder()
             ->selectRaw('COALESCE(SUM('.self::ENTRIES_TABLE.'.'.self::PERCENTAGE_COLUMN.'), 0)');
