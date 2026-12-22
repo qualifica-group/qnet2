@@ -7,6 +7,7 @@ use App\Enums\DateFormatEnum;
 use App\Enums\LocaleEnum;
 use App\Enums\TimeFormatEnum;
 use App\Http\Requests\Concerns\ValidatesUserProfile;
+use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,22 @@ class UpdateProfileRequest extends FormRequest
     {
         // Self-service: ownership by construction (always the authenticated user).
         return true;
+    }
+
+    /**
+     * Codice fiscale and partita IVA must be free among the users (user
+     * directive 2026-12-21), the authenticated user excluded.
+     *
+     * @return class-string<User>
+     */
+    protected function identityUniquenessOwner(): ?string
+    {
+        return User::class;
+    }
+
+    protected function identityUniquenessOwnerId(): ?int
+    {
+        return $this->user()?->id;
     }
 
     /**

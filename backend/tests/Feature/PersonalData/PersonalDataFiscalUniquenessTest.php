@@ -12,8 +12,9 @@ use Spatie\Permission\Models\Permission;
 
 // User directive 2026-10-08: the generic POST/PUT /api/personal-data endpoint
 // applies the same fiscal uniqueness as the owner forms
-// (UniquePersonalDataIdentifier, cross-column) when the card belongs to the
-// identity namespace. A company-site card is never checked; a card keeping its
+// (UniquePersonalDataIdentifier, cross-column) when the card belongs to a user,
+// an anagrafica or a referente, within that module only (user directive
+// 2026-12-21). A company-site card is never checked; a card keeping its
 // own values never collides with itself.
 
 uses(RefreshDatabase::class);
@@ -43,8 +44,8 @@ function cardEndpointCompany(array $overrides = []): array
     ], $overrides);
 }
 
-it('create: 422 when the tax code already belongs to an anagrafica', function () {
-    PersonalData::factory()->individual()->for(Registry::factory()->create(), 'personable')
+it('create: 422 when the tax code already belongs to another user', function () {
+    PersonalData::factory()->individual()->for(User::factory()->create(), 'personable')
         ->create(['tax_code' => CARD_ENDPOINT_TAX_CODE]);
     $owner = User::factory()->create();
     Sanctum::actingAs(cardEndpointActor());
@@ -62,13 +63,24 @@ it('create: 422 when the tax code already belongs to an anagrafica', function ()
 it('update: 422 when the VAT number is held elsewhere as a tax code (cross-column)', function () {
     $card = PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')
         ->create(['tax_code' => null, 'vat_number' => null]);
-    PersonalData::factory()->company()->for(Referent::factory()->create(), 'personable')
+    PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')
         ->create(['tax_code' => CARD_ENDPOINT_VAT, 'vat_number' => null]);
     Sanctum::actingAs(cardEndpointActor());
 
     $this->putJson("/api/personal-data/{$card->id}", cardEndpointCompany(['vat_number' => CARD_ENDPOINT_VAT]))
         ->assertStatus(422)
         ->assertJsonValidationErrors(['vat_number' => 'already assigned']);
+});
+
+it('update: 200 when the VAT number is held in another module (unique per module)', function () {
+    $card = PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')
+        ->create(['tax_code' => null, 'vat_number' => null]);
+    PersonalData::factory()->company()->for(Referent::factory()->create(), 'personable')
+        ->create(['tax_code' => null, 'vat_number' => CARD_ENDPOINT_VAT]);
+    Sanctum::actingAs(cardEndpointActor());
+
+    $this->putJson("/api/personal-data/{$card->id}", cardEndpointCompany(['vat_number' => CARD_ENDPOINT_VAT]))
+        ->assertOk();
 });
 
 it('update: a card keeping its own VAT number is not a collision', function () {

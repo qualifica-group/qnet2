@@ -15,12 +15,14 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The entities whose personal-data cards share ONE identity namespace (user
- * directive 2026-08-06): a codice fiscale, a partita IVA or a phone number
- * already held by a USER, by an ANAGRAFICA or by a REFERENTE blocks the
- * creation of another anagrafica or referente carrying it.
+ * directive 2026-08-06): a phone number already held by a USER, by an
+ * ANAGRAFICA or by a REFERENTE blocks the creation of another anagrafica or
+ * referente carrying it (`cards()`).
  *
- * Supersedes the per-module scope of 2026-08-03, under which each module was
- * checked only against itself and the user accounts were never consulted.
+ * The fiscal identifiers are unique PER MODULE instead (user directive
+ * 2026-12-21, `moduleCards()`): one user, one anagrafica and one referente may
+ * each carry the same codice fiscale or partita IVA, because a referente and
+ * the anagrafica of their own company are often the same fiscal subject.
  *
  * `CompanySite` also owns cards through the `personable` morph and is
  * deliberately OUT: a site is a location of a company that its anagrafica
@@ -72,13 +74,24 @@ final class IdentityUniquenessScope
     }
 
     /**
+     * The cards of ONE module, minus the one owned by the record under edit:
+     * where a fiscal identifier has to be free (user directive 2026-12-21).
+     *
+     * @param  class-string<Model>  $ownerClass
+     * @return Builder<PersonalData>
+     */
+    public static function moduleCards(string $ownerClass, ?int $ignoreOwnerId = null): Builder
+    {
+        return self::cards($ownerClass, $ignoreOwnerId)->where('personable_type', self::morphClass($ownerClass));
+    }
+
+    /**
      * The records whose cards may share a phone number with $owner's card
      * (user directive 2026-11-11): an anagrafica and the referenti linked to
      * it through `referent_registry`, in both directions. A small company's
      * switchboard is often its owner's mobile, so the company and its own
      * contact person holding the same number is not a duplicate identity.
-     * Fiscal identifiers get no such exemption: a company and a person never
-     * share one. How the owners are applied: phoneTakenOutside().
+     * How the owners are applied: phoneTakenOutside().
      *
      * @return array<class-string<Model>, array<int, int>>
      */

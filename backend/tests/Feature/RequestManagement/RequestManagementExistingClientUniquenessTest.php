@@ -12,11 +12,12 @@ use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
 // User directive 2026-10-08: the EXISTING client a request edits obeys the
-// identity namespace too. Both write channels — the work panel
+// identity uniqueness too. Both write channels — the work panel
 // (PATCH /api/request-management/{quote}) and the grid's inline cells
 // (PATCH /api/tables/request-management/rows/{quote}) — refuse a codice
-// fiscale, partita IVA or phone another user/anagrafica/referente already
-// holds (RequestClientUniquenessGuard), while a value the client's own card
+// fiscale or partita IVA another anagrafica holds (per module, user directive
+// 2026-12-21) and a phone another user/anagrafica/referente holds
+// (RequestClientUniquenessGuard), while a value the client's own card
 // already carries stays a no-op.
 
 uses(RefreshDatabase::class);
@@ -167,10 +168,10 @@ it('panel: a free partita IVA and phone are written', function () {
 // Inline grid cells
 // ---------------------------------------------------------------------------
 
-it('inline: refuses a partita IVA another referente already holds (422)', function () {
+it('inline: refuses a partita IVA another anagrafica already holds (422)', function () {
     $actor = existingClientEditor();
     $quote = existingClientRequest($actor);
-    PersonalData::factory()->company()->for(Referent::factory()->create(), 'personable')
+    PersonalData::factory()->company()->for(Registry::factory()->create(), 'personable')
         ->create(['vat_number' => EXISTING_CLIENT_VAT]);
     Sanctum::actingAs($actor);
 
@@ -180,6 +181,21 @@ it('inline: refuses a partita IVA another referente already holds (422)', functi
     ])->assertStatus(422)->assertJsonValidationErrors(['client_vat_number' => 'already assigned']);
 
     expect(existingClientCard($quote)->fresh()->vat_number)->not->toBe(EXISTING_CLIENT_VAT);
+});
+
+it('inline: accepts a partita IVA only a referente holds (unique per module)', function () {
+    $actor = existingClientEditor();
+    $quote = existingClientRequest($actor);
+    PersonalData::factory()->company()->for(Referent::factory()->create(), 'personable')
+        ->create(['vat_number' => EXISTING_CLIENT_VAT]);
+    Sanctum::actingAs($actor);
+
+    $this->patchJson("/api/tables/request-management/rows/{$quote->id}", [
+        'column' => 'vat_number',
+        'value' => EXISTING_CLIENT_VAT,
+    ])->assertOk();
+
+    expect(existingClientCard($quote)->fresh()->vat_number)->toBe(EXISTING_CLIENT_VAT);
 });
 
 it('inline: refuses a phone another card already holds (422)', function () {

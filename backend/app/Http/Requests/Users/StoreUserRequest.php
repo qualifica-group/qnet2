@@ -8,6 +8,7 @@ use App\Http\Requests\Concerns\EnforcesFieldPermissions;
 use App\Http\Requests\Concerns\ResolvesAssignableRoles;
 use App\Http\Requests\Concerns\ValidatesEmployment;
 use App\Http\Requests\Concerns\ValidatesUserProfile;
+use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
@@ -63,6 +64,17 @@ class StoreUserRequest extends FormRequest
     protected function addressCityRequired(): bool
     {
         return true;
+    }
+
+    /**
+     * Codice fiscale and partita IVA must be free among the users (user
+     * directive 2026-12-21).
+     *
+     * @return class-string<User>
+     */
+    protected function identityUniquenessOwner(): ?string
+    {
+        return User::class;
     }
 
     /**

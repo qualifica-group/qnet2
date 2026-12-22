@@ -22,7 +22,7 @@ export interface IdentityDuplicateCheckPayload {
   contacts?: IdentityDuplicateContact[]
 }
 
-/** Morph alias of the record holding a matched value — the whole identity namespace, as the write gate. */
+/** Morph alias of the record holding a matched value — the whole identity namespace, wider than the fiscal write gate (unique per module). */
 export type IdentityDuplicateOwnerType = 'user' | 'registry' | 'referent'
 
 /** An anagrafica a match leads to (task 427519): id and name only. */

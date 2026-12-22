@@ -175,10 +175,29 @@
             creazione richiesta (`RequestCreateClientSection`), disattivo se si sceglie
             un'anagrafica esistente.</item>
       <item>Endpoint generico `POST/PUT /api/personal-data`: `StorePersonalDataRequest::
-            validateNamespaceFiscalIdentity` riusa `UniquePersonalDataIdentifier` (owner = personable della
+            validateModuleFiscalIdentity` riusa `UniquePersonalDataIdentifier` (owner = personable della
             card, escluso da se stesso) solo se l'owner e' nel namespace; 422 su `tax_code`/`vat_number`.</item>
       <item>Import lead: `LeadDuplicateMatcher` cerca il valore fiscale della riga in ENTRAMBE le colonne
             della card (`cardHoldsFiscalValue`), riportandolo sotto la colonna della riga.</item>
+    </changes>
+  </amendment>
+
+  <amendment id="A3" date="2026-12-21" owner="utente">
+    <directive>"L'univocita' dovrebbe esserci per modulo: un'anagrafica con partita iva, un referente
+      per partita iva e un utente con partita iva."</directive>
+    <summary>Supera, per i soli identificativi fiscali, il namespace unico del 2026-08-06. Caso di
+      origine: "Casiello e Partners srl" non creabile come fornitore perche' la P.IVA era su un referente.</summary>
+    <changes>
+      <item>CF e P.IVA univoci DENTRO il modulo (`IdentityUniquenessScope::moduleCards`), sempre con
+            confronto incrociato tra le due colonne: `UniquePersonalDataIdentifier` e
+            `RequestClientUniquenessGuard` (modulo = anagrafiche). Il CF segue la P.IVA perche' per
+            un'azienda di solito coincidono.</item>
+      <item>Utenti: il vincolo ora vale anche su `POST/PATCH /api/users` e `PATCH /api/auth/me`
+            (prima nessun controllo), con l'utente in modifica escluso. 422 su
+            `personal_data.{tax_code|vat_number}`.</item>
+      <item>Telefono INVARIATO: univoco nell'intero namespace, con le eccezioni dei referenti collegati.</item>
+      <item>Pannello "Possibile duplicato" INVARIATO: cerca in tutto il namespace e non blocca, quindi
+            puo' segnalare un codice fiscale o una P.IVA che il salvataggio accetta.</item>
     </changes>
   </amendment>
 

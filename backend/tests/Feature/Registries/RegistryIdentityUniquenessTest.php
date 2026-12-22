@@ -14,17 +14,16 @@ use Spatie\Permission\Models\Permission;
 uses(RefreshDatabase::class);
 
 /**
- * Codice fiscale, partita IVA and phone number unique across the shared
- * identity namespace — users, anagrafiche and referenti (user directive
- * 2026-08-06, superseding the per-module scope of 2026-08-03, under which an
- * anagrafica was checked only against other anagrafiche and its phone was not
- * checked at all).
+ * Codice fiscale and partita IVA unique among the anagrafiche only (user
+ * directive 2026-12-21, superseding the shared namespace of 2026-08-06): a
+ * referente or a user may carry the same one. The phone number stays unique
+ * across users, anagrafiche and referenti (user directive 2026-08-06).
  *
  * `registryUserWith()` is the RegistryCrudTest helper, guarded so either file
  * may be the one that loads it (running a single file loads only that file).
  */
 const REGISTRY_TAX_CODE = 'RSSMRA80A01H501U';
-const REGISTRY_VAT_NUMBER = '00743110158';
+const REGISTRY_VAT_NUMBER = '09876543217';
 const REGISTRY_PHONE = '+39 06 7654321';
 
 if (! function_exists('registryUserWith')) {
@@ -99,7 +98,7 @@ it('create: 422 when the VAT number already belongs to another registry', functi
 
     $this->postJson('/api/registries', registryPayloadWith(['vat_number' => REGISTRY_VAT_NUMBER]))
         ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.vat_number');
+        ->assertJsonValidationErrors(['personal_data.vat_number' => 'already assigned']);
 });
 
 it('create: the collision is case/spacing insensitive, not an exact match', function () {
@@ -114,37 +113,50 @@ it('create: the collision is case/spacing insensitive, not an exact match', func
         ->assertJsonValidationErrors('personal_data.tax_code');
 });
 
-it('create: 422 when the same tax code belongs to a REFERENT', function () {
+it('create: 201 when the same tax code belongs to a REFERENT (unique per module)', function () {
     $actor = registryUserWith(['create']);
     $referent = Referent::factory()->create();
     PersonalData::factory()->individual()->for($referent, 'personable')->create(['tax_code' => REGISTRY_TAX_CODE]);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/registries', registryPayloadWith(['tax_code' => REGISTRY_TAX_CODE]))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.tax_code');
+        ->assertCreated();
 });
 
-it('create: 422 when the same tax code belongs to a USER account', function () {
+it('create: 201 when the same tax code belongs to a USER account (unique per module)', function () {
     $actor = registryUserWith(['create']);
     $holder = User::factory()->create();
     PersonalData::factory()->individual()->for($holder, 'personable')->create(['tax_code' => REGISTRY_TAX_CODE]);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/registries', registryPayloadWith(['tax_code' => REGISTRY_TAX_CODE]))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.tax_code');
+        ->assertCreated();
 });
 
-it('create: 422 when the same VAT number belongs to a USER account', function () {
+it('create: 201 when the same VAT number belongs to a USER account (unique per module)', function () {
     $actor = registryUserWith(['create']);
     $holder = User::factory()->create();
     PersonalData::factory()->individual()->for($holder, 'personable')->create(['vat_number' => REGISTRY_VAT_NUMBER]);
     Sanctum::actingAs($actor);
 
     $this->postJson('/api/registries', registryPayloadWith(['vat_number' => REGISTRY_VAT_NUMBER]))
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('personal_data.vat_number');
+        ->assertCreated();
+});
+
+it('create: 201 for a company whose partita IVA sits on a REFERENT, as CF and P.IVA alike', function () {
+    $actor = registryUserWith(['create']);
+    PersonalData::factory()->individual()->for(Referent::factory()->create(), 'personable')
+        ->create(['tax_code' => null, 'vat_number' => REGISTRY_VAT_NUMBER]);
+    Sanctum::actingAs($actor);
+
+    $this->postJson('/api/registries', registryPayloadWith([
+        'type' => 'company',
+        'first_name' => null,
+        'last_name' => null,
+        'company_name' => 'Studio e Partners Srl',
+        'tax_code' => REGISTRY_VAT_NUMBER,
+        'vat_number' => REGISTRY_VAT_NUMBER,
+    ]))->assertCreated();
 });
 
 it('create: 201 when the tax code belongs to a COMPANY SITE (outside the namespace)', function () {

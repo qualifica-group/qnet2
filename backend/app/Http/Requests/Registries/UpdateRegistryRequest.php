@@ -44,8 +44,9 @@ class UpdateRegistryRequest extends FormRequest
     }
 
     /**
-     * Codice fiscale, partita IVA and phone numbers must be free across users,
-     * anagrafiche and referenti (user directive 2026-08-06), the registry under
+     * Codice fiscale and partita IVA must be free among the anagrafiche (user
+     * directive 2026-12-21), phone numbers across users, anagrafiche and
+     * referenti (user directive 2026-08-06), the registry under
      * edit excluded — keeping its own values must stay a no-op, not a collision
      * with itself.
      *

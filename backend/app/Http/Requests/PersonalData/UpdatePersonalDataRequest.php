@@ -34,7 +34,7 @@ class UpdatePersonalDataRequest extends StorePersonalDataRequest
             /** @var PersonalData $card */
             $card = $this->route('personalData');
 
-            $this->validateNamespaceFiscalIdentity($validator, $card->personable);
+            $this->validateModuleFiscalIdentity($validator, $card->personable);
         });
     }
 }

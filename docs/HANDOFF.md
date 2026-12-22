@@ -3,6 +3,16 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## CF e P.IVA univoci per modulo (spec 0037 A3, 2026-12-21) - COMMITTATO (`feature/fiscal-uniqueness-per-module`), non pushato
+
+- Direttiva utente: "l'univocita' dovrebbe esserci per modulo". Supera, SOLO per CF/P.IVA, il namespace unico del 2026-08-06. Origine: ticket "Casiello e Partners srl", P.IVA su un referente, fornitore non creabile.
+- BE: nuovo `IdentityUniquenessScope::moduleCards($ownerClass, $ignoreId)`, usato da `UniquePersonalDataIdentifier` e `RequestClientUniquenessGuard` (anagrafiche). Confronto incrociato CF<->P.IVA invariato. Vincolo ora attivo anche sugli utenti (`StoreUserRequest`, `UpdateUserRequest`, `UpdateProfileRequest`); `validateNamespaceFiscalIdentity` rinominato `validateModuleFiscalIdentity`.
+- INVARIATI: telefono univoco su tutto il namespace (`cards()`), pannello "Possibile duplicato" (cerca ovunque, non blocca).
+- Test: REQUIREMENT CHANGED sui casi cross-modulo (422 -> 201/200); nuovo `UserFiscalUniquenessTest`. In `RegistryIdentityUniquenessTest` la P.IVA di fixture aveva la cifra di controllo errata (422 per il formato, non per l'univocita'): corretta.
+- Manuale: guide `registries`, `request-management`, `general` IT/EN + `guides.json`; Claude Docs aggiornato.
+- Verificato: suite Pest completa 18.399 test, 67 rossi TUTTI preesistenti (stessi 67 su una copia pulita di HEAD: rollback migrazioni su SQLite, Formalab attivo nel .env locale, LibreOffice, seeder...); Pint, ESLint e `tsc -b` puliti; Vitest help/identity-duplicates/registries/referents 429 verdi.
+- Segnalato: tra le anagrafiche esistono gia' 87 P.IVA e 47 CF ripetuti (copia locale), da unire con "Unisci duplicati".
+
 ## Utenti > Opzioni tabella > Carica codici fiscali (spec 0468, 2026-12-22) - COMMITTATO (`feature/amministrazione`), non pushato
 
 - Voce sotto "Esporta" (via `exportMenu` di `TableView`, nessuna modifica al framework tabellare), visibile con `users.update`. File csv/txt/xlsx con `ID utente`, `Nome`, `Codice fiscale`; anteprima (`dry_run`), poi conferma. Le righe con un problema sono scartate con il motivo, le altre si salvano; cella vuota = mai cancellato; il nome e' solo un controllo.

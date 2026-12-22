@@ -71,8 +71,9 @@ class StoreRegistryRequest extends FormRequest
     }
 
     /**
-     * Codice fiscale, partita IVA and phone numbers must be free across users,
-     * anagrafiche and referenti (user directive 2026-08-06); nothing to exclude
+     * Codice fiscale and partita IVA must be free among the anagrafiche (user
+     * directive 2026-12-21), phone numbers across users, anagrafiche and
+     * referenti (user directive 2026-08-06); nothing to exclude
      * on create, the anagrafica does not exist yet.
      *
      * @return class-string<Registry>
