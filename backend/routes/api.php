@@ -38,6 +38,7 @@ use App\Http\Controllers\Table\TableController;
 use App\Http\Controllers\Users\UserBulkActivationController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Controllers\Users\UserForSelectController;
+use App\Http\Controllers\Users\UserTaxCodeImportController;
 use App\Http\Middleware\EnsureMigrationsEnabled;
 use Illuminate\Support\Facades\Route;
 
@@ -245,6 +246,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Activate/deactivate many users from the grid (spec 0310): users.update
     // plus, per user, the policy and the `is_active` field permission.
     Route::post('users/bulk-activation', UserBulkActivationController::class);
+
+    // Load the users' tax codes from a file (spec 0468): users.update plus, per
+    // user, the policy and the `personal_data.tax_code` field permission.
+    Route::post('users/tax-codes/import', UserTaxCodeImportController::class);
 
     Route::get('users/{user}', [UserController::class, 'show']);
     Route::post('users', [UserController::class, 'store']);

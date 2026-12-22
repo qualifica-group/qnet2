@@ -3,6 +3,14 @@
 > Injected at session start. Update at every green state.
 > Tenere questo file sotto ~50 KB: le voci vecchie vanno in `docs/handoff-archive/`, non cancellate.
 
+## Utenti > Opzioni tabella > Carica codici fiscali (spec 0468, 2026-12-22) - COMMITTATO (`feature/amministrazione`), non pushato
+
+- Voce sotto "Esporta" (via `exportMenu` di `TableView`, nessuna modifica al framework tabellare), visibile con `users.update`. File csv/txt/xlsx con `ID utente`, `Nome`, `Codice fiscale`; anteprima (`dry_run`), poi conferma. Le righe con un problema sono scartate con il motivo, le altre si salvano; cella vuota = mai cancellato; il nome e' solo un controllo.
+- BE: `POST /api/users/tax-codes/import` (`UserTaxCodeImportController`, `ImportUserTaxCodesRequest`, `app/Imports/UserTaxCodes/`), messaggi `lang/*/user_tax_codes.php`. Shape: `applied`, `summary{rows,added,replaced,unchanged,skipped}`, `changes[]`, `issues[]`.
+- Unicita' controllata solo fra UTENTI (`PayrollLookups::usersByTaxCode`), non con `UniquePersonalDataIdentifier`: i dipendenti hanno un'anagrafica fornitore con lo stesso codice (spec 0431).
+- FE: `features/users/tax-code-import/`, i18n `users.taxCodeImport` (`{it,en}-users-tax-code-import.ts`). Guide `users` IT/EN sezione `tax-code-upload`.
+- La bozza 0454-users-excel-sync resta aperta e indipendente.
+
 ## Commessa > Amministrazione > Segnatempo (spec 0467, 2026-12-18) - COMMITTATO (`feature/amministrazione`), non pushato
 
 - Richiesta utente: sotto-tab "Segnatempo" dopo "Proforma passiva" con le voci di tutte le persone sulla commessa, totale ore, costo per persona e totale. Decisioni D-1..D-4: stesso gate delle proforma (`WorkOrderPolicy::viewInvoices`, action `view_invoices`, nessun nuovo permesso); costo solo con `time-entries.viewCost` (non calcolato senza); riepilogo per persona + elenco; sola lettura.

@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { PageHeader } from '@/components/page-header'
 import { Can } from '@/features/auth/can'
 import { ResourceActivityDialog } from '@/features/activity-log/resource-activity-dialog'
@@ -16,12 +17,14 @@ import { useAbilities } from '@/features/auth/use-abilities'
 import { useModuleOpener } from '@/features/modules/use-module-opener'
 import { TableView, type TableViewHandle } from '@/features/table/table-view'
 import type { RowActionHandler } from '@/features/table/row-actions'
+import type { TableExportMenuContext } from '@/features/table/table-view-props'
 import type {
   TableActionDefinition,
   TableRow,
 } from '@/features/table/types'
 import { userColumnRenderers } from '@/features/users/column-renderers'
 import { deleteUser } from '@/features/users/api'
+import { TaxCodeImportDialog } from '@/features/users/tax-code-import/tax-code-import-dialog'
 import { useUserBulkActivation } from '@/features/users/use-user-bulk-activation'
 import { apiErrorMessage } from '@/lib/forbidden-message'
 
@@ -50,6 +53,7 @@ export function UsersTable() {
 
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [activityRow, setActivityRow] = useState<TableRow | null>(null)
+  const [taxCodeImportOpen, setTaxCodeImportOpen] = useState(false)
 
   // After a modal create/edit succeeds the Sheet closes itself; the grid and
   // the stats panel are this adapter's to refresh. The detail query is
@@ -132,6 +136,17 @@ export function UsersTable() {
     [deletingId],
   )
 
+  // The export slot is the last of the options menu: the tax code upload sits right below "Export".
+  const optionsMenu = ({ genericExportItem }: TableExportMenuContext) => (
+    <>
+      {genericExportItem}
+      <DropdownMenuItem onSelect={() => setTaxCodeImportOpen(true)}>
+        <Upload aria-hidden="true" />
+        {t('users.taxCodeImport.action')}
+      </DropdownMenuItem>
+    </>
+  )
+
   return (
     <div className="flex flex-1 flex-col gap-4">
       <PageHeader
@@ -162,9 +177,12 @@ export function UsersTable() {
         isBusy={isBusy}
         decorateRow={decorateRow}
         getBulkActions={can('users.update') ? bulkActivation.getBulkActions : undefined}
+        exportMenu={can('users.update') ? optionsMenu : undefined}
       />
 
       {sheet}
+
+      <TaxCodeImportDialog open={taxCodeImportOpen} onOpenChange={setTaxCodeImportOpen} onApplied={refreshGrid} />
 
       <ResourceActivityDialog
         resource={USERS_DOMAIN}

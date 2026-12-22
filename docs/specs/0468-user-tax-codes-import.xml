@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spec id="0468-user-tax-codes-import" status="approved" owner="utente" date="2026-12-22">
+
+  <goal>
+    Nella tabella Utenti, menu "Opzioni tabella", sotto "Esporta", la voce "Carica codici fiscali":
+    si carica un file con ID utente, nome e codice fiscale, si vede l'anteprima e si conferma.
+  </goal>
+
+  <context>
+    Richiesta utente 2026-12-22, con la struttura del file: `ID utente`, `Nome`, `Codice fiscale`.
+    Il codice fiscale sta in `personal_data.tax_code` (scheda dell'utente) ed e' la chiave degli import
+    costi del personale (spec 0430) e buste paga (spec 0431).
+    Rapporto con la bozza 0454-users-excel-sync (allineamento completo da Excel, non approvata): questa voce
+    ne e' un sottoinsieme indipendente, solo per il codice fiscale; la bozza resta aperta.
+    Decisioni di progetto (dichiarate all'utente):
+    - D-1 Riconoscimento per ID utente. Il nome non viene mai scritto: e' un controllo, se non corrisponde a quello di QNet la riga e' scartata (ordine delle parole, maiuscole e accenti ignorati).
+    - D-2 Anteprima (`dry_run`), poi conferma. Le righe con un problema sono scartate ed elencate con il motivo, le altre si applicano.
+    - D-3 Codice gia' presente e diverso: viene sostituito, l'anteprima mostra il vecchio e il nuovo. Cella vuota: riga scartata, il codice in QNet non si cancella mai.
+    - D-4 Codice valido (`TaxCode`), non gia' usato da un altro utente, campo modificabile dall'attore. A differenza della scheda un'anagrafica con lo stesso codice non blocca: e' l'anagrafica fornitore del dipendente creata dall'import buste paga (spec 0431 D-4). Non si confronta il codice con nome e data di nascita: i secondi nomi spesso mancano in QNet.
+    - D-5 Permesso `users.update`, nessun permesso nuovo. Utenti tecnici dei client API = non trovati.
+  </context>
+
+  <data_contract>
+    <endpoint method="POST" path="/api/users/tax-codes/import">
+      <request>multipart: file (xlsx|csv|txt, max config('imports.max_file_kb'), max 2000 righe; prima riga = intestazioni), dry_run (1|0|true|false)</request>
+      <response status="200">
+        data: {
+          applied: boolean,
+          summary: { rows: number, added: number, replaced: number, unchanged: number, skipped: number },
+          changes: Array&lt;{ row: number, user_id: number, name: string, old: string|null, new: string }&gt;,
+          issues: Array&lt;{ row: number, user_id: string, name: string, message: string }&gt;
+        }
+        `row` = riga del file, intestazione = 1. `applied` e' false in anteprima o senza modifiche.
+      </response>
+      <errors>401; 403 senza `users.update`; 422 su `file` per formato non ammesso, file vuoto o illeggibile, colonne mancanti, troppe righe</errors>
+    </endpoint>
+  </data_contract>
+
+  <acceptance_criteria>
+    <criterion id="AC-001">L'anteprima elenca nuovi, sostituiti e invariati e non scrive nulla.</criterion>
+    <criterion id="AC-002">La conferma scrive solo `tax_code`, lascia traccia nel registro attivita' e non cambia i nomi. Ricaricare lo stesso file non cambia nulla.</criterion>
+    <criterion id="AC-003">Scartate con motivo, senza bloccare le altre: ID mancante, non numerico, inesistente o ripetuto; nome diverso; codice vuoto, non valido, ripetuto nel file o gia' usato da un altro utente (non da un'anagrafica); utente non modificabile.</criterion>
+    <criterion id="AC-004">csv con tabulazione, punto e virgola o virgola, e xlsx danno lo stesso risultato.</criterion>
+    <criterion id="AC-005">403 senza `users.update`; 422 per colonne mancanti, file vuoto o formato non ammesso.</criterion>
+    <criterion id="AC-006">La voce compare sotto "Esporta" solo con `users.update`; il dialogo mostra l'anteprima, la conferma applica e aggiorna la tabella; senza modifiche la conferma e' disattivata.</criterion>
+  </acceptance_criteria>
+</spec>

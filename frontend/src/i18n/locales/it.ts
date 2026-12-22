@@ -97,6 +97,7 @@ import { businessFunctions } from './it-business-functions'
 import { moduleStats, statsPanel } from './it-stats'
 import { impersonation } from './it-impersonation'
 import { usersDetailActions } from './it-users-detail-actions'
+import { usersTaxCodeImport } from './it-users-tax-code-import'
 import { permissions, permissionExplorer } from './it-permissions'
 import {
   usersAssignment,
@@ -138,6 +139,7 @@ export const it: TranslationResources = {
   statsPanel,
   users: {
     stats: moduleStats.users,
+    taxCodeImport: usersTaxCodeImport,
     title: 'Utenti',
     subtitle: 'Sfoglia, filtra e gestisci gli utenti della tua applicazione.',
     forbidden: 'Non hai i permessi per visualizzare gli utenti.',

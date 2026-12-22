@@ -104,6 +104,7 @@ import { businessFunctions } from './en-business-functions'
 import { moduleStats, statsPanel } from './en-stats'
 import { impersonation } from './en-impersonation'
 import { usersDetailActions } from './en-users-detail-actions'
+import { usersTaxCodeImport } from './en-users-tax-code-import'
 import { permissions, permissionExplorer } from './en-permissions'
 import { help } from './en-help'
 import { apiIntegrations } from './en-api-integrations'
@@ -147,6 +148,7 @@ export const en = {
   statsPanel,
   users: {
     stats: moduleStats.users,
+    taxCodeImport: usersTaxCodeImport,
     title: 'Users',
     subtitle: 'Browse, filter and manage the users of your application.',
     forbidden: "You don't have permission to view users.",

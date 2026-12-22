@@ -139,6 +139,16 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'tax-code-upload',
+      title: 'Caricare i codici fiscali da file',
+      blocks: [
+        { type: 'paragraph', text: 'Per inserire o correggere i codici fiscali di molti utenti insieme puoi caricare un file. Serve il permesso di modifica sugli utenti.' },
+        { type: 'steps', items: ['Prepara un file Excel (xlsx), csv o txt con queste colonne nella prima riga: **ID utente**, **Nome**, **Codice fiscale**. L’ID è quello della colonna **ID** dell’elenco utenti (all’inizio nascosta: attivala dalle colonne dell’elenco).', 'In **Personale › Utenti** apri **Opzioni tabella** (i tre puntini sopra l’elenco) e scegli **Carica codici fiscali**, sotto **Esporta**.', 'Scegli il file: compare l’anteprima con i codici nuovi, quelli sostituiti (con il valore attuale e il nuovo), quelli già presenti e le righe scartate con il motivo. Fin qui non viene salvato nulla.', 'Premi **Conferma** per salvare. Il pulsante resta spento se non c’è nulla da salvare.'] },
+        { type: 'list', items: ['**Il nome serve da controllo:** se non corrisponde a quello dell’utente con quell’ID la riga viene scartata. I nomi in QNet non cambiano mai.', '**Righe scartate:** ID mancante, inesistente o ripetuto, codice fiscale vuoto, non valido, ripetuto nel file o già usato da un altro utente, utente che non puoi modificare. Le altre righe si salvano comunque.', '**Cella vuota:** il codice già presente in QNet non viene cancellato.'] },
+        { type: 'tip', text: 'Il codice fiscale serve anche per importare i costi del personale e le buste paga: se manca, la persona non viene riconosciuta.' },
+      ],
+    },
+    {
       id: 'reset-password',
       title: 'Reimpostare la password di un utente',
       blocks: [

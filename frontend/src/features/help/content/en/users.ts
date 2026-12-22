@@ -139,6 +139,16 @@ const guide: HelpGuide = {
       ],
     },
     {
+      id: 'tax-code-upload',
+      title: 'Uploading tax codes from a file',
+      blocks: [
+        { type: 'paragraph', text: 'To enter or correct the tax codes of many users at once you can upload a file. It requires the edit permission on users.' },
+        { type: 'steps', items: ['Prepare an Excel (xlsx), csv or txt file with these columns in the first row: **ID utente**, **Nome**, **Codice fiscale** (user ID, name, tax code). The ID is the one in the **ID** column of the users list (hidden at first: turn it on from the list columns).', 'In **Personnel › Users** open **Table options** (the three dots above the list) and choose **Upload tax codes**, below **Export**.', 'Choose the file: the preview shows the new codes, the replaced ones (with the current and the new value), those already present and the rows left out with the reason. Nothing is saved up to this point.', 'Press **Confirm** to save. The button stays off when there is nothing to save.'] },
+        { type: 'list', items: ['**The name is a check:** if it does not match the user with that ID, the row is left out. Names in QNet never change.', '**Rows left out:** ID missing, unknown or repeated, tax code blank, not valid, repeated in the file or already used by another user, a user you cannot edit. The other rows are saved anyway.', '**Blank cell:** the code already in QNet is not deleted.'] },
+        { type: 'tip', text: 'The tax code is also needed to import payroll costs and payslips: without it the person is not recognised.' },
+      ],
+    },
+    {
       id: 'reset-password',
       title: "Resetting a user's password",
       blocks: [

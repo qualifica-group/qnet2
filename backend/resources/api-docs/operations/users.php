@@ -9,6 +9,10 @@ return [
         'summary' => 'Activate or deactivate many users',
         'description' => 'Sets is_active on up to 200 users (ids), each through the same rules as a single edit: users the actor may not edit, the actor deactivating themselves, active users without a business function and users whose termination date has passed are refused individually without blocking the others. Returns updated (ids) and failed (id, name, message). Requires users.update.',
     ],
+    'POST /users/tax-codes/import' => [
+        'summary' => 'Preview or load the users\' tax codes from a file',
+        'description' => 'Multipart upload of a csv, txt or xlsx file (max 2000 rows; the csv separator is tab, semicolon or comma) with the columns ID utente, Nome and Codice fiscale. Users are matched by id and the name must be the one in QNet. With dry_run=true (or 1) nothing is written; with dry_run=false the valid rows are written, replacing a different code. Rows with an unknown or repeated id, another name, or a missing, invalid, repeated or already assigned code are left out without blocking the others. Returns applied, summary (rows, added, replaced, unchanged, skipped), changes (row, user_id, name, old, new) and issues (row, user_id, name, message). 422 on file for a missing column or an empty file. Requires users.update.',
+    ],
     'GET /users/for-select' => [
         'summary' => 'Search users for a selector',
         'description' => 'Returns a paginated list of users (service accounts excluded) ordered by name, each as id, label (name), subtitle (email), avatar_url and meta with the primary operational site. search matches name or email; operational_site_id keeps assignable members of that site; competence_category_ids keeps users competent for those product categories; offset and limit (default 25, max 100); ids[] appends already selected users; include_total false skips the count. Any authenticated user.',

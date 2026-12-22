@@ -12,6 +12,8 @@ import type { User } from '@/features/auth/types'
 import { DEFAULT_MODULE_OPEN_PREFERENCES } from '@/features/modules/types'
 import { ConfirmContext } from '@/components/confirm-dialog-context'
 import type { BulkAction, TableSelection } from '@/features/table/use-bulk-actions-slot'
+import type { TableExportMenuContext } from '@/features/table/table-view-props'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 
 /**
  * Spec 0050 AC-023 — the Users adapter wires the generic table's 'impersonate'
@@ -30,9 +32,9 @@ function action(key: string): TableActionDefinition {
 vi.mock('@/features/table/table-view', () => ({
   TableView: forwardRef<
     { refresh: () => void },
-    { domain: string; onAction: RowActionHandler; getBulkActions?: (selection: TableSelection) => BulkAction[] }
+    { domain: string; onAction: RowActionHandler; getBulkActions?: (selection: TableSelection) => BulkAction[]; exportMenu?: (context: TableExportMenuContext) => ReactNode }
   >(
-    function TableViewStub({ domain, onAction, getBulkActions }, ref) {
+    function TableViewStub({ domain, onAction, getBulkActions, exportMenu }, ref) {
       useImperativeHandle(ref, () => ({ refresh: vi.fn() }))
       return (
         <div role="region" aria-label={`table-${domain}`}>
@@ -44,6 +46,12 @@ vi.mock('@/features/table/table-view', () => ({
               <li key={item.key}>{item.label}</li>
             ))}
           </ul>
+          <DropdownMenu open modal={false}>
+            <DropdownMenuContent>
+              <DropdownMenuItem>options-menu</DropdownMenuItem>
+              {exportMenu?.({ genericExportItem: <DropdownMenuItem>generic-export</DropdownMenuItem> } as TableExportMenuContext)}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )
     },
@@ -158,5 +166,20 @@ describe('UsersTable — bulk activation (spec 0310 AC-009)', () => {
     canMock.mockReturnValue(false)
     renderTable()
     expect(screen.getByRole('list', { name: 'bulk-actions' })).toBeEmptyDOMElement()
+  })
+})
+
+describe('UsersTable — tax code upload (spec 0468 AC-006)', () => {
+  it('offers the upload right below the export, only with users.update, and opens the dialog', async () => {
+    canMock.mockImplementation((permission) => permission === 'users.update')
+    const { unmount } = renderTable()
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['options-menu', 'generic-export', 'Upload tax codes'])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Upload tax codes' }))
+    expect(await screen.findByText('Upload tax codes', { selector: 'h2' })).toBeInTheDocument()
+    unmount()
+
+    canMock.mockReturnValue(false)
+    renderTable()
+    expect(screen.queryByRole('menuitem', { name: 'Upload tax codes' })).not.toBeInTheDocument()
   })
 })
